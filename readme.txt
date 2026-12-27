@@ -300,5 +300,11 @@ Caso o lojista não possua o identificador da conta preenchido, os produtos cada
 * Corrigido versão mínima do WooCommerce declarada pelo plugin.
 * Atualizado a compatibilidade declarada para WordPress 7.1 e WooCommerce 11.0.
 
-= 2.0.4 - 2026-10-20 =
+= 2.0.4 - 2026-12-27 =
+* Corrigido campos duplicados (CPF, número, bairro e celular) na edição de endereço em Minha Conta.
+* Corrigido sincronização dos dados do cliente entre o checkout clássico, o checkout em blocos e Minha Conta.
+* Adicionado validação de CPF/CNPJ, razão social e celular ao salvar o endereço de cobrança em Minha Conta.
+* Corrigido registro de reembolsos parciais, que eram exibidos como erro mesmo quando aprovados pelo PagBank.
+* Melhorado mensagens de erro no reembolso, exibindo o motivo da recusa informado pelo PagBank (ex.: saldo insuficiente).
+* Corrigido atualização do status do pedido pelo webhook quando a consulta da cobrança no PagBank falha.
 * Atualizado dependências com correções de segurança.
