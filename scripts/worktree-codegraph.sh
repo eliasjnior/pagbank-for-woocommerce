@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the CodeGraph index of a new worktree. Worktrunk and Orca run it when they create one.
+# Builds the CodeGraph index of a new worktree. scripts/worktree-setup.sh runs it.
 # CodeGraph is optional, so a missing CLI or a failed index never blocks the worktree.
 set -euo pipefail
 
