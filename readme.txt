@@ -154,11 +154,20 @@ Follow the steps below to connect the plugin to your PagBank account:
 
 = Split payments =
 
-The plugin supports split payments for marketplaces. For each vendor in your store, [log in to their account](https://minhaconta.pagbank.com.br) in the browser and go to *Vendas > Identificador para Marketplace*.
+The plugin automatically splits the payment between the store and its vendors on **Dokan** and **WCFM Marketplace**. Each vendor receives their share, calculated by the marketplace's own commission rules, directly in their PagBank account, and the marketplace records that payout as already paid.
 
-With the identifier at hand, open the vendor account, click the *Store Manager* menu, then *Settings > Payment*, and fill in the account identifier in the corresponding field.
+For each vendor:
 
-Products from vendors without an account identifier are not available during checkout.
+1. [Log in to the vendor's PagBank account](https://minhaconta.pagbank.com.br/venda-online/integracoes/identificador-de-marketplace) and copy the identifier under *Venda online > Integrações > Identificador para Marketplace*. It starts with `ACCO_`.
+2. In the vendor dashboard, enter the identifier under *Settings > Payment* (Dokan: "PagBank" method; WCFM: "PagBank Marketplace" section). On Dokan, the administrator can also fill it in on the user profile, under *Users*.
+
+How it works:
+
+* The split applies to credit card (WooCommerce Subscriptions renewals included), Pix and boleto, the methods PagBank can split. When the cart has vendor products, the other PagBank methods are hidden.
+* Products of vendors without a valid identifier cannot be purchased.
+* Installment interest paid by the buyer stays with the store.
+* Refunds are debited from every receiver, in proportion to what each one received. On Dokan, refund each vendor's order; the vendor balance is adjusted by the amount PagBank returned.
+* Split payments must be enabled on the store's PagBank account. Contact PagBank's sales team to enable them.
 
 == Screenshots ==
 

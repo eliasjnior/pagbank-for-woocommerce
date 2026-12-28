@@ -120,6 +120,10 @@ pnpm test
 ```bash
 # Execute WP-CLI commands
 pnpm wp <command>
+
+# Activate one marketplace (deactivating the other) and seed vendors/products; `off` disables both.
+# Logins, account ids, prices and expected splits: README "Marketplace testing"
+pnpm marketplace <dokan|wcfm|off>
 ```
 
 ## Architecture
@@ -139,7 +143,7 @@ src/
 │   │   ├── LegacyCheckoutFields.php
 │   │   └── Blocks/                # Checkout Blocks payment methods and fields
 │   ├── Validators/                # CPF, CNPJ and alphanumeric CNPJ validation
-│   └── Marketplace/               # WCFM integration
+│   └── Marketplace/               # PagBank split for Dokan and WCFM
 ├── templates/                     # PHP templates for checkout, orders and e-mails
 └── ui/                            # TypeScript/React frontend code
     ├── entries/                   # One Vite entry per enqueued script (admin/, public/blocks, public/legacy, ...)
@@ -169,7 +173,7 @@ src/
 
 5. **Frontend Build**: `scripts/build-ui.ts` builds every entry listed in `scripts/helpers/vite-config.ts` as its own IIFE in `dist/`, with WordPress/WooCommerce packages mapped to their globals (`externals`) instead of bundled
 
-6. **Marketplace Split Payments**: Each vendor must configure their PagBank marketplace identifier in their store settings
+6. **Marketplace Split Payments**: `Marketplace/MarketplaceIntegration` builds the PagBank split; `DokanIntegration` and `WcfmIntegration` only answer marketplace questions (see Marketplace Support)
 
 ### PSR-4 Autoloading
 
@@ -249,7 +253,7 @@ that proves the contract is loose.
 
 - PHPUnit configured in `phpunit.xml` with bootstrap at `tests/bootstrap.php`
 - Tests run inside Docker container via `scripts/phpunit.sh`
-- Unit tests live in `tests/Validators` and `tests/Presentation`. They run without WordPress: `tests/bootstrap.php` shims the few WordPress/WooCommerce functions and classes the code under test touches, so extend it when a test needs more
+- Unit tests live in `tests/Validators`, `tests/Presentation` and `tests/Marketplace`. They run without WordPress: `tests/bootstrap.php` shims the few WordPress/WooCommerce functions and classes the code under test touches, so extend it when a test needs more; Dokan and WCFM stand-ins live in `tests/stubs/`, which it loads
 - `scripts/smoke-test.sh` exercises the built plugin on a running wp-env site (see Continuous Integration)
 
 ## Build Output
@@ -289,10 +293,17 @@ Releases: create `vX.Y.Z` from `main`, bump and write the `readme.txt` changelog
 
 ## Marketplace Support
 
-The plugin supports multi-vendor marketplaces (Dokan/WCFM) with payment splitting. Each vendor must:
-1. Access their PagBank account → Vendas → Identificador para Marketplace
-2. Configure the identifier in WooCommerce vendor settings
-3. Products from vendors without identifiers won't be available at checkout
+Split payments for Dokan and WCFM Marketplace. `MarketplaceIntegration` (abstract) owns the PagBank side; each subclass answers the marketplace questions: `get_product_vendor_id()`, `get_vendor_earnings()` (what the marketplace's own commission math pays each vendor) and `record_vendor_payouts()` (book in the marketplace ledger that PagBank already paid them). `SplitPayment` holds the pure helpers.
+
+- **Loading**: registered on `plugins_loaded` (the marketplaces load after us alphabetically). Only one integration runs; Dokan wins if both are active. WCFM Core alone is not WCFM Marketplace and gets no integration.
+- **Vendor account**: user meta `pagbank_account_id`, `ACCO_` + UUID, validated and normalised by `save_vendor_account_id()`, shared by both marketplaces. Products of vendors without a valid id are not purchasable.
+- **PagBank rules** (developer.pagbank.com.br, "Divisão de pagamento"): `charges[].splits` with `method: FIXED`; the token owner must be a receiver with more than zero; receivers add up to the charge exactly; each account once. The store keeps the remainder, buyer-paid interest included; `SplitPayment::fit()` trims vendor shares that would leave it nothing.
+- **Gateways**: split only for credit card, Pix and boleto (the only ones PagBank documents). With vendor items, the other PagBank gateways are hidden (`woocommerce_available_payment_gateways`, which the Store API honours too) and refuse to charge as a fallback.
+- **Vendor without account at payment**: the checkout throws; a subscription renewal goes through without that vendor's share (the marketplace keeps owing it) instead of failing on cron.
+- **Order meta**: `_pagbank_split` (vendor => account, cents sent), `_pagbank_split_id` (from the charge's `SPLIT` link, via the `pagbank_order_created` action the card/Pix/boleto gateways fire), payout flags. Payouts are booked on `woocommerce_payment_complete` / processing / completed, once, under a MySQL `GET_LOCK` per order (the webhook and the synchronous card flow can confirm the same payment at once).
+- **Refunds**: PagBank debits every receiver pro rata. Dokan: refunds go through the sub-orders (the parent is refused when it has them); `woocommerce_order_refunded` reduces each booked payout by what PagBank took, and payouts are only booked once Dokan counts the order in the vendor balance (`dokan_withdraw_get_active_order_status()`), or the balance would go negative. A charge cancelled in PagBank (`pagbank_order_cancelled`: panel refund, chargeback) takes back the payouts of the sub-orders Dokan cancelled. WCFM never claws back a paid commission, so only a note is added; WCFM settles commission rows whole, so a payout short of the commission settles them all and notes the shortfall. Orders split by 2.0.3 and earlier (no `_pagbank_split`) get their WCFM payouts rebuilt from the commissions.
+- **Refused splits**: PagBank errors about `splits`/`receivers` surface as the `split` alert of `OrderErrorAlerts`.
+- **Dev data**: `pnpm marketplace <dokan|wcfm|off>`; see README "Marketplace testing".
 
 ## Checkout Fields & Third-Party Interop
 
