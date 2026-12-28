@@ -20,11 +20,16 @@ export interface FieldGroup {
 	providers: { classic: Provider; blocks: Provider };
 }
 
+/** Who the store sells to. */
+export type PersonTypes = "both" | "individual" | "company";
+
 interface CheckoutSettingsResponse {
+	person_types: PersonTypes;
 	groups: FieldGroup[];
 }
 
 export interface CheckoutSettings {
+	person_types: PersonTypes;
 	groups: Record<string, { enabled: boolean; required: boolean }>;
 	labels: Record<string, string>;
 }
@@ -32,7 +37,11 @@ export interface CheckoutSettings {
 const PATH = "/pagbank/v1/settings/checkout";
 const QUERY_KEY = ["checkout-settings"];
 
-export const toSettings = (groups: FieldGroup[]): CheckoutSettings => ({
+export const toSettings = ({
+	person_types,
+	groups,
+}: CheckoutSettingsResponse): CheckoutSettings => ({
+	person_types,
 	groups: Object.fromEntries(
 		groups.map(({ id, enabled, required }) => [id, { enabled, required }]),
 	),

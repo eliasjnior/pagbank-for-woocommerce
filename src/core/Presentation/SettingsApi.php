@@ -97,7 +97,12 @@ class SettingsApi {
 					'callback'            => array( $this, 'save_checkout_settings' ),
 					'permission_callback' => array( $this, 'admin_permission_check' ),
 					'args'                => array(
-						'groups' => array(
+						'person_types' => array(
+							'required' => true,
+							'type'     => 'string',
+							'enum'     => array_keys( CheckoutFieldsSettings::PERSON_TYPES ),
+						),
+						'groups'       => array(
 							'required'             => true,
 							'type'                 => 'object',
 							'additionalProperties' => array(
@@ -108,7 +113,7 @@ class SettingsApi {
 								),
 							),
 						),
-						'labels' => array(
+						'labels'       => array(
 							'required'             => true,
 							'type'                 => 'object',
 							'additionalProperties' => array( 'type' => 'string' ),
@@ -157,7 +162,13 @@ class SettingsApi {
 			);
 		}
 
-		return new WP_REST_Response( array( 'groups' => $groups ), 200 );
+		return new WP_REST_Response(
+			array(
+				'person_types' => $settings['person_types'],
+				'groups'       => $groups,
+			),
+			200
+		);
 	}
 
 	/**
@@ -168,8 +179,9 @@ class SettingsApi {
 	public function save_checkout_settings( WP_REST_Request $request ): WP_REST_Response {
 		CheckoutFieldsSettings::save(
 			array(
-				'groups' => $request->get_param( 'groups' ),
-				'labels' => $request->get_param( 'labels' ),
+				'person_types' => $request->get_param( 'person_types' ),
+				'groups'       => $request->get_param( 'groups' ),
+				'labels'       => $request->get_param( 'labels' ),
 			)
 		);
 

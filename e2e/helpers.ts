@@ -229,8 +229,17 @@ export async function expectProviders(
 	}
 }
 
+/** Changes the country of the billing address, which decides the fields of the form. */
+export async function setCountry(page: Page, kind: CheckoutKind, country: string) {
+	const id = kind === "blocks" ? "#billing-country" : "#billing_country";
+
+	// The classic select sits behind the one drawn by SelectWoo.
+	await page.locator(id).selectOption(country, { force: true });
+}
+
 /** The settings of the checkout fields, or the defaults of a store that never saved them. */
 export const setCheckoutFields = (settings?: {
+	person_types?: "both" | "individual" | "company";
 	groups?: Record<string, { enabled?: boolean; required?: boolean }>;
 	labels?: Record<string, string>;
 }) =>

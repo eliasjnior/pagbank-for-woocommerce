@@ -13,7 +13,7 @@ This README covers development. The store-facing description, installation guide
 - Order status kept in sync through PagBank webhooks
 - WooCommerce Subscriptions renewals
 - Split payments for Dokan and WCFM marketplaces
-- Brazilian checkout fields (CPF/CNPJ, number, neighborhood, cellphone) that defer to Brazilian Market on WooCommerce or LinkNacional's Campos Checkout Brasileiro when they are active, with names, required and disabled fields chosen in **WooCommerce > Settings > PagBank** (see [`docs/checkout-fields.md`](docs/checkout-fields.md))
+- Brazilian checkout fields (CPF/CNPJ, number, neighborhood, cellphone) that defer to Brazilian Market on WooCommerce or LinkNacional's Campos Checkout Brasileiro when they are active, with the person types the store sells to and the names, required and disabled fields chosen in **WooCommerce > Settings > PagBank** (see [`docs/checkout-fields.md`](docs/checkout-fields.md))
 
 ## Requirements
 

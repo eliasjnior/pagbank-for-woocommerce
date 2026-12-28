@@ -3302,6 +3302,22 @@ msgid "Required"
 msgstr "Obrigatório"
 
 #: dist/admin/general-settings.js
+msgid "Who the store sells to"
+msgstr "Para quem a loja vende"
+
+#: dist/admin/general-settings.js
+msgid "Individuals and companies (CPF or CNPJ)"
+msgstr "Pessoas físicas e jurídicas (CPF ou CNPJ)"
+
+#: dist/admin/general-settings.js
+msgid "Only individuals (CPF)"
+msgstr "Só pessoas físicas (CPF)"
+
+#: dist/admin/general-settings.js
+msgid "Only companies (CNPJ)"
+msgstr "Só pessoas jurídicas (CNPJ)"
+
+#: dist/admin/general-settings.js
 #, js-format
 msgid "Name of the field “%s”"
 msgstr "Nome do campo “%s”"
@@ -3311,8 +3327,8 @@ msgid "Checkout"
 msgstr "Checkout"
 
 #: dist/admin/general-settings.js
-msgid "The Brazilian fields your customers fill in at checkout and in their account. Leave a name empty to use the default one."
-msgstr "Os campos brasileiros que seus clientes preenchem no checkout e na conta. Deixe um nome vazio para usar o padrão."
+msgid "The fields customers in Brazil fill in at checkout and in their account. Other countries do not see them. Leave a name empty to use the default one."
+msgstr "Os campos que os clientes do Brasil preenchem no checkout e na conta. Clientes de outros países não os veem. Deixe um nome vazio para usar o padrão."
 
 #: dist/admin/general-settings.js
 msgid "Settings saved."

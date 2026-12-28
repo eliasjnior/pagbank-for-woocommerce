@@ -70,6 +70,8 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 | --- | --- |
 | saves what changed and keeps the required fields on | The screen opens from a gateway's settings, saves a name, an optional and a disabled field, and offers no switch for the document and the number |
 | checkout follows the names, the optional and the disabled fields | On both checkouts: the renamed number, no neighborhood and an empty cellphone, and the boleto that PagBank receives |
+| checkout asks nothing Brazilian from a foreign customer | On both checkouts: no field of ours with another country, and an order paid with another method that carries no document |
+| checkout asks only the cpf / cnpj and marks the order | A store that only sells to individuals or to companies, on both checkouts: no selector, no field of the other type, and the order keeps the person type and reaches PagBank with the right document |
 | blocks checkout offers the company name saved in the account | A company that never bought on Blocks, in a store that hides WooCommerce's company field |
 
 ### Third-party checkout fields (`checkout-fields.spec.ts`)

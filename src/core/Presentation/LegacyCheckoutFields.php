@@ -84,8 +84,8 @@ class LegacyCheckoutFields {
 	 * Constructor.
 	 */
 	public function __construct() {
-		add_filter( 'woocommerce_billing_fields', array( $this, 'add_billing_fields' ), 100 );
-		add_filter( 'woocommerce_shipping_fields', array( $this, 'add_shipping_fields' ), 100 );
+		add_filter( 'woocommerce_billing_fields', array( $this, 'add_billing_fields' ), 100, 2 );
+		add_filter( 'woocommerce_shipping_fields', array( $this, 'add_shipping_fields' ), 100, 2 );
 		add_action( 'woocommerce_after_checkout_validation', array( $this, 'validate_checkout_fields' ), 10, 2 );
 		add_filter( 'woocommerce_process_checkout_field_billing_cpf', array( $this, 'normalize_cpf_value' ) );
 		add_filter( 'woocommerce_process_checkout_field_billing_cnpj', array( $this, 'normalize_cnpj_value' ) );
@@ -468,6 +468,14 @@ class LegacyCheckoutFields {
 			);
 		}
 
+		$person_type = CheckoutFieldsSettings::fixed_person_type( $settings );
+
+		if ( '' !== $person_type && isset( $new_fields['billing_persontype'] ) ) {
+			$new_fields['billing_persontype']['type']    = 'hidden';
+			$new_fields['billing_persontype']['default'] = $person_type;
+			unset( $new_fields['billing_persontype']['options'], $new_fields[ '1' === $person_type ? 'billing_cnpj' : 'billing_cpf' ] );
+		}
+
 		$inserted = array();
 
 		foreach ( $new_fields as $key => $field ) {
@@ -483,7 +491,9 @@ class LegacyCheckoutFields {
 		// when missing (e.g. the store hides the company field in the
 		// WooCommerce settings). Requiredness for legal persons is enforced
 		// by validate_checkout_fields().
-		if ( isset( $inserted['billing_persontype'] ) ) {
+		if ( isset( $inserted['billing_persontype'] ) && '1' === $person_type ) {
+			unset( $fields['billing_company'] );
+		} elseif ( isset( $inserted['billing_persontype'] ) ) {
 			if ( isset( $fields['billing_company'] ) ) {
 				$fields['billing_company']['label']    = $labels['company'];
 				$fields['billing_company']['class']    = array( 'form-row-wide', 'person-type-field' );
@@ -551,13 +561,14 @@ class LegacyCheckoutFields {
 	/**
 	 * Filter callback for `woocommerce_billing_fields`.
 	 *
-	 * @param array $fields The billing fields.
+	 * @param array $fields  The billing fields.
+	 * @param mixed $country The country of the address, posted or saved.
 	 */
-	public function add_billing_fields( array $fields ): array {
+	public function add_billing_fields( array $fields, $country = '' ): array {
 		$state    = self::plugin_state();
 		$provides = self::resolve_provides( $state );
 
-		$result = self::insert_billing_fields( $fields, $provides, self::customer_country_is_br(), $state['settings'] );
+		$result = self::insert_billing_fields( $fields, $provides, self::is_brazil( $country ), $state['settings'] );
 
 		$this->registered_document     = isset( $result['billing_persontype'] ) && ! isset( $fields['billing_persontype'] );
 		$this->registered_number       = isset( $result['billing_number'] ) && ! isset( $fields['billing_number'] );
@@ -570,12 +581,13 @@ class LegacyCheckoutFields {
 	/**
 	 * Filter callback for `woocommerce_shipping_fields`.
 	 *
-	 * @param array $fields The shipping fields.
+	 * @param array $fields  The shipping fields.
+	 * @param mixed $country The country of the address, posted or saved.
 	 */
-	public function add_shipping_fields( array $fields ): array {
+	public function add_shipping_fields( array $fields, $country = '' ): array {
 		$state = self::plugin_state();
 
-		return self::insert_shipping_fields( $fields, self::resolve_provides( $state ), self::customer_country_is_br(), $state['settings'] );
+		return self::insert_shipping_fields( $fields, self::resolve_provides( $state ), self::is_brazil( $country ), $state['settings'] );
 	}
 
 	/**
@@ -622,7 +634,7 @@ class LegacyCheckoutFields {
 		}
 
 		$data = array(
-			'billing_persontype' => (string) $customer->get_meta( 'billing_persontype' ),
+			'billing_persontype' => self::person_type( (string) $customer->get_meta( 'billing_persontype' ) ),
 			'billing_cpf'        => (string) $customer->get_meta( 'billing_cpf' ),
 			'billing_cnpj'       => (string) $customer->get_meta( 'billing_cnpj' ),
 			'billing_company'    => $customer->get_billing_company(),
@@ -651,6 +663,7 @@ class LegacyCheckoutFields {
 
 		$data = self::clear_document_posted_data( $data );
 
+		$customer->update_meta_data( 'billing_persontype', $data['billing_persontype'] );
 		$customer->update_meta_data( 'billing_cpf', $data['billing_cpf'] );
 		$customer->update_meta_data( 'billing_cnpj', $data['billing_cnpj'] );
 		$customer->set_billing_company( $data['billing_company'] );
@@ -674,7 +687,26 @@ class LegacyCheckoutFields {
 			return $data;
 		}
 
+		// A foreign customer has no document: the fields are hidden, but posted.
+		if ( 'BR' !== ( $data['billing_country'] ?? '' ) ) {
+			return array_merge( $data, array_fill_keys( array( 'billing_persontype', 'billing_cpf', 'billing_cnpj' ), '' ) );
+		}
+
+		$data['billing_persontype'] = self::person_type( (string) $data['billing_persontype'] );
+
 		return self::clear_document_posted_data( $data );
+	}
+
+	/**
+	 * The person type of the customer: the only one the store sells to, whatever
+	 * was posted or saved, or the selected one.
+	 *
+	 * @param string $selected The selected person type.
+	 */
+	private static function person_type( string $selected ): string {
+		$fixed = CheckoutFieldsSettings::fixed_person_type();
+
+		return '' === $fixed ? $selected : $fixed;
 	}
 
 	/**
@@ -862,8 +894,9 @@ class LegacyCheckoutFields {
 
 		$will_add_document  = self::is_ours( 'document' );
 		$will_add_cellphone = self::is_ours( 'cellphone' );
+		$address_fields     = array_values( array_filter( array( 'number', 'neighborhood', 'cellphone' ), array( self::class, 'is_ours' ) ) );
 
-		if ( ! $will_add_document && ! $will_add_cellphone ) {
+		if ( ! $will_add_document && ! $address_fields ) {
 			return;
 		}
 
@@ -886,6 +919,8 @@ class LegacyCheckoutFields {
 			'alphanumeric_cnpj' => (bool) Helpers::get_constant_value( 'PAGBANK_FEATURE_FLAG_ALPHANUMERIC_CNPJ_ENABLED', false ),
 			'document'          => $will_add_document,
 			'cellphone'         => $will_add_cellphone,
+			'person_type'       => CheckoutFieldsSettings::fixed_person_type(),
+			'address_fields'    => $address_fields,
 		);
 
 		wp_add_inline_script(
@@ -896,14 +931,17 @@ class LegacyCheckoutFields {
 	}
 
 	/**
-	 * Check if the current customer billing country is Brazil.
+	 * Check if an address is in Brazil.
 	 *
-	 * Falls back to the store base location when the customer has no country set.
+	 * Without a country, falls back to the billing one of the customer and then to
+	 * the store base location.
+	 *
+	 * @param mixed $country The country of the address.
 	 */
-	private static function customer_country_is_br(): bool {
-		$country = '';
+	private static function is_brazil( $country ): bool {
+		$country = is_string( $country ) ? $country : '';
 
-		if ( function_exists( 'WC' ) && isset( WC()->customer ) && WC()->customer instanceof WC_Customer ) {
+		if ( ! $country && function_exists( 'WC' ) && isset( WC()->customer ) && WC()->customer instanceof WC_Customer ) {
 			$country = WC()->customer->get_billing_country();
 		}
 

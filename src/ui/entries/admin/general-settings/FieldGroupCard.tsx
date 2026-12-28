@@ -4,10 +4,10 @@
  * @package PagBank_WooCommerce
  */
 
-import { Notice, TextControl, ToggleControl } from "@wordpress/components";
+import { Notice, SelectControl, TextControl, ToggleControl } from "@wordpress/components";
 import { __, sprintf } from "@wordpress/i18n";
 import { SettingsCard } from "../gateway-settings/components/common";
-import type { CheckoutSettings, FieldGroup, Provider } from "./useCheckoutSettings";
+import type { CheckoutSettings, FieldGroup, PersonTypes, Provider } from "./useCheckoutSettings";
 
 const PLUGIN_NAMES: Record<Exclude<Provider, "pagbank">, string> = {
 	brazilian_market: "Brazilian Market on WooCommerce",
@@ -45,6 +45,13 @@ const GROUP_TEXTS: Record<string, { title: string; description: string }> = {
 	},
 };
 
+/** The fields of each choice; the selector itself is pointless with only one. */
+const UNUSED_LABELS: Record<PersonTypes, string[]> = {
+	both: [],
+	individual: ["persontype", "cnpj", "company"],
+	company: ["persontype", "cpf"],
+};
+
 const describeProvider = (provider: Provider, enabled: boolean): string => {
 	if (provider !== "pagbank") {
 		return sprintf(
@@ -71,6 +78,10 @@ export const FieldGroupCard = ({ group, settings, disabled, onChange }: FieldGro
 	const { classic, blocks } = group.providers;
 	const isOurs = classic === "pagbank" || blocks === "pagbank";
 	const { title, description } = GROUP_TEXTS[group.id] ?? { title: group.id, description: "" };
+
+	const labels = group.labels.filter(
+		({ id }) => !UNUSED_LABELS[settings.person_types].includes(id),
+	);
 
 	const setGroup = (change: Partial<{ enabled: boolean; required: boolean }>) =>
 		onChange({
@@ -126,9 +137,39 @@ export const FieldGroupCard = ({ group, settings, disabled, onChange }: FieldGro
 				</div>
 			)}
 
+			{isOurs && group.id === "document" && (
+				<SelectControl
+					__nextHasNoMarginBottom
+					__next40pxDefaultSize
+					label={__("Who the store sells to", "pagbank-for-woocommerce")}
+					value={settings.person_types}
+					options={[
+						{
+							value: "both",
+							label: __(
+								"Individuals and companies (CPF or CNPJ)",
+								"pagbank-for-woocommerce",
+							),
+						},
+						{
+							value: "individual",
+							label: __("Only individuals (CPF)", "pagbank-for-woocommerce"),
+						},
+						{
+							value: "company",
+							label: __("Only companies (CNPJ)", "pagbank-for-woocommerce"),
+						},
+					]}
+					onChange={(value) =>
+						onChange({ ...settings, person_types: value as PersonTypes })
+					}
+					disabled={disabled}
+				/>
+			)}
+
 			{isOurs && enabled && (
 				<div className="pagbank-field-group__labels">
-					{group.labels.map((label) => (
+					{labels.map((label) => (
 						<TextControl
 							key={label.id}
 							__nextHasNoMarginBottom

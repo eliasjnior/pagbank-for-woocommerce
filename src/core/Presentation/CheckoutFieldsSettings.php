@@ -32,6 +32,16 @@ class CheckoutFieldsSettings {
 	public const LABEL_MAX_LENGTH = 60;
 
 	/**
+	 * Who the store sells to, and the person type of every order when it is only
+	 * one: '1' = CPF, '2' = CNPJ, as in the `billing_persontype` contract.
+	 */
+	public const PERSON_TYPES = array(
+		'both'       => '',
+		'individual' => '1',
+		'company'    => '2',
+	);
+
+	/**
 	 * The field groups, with the defaults of a store that never saved the
 	 * settings. PagBank refuses an order without the locked ones, so they can
 	 * only be renamed.
@@ -66,7 +76,7 @@ class CheckoutFieldsSettings {
 	/**
 	 * The settings of this store.
 	 *
-	 * @return array{groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
+	 * @return array{person_types:string,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
 	 */
 	public static function get(): array {
 		return self::normalize( get_option( self::OPTION ) );
@@ -86,15 +96,17 @@ class CheckoutFieldsSettings {
 	 *
 	 * @param mixed $settings The saved or submitted settings.
 	 *
-	 * @return array{groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
+	 * @return array{person_types:string,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
 	 */
 	public static function normalize( $settings ): array {
 		$settings   = is_array( $settings ) ? $settings : array();
 		$groups     = is_array( $settings['groups'] ?? null ) ? $settings['groups'] : array();
 		$labels     = is_array( $settings['labels'] ?? null ) ? $settings['labels'] : array();
+		$types      = $settings['person_types'] ?? null;
 		$normalized = array(
-			'groups' => array(),
-			'labels' => array(),
+			'person_types' => is_string( $types ) && isset( self::PERSON_TYPES[ $types ] ) ? $types : 'both',
+			'groups'       => array(),
+			'labels'       => array(),
 		);
 
 		foreach ( self::GROUPS as $group => $defaults ) {
@@ -152,6 +164,19 @@ class CheckoutFieldsSettings {
 	 */
 	public static function label( string $key ): string {
 		return self::labels()[ $key ] ?? '';
+	}
+
+	/**
+	 * The person type of every customer, when the store sells to only one.
+	 *
+	 * @param array|null $settings Settings to read instead of the saved ones.
+	 *
+	 * @return string '1' (CPF), '2' (CNPJ), or empty when the customer chooses.
+	 */
+	public static function fixed_person_type( ?array $settings = null ): string {
+		$settings = null === $settings ? self::get() : self::normalize( $settings );
+
+		return self::PERSON_TYPES[ $settings['person_types'] ];
 	}
 
 	/**

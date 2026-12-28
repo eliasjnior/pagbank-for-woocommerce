@@ -27,7 +27,7 @@ export const GeneralSettingsApp = () => {
 	const mutation = useCheckoutSettingsMutation();
 	const [draft, setDraft] = useState<CheckoutSettings | null>(null);
 
-	const saved = useMemo(() => (data ? toSettings(data.groups) : null), [data]);
+	const saved = useMemo(() => (data ? toSettings(data) : null), [data]);
 	const settings = draft ?? saved;
 	const isDirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved);
 	const error = fetchError ?? mutation.error;
@@ -86,7 +86,7 @@ export const GeneralSettingsApp = () => {
 				<h2>{__("Checkout", "pagbank-for-woocommerce")}</h2>
 				<p>
 					{__(
-						"The Brazilian fields your customers fill in at checkout and in their account. Leave a name empty to use the default one.",
+						"The fields customers in Brazil fill in at checkout and in their account. Other countries do not see them. Leave a name empty to use the default one.",
 						"pagbank-for-woocommerce",
 					)}
 				</p>

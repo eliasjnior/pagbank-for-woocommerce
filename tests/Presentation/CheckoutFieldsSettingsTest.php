@@ -8,6 +8,7 @@
 
 namespace PagBank_WooCommerce\Tests\Presentation;
 
+use PagBank_WooCommerce\Presentation\Blocks\CheckoutBlocksFields;
 use PagBank_WooCommerce\Presentation\CheckoutFieldsSettings;
 use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
 use PHPUnit\Framework\TestCase;
@@ -211,5 +212,40 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		$this->assertTrue( $billing['billing_number']['required'] );
 		$this->assertSame( 'Bairro ou distrito', $shipping['shipping_neighborhood']['label'] );
 		$this->assertFalse( $shipping['shipping_neighborhood']['required'] );
+	}
+
+	/**
+	 * A store that sells to one person type loses the selector and the document of
+	 * the other type, on the classic checkout.
+	 */
+	public function test_person_types(): void {
+		$this->assertSame( '', CheckoutFieldsSettings::fixed_person_type( array() ) );
+		$this->assertSame( '', CheckoutFieldsSettings::fixed_person_type( array( 'person_types' => 'everyone' ) ) );
+
+		$provides = LegacyCheckoutFields::resolve_provides( array() );
+		$company  = LegacyCheckoutFields::insert_billing_fields( array(), $provides, true, array( 'person_types' => 'company' ) );
+
+		$this->assertSame( 'hidden', $company['billing_persontype']['type'] );
+		$this->assertSame( '2', $company['billing_persontype']['default'] );
+		$this->assertArrayHasKey( 'billing_cnpj', $company );
+		$this->assertArrayHasKey( 'billing_company', $company );
+		$this->assertArrayNotHasKey( 'billing_cpf', $company );
+
+		$individual = LegacyCheckoutFields::insert_billing_fields( array( 'billing_company' => array() ), $provides, true, array( 'person_types' => 'individual' ) );
+
+		$this->assertSame( '1', $individual['billing_persontype']['default'] );
+		$this->assertArrayHasKey( 'billing_cpf', $individual );
+		$this->assertArrayNotHasKey( 'billing_cnpj', $individual );
+		$this->assertArrayNotHasKey( 'billing_company', $individual );
+	}
+
+	/**
+	 * What a Blocks order must not carry, by country and person type.
+	 */
+	public function test_hidden_blocks_fields(): void {
+		$this->assertSame( array( 'pagbank/cnpj', 'pagbank/company' ), CheckoutBlocksFields::hidden_fields( 'BR', '1' ) );
+		$this->assertSame( array( 'pagbank/cnpj', 'pagbank/company' ), CheckoutBlocksFields::hidden_fields( 'BR', '' ) );
+		$this->assertSame( array( 'pagbank/cpf' ), CheckoutBlocksFields::hidden_fields( 'BR', '2' ) );
+		$this->assertSame( CheckoutBlocksFields::FIELD_IDS, CheckoutBlocksFields::hidden_fields( 'PT', '1' ) );
 	}
 }
