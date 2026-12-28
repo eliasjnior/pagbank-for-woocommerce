@@ -7,17 +7,11 @@ po=languages/pagbank-for-woocommerce-pt_BR.po
 
 ./scripts/make-pot.sh
 
-previous=$(mktemp)
-trap 'rm -f "$previous"' EXIT
-cp "$po" "$previous"
-
 docker compose run --rm --no-deps wordpress wp i18n update-po "$dir/pagbank-for-woocommerce.pot" "$dir/pagbank-for-woocommerce-pt_BR.po"
 
-# update-po stamps both dates on every run; keep the old ones when nothing else changed.
-volatile='^"(PO-Revision-Date|POT-Creation-Date): '
-if diff -q <(grep -vE "$volatile" "$previous") <(grep -vE "$volatile" "$po") >/dev/null; then
-	cp "$previous" "$po"
-fi
+# update-po stamps both dates on every run and branches conflict on them; WordPress only reads them in WP_LANG_DIR.
+sed -i.bak -E '/^"(PO-Revision-Date|POT-Creation-Date): /d' "$po"
+rm "$po.bak"
 
 pnpm exec tsx scripts/compile-translations.ts
 pnpm exec tsx scripts/check-translations.ts

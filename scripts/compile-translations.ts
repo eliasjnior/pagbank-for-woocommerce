@@ -89,7 +89,6 @@ for (const name of Fs.readdirSync(languagesDir)) {
 
 for (const [file, messages] of scripts) {
 	const json = {
-		"translation-revision-date": headers["PO-Revision-Date"] ?? "",
 		generator: "scripts/compile-translations.ts",
 		source: file,
 		domain: "messages",
