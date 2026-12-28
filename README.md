@@ -98,6 +98,7 @@ Besides WooCommerce's sample products, the setup creates:
 | `test-1200`, `test-1999` | R$ 1.200,00 for installments and R$ 19,99 for rounding |
 | Coupon `teste10` | 10% off and free shipping |
 | Dokan and WCFM | Installed and seeded, inactive; see [Marketplace testing](#marketplace-testing) |
+| Campos Checkout Brasileiro (LinkNacional) and Brazilian Market | Installed, inactive; `pnpm checkout-fields <linknacional\|brazilian-market>` activates one with its fields on, and `off` goes back to the plugin's own fields |
 
 WooCommerce Subscriptions is a paid plugin: set `PAGBANK_SUBSCRIPTIONS_ZIP` to your copy, in the environment or in the main checkout's `.env`, and the setup unpacks it.
 
@@ -164,6 +165,7 @@ Keep a worktree's `.env` once WordPress is installed, since its URL is stored in
 | `pnpm wp <command>` | Runs WP-CLI against the development site |
 | `pnpm tunnel:url` | Prints the public URL PagBank sends webhooks to |
 | `pnpm marketplace <dokan\|wcfm\|off>` | Switches the development site to a marketplace and seeds its test data (see [Marketplace testing](#marketplace-testing)) |
+| `pnpm checkout-fields <linknacional\|brazilian-market\|off>` | Switches the development site to a third-party plugin of Brazilian checkout fields |
 
 PHP tooling and Composer run inside Docker, so no local PHP install is needed.
 

@@ -34,6 +34,7 @@
 		"check:translations": "npx tsx scripts/check-translations.ts",
 		"wp": "docker compose exec -u www-data wordpress wp",
 		"marketplace": "./scripts/marketplace.sh",
+		"checkout-fields": "./scripts/checkout-fields.sh",
 		"pagbank": "./scripts/pagbank-mode.sh",
 		"pagbank:capture": "node dev/pagbank-mock/capture/run.ts",
 		"pagbank:save-credentials": "npx tsx scripts/pagbank-credentials.ts",
