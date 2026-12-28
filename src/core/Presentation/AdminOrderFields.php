@@ -159,6 +159,21 @@ class AdminOrderFields {
 				$fields = self::insert_field_after( $fields, 'state', 'pagbank_document_summary', self::build_document_view_row( $order ) );
 			}
 
+			// The Brazilian address format leaves the company out. Orders with our
+			// own Blocks field already have a row for it.
+			if ( '' !== $order->get_billing_company() && null === self::find_row_key( $fields, 'pagbank/company' ) && LegacyCheckoutFields::is_ours( 'document' ) ) {
+				$fields = self::insert_field_after(
+					$fields,
+					'state',
+					'pagbank_company_summary',
+					array(
+						'label' => CheckoutFieldsSettings::label( 'company' ),
+						'value' => $order->get_billing_company(),
+						'show'  => true,
+					)
+				);
+			}
+
 			return $fields;
 		}
 

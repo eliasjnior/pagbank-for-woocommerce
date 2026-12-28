@@ -34,7 +34,7 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | checkout charges the plan PagBank calculated | Six installments with interest, on both checkouts |
 | checkout charges nothing when PagBank cannot calculate | The error of the installment calculation reaches the customer and no order is created, on both checkouts |
 | pays again with a saved card | A card saved in one order pays the next one |
-| checkout sends the CNPJ and the name of the company | On both checkouts: the customer and the boleto holder of the order, and the 3DS authentication of a debit card |
+| checkout sends the CNPJ and the name of the company | On both checkouts: the customer and the boleto holder of the order, and the 3DS authentication of a debit card. The addresses show the city and the state on one line, and the order screen shows the company |
 
 ### Unusual orders (`unusual-orders.spec.ts`)
 

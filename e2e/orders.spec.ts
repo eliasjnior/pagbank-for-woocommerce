@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+	ADMIN_STATE,
 	CARDS,
 	Checkout,
 	type CheckoutKind,
@@ -114,19 +115,42 @@ test.describe("company", () => {
 	test.use({ storageState: COMPANY_STATE });
 
 	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
-		test(`${kind} checkout sends the CNPJ and the name of the company`, async ({ page }) => {
+		test(`${kind} checkout sends the CNPJ and the name of the company`, async ({
+			browser,
+			page,
+		}) => {
 			const checkout = new Checkout(page, kind);
 
 			await checkout.open("test-50");
+
+			if (kind === "blocks") {
+				await expect(
+					page.locator(".wc-block-components-address-card").first(),
+				).toContainText("Rio de Janeiro - RJ");
+			}
+
 			await checkout.choose("pagbank_boleto");
 			await checkout.submit();
 
-			const { customer, charges } = await mockOrder(await waitForOrder(page));
+			const id = await waitForOrder(page);
+			const { customer, charges } = await mockOrder(id);
 
+			await expect(page.locator("address").first()).toContainText("Rio de Janeiro - RJ");
 			expect(customer).toMatchObject({ name: COMPANY, tax_id: "11222333000181" });
 			expect(charges?.[0].payment_method).toMatchObject({
 				boleto: { holder: { name: COMPANY, tax_id: "11222333000181" } },
 			});
+
+			const admin = await browser.newContext({ storageState: ADMIN_STATE });
+			const order = await admin.newPage();
+
+			await order.goto(`/wp-admin/admin.php?page=wc-orders&action=edit&id=${id}`);
+
+			const address = order.locator(".order_data_column .address").first();
+
+			await expect(address).toContainText("Rio de Janeiro - RJ");
+			await expect(address.getByText(COMPANY)).toHaveCount(1);
+			await admin.close();
 
 			// The browser, not the order, tells the 3DS who buys.
 			await checkout.open("test-50");
