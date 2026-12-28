@@ -312,7 +312,7 @@ My Account address pages: WooCommerce adds every address-location Blocks field t
 
 ## Development Environment Details
 
-- WordPress runs on PHP 8.3 from the image in `docker/wordpress/` (WP-CLI and msmtp, no Xdebug); `pnpm wp` runs WP-CLI inside it as `www-data`
+- WordPress runs on PHP 8.3 from the image in `docker/wordpress/` (WP-CLI pinned to the version CI installs, since `make-pot` output differs between releases; msmtp; no Xdebug); `pnpm wp` runs WP-CLI inside it as `www-data`
 - Development mode: `WP_ENVIRONMENT_TYPE=development`, `WP_DEBUG`, `WP_DEBUG_DISPLAY` and `SCRIPT_DEBUG` on, `WP_DEBUG_LOG` at `logs/debug.log`
 - Database: MariaDB; PHPMyAdmin on port 8081 (or `PHPMYADMIN_PORT` in a worktree)
 - Plugin mounted as volume for hot-reload

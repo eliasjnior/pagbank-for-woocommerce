@@ -2,42 +2,42 @@
 # This file is distributed under the GPL-2.0.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-28T04:01:49+00:00\n"
 "Project-Id-Version: PagBank for WooCommerce 2.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/pagbank-for-woocommerce\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T03:57:35+00:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: pagbank-for-woocommerce\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: pagbank-for-woocommerce.php
+#: pagbank-for-woocommerce.php:3
 msgid "PagBank for WooCommerce"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: pagbank-for-woocommerce.php
+#: pagbank-for-woocommerce.php:4
 msgid "https://github.com/pagseguro/pagbank-for-woocommerce"
 msgstr ""
 
 #. Description of the plugin
-#: pagbank-for-woocommerce.php
+#: pagbank-for-woocommerce.php:5
 msgid "Accept credit card, boleto and Pix payments in the WooCommerce checkout through PagBank."
 msgstr ""
 
 #. Author of the plugin
-#: pagbank-for-woocommerce.php
+#: pagbank-for-woocommerce.php:7
 #: src/core/Marketplace/WcfmIntegration.php:275
-#: src/core/Presentation/ApiHelpers.php:665
+#: src/core/Presentation/ApiHelpers.php:729
 msgid "PagBank"
 msgstr ""
 
 #. Author URI of the plugin
-#: pagbank-for-woocommerce.php
+#: pagbank-for-woocommerce.php:8
 msgid "https://pagseguro.uol.com.br/"
 msgstr ""
 
@@ -661,9 +661,9 @@ msgstr ""
 
 #. translators: %1$d: number of installments, %2$s: installment value.
 #: src/core/Gateways/CreditCardPaymentGateway.php:499
-#: src/core/Presentation/ApiHelpers.php:1044
+#: src/core/Presentation/ApiHelpers.php:1108
 #: dist/public/blocks/checkout-credit-card.js:4
-#, php-format,js-format
+#, js-format,php-format
 msgid "%1$dx of %2$s interest-free"
 msgstr ""
 
@@ -1060,70 +1060,70 @@ msgid "The application ID is invalid."
 msgstr ""
 
 #. translators: %1$s: order id, %2$s: blog name.
-#: src/core/Presentation/ApiHelpers.php:434
-#: src/core/Presentation/ApiHelpers.php:656
-#: src/core/Presentation/ApiHelpers.php:704
-#: src/core/Presentation/ApiHelpers.php:746
-#: src/core/Presentation/ApiHelpers.php:835
-#: src/core/Presentation/ApiHelpers.php:992
+#: src/core/Presentation/ApiHelpers.php:498
+#: src/core/Presentation/ApiHelpers.php:720
+#: src/core/Presentation/ApiHelpers.php:768
+#: src/core/Presentation/ApiHelpers.php:810
+#: src/core/Presentation/ApiHelpers.php:899
+#: src/core/Presentation/ApiHelpers.php:1056
 #, php-format
 msgid "Order %1$s - %2$s"
 msgstr ""
 
 #. translators: %s: blog name.
-#: src/core/Presentation/ApiHelpers.php:664
+#: src/core/Presentation/ApiHelpers.php:728
 #, php-format
 msgid "Payment to %s"
 msgstr ""
 
-#: src/core/Presentation/ApiHelpers.php:866
+#: src/core/Presentation/ApiHelpers.php:930
 msgid "The encrypted card is invalid. Please contact support."
 msgstr ""
 
-#: src/core/Presentation/ApiHelpers.php:885
+#: src/core/Presentation/ApiHelpers.php:949
 msgid "The payment token was not found."
 msgstr ""
 
-#: src/core/Presentation/ApiHelpers.php:961
+#: src/core/Presentation/ApiHelpers.php:1025
 msgid "Subscription"
 msgstr ""
 
-#: src/core/Presentation/ApiHelpers.php:1066
+#: src/core/Presentation/ApiHelpers.php:1130
 msgid "The refund amount must be greater than zero"
 msgstr ""
 
-#: src/core/Presentation/ApiHelpers.php:1082
-#: src/core/Presentation/ApiHelpers.php:1084
-#: src/core/Presentation/ApiHelpers.php:1151
+#: src/core/Presentation/ApiHelpers.php:1146
+#: src/core/Presentation/ApiHelpers.php:1148
+#: src/core/Presentation/ApiHelpers.php:1215
 msgid "An error occurred while trying to process the refund."
 msgstr ""
 
 #. translators: 1: error description from PagBank, 2: PagBank error code
-#: src/core/Presentation/ApiHelpers.php:1127
+#: src/core/Presentation/ApiHelpers.php:1191
 #, php-format
 msgid "%1$s (code %2$s)"
 msgstr ""
 
-#: src/core/Presentation/ApiHelpers.php:1136
+#: src/core/Presentation/ApiHelpers.php:1200
 msgid "PagBank declined the refund because the account does not have enough available balance yet."
 msgstr ""
 
-#: src/core/Presentation/ApiHelpers.php:1137
+#: src/core/Presentation/ApiHelpers.php:1201
 msgid "This usually happens when the sale amount has not been released yet by the account's receiving plan."
 msgstr ""
 
-#: src/core/Presentation/ApiHelpers.php:1138
+#: src/core/Presentation/ApiHelpers.php:1202
 msgid "Try again after the release or refund it from the PagBank dashboard."
 msgstr ""
 
 #. translators: %s: error description and code from PagBank
-#: src/core/Presentation/ApiHelpers.php:1145
+#: src/core/Presentation/ApiHelpers.php:1209
 #, php-format
 msgid "Refunds are temporarily unavailable at PagBank. Try again later or refund it from the PagBank dashboard. Details: %s"
 msgstr ""
 
 #. translators: %s: error description and code from PagBank
-#: src/core/Presentation/ApiHelpers.php:1155
+#: src/core/Presentation/ApiHelpers.php:1219
 #, php-format
 msgid "PagBank declined the refund: %s"
 msgstr ""
@@ -1286,7 +1286,7 @@ msgstr ""
 msgid "Invalid payment method."
 msgstr ""
 
-#: src/core/Presentation/PaymentGateways.php:186
+#: src/core/Presentation/PaymentGateways.php:203
 msgid "Official PagBank"
 msgstr ""
 

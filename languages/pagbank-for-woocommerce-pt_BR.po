@@ -1,43 +1,43 @@
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+"Language-Team: Portuguese (Brazil)\n"
+"Last-Translator: PagBank\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-28T04:02:38+00:00\n"
+"POT-Creation-Date: 2026-12-28T03:50:58+00:00\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "Project-Id-Version: PagBank for WooCommerce 2.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/pagbank-for-woocommerce\n"
-"Last-Translator: PagBank\n"
-"Language-Team: Portuguese (Brazil)\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T03:50:58+00:00\n"
-"PO-Revision-Date: 2026-12-28 00:00+0000\n"
-"Language: pt_BR\n"
-"Plural-Forms: nplurals=2; plural=(n > 1);\n"
-"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: pagbank-for-woocommerce\n"
+"X-Generator: WP-CLI 2.12.0\n"
 
 #. Plugin Name of the plugin
-#: pagbank-for-woocommerce.php
+#: pagbank-for-woocommerce.php:3
 msgid "PagBank for WooCommerce"
 msgstr "PagBank for WooCommerce"
 
 #. Plugin URI of the plugin
-#: pagbank-for-woocommerce.php
+#: pagbank-for-woocommerce.php:4
 msgid "https://github.com/pagseguro/pagbank-for-woocommerce"
 msgstr "https://github.com/pagseguro/pagbank-for-woocommerce"
 
 #. Description of the plugin
-#: pagbank-for-woocommerce.php
+#: pagbank-for-woocommerce.php:5
 msgid "Accept credit card, boleto and Pix payments in the WooCommerce checkout through PagBank."
 msgstr "Aceite pagamentos via cartão de crédito, boleto e Pix no checkout do WooCommerce através do PagBank."
 
 #. Author of the plugin
-#: pagbank-for-woocommerce.php
+#: pagbank-for-woocommerce.php:7
 #: src/core/Marketplace/WcfmIntegration.php:275
-#: src/core/Presentation/ApiHelpers.php:665
+#: src/core/Presentation/ApiHelpers.php:729
 msgid "PagBank"
 msgstr "PagBank"
 
 #. Author URI of the plugin
-#: pagbank-for-woocommerce.php
+#: pagbank-for-woocommerce.php:8
 msgid "https://pagseguro.uol.com.br/"
 msgstr "https://pagseguro.uol.com.br/"
 
@@ -661,9 +661,9 @@ msgstr "Ops, houve um erro com o token de pagamento."
 
 #. translators: %1$d: number of installments, %2$s: installment value.
 #: src/core/Gateways/CreditCardPaymentGateway.php:499
-#: src/core/Presentation/ApiHelpers.php:1044
+#: src/core/Presentation/ApiHelpers.php:1108
 #: dist/public/blocks/checkout-credit-card.js:4
-#, php-format,js-format
+#, js-format,php-format
 msgid "%1$dx of %2$s interest-free"
 msgstr "%1$dx de %2$s sem juros"
 
@@ -1060,70 +1060,70 @@ msgid "The application ID is invalid."
 msgstr "O ID da aplicação é inválido."
 
 #. translators: %1$s: order id, %2$s: blog name.
-#: src/core/Presentation/ApiHelpers.php:434
-#: src/core/Presentation/ApiHelpers.php:656
-#: src/core/Presentation/ApiHelpers.php:704
-#: src/core/Presentation/ApiHelpers.php:746
-#: src/core/Presentation/ApiHelpers.php:835
-#: src/core/Presentation/ApiHelpers.php:992
+#: src/core/Presentation/ApiHelpers.php:498
+#: src/core/Presentation/ApiHelpers.php:720
+#: src/core/Presentation/ApiHelpers.php:768
+#: src/core/Presentation/ApiHelpers.php:810
+#: src/core/Presentation/ApiHelpers.php:899
+#: src/core/Presentation/ApiHelpers.php:1056
 #, php-format
 msgid "Order %1$s - %2$s"
 msgstr "Pedido %1$s - %2$s"
 
 #. translators: %s: blog name.
-#: src/core/Presentation/ApiHelpers.php:664
+#: src/core/Presentation/ApiHelpers.php:728
 #, php-format
 msgid "Payment to %s"
 msgstr "Pagamento para %s"
 
-#: src/core/Presentation/ApiHelpers.php:866
+#: src/core/Presentation/ApiHelpers.php:930
 msgid "The encrypted card is invalid. Please contact support."
 msgstr "O cartão criptografado é inválido. Por favor, contate o suporte."
 
-#: src/core/Presentation/ApiHelpers.php:885
+#: src/core/Presentation/ApiHelpers.php:949
 msgid "The payment token was not found."
 msgstr "O token de pagamento não foi encontrado."
 
-#: src/core/Presentation/ApiHelpers.php:961
+#: src/core/Presentation/ApiHelpers.php:1025
 msgid "Subscription"
 msgstr "Assinatura"
 
-#: src/core/Presentation/ApiHelpers.php:1066
+#: src/core/Presentation/ApiHelpers.php:1130
 msgid "The refund amount must be greater than zero"
 msgstr "O valor para reembolso deve ser maior que zero"
 
-#: src/core/Presentation/ApiHelpers.php:1082
-#: src/core/Presentation/ApiHelpers.php:1084
-#: src/core/Presentation/ApiHelpers.php:1151
+#: src/core/Presentation/ApiHelpers.php:1146
+#: src/core/Presentation/ApiHelpers.php:1148
+#: src/core/Presentation/ApiHelpers.php:1215
 msgid "An error occurred while trying to process the refund."
 msgstr "Houve um erro ao tentar realizar o reembolso."
 
 #. translators: 1: error description from PagBank, 2: PagBank error code
-#: src/core/Presentation/ApiHelpers.php:1127
+#: src/core/Presentation/ApiHelpers.php:1191
 #, php-format
 msgid "%1$s (code %2$s)"
 msgstr "%1$s (código %2$s)"
 
-#: src/core/Presentation/ApiHelpers.php:1136
+#: src/core/Presentation/ApiHelpers.php:1200
 msgid "PagBank declined the refund because the account does not have enough available balance yet."
 msgstr "O PagBank recusou o reembolso porque a conta ainda não tem saldo disponível suficiente."
 
-#: src/core/Presentation/ApiHelpers.php:1137
+#: src/core/Presentation/ApiHelpers.php:1201
 msgid "This usually happens when the sale amount has not been released yet by the account's receiving plan."
 msgstr "Isso costuma acontecer quando o valor da venda ainda não foi liberado pelo plano de recebimento da conta."
 
-#: src/core/Presentation/ApiHelpers.php:1138
+#: src/core/Presentation/ApiHelpers.php:1202
 msgid "Try again after the release or refund it from the PagBank dashboard."
 msgstr "Tente novamente após a liberação ou faça o reembolso pelo painel do PagBank."
 
 #. translators: %s: error description and code from PagBank
-#: src/core/Presentation/ApiHelpers.php:1145
+#: src/core/Presentation/ApiHelpers.php:1209
 #, php-format
 msgid "Refunds are temporarily unavailable at PagBank. Try again later or refund it from the PagBank dashboard. Details: %s"
 msgstr "O reembolso está temporariamente indisponível no PagBank. Tente novamente mais tarde ou faça o reembolso pelo painel do PagBank. Detalhes: %s"
 
 #. translators: %s: error description and code from PagBank
-#: src/core/Presentation/ApiHelpers.php:1155
+#: src/core/Presentation/ApiHelpers.php:1219
 #, php-format
 msgid "PagBank declined the refund: %s"
 msgstr "O PagBank recusou o reembolso: %s"
@@ -1286,7 +1286,7 @@ msgstr "Chave de pedido inválida."
 msgid "Invalid payment method."
 msgstr "Método de pagamento inválido."
 
-#: src/core/Presentation/PaymentGateways.php:186
+#: src/core/Presentation/PaymentGateways.php:203
 msgid "Official PagBank"
 msgstr "Oficial PagBank"
 

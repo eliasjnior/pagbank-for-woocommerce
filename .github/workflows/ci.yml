@@ -179,7 +179,7 @@ jobs:
       - uses: ./.github/actions/setup-php
         with:
           composer-options: --no-dev --optimize-autoloader
-          tools: wp-cli
+          tools: wp-cli:3.0.1 # Same as docker/wordpress/Dockerfile: make-pot's output differs between releases.
       - uses: ./.github/actions/setup-node
 
       - name: Check version consistency

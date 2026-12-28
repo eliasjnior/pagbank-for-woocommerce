@@ -117,6 +117,8 @@ function parseMo(path: string): Map<string, string> {
 	return strings;
 }
 
+const isScript = (reference: string): boolean => reference.replace(/:\d+$/, "").endsWith(".js");
+
 const isTranslated = (entry: Entry): boolean =>
 	!entry.fuzzy && entry.msgstr.length > 0 && entry.msgstr.every((value) => value !== "");
 
@@ -145,7 +147,15 @@ const translated = [...po.values()].filter((entry) => pot.has(entry.key) && isTr
 
 if (Fs.existsSync(moPath)) {
 	const mo = parseMo(moPath);
-	const expected = new Map(translated.map((entry) => [entry.key, entry.msgstr.join("\u0000")]));
+	// make-mo leaves out the strings only scripts use: those live in the JSON files.
+	const expected = new Map(
+		translated
+			.filter(
+				(entry) =>
+					entry.references.length === 0 || entry.references.some((ref) => !isScript(ref)),
+			)
+			.map((entry) => [entry.key, entry.msgstr.join("\u0000")]),
+	);
 	const stale =
 		mo.size !== expected.size || [...expected].some(([key, value]) => mo.get(key) !== value);
 
@@ -161,11 +171,11 @@ const expectedJson = new Map<string, Map<string, string[]>>();
 
 for (const entry of translated) {
 	for (const reference of references.get(entry.key)?.references ?? entry.references) {
-		const file = reference.replace(/:\d+$/, "");
-
-		if (!file.endsWith(".js")) {
+		if (!isScript(reference)) {
 			continue;
 		}
+
+		const file = reference.replace(/:\d+$/, "");
 
 		const name = `${domain}-${locale}-${createHash("md5").update(file).digest("hex")}.json`;
 		const messages = expectedJson.get(name) ?? new Map<string, string[]>();
