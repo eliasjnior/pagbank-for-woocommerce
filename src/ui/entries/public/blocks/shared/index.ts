@@ -6,6 +6,7 @@
 
 // Components
 export { CardForm } from "./components/CardForm";
+export { CardPreview } from "./components/CardPreview";
 export { Label } from "./components/Label";
 export { SecuritySeal } from "./components/SecuritySeal";
 // Constants

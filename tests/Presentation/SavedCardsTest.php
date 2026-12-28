@@ -31,4 +31,31 @@ class SavedCardsTest extends TestCase {
 			'empty'             => array( '', '' ),
 		);
 	}
+
+	public function test_blocks_css_points_each_card_to_its_logo_and_expiry(): void {
+		$css = SavedCards::get_blocks_css(
+			array(
+				4 => array(
+					'brand'  => 'visa',
+					'last4'  => '2701',
+					'holder' => 'Maria',
+					'expiry' => '12/30',
+				),
+				9 => array(
+					'brand'  => '',
+					'last4'  => '1111',
+					'holder' => 'Maria',
+					'expiry' => '01/31"}</style>',
+				),
+			)
+		);
+
+		$this->assertStringContainsString( 'saved-tokens-4"]{--pagbank-saved-card:"";--pagbank-saved-card-logo:var(--pagbank-brand-visa);--pagbank-saved-card-expiry:"Valid until 12/30"}', $css );
+		$this->assertStringContainsString( 'saved-tokens-9"]{--pagbank-saved-card:"";--pagbank-saved-card-logo:var(--pagbank-brand-generic)', $css );
+		$this->assertStringNotContainsString( '<', $css );
+	}
+
+	public function test_blocks_css_is_empty_without_cards(): void {
+		$this->assertSame( '', SavedCards::get_blocks_css( array() ) );
+	}
 }

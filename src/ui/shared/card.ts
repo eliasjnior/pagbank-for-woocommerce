@@ -18,6 +18,10 @@ export const detectCardBrand = (number: string): string => {
 	return (type && BRANDS[type]) || "";
 };
 
+/** Number of a saved card, with bullets in place of the digits that are not stored. */
+export const formatSavedCardNumber = (brand: string, last4: string): string =>
+	brand === "amex" ? `•••• •••••• •${last4}` : `•••• •••• •••• ${last4}`;
+
 /** Card number as printed on the card, with bullets in place of the missing digits. */
 export const formatPreviewNumber = (number: string): string => {
 	const isAmex = detectCardBrand(number) === "amex";

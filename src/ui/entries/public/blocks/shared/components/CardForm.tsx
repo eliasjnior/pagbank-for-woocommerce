@@ -10,6 +10,7 @@ import { __ } from "@wordpress/i18n";
 import { type ReactNode, useState } from "react";
 import { detectCardBrand, formatPreviewNumber } from "@/shared/card";
 import { formatCardNumber, formatExpiry } from "../utils";
+import { CardPreview } from "./CardPreview";
 import { SecuritySeal } from "./SecuritySeal";
 
 interface CardFormProps {
@@ -45,37 +46,14 @@ export const CardForm = ({
 	return (
 		<div className="pagbank-card-form">
 			<div className="pagbank-card-form__layout">
-				<div className="pagbank-card-form__preview" aria-hidden="true">
-					<div
-						className={`pagbank-card-preview${isFlipped ? " is-flipped" : ""}`}
-						data-brand={brand}
-					>
-						<div className="pagbank-card-preview__card">
-							<div className="pagbank-card-preview__face">
-								<div className="pagbank-card-preview__top">
-									<span className="pagbank-card-preview__chip" />
-									<span className="pagbank-card-preview__brand" />
-								</div>
-								<div className="pagbank-card-preview__number">
-									{formatPreviewNumber(number)}
-								</div>
-								<div className="pagbank-card-preview__bottom">
-									<span className="pagbank-card-preview__holder">
-										{holder.trim() ||
-											__("Name on card", "pagbank-for-woocommerce")}
-									</span>
-									<span className="pagbank-card-preview__expiry">
-										{expiry || __("MM/YY", "pagbank-for-woocommerce")}
-									</span>
-								</div>
-							</div>
-							<div className="pagbank-card-preview__face pagbank-card-preview__face--back">
-								<div className="pagbank-card-preview__strip" />
-								<div className="pagbank-card-preview__cvc">{cvc || "•••"}</div>
-							</div>
-						</div>
-					</div>
-				</div>
+				<CardPreview
+					brand={brand}
+					number={formatPreviewNumber(number)}
+					holder={holder}
+					expiry={expiry}
+					cvc={cvc}
+					isFlipped={isFlipped}
+				/>
 
 				<div className="pagbank-card-form__fields">
 					<div className="pagbank-card-group">

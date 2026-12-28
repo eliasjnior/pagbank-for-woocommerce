@@ -91,10 +91,70 @@ class SavedCards {
 				sprintf(
 					/* translators: %s: expiry date, such as 10/29. */
 					__( 'Valid until %s', 'pagbank-for-woocommerce' ),
-					$token->get_expiry_month() . '/' . substr( $token->get_expiry_year(), -2 )
+					self::get_expiry( $token )
 				)
 			)
 		);
+	}
+
+	/**
+	 * Saved cards of the current customer, as the Blocks checkout draws them.
+	 *
+	 * @param string $gateway_id Gateway of the cards.
+	 *
+	 * @return array<int, array{brand: string, last4: string, holder: string, expiry: string}> By token id.
+	 */
+	public static function get_cards( string $gateway_id ): array {
+		if ( ! is_user_logged_in() ) {
+			return array();
+		}
+
+		$cards = array();
+
+		foreach ( WC_Payment_Tokens::get_customer_tokens( get_current_user_id(), $gateway_id ) as $token ) {
+			if ( $token instanceof PaymentToken ) {
+				$cards[ $token->get_id() ] = array(
+					'brand'  => self::get_brand( $token->get_card_type() ),
+					'last4'  => $token->get_last4(),
+					'holder' => $token->get_holder(),
+					'expiry' => self::get_expiry( $token ),
+				);
+			}
+		}
+
+		return $cards;
+	}
+
+	/**
+	 * Logo and expiry of each saved card on the Blocks checkout, whose options only take plain text.
+	 *
+	 * @param array<int, array{brand: string, last4: string, holder: string, expiry: string}> $cards Cards from get_cards().
+	 */
+	public static function get_blocks_css( array $cards ): string {
+		$css = '';
+
+		foreach ( $cards as $token_id => $card ) {
+			/* translators: %s: expiry date, such as 10/29. */
+			$expiry = sprintf( __( 'Valid until %s', 'pagbank-for-woocommerce' ), $card['expiry'] );
+
+			$css .= sprintf(
+				'label[for="radio-control-wc-payment-method-saved-tokens-%1$d"]{--pagbank-saved-card:"";--pagbank-saved-card-logo:var(--pagbank-brand-%2$s);--pagbank-saved-card-expiry:"%3$s"}',
+				$token_id,
+				$card['brand'] ? $card['brand'] : 'generic',
+				str_replace( array( '"', '\\', "\n", '<' ), '', $expiry )
+			);
+		}
+
+		return $css;
+	}
+
+	/**
+	 * Expiry as printed on the card, such as 10/29.
+	 *
+	 * @param PaymentToken $token Saved card.
+	 */
+	private static function get_expiry( PaymentToken $token ): string {
+		return $token->get_expiry_month() . '/' . substr( $token->get_expiry_year(), -2 );
 	}
 
 	/**

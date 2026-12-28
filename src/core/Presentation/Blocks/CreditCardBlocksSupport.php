@@ -13,6 +13,7 @@ use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\PaymentGateways;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Helpers;
+use PagBank_WooCommerce\Presentation\SavedCards;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -103,6 +104,14 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 
 		PaymentGateways::enqueue_card_form_styles();
 
+		// A handle of its own: the one of the form may already be printed, and WooCommerce calls this more than once.
+		if ( ! wp_style_is( 'pagbank-blocks-saved-cards', 'registered' ) ) {
+			wp_register_style( 'pagbank-blocks-saved-cards', false, array(), PAGBANK_WOOCOMMERCE_VERSION );
+			wp_add_inline_style( 'pagbank-blocks-saved-cards', SavedCards::get_blocks_css( SavedCards::get_cards( $this->name ) ) );
+		}
+
+		wp_enqueue_style( 'pagbank-blocks-saved-cards' );
+
 		if ( function_exists( 'wp_set_script_translations' ) ) {
 			wp_set_script_translations( 'pagbank-credit-card-blocks', 'pagbank-for-woocommerce' );
 		}
@@ -163,6 +172,7 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			'api_3ds_session_url'                => $this->gateway ? $this->gateway->get_api_3ds_session_url() : '',
 			'threeds_nonce'                      => wp_create_nonce( 'pagbank_get_3ds_session' ),
 			'threeds_saved_cards'                => (object) ( $this->gateway ? $this->gateway->get_saved_cards_requiring_threeds() : array() ),
+			'saved_cards'                        => (object) SavedCards::get_cards( $this->name ),
 			'messages'                           => array(
 				'invalid_public_key'            => __( 'Invalid public key.', 'pagbank-for-woocommerce' ),
 				'invalid_holder_name'           => __( 'Invalid cardholder name.', 'pagbank-for-woocommerce' ),

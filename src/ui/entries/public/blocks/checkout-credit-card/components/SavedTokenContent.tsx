@@ -9,10 +9,13 @@ import type {
 	EmitResponseProps,
 	EventRegistrationProps,
 } from "@woocommerce/types";
+import { createPortal } from "@wordpress/element";
 import { useEffect, useRef } from "react";
+import { formatSavedCardNumber } from "@/shared/card";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
-import { SecuritySeal, use3DS } from "../../shared";
+import { CardPreview, SecuritySeal, use3DS } from "../../shared";
 import { useInstallments } from "../hooks/useInstallments";
+import { useSavedCardPanel } from "../hooks/useSavedCardPanel";
 import { settings } from "../settings";
 import { authenticatePayment } from "../threeds";
 import { InstallmentsSelect } from "./InstallmentsSelect";
@@ -37,6 +40,8 @@ export const SavedTokenContent = ({
 		cartTotalInCents: billing.cartTotal.value,
 		paymentToken: token,
 	});
+
+	const panel = useSavedCardPanel(token);
 
 	// Ref for the payment data to avoid re-registering callback
 	const paymentRef = useRef({ installments, installmentPlans, billing });
@@ -86,19 +91,36 @@ export const SavedTokenContent = ({
 		return unsubscribe;
 	}, [token, authenticate]);
 
-	return (
-		<div className="pagbank-card-form">
-			{settings.installments_enabled && !settings.cart_has_subscription && (
-				<InstallmentsSelect
-					id={`pagbank-installments-${token}`}
-					value={installments}
-					onChange={setInstallments}
-					plans={installmentPlans}
-					isLoading={isLoading || isAuthenticating}
-				/>
-			)}
+	const card = settings.saved_cards?.[token];
 
-			<SecuritySeal logoUrl={settings.logo_url} />
+	const content = (
+		<div className="pagbank-card-form pagbank-card-form--saved">
+			<div className="pagbank-card-form__layout">
+				{card && (
+					<CardPreview
+						brand={card.brand}
+						number={formatSavedCardNumber(card.brand, card.last4)}
+						holder={card.holder}
+						expiry={card.expiry}
+					/>
+				)}
+
+				<div className="pagbank-card-form__fields">
+					{settings.installments_enabled && !settings.cart_has_subscription && (
+						<InstallmentsSelect
+							id={`pagbank-installments-${token}`}
+							value={installments}
+							onChange={setInstallments}
+							plans={installmentPlans}
+							isLoading={isLoading || isAuthenticating}
+						/>
+					)}
+
+					<SecuritySeal logoUrl={settings.logo_url} />
+				</div>
+			</div>
 		</div>
 	);
+
+	return panel ? createPortal(content, panel) : content;
 };
