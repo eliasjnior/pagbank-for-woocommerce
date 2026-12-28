@@ -22,6 +22,7 @@ import {
 	type ThreeDSAuthenticateParams,
 	use3DS,
 } from "../../shared";
+import { getThreeDSCustomerName, getThreeDSPhone } from "../../shared/threeds-customer";
 import { settings } from "../settings";
 
 interface ContentProps {
@@ -171,7 +172,7 @@ export const Content = ({
 
 				// 3DS Authentication is MANDATORY for debit cards
 				const cellphone = parsePhoneNumber(
-					currentBilling.billingData["pagbank/cellphone"],
+					getThreeDSPhone(currentBilling.billingData),
 					"BR",
 				);
 
@@ -193,7 +194,7 @@ export const Content = ({
 
 				const threeDSParams: ThreeDSAuthenticateParams = {
 					customer: {
-						name: `${currentBilling.billingData.first_name} ${currentBilling.billingData.last_name}`,
+						name: getThreeDSCustomerName(currentBilling.billingData, holder),
 						email: currentBilling.billingData.email,
 						phones: [
 							{

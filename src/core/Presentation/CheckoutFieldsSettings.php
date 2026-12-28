@@ -61,8 +61,8 @@ class CheckoutFieldsSettings {
 
 	/**
 	 * The field groups, with the defaults of a store that never saved the
-	 * settings. PagBank refuses an order without the locked ones, so they can
-	 * only be renamed. The ones with a `person_type` are for that person type alone.
+	 * settings. PagBank needs the locked ones, the cellphone for the 3DS
+	 * authentication, so they can only be renamed. The ones with a `person_type` are for that person type alone.
 	 */
 	public const GROUPS = array(
 		'document'     => array(
@@ -78,13 +78,13 @@ class CheckoutFieldsSettings {
 			'labels'   => array( 'number' ),
 		),
 		'neighborhood' => array(
-			'locked'   => false,
+			'locked'   => true,
 			'enabled'  => true,
 			'required' => true,
 			'labels'   => array( 'neighborhood' ),
 		),
 		'cellphone'    => array(
-			'locked'   => false,
+			'locked'   => true,
 			'enabled'  => true,
 			'required' => true,
 			'labels'   => array( 'cellphone' ),

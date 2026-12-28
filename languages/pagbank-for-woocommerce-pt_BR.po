@@ -3350,32 +3350,32 @@ msgid "CPF and CNPJ"
 msgstr "CPF e CNPJ"
 
 #: dist/admin/general-settings.js
-msgid "PagBank refuses a payment without the CPF or CNPJ of the customer, so these fields can be renamed but not turned off."
-msgstr "O PagBank recusa o pagamento sem o CPF ou CNPJ do cliente. Por isso, estes campos podem ser renomeados, mas não desativados."
+msgid "PagBank refuses a payment without the CPF or CNPJ of the customer."
+msgstr "O PagBank recusa um pagamento sem o CPF ou CNPJ do cliente."
 
 #: dist/admin/general-settings.js
 msgid "Address number"
 msgstr "Número do endereço"
 
 #: dist/admin/general-settings.js
-msgid "PagBank refuses an address without the number, so this field can be renamed but not turned off."
-msgstr "O PagBank recusa o endereço sem o número. Por isso, este campo pode ser renomeado, mas não desativado."
+msgid "PagBank refuses an address without the number."
+msgstr "O PagBank recusa um endereço sem o número."
 
 #: dist/admin/general-settings.js
 msgid "Address neighborhood"
 msgstr "Bairro do endereço"
 
 #: dist/admin/general-settings.js
-msgid "An NF-e cannot be issued without the neighborhood of the customer. When it is empty, PagBank receives “N/A” in its place."
-msgstr "Não é possível emitir NF-e sem o bairro do cliente. Quando ele está vazio, o PagBank recebe “N/A” no lugar."
+msgid "PagBank requires the neighborhood in every address, and so does the NF-e."
+msgstr "O PagBank exige o bairro em todos os endereços, e a NF-e também."
 
 #: dist/admin/general-settings.js
 msgid "Customer cellphone"
 msgstr "Celular do cliente"
 
 #: dist/admin/general-settings.js
-msgid "For the store to contact the customer. PagBank does not receive it."
-msgstr "Para a loja falar com o cliente. O PagBank não o recebe."
+msgid "PagBank requires it to authenticate a card with 3DS, which every debit card payment needs."
+msgstr "O PagBank o exige para autenticar um cartão com 3DS, obrigatório em todo pagamento com cartão de débito."
 
 #: dist/admin/general-settings.js
 msgid "State registration"
@@ -3437,6 +3437,10 @@ msgstr "O plugin que pede o CPF ou CNPJ não informa ao PagBank qual deles o cli
 #: dist/admin/general-settings.js
 msgid "Another plugin already adds this to both checkouts, so PagBank does not add it again. Change it in the settings of that plugin."
 msgstr "Outro plugin já adiciona isto aos dois checkouts, então o PagBank não adiciona de novo. Altere nas configurações daquele plugin."
+
+#: dist/admin/general-settings.js
+msgid "PagBank needs this field for the integration to work, so it cannot be turned off."
+msgstr "Este campo é necessário para o funcionamento da integração com o PagBank, por isso não pode ser desativado."
 
 #: dist/admin/general-settings.js
 msgid "Show at checkout"

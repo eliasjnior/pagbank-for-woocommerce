@@ -82,9 +82,9 @@ class AddressFormatting {
 		$formats = is_array( $formats ) ? $formats : array();
 
 		if ( $this->is_checkout_form_page() ) {
-			if ( isset( $formats['BR'] ) ) {
-				$formats['BR'] = self::strip_custom_address_placeholders( (string) $formats['BR'] );
-			}
+			$formats['BR'] = isset( $formats['BR'] )
+				? self::strip_custom_address_placeholders( (string) $formats['BR'] )
+				: "{name}\n{company}\n{address_1}\n{address_2}\n{city} - {state_code}\n{postcode}\n{country}";
 
 			return $formats;
 		}
@@ -93,7 +93,7 @@ class AddressFormatting {
 			return $formats;
 		}
 
-		$formats['BR'] = "{name}\n{address_1}, {number}\n{address_2}\n{neighborhood}\n{city}\n{state}\n{postcode}\n{country}\n{cellphone}";
+		$formats['BR'] = "{name}\n{address_1}, {number}\n{address_2}\n{neighborhood}\n{city_state}\n{postcode}\n{country}\n{cellphone}";
 
 		return $formats;
 	}
@@ -140,12 +140,16 @@ class AddressFormatting {
 				'number'       => '',
 				'neighborhood' => '',
 				'cellphone'    => '',
+				'city'         => '',
+				'state'        => '',
 			)
 		);
 
 		$replacements['{number}']       = (string) $args['number'];
 		$replacements['{neighborhood}'] = (string) $args['neighborhood'];
 		$replacements['{cellphone}']    = (string) $args['cellphone'];
+		// "Rio de Janeiro - RJ": the full state name reads as a repeated city.
+		$replacements['{city_state}']   = implode( ' - ', array_filter( array( (string) $args['city'], (string) $args['state'] ), 'strlen' ) );
 
 		return $replacements;
 	}

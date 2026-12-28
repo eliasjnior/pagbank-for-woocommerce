@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+	ADMIN_STATE,
 	CARDS,
 	Checkout,
 	type CheckoutKind,
@@ -13,6 +14,9 @@ import {
 	setGatewaySettings,
 	waitForOrder,
 } from "./helpers.ts";
+
+/** The seeded company. */
+const COMPANY = "Empresa de Teste Ltda";
 
 test.use({ storageState: CUSTOMER_STATE });
 
@@ -111,16 +115,63 @@ test.describe("company", () => {
 	test.use({ storageState: COMPANY_STATE });
 
 	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
-		test(`${kind} checkout sends the CNPJ`, async ({ page }) => {
+		test(`${kind} checkout sends the CNPJ and the name of the company`, async ({
+			browser,
+			page,
+		}) => {
 			const checkout = new Checkout(page, kind);
 
 			await checkout.open("test-50");
-			await checkout.choose("pagbank_pix");
+
+			if (kind === "blocks") {
+				await expect(
+					page.locator(".wc-block-components-address-card").first(),
+				).toContainText("Rio de Janeiro - RJ");
+			}
+
+			await checkout.choose("pagbank_boleto");
 			await checkout.submit();
 
-			const { customer } = await mockOrder(await waitForOrder(page));
+			const id = await waitForOrder(page);
+			const { customer, charges } = await mockOrder(id);
 
-			expect(customer.tax_id).toBe("11222333000181");
+			await expect(page.locator("address").first()).toContainText("Rio de Janeiro - RJ");
+			expect(customer).toMatchObject({ name: COMPANY, tax_id: "11222333000181" });
+			expect(charges?.[0].payment_method).toMatchObject({
+				boleto: { holder: { name: COMPANY, tax_id: "11222333000181" } },
+			});
+
+			const admin = await browser.newContext({ storageState: ADMIN_STATE });
+			const order = await admin.newPage();
+
+			await order.goto(`/wp-admin/admin.php?page=wc-orders&action=edit&id=${id}`);
+
+			const address = order.locator(".order_data_column .address").first();
+
+			await expect(address).toContainText("Rio de Janeiro - RJ");
+			await expect(address.getByText(COMPANY)).toHaveCount(1);
+			await admin.close();
+
+			// The browser, not the order, tells the 3DS who buys.
+			await checkout.open("test-50");
+			await checkout.choose("pagbank_debit_card");
+
+			// WooCommerce prints an empty list of saved cards, which left a gap above the form.
+			await expect(
+				page.locator('.wc-saved-payment-methods[data-count="0"]:visible'),
+			).toHaveCount(0);
+			await checkout.fillCard("pagbank_debit_card", CARDS.frictionless);
+			await checkout.submit();
+			await waitForOrder(page);
+
+			const log = await mock<
+				Array<{ path: string; request: { customer?: { name: string } } }>
+			>("GET", "log");
+
+			expect(
+				log.find(({ path }) => path.endsWith("/3ds/authentications"))?.request.customer
+					?.name,
+			).toBe(COMPANY);
 		});
 	}
 });

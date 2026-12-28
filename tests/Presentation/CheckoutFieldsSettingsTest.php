@@ -131,7 +131,6 @@ class CheckoutFieldsSettingsTest extends TestCase {
 			'defaults'                        => array( array(), $defaults, $defaults ),
 			'all on'                          => array( $on, $all, $all ),
 			'all off'                         => array( array( 'settings' => array( 'masks' => array_fill_keys( $all, false ) ) ), array(), array() ),
-			'group turned off'                => array( array( 'settings' => array( 'groups' => array( 'cellphone' => array( 'enabled' => false ) ) ) ), array( 'cpf', 'cnpj' ), array( 'cpf', 'cnpj' ) ),
 			'Brazilian Market'                => array( $market, array(), $all ),
 			'Brazilian Market without masks'  => array( $no_mask, array( 'postcode', 'phone' ), $all ),
 			'LinkNacional'                    => array( $linknacional, array( 'postcode' ), array( 'postcode' ) ),
@@ -155,18 +154,21 @@ class CheckoutFieldsSettingsTest extends TestCase {
 	}
 
 	/**
-	 * PagBank refuses an order without the document or the number, so no request
-	 * can turn them off.
+	 * PagBank needs these fields, the cellphone for the 3DS authentication, so no
+	 * request can turn them off.
 	 */
 	public function test_locked_groups_cannot_be_turned_off(): void {
 		$groups = CheckoutFieldsSettings::normalize( self::ALL_OFF )['groups'];
 
-		$this->assertTrue( $groups['document']['enabled'] );
-		$this->assertTrue( $groups['document']['required'] );
-		$this->assertTrue( $groups['number']['enabled'] );
-		$this->assertTrue( $groups['number']['required'] );
-		$this->assertFalse( $groups['neighborhood']['enabled'] );
-		$this->assertFalse( $groups['cellphone']['required'] );
+		foreach ( array_keys( self::ALL_OFF['groups'] ) as $group ) {
+			$this->assertTrue( $groups[ $group ]['enabled'], $group );
+			$this->assertTrue( $groups[ $group ]['required'], $group );
+		}
+
+		// What the integration works without is off until the merchant wants it.
+		foreach ( array( 'ie', 'im', 'rg', 'birthdate', 'gender' ) as $group ) {
+			$this->assertFalse( CheckoutFieldsSettings::normalize( array() )['groups'][ $group ]['enabled'], $group );
+		}
 	}
 
 	/**
@@ -195,17 +197,17 @@ class CheckoutFieldsSettingsTest extends TestCase {
 	 */
 	public function test_reads_the_saved_option(): void {
 		$GLOBALS['pagbank_test_options'][ CheckoutFieldsSettings::OPTION ] = array(
-			'groups' => array( 'cellphone' => array( 'required' => false ) ),
+			'groups' => array( 'ie' => array( 'required' => false ) ),
 			'labels' => array( 'cellphone' => 'WhatsApp' ),
 		);
 
 		$this->assertSame( 'WhatsApp', CheckoutFieldsSettings::label( 'cellphone' ) );
-		$this->assertFalse( CheckoutFieldsSettings::is_required( 'cellphone' ) );
+		$this->assertFalse( CheckoutFieldsSettings::is_required( 'ie' ) );
 		$this->assertTrue( CheckoutFieldsSettings::is_required( 'neighborhood' ) );
 	}
 
 	/**
-	 * A group turned off is shown by nobody; another plugin still shows its own.
+	 * Ours fill in what another plugin does not show, even if the settings say no.
 	 */
 	public function test_settings_and_third_party_plugins_resolve_together(): void {
 		$state = array(
@@ -219,8 +221,9 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		$expected = array(
 			'document'     => LegacyCheckoutFields::PROVIDED_BY_PAGBANK,
 			'number'       => LegacyCheckoutFields::PROVIDED_BY_PAGBANK,
-			'neighborhood' => LegacyCheckoutFields::PROVIDED_BY_NOBODY,
+			'neighborhood' => LegacyCheckoutFields::PROVIDED_BY_PAGBANK,
 			'cellphone'    => LegacyCheckoutFields::PROVIDED_BY_LINKNACIONAL,
+			'im'           => LegacyCheckoutFields::PROVIDED_BY_NOBODY,
 		);
 
 		$this->assertSame( $expected, array_intersect_key( LegacyCheckoutFields::resolve_providers( $state ), $expected ) );
@@ -229,7 +232,8 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		$provides = LegacyCheckoutFields::resolve_provides( $state );
 
 		$this->assertFalse( $provides['document'] );
-		$this->assertTrue( $provides['neighborhood'] );
+		$this->assertFalse( $provides['neighborhood'] );
+		$this->assertTrue( $provides['im'] );
 		$this->assertTrue( $provides['cellphone'] );
 	}
 
@@ -250,8 +254,8 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_BRAZILIAN_MARKET, $classic['document'] );
 		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, $blocks['document'] );
 		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_BRAZILIAN_MARKET, $classic['neighborhood'] );
-		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_NOBODY, $blocks['neighborhood'] );
-		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_NOBODY, $classic['cellphone'] );
+		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, $blocks['neighborhood'] );
+		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, $classic['cellphone'] );
 	}
 
 	/**
@@ -261,7 +265,7 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		$settings = array(
 			'groups' => array(
 				'neighborhood' => array( 'required' => false ),
-				'cellphone'    => array( 'required' => false ),
+				'im'           => array( 'enabled' => true ),
 			),
 			'labels' => array(
 				'persontype'   => 'Comprar como',
@@ -277,11 +281,11 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		$this->assertSame( 'CPF', $billing['billing_cpf']['label'] );
 		$this->assertSame( 'Empresa', $billing['billing_company']['label'] );
 		$this->assertSame( 'Bairro ou distrito', $billing['billing_neighborhood']['label'] );
-		$this->assertFalse( $billing['billing_neighborhood']['required'] );
-		$this->assertFalse( $billing['billing_cellphone']['required'] );
+		$this->assertTrue( $billing['billing_neighborhood']['required'] );
+		$this->assertArrayHasKey( 'billing_im', $billing );
 		$this->assertTrue( $billing['billing_number']['required'] );
 		$this->assertSame( 'Bairro ou distrito', $shipping['shipping_neighborhood']['label'] );
-		$this->assertFalse( $shipping['shipping_neighborhood']['required'] );
+		$this->assertTrue( $shipping['shipping_neighborhood']['required'] );
 	}
 
 	/**

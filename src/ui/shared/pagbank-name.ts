@@ -4,7 +4,7 @@
  * receives.
  */
 
-const RULES: [RegExp, string][] = [
+const PERSON_RULES: [RegExp, string][] = [
 	[/’/g, "'"],
 	[/\p{N}+/gu, ""],
 	[/[^\p{L}\p{M}\s'-]+/gu, " "],
@@ -13,11 +13,18 @@ const RULES: [RegExp, string][] = [
 	[/\s+/gu, " "],
 ];
 
-export const sanitizePagBankName = (name: string): string =>
-	RULES.reduce(
-		(value, [pattern, replacement]) => value.replace(pattern, replacement),
-		name,
-	).trim();
+/** A company may have digits in its name, such as "3M do Brasil". */
+const COMPANY_RULES: [RegExp, string][] = [
+	[/’/g, "'"],
+	[/[^\p{L}\p{M}\p{N}\s'-]+/gu, " "],
+	[/(?<![\p{L}\p{M}\p{N}])['-]+|['-]+(?![\p{L}\p{M}\p{N}])/gu, " "],
+	[/\s+/gu, " "],
+];
+
+export const sanitizePagBankName = (name: string, isCompany = false): string =>
+	(isCompany ? COMPANY_RULES : PERSON_RULES)
+		.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), name)
+		.trim();
 
 /**
  * Sanitize each candidate and return the first with a first name and a surname,
@@ -27,4 +34,21 @@ export const toPagBankCustomerName = (...candidates: (string | undefined)[]): st
 	const names = candidates.map((name) => sanitizePagBankName(name ?? "")).filter(Boolean);
 
 	return names.find((name) => name.includes(" ")) ?? names[0] ?? "";
+};
+
+interface Buyer {
+	/** "1" (CPF), "2" (CNPJ) or empty in a store that asks for only one of them. */
+	personType?: string;
+	/** Whatever document the customer typed, when it may be a CNPJ. */
+	document?: string;
+	company?: string;
+}
+
+/** The name of the company that buys, or empty when a person does. */
+export const toPagBankCompanyName = ({ personType, document, company }: Buyer): string => {
+	const isCompany = personType
+		? personType === "2"
+		: (document ?? "").replace(/[^0-9A-Za-z]/g, "").length === 14;
+
+	return isCompany ? sanitizePagBankName(company ?? "", true) : "";
 };

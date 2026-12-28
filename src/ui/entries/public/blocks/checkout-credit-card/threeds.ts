@@ -7,6 +7,7 @@
 import type { BillingDataProps } from "@woocommerce/types";
 import parsePhoneNumber from "libphonenumber-js/mobile";
 import type { InstallmentPlan, ThreeDSAuthenticateParams, ThreeDSResult } from "../shared";
+import { getThreeDSCustomerName, getThreeDSPhone } from "../shared/threeds-customer";
 import { settings } from "./settings";
 
 /**
@@ -36,7 +37,7 @@ export const authenticatePayment = async ({
 	installmentPlans,
 }: AuthenticatePaymentParams): Promise<AuthenticatePaymentResult> => {
 	const { billingData, cartTotal, currency } = billing;
-	const cellphone = parsePhoneNumber(billingData["pagbank/cellphone"] ?? "", "BR");
+	const cellphone = parsePhoneNumber(getThreeDSPhone(billingData), "BR");
 
 	if (cellphone?.getType() !== "MOBILE") {
 		return { error: settings.messages.invalid_cellphone };
@@ -47,7 +48,7 @@ export const authenticatePayment = async ({
 
 	const result = await authenticate({
 		customer: {
-			name: `${billingData.first_name} ${billingData.last_name}`,
+			name: getThreeDSCustomerName(billingData, "holder" in card ? card.holder.name : ""),
 			email: billingData.email,
 			phones: [
 				{

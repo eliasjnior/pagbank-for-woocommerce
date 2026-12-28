@@ -12,7 +12,7 @@ export type Provider = "pagbank" | "brazilian_market" | "linknacional" | "unavai
 
 export interface FieldGroup {
 	id: string;
-	/** PagBank needs the group, so it can only be renamed. */
+	/** PagBank needs the group, so its switch is on and cannot be changed. */
 	locked: boolean;
 	enabled: boolean;
 	required: boolean;

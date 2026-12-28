@@ -46,4 +46,31 @@ class AddressFormattingTest extends TestCase {
 			AddressFormatting::strip_custom_address_placeholders( "{address_1} {number}\n{neighborhood}\n{city} {neighborhood} {state}" )
 		);
 	}
+
+	/**
+	 * The full name of the state reads as a repeated city in Rio de Janeiro and São Paulo.
+	 *
+	 * @dataProvider city_state_provider
+	 */
+	public function test_city_and_state_share_a_line( string $city, string $state, string $expected ): void {
+		$formatting   = ( new \ReflectionClass( AddressFormatting::class ) )->newInstanceWithoutConstructor();
+		$replacements = $formatting->add_address_replacements(
+			array(),
+			array(
+				'city'  => $city,
+				'state' => $state,
+			)
+		);
+
+		$this->assertSame( $expected, $replacements['{city_state}'] );
+	}
+
+	public function city_state_provider(): array {
+		return array(
+			'both'          => array( 'Rio de Janeiro', 'RJ', 'Rio de Janeiro - RJ' ),
+			'without state' => array( 'Rio de Janeiro', '', 'Rio de Janeiro' ),
+			'without city'  => array( '', 'RJ', 'RJ' ),
+			'neither'       => array( '', '', '' ),
+		);
+	}
 }
