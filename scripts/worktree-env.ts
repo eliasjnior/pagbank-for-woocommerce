@@ -55,18 +55,6 @@ function pinnedBase() {
 	return base;
 }
 
-// Feeds the URL column of `wt list` (`[list] url` in .config/wt.toml), which can only read
-// Worktrunk's per-branch vars.
-function recordUrl(url: string) {
-	try {
-		execFileSync("wt", ["-C", rootDir, "config", "state", "vars", "set", `wpurl=${url}`], {
-			stdio: "ignore",
-		});
-	} catch {
-		// Worktrunk is optional, and a detached HEAD has no branch to store the URL on.
-	}
-}
-
 function isPortFree(port: number) {
 	return new Promise<boolean>((resolve) => {
 		const server = createServer()
@@ -95,7 +83,6 @@ if (git("rev-parse", "--git-dir") === git("rev-parse", "--git-common-dir") && !f
 }
 
 if (readBase(envFile) !== undefined && !force) {
-	recordUrl(readEnv(envFile, "WP_URL") ?? "");
 	console.log(
 		`.env already reserves ports from ${readBase(envFile)}. Use --force to pick new ones.`,
 	);
@@ -161,8 +148,6 @@ writeFileSync(
 		"",
 	].join("\n"),
 );
-
-recordUrl(url);
 
 console.log(`Reserved ports ${first}-${first + 9} for ${project}:`);
 console.log(`  WordPress   ${url}`);

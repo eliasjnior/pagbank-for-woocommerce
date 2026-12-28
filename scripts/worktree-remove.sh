@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Releases what a worktree's stack leaves behind, so the worktree folder can be deleted.
-# Worktrunk (`wt remove`) and Orca run it before deleting a worktree.
+# Orca runs it before deleting a worktree.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
