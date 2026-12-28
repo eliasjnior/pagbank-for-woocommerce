@@ -53,6 +53,11 @@ class ThreeDSAuthentication {
 	public const LEGACY_OPTION = 'threeds_allow_unsupported';
 
 	/**
+	 * Gateway whose payments carry the 3DS outcome.
+	 */
+	private const GATEWAY_ID = 'pagbank_credit_card';
+
+	/**
 	 * Instance.
 	 */
 	private static ?ThreeDSAuthentication $instance = null;
@@ -73,6 +78,10 @@ class ThreeDSAuthentication {
 	 */
 	public function __construct() {
 		add_action( 'woocommerce_admin_order_data_after_order_details', array( $this, 'render_admin_order_status' ) );
+
+		// After WooCommerce prints the order status (priority 10), with HPOS and with the posts-based list.
+		add_action( 'manage_woocommerce_page_wc-orders_custom_column', array( $this, 'render_order_list_badge' ), 20, 2 );
+		add_action( 'manage_shop_order_posts_custom_column', array( $this, 'render_order_list_badge' ), 20, 2 );
 	}
 
 	/**
@@ -171,6 +180,21 @@ class ThreeDSAuthentication {
 	}
 
 	/**
+	 * Whether the merchant should review the order for lacking the liability shift.
+	 *
+	 * @param string $payment_method Payment method of the order.
+	 * @param string $threeds_status Value of STATUS_META.
+	 * @param string $order_status   Order status, without the wc- prefix.
+	 */
+	public static function should_flag_order( string $payment_method, string $threeds_status, string $order_status ): bool {
+		// A refused card leaves its status behind when the customer then pays with another method.
+		return self::GATEWAY_ID === $payment_method
+			&& '' !== $threeds_status
+			&& ! self::is_liability_shifted( $threeds_status )
+			&& ! in_array( $order_status, array( 'failed', 'cancelled', 'refunded' ), true );
+	}
+
+	/**
 	 * Merchant-facing description of a status.
 	 *
 	 * @param string $status Classified status.
@@ -205,17 +229,50 @@ class ThreeDSAuthentication {
 	public function render_admin_order_status( WC_Order $order ): void {
 		$status = (string) $order->get_meta( self::STATUS_META );
 
-		if ( '' === $status ) {
+		if ( '' === $status || self::GATEWAY_ID !== $order->get_payment_method() ) {
 			return;
 		}
 
-		$color = self::is_liability_shifted( $status ) ? '#007017' : '#b32d2e';
+		$is_flagged = self::should_flag_order( $order->get_payment_method(), $status, $order->get_status() );
+		$color      = self::is_liability_shifted( $status ) ? '#007017' : '#b32d2e';
 
 		printf(
-			'<p class="form-field form-field-wide pagbank-threeds-status"><strong>%1$s</strong><br><span style="color:%2$s">%3$s</span></p>',
+			'<p class="form-field form-field-wide pagbank-threeds-status"><span style="%1$s"><strong>%2$s</strong><br><span style="color:%3$s">%4$s</span>%5$s</span></p>',
+			esc_attr( $is_flagged ? 'display:block;padding:8px 12px;border-left:4px solid #b32d2e;background:#fcf0f1' : '' ),
 			esc_html__( '3DS authentication (PagBank):', 'pagbank-for-woocommerce' ),
 			esc_attr( $color ),
-			esc_html( self::describe( $status ) )
+			esc_html( self::describe( $status ) ),
+			$is_flagged ? '<br><strong>' . esc_html__( 'Review this order before shipping it.', 'pagbank-for-woocommerce' ) . '</strong>' : ''
+		);
+	}
+
+	/**
+	 * Flag orders without the liability shift next to their status in the order list.
+	 *
+	 * @param mixed $column Column being rendered.
+	 * @param mixed $order  Order, or its ID in the posts-based list.
+	 */
+	public function render_order_list_badge( $column = '', $order = null ): void {
+		if ( 'order_status' !== $column ) {
+			return;
+		}
+
+		$order = Hooks::resolve_order( $order );
+
+		if ( null === $order ) {
+			return;
+		}
+
+		$status = (string) $order->get_meta( self::STATUS_META );
+
+		if ( ! self::should_flag_order( $order->get_payment_method(), $status, $order->get_status() ) ) {
+			return;
+		}
+
+		printf(
+			' <mark class="order-status tips pagbank-threeds-badge" style="background:#facfd2;color:#8a2424" data-tip="%1$s"><span>%2$s</span></mark>',
+			esc_attr( self::describe( $status ) ),
+			esc_html__( 'No 3DS', 'pagbank-for-woocommerce' )
 		);
 	}
 }

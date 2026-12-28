@@ -237,4 +237,37 @@ class ThreeDSAuthenticationTest extends TestCase {
 
 		$this->assertStringContainsString( 'NOT_AUTHENTICATED', ThreeDSAuthentication::describe( 'NOT_AUTHENTICATED' ) );
 	}
+
+	/**
+	 * Orders without the liability shift are flagged while there is something to review.
+	 *
+	 * @dataProvider provide_flagged_orders
+	 *
+	 * @param string $payment_method Payment method of the order.
+	 * @param string $threeds_status Stored 3DS status.
+	 * @param string $order_status   Order status.
+	 * @param bool   $expected       Expected result.
+	 */
+	public function test_should_flag_order( string $payment_method, string $threeds_status, string $order_status, bool $expected ): void {
+		$this->assertSame( $expected, ThreeDSAuthentication::should_flag_order( $payment_method, $threeds_status, $order_status ) );
+	}
+
+	/**
+	 * Cases for test_should_flag_order.
+	 */
+	public static function provide_flagged_orders(): array {
+		return array(
+			'not authenticated'                 => array( 'pagbank_credit_card', 'NOT_AUTHENTICATED', 'processing', true ),
+			'card not eligible'                 => array( 'pagbank_credit_card', 'AUTH_NOT_SUPPORTED', 'processing', true ),
+			'status not reported'               => array( 'pagbank_credit_card', 'UNKNOWN', 'processing', true ),
+			'charge that could not be cancelled' => array( 'pagbank_credit_card', 'NOT_AUTHENTICATED', 'on-hold', true ),
+			'custom order status'               => array( 'pagbank_credit_card', 'NOT_AUTHENTICATED', 'separating', true ),
+			'authenticated'                     => array( 'pagbank_credit_card', 'AUTHENTICATED', 'processing', false ),
+			'no 3DS'                            => array( 'pagbank_credit_card', '', 'processing', false ),
+			'failed'                            => array( 'pagbank_credit_card', 'NOT_AUTHENTICATED', 'failed', false ),
+			'cancelled'                         => array( 'pagbank_credit_card', 'NOT_AUTHENTICATED', 'cancelled', false ),
+			'refunded'                          => array( 'pagbank_credit_card', 'NOT_AUTHENTICATED', 'refunded', false ),
+			'refused card, then paid with Pix'  => array( 'pagbank_pix', 'NOT_AUTHENTICATED', 'processing', false ),
+		);
+	}
 }

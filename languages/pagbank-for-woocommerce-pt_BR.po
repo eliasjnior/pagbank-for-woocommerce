@@ -1314,6 +1314,14 @@ msgstr "Sem autenticação: o PagBank retornou o status %s. Sem transferência d
 msgid "3DS authentication (PagBank):"
 msgstr "Autenticação 3DS (PagBank):"
 
+#: src/core/Presentation/ThreeDSAuthentication.php
+msgid "Review this order before shipping it."
+msgstr "Revise este pedido antes de enviá-lo."
+
+#: src/core/Presentation/ThreeDSAuthentication.php
+msgid "No 3DS"
+msgstr "Sem 3DS"
+
 #. translators: 1: charge status from API, 2: charge ID.
 #: src/core/Presentation/WebhookHandler.php
 #, php-format
