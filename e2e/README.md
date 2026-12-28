@@ -64,6 +64,16 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 | --- | --- |
 | WCFM splits between two vendors and the store | Credit card and Pix: 90% to each vendor and 10% to the store, with virtual products on the Blocks checkout |
 
+### Third-party checkout fields (`checkout-fields.spec.ts`)
+
+Each test pays a boleto, which carries the address, after typing a document, a number and a neighborhood that the customer did not have saved.
+
+| Test | What it checks |
+| --- | --- |
+| LinkNacional: checkout uses its fields and sends them to PagBank | A person and a company, on both checkouts: none of our fields is duplicated and PagBank receives what was typed in theirs |
+| Brazilian Market: checkout has each field once and sends them to PagBank | The same. It has no fields on the Blocks checkout, so there ours must appear |
+| Brazilian Market: recommends deactivating it, and stays quiet once dismissed | The admin notice |
+
 ## What is not covered yet
 
 ### Planned for the next pull request
@@ -80,7 +90,7 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 - **Refunds** of anything but a credit card.
 - **Expiration** of a Pix or boleto that is never paid.
 - **Customers**: guest checkout, account creation, addresses in My Account and saving a card there.
-- **Third-party checkout fields**: Brazilian Market and the LinkNacional plugin; only unit tests cover how the plugin defers to them.
+- **Third-party checkout fields**: only with every field turned on. Partial settings (only the document, only the number, LinkNacional's phone modes) are covered by unit tests alone, and My Account and the order screen are not covered with these plugins active.
 - **E-mails**, the settings screens, and the notices about a lost connection or a refused order.
 - **Environments**: only Chromium on a desktop screen, and only the latest WordPress and WooCommerce. Older versions only get the smoke test in CI.
 - **The real webhook path**: the mock calls WordPress directly, not through the public tunnel.
