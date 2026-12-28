@@ -12,6 +12,7 @@ use PagBank_WooCommerce\Gateways\CreditCardPaymentGateway;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Helpers;
+use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -137,7 +138,8 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 		$maximum_installments_interest_free = (int) $this->get_setting( 'maximum_installments_interest_free', 1 );
 
 		// 3DS settings.
-		$threeds_enabled = 'yes' === $this->get_setting( 'threeds_enabled', 'no' );
+		$threeds_enabled               = 'yes' === $this->get_setting( 'threeds_enabled', 'no' );
+		$threeds_allow_unauthenticated = ThreeDSAuthentication::is_unauthenticated_allowed( (array) $this->settings );
 
 		// Calculate fixed installments plan if transfer of interest is disabled.
 		$installments_plan = array();
@@ -162,6 +164,7 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			'nonce'                              => wp_create_nonce( 'pagbank_get_installments' ),
 			// 3DS settings.
 			'threeds_enabled'                    => $threeds_enabled,
+			'threeds_allow_unauthenticated'      => $threeds_allow_unauthenticated,
 			'api_3ds_session_url'                => $this->gateway ? $this->gateway->get_api_3ds_session_url() : '',
 			'threeds_nonce'                      => wp_create_nonce( 'pagbank_get_3ds_session' ),
 			'messages'                           => array(

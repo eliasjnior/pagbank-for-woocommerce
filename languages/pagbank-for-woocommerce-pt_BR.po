@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Portuguese (Brazil)\n"
 "Last-Translator: PagBank\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-28T04:41:08+00:00\n"
+"PO-Revision-Date: 2026-12-28T04:55:51+00:00\n"
 "POT-Creation-Date: 2026-12-28T03:50:58+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "Project-Id-Version: PagBank for WooCommerce 2.1.0\n"
@@ -455,6 +455,20 @@ msgid "Adds an extra layer of security and shifts fraud liability to the issuing
 msgstr "Adiciona uma camada extra de segurança e transfere a responsabilidade de fraude para o banco emissor em transações autenticadas."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Payments without 3DS authentication"
+msgstr "Pagamentos sem autenticação 3DS"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Accept payments without 3DS authentication (no liability shift)"
+msgstr "Aceitar pagamentos sem autenticação 3DS (sem transferência de responsabilidade)"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Accepts cards that are not eligible for 3DS and charges the issuer did not authenticate. These payments have no liability shift: the store bears fraud chargebacks. When off, they are cancelled immediately and the customer is asked to use another card."
+msgstr "Aceita cartões não elegíveis ao 3DS e cobranças que o emissor não autenticou. Nesses pagamentos não há transferência de responsabilidade: chargebacks por fraude ficam com a loja. Desativado, esses pagamentos são cancelados na hora e o cliente é orientado a usar outro cartão."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Fields not found."
 msgstr "Campos não encontrados."
 
@@ -779,6 +793,32 @@ msgstr "Houve um erro no pagamento. Por favor, entre em contato com o suporte."
 #, php-format
 msgid "<b>Charge:</b> %1$s<br><b>Installments:</b> %2$d<br><b>Card brand:</b> %3$s<br><b>Card last 4 digits:</b> %4$s<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">View payment on PagBank</a>"
 msgstr "<b>Cobrança:</b> %1$s<br><b>Parcelas:</b> %2$d<br><b>Bandeira do cartão:</b> %3$s<br><b>Últimos 4 dígitos do cartão:</b> %4$s<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">Visualizar pagamento no PagBank</a>"
+
+#. translators: %s: description of the 3DS outcome.
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "3DS authentication: %s"
+msgstr "Autenticação 3DS: %s"
+
+#. translators: 1: charge ID, 2: description of the 3DS outcome.
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "Payment refused for lacking 3DS authentication, but charge %1$s could not be cancelled at PagBank. Cancel it in the PagBank dashboard or refund this order. %2$s"
+msgstr "Pagamento não aceito por falta de autenticação 3DS, mas não foi possível cancelar a cobrança %1$s no PagBank. Cancele-a pelo painel do PagBank ou reembolse este pedido. %2$s"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "We could not complete the payment with this card. If the amount shows up on your statement, it will be reversed. Please use another card or payment method."
+msgstr "Não foi possível concluir o pagamento com este cartão. Se o valor aparecer na sua fatura, ele será estornado. Use outro cartão ou outra forma de pagamento."
+
+#. translators: 1: charge ID, 2: description of the 3DS outcome.
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "Payment refused for lacking 3DS authentication; charge %1$s was cancelled at PagBank. %2$s"
+msgstr "Pagamento não aceito por falta de autenticação 3DS; a cobrança %1$s foi cancelada no PagBank. %2$s"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Your bank did not authenticate this card, so the payment was not accepted and the charge was cancelled. Please use another card or payment method."
+msgstr "O banco emissor não autenticou este cartão e o pagamento não foi aceito; a cobrança foi cancelada. Use outro cartão ou outra forma de pagamento."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Payment token not found."
@@ -1254,11 +1294,37 @@ msgstr "%1$s com final %2$s (%3$s) - expira em %4$s/%5$s"
 msgid "You are not allowed to access this resource."
 msgstr "Você não tem permissão para acessar este recurso."
 
+#: src/core/Presentation/ThreeDSAuthentication.php
+msgid "Authenticated by the issuer (AUTHENTICATED). The issuer bears fraud chargebacks."
+msgstr "Autenticado pelo emissor (AUTHENTICATED). A responsabilidade por chargeback de fraude é do emissor."
+
+#: src/core/Presentation/ThreeDSAuthentication.php
+msgid "Not authenticated: the card is not eligible for 3DS (AUTH_NOT_SUPPORTED). No liability shift: the store bears fraud chargebacks."
+msgstr "Sem autenticação: o cartão não é elegível ao 3DS (AUTH_NOT_SUPPORTED). Sem transferência de responsabilidade: chargebacks de fraude ficam com a loja."
+
+#: src/core/Presentation/ThreeDSAuthentication.php
+msgid "Authentication not confirmed: PagBank did not report the 3DS status of the charge. No liability shift: the store bears fraud chargebacks."
+msgstr "Sem confirmação de autenticação: o PagBank não informou o status 3DS da cobrança. Sem transferência de responsabilidade: chargebacks de fraude ficam com a loja."
+
+#. translators: %s: 3DS status returned by PagBank, e.g. NOT_AUTHENTICATED.
+#: src/core/Presentation/ThreeDSAuthentication.php
+#, php-format
+msgid "Not authenticated: PagBank returned status %s. No liability shift: the store bears fraud chargebacks."
+msgstr "Sem autenticação: o PagBank retornou o status %s. Sem transferência de responsabilidade: chargebacks de fraude ficam com a loja."
+
+#: src/core/Presentation/ThreeDSAuthentication.php
+msgid "3DS authentication (PagBank):"
+msgstr "Autenticação 3DS (PagBank):"
+
 #. translators: 1: charge status from API, 2: charge ID.
 #: src/core/Presentation/WebhookHandler.php
 #, php-format
 msgid "PagBank webhook received. Status verified via API: %1$s. Charge: %2$s."
 msgstr "Webhook PagBank recebido. Status verificado via API: %1$s. Cobrança: %2$s."
+
+#: src/core/Presentation/WebhookHandler.php
+msgid "The order was not marked as paid: the charge has no 3DS authentication and the store does not accept payments without it."
+msgstr "O pedido não foi marcado como pago: a cobrança não tem autenticação 3DS e a loja não aceita pagamentos sem ela."
 
 #: src/core/Presentation/WebhookHandler.php
 msgid "PagBank reported the charge as cancelled after the order was refunded. The order status was not changed."

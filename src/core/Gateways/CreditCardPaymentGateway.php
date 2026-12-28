@@ -18,6 +18,7 @@ use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\PaymentToken;
+use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 use WC_Order;
 use WC_Order_Item_Fee;
 use WC_Payment_Gateway_CC;
@@ -80,6 +81,11 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	public bool $threeds_enabled;
 
 	/**
+	 * Accept payments without 3DS authentication: cards not eligible for 3DS and charges not authenticated.
+	 */
+	public bool $threeds_allow_unauthenticated;
+
+	/**
 	 * Card type.
 	 *
 	 * @var string (CREDIT_CARD, DEBIT_CARD)
@@ -136,7 +142,8 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$maximum_installments_interest_free       = (int) $this->get_option( 'maximum_installments_interest_free' );
 		$this->maximum_installments_interest_free = 1 === $maximum_installments_interest_free ? 0 : $maximum_installments_interest_free;
 
-		$this->threeds_enabled = 'yes' === $this->get_option( 'threeds_enabled' );
+		$this->threeds_enabled               = 'yes' === $this->get_option( 'threeds_enabled' );
+		$this->threeds_allow_unauthenticated = ThreeDSAuthentication::is_unauthenticated_allowed( $this->settings );
 
 		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
 
@@ -149,6 +156,15 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		add_filter( 'woocommerce_get_customer_payment_tokens', array( $this, 'filter_customer_tokens' ), 10, 3 );
 
 		$this->is_available_validation();
+	}
+
+	/**
+	 * Load the settings, carrying over the legacy key of the 3DS authentication setting.
+	 */
+	public function init_settings(): void {
+		parent::init_settings();
+
+		$this->settings = ThreeDSAuthentication::migrate_legacy_option( $this->settings );
 	}
 
 	/**
@@ -278,6 +294,15 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'default'     => 'no',
 				'desc_tip'    => true,
 			),
+			ThreeDSAuthentication::OPTION        => array(
+				'title'       => __( 'Payments without 3DS authentication', 'pagbank-for-woocommerce' ),
+				'type'        => 'checkbox',
+				'label'       => __( 'Accept payments without 3DS authentication (no liability shift)', 'pagbank-for-woocommerce' ),
+				// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
+				'description' => __( 'Accepts cards that are not eligible for 3DS and charges the issuer did not authenticate. These payments have no liability shift: the store bears fraud chargebacks. When off, they are cancelled immediately and the customer is asked to use another card.', 'pagbank-for-woocommerce' ),
+				'default'     => 'no',
+				'desc_tip'    => false,
+			),
 			'logs_enabled'                       => array(
 				'title'       => __( 'Debug logs', 'pagbank-for-woocommerce' ),
 				'type'        => 'checkbox',
@@ -354,6 +379,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'card_public_key'                    => isset( $connect_data['public_key'] ) ? $connect_data['public_key'] : null,
 				// 3DS settings.
 				'threeds_enabled'                    => $this->threeds_enabled,
+				'threeds_allow_unauthenticated'      => $this->threeds_allow_unauthenticated,
 				'api_3ds_session_url'                => $this->get_api_3ds_session_url(),
 				'threeds_nonce'                      => wp_create_nonce( 'pagbank_get_3ds_session' ),
 				'environment'                        => $this->environment,
@@ -687,6 +713,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			'encrypted-card-field'   => '<input id="' . esc_attr( $this->id ) . '-encrypted-card" type="hidden" name="' . esc_attr( $this->id ) . '-encrypted-card" />',
 			'card-bin-field'         => '<input id="' . esc_attr( $this->id ) . '-card-bin" type="hidden" name="' . esc_attr( $this->id ) . '-card-bin" />',
 			'threeds-id-field'       => '<input id="' . esc_attr( $this->id ) . '-threeds-id" type="hidden" name="' . esc_attr( $this->id ) . '-threeds-id" />',
+			'threeds-status-field'   => '<input id="' . esc_attr( $this->id ) . '-threeds-status" type="hidden" name="' . esc_attr( $this->id ) . '-threeds-status" />',
 			'threeds-snapshot-field' => '<input id="' . esc_attr( $this->id ) . '-threeds-snapshot" type="hidden" value="' . $threeds_snapshot_attr . '" />',
 		);
 		// phpcs:enable Generic.Files.LineLength
@@ -858,11 +885,15 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		}
 
 		// Validation for 3DS.
-		if ( $this->threeds_enabled && $is_new_card ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-			$has_3ds_id = isset( $_POST[ $this->card_field_prefix . '-threeds-id' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-threeds-id' ] );
+		if ( $is_new_card ) {
+			$is_threeds_requirement_met = Helpers::is_threeds_requirement_met(
+				$this->threeds_enabled,
+				$this->threeds_allow_unauthenticated,
+				$this->get_posted_threeds_field( 'id' ),
+				$this->get_posted_threeds_field( 'status' )
+			);
 
-			if ( ! $has_3ds_id ) {
+			if ( ! $is_threeds_requirement_met ) {
 				wc_add_notice( __( '3DS authentication is required for new cards.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
@@ -894,6 +925,20 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	public function get_api_installments_url(): string {
 		return WooCommerce::instance()->api_request_url( $this->id . '_installments' );
+	}
+
+	/**
+	 * Get a 3DS field posted by the checkout.
+	 *
+	 * @param string $field Field suffix: 'id' or 'status'.
+	 */
+	private function get_posted_threeds_field( string $field ): ?string {
+		$key = $this->card_field_prefix . '-threeds-' . $field;
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
+		$value = isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
+
+		return '' !== $value ? $value : null;
 	}
 
 	/**
@@ -992,8 +1037,16 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$cvc_post = isset( $_POST[ $cvc_field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $cvc_field ] ) ) : null;
 			$cvc      = $order_contains_subscription ? $cvc_post : null;
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-			$threeds_id = isset( $_POST[ $this->card_field_prefix . '-threeds-id' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-threeds-id' ] ) ) : null;
+			$threeds_id             = $this->get_posted_threeds_field( 'id' );
+			$is_threeds_unsupported = $this->threeds_allow_unauthenticated
+				&& $is_new_card
+				&& null === $threeds_id
+				&& ThreeDSAuthentication::AUTH_NOT_SUPPORTED === $this->get_posted_threeds_field( 'status' );
+			// Debit cards keep their mandatory 3DS untouched; saved cards never go through it.
+			$is_threeds_payment = 'CREDIT_CARD' === $this->card_type
+				&& $this->threeds_enabled
+				&& $is_new_card
+				&& ( null !== $threeds_id || $is_threeds_unsupported );
 
 			$transfer_of_interest_fee = null;
 
@@ -1084,6 +1137,13 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				$threeds_id
 			);
 
+			// The zero-value subscription charge is refunded right away, so no money is at stake.
+			$requires_threeds_authentication = $is_threeds_payment
+				&& ! $this->threeds_allow_unauthenticated
+				&& ! $is_empty_order_with_subscription;
+
+			$this->prepare_threeds_meta( $order, $requires_threeds_authentication );
+
 			$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $order->get_id(), ApiHelpers::get_request_submission_id() ) );
 
 			if ( is_wp_error( $response ) ) {
@@ -1119,6 +1179,17 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				}
 			}
 
+			$threeds_status = $is_threeds_payment ? ThreeDSAuthentication::classify( $charge, $is_threeds_unsupported ) : null;
+
+			if (
+				$requires_threeds_authentication
+				&& null !== $threeds_status
+				&& ThreeDSAuthentication::should_reject( false, $threeds_status )
+				&& ! in_array( $charge['status'], array( 'DECLINED', 'CANCELED' ), true )
+			) {
+				return $this->reject_unauthenticated_payment( $order, $response, $threeds_status );
+			}
+
 			if ( $charge['status'] === 'IN_ANALYSIS' ) {
 				$order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
 			} elseif ( $charge['status'] === 'DECLINED' ) {
@@ -1144,6 +1215,10 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			}
 
 			$this->save_order_meta_data( $order, $response, $data, $card_payment_token );
+
+			if ( null !== $threeds_status ) {
+				$this->save_threeds_result( $order, $threeds_status );
+			}
 
 			$charge_id = $charge['id'];
 
@@ -1272,6 +1347,105 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$order->calculate_totals();
 			$order->save();
 		}
+	}
+
+	/**
+	 * Reset the 3DS order meta of a previous attempt and record whether this one requires authentication.
+	 *
+	 * Written before the charge is created, so a webhook racing the checkout already sees it.
+	 *
+	 * @param WC_Order $order    Order object.
+	 * @param bool     $required Whether the charge must be 3DS authenticated.
+	 */
+	private function prepare_threeds_meta( WC_Order $order, bool $required ): void {
+		$order->delete_meta_data( ThreeDSAuthentication::STATUS_META );
+
+		if ( $required ) {
+			$order->update_meta_data( ThreeDSAuthentication::REQUIRED_META, 'yes' );
+		} else {
+			$order->delete_meta_data( ThreeDSAuthentication::REQUIRED_META );
+		}
+
+		$order->save_meta_data();
+	}
+
+	/**
+	 * Record the 3DS outcome of an accepted charge.
+	 *
+	 * @param WC_Order $order  Order object.
+	 * @param string   $status Classified 3DS status.
+	 */
+	private function save_threeds_result( WC_Order $order, string $status ): void {
+		$order->update_meta_data( ThreeDSAuthentication::STATUS_META, $status );
+		$order->save_meta_data();
+
+		$order->add_order_note(
+			sprintf(
+				/* translators: %s: description of the 3DS outcome. */
+				__( '3DS authentication: %s', 'pagbank-for-woocommerce' ),
+				ThreeDSAuthentication::describe( $status )
+			)
+		);
+	}
+
+	/**
+	 * Cancel a charge that lost the 3DS liability shift and fail the order.
+	 *
+	 * @param WC_Order $order    Order object.
+	 * @param array    $response PagBank order returned by create_order.
+	 * @param string   $status   Classified 3DS status.
+	 */
+	private function reject_unauthenticated_payment( WC_Order $order, array $response, string $status ): array {
+		$charge    = $response['charges'][0];
+		$charge_id = (string) $charge['id'];
+		$amount    = Helpers::format_money_from_cents( (int) $charge['amount']['value'] );
+
+		$order->update_meta_data( ThreeDSAuthentication::STATUS_META, $status );
+		$order->update_meta_data( '_pagbank_order_id', $response['id'] );
+		$order->update_meta_data( '_pagbank_charge_id', $charge_id );
+		$order->update_meta_data( '_pagbank_charge_amount', (int) $charge['amount']['value'] );
+		$order->update_meta_data( '_pagbank_environment', $this->environment );
+		$order->save_meta_data();
+
+		$cancel = $this->api->refund( $charge_id, $amount, ApiHelpers::get_refund_idempotency_key( $charge_id, $amount ) );
+
+		// phpcs:disable Generic.Files.LineLength -- Translation strings cannot be split.
+		if ( is_wp_error( $cancel ) || ! ApiHelpers::is_refund_successful( $cancel, $amount ) ) {
+			$order->update_status(
+				'on-hold',
+				sprintf(
+					/* translators: 1: charge ID, 2: description of the 3DS outcome. */
+					__( 'Payment refused for lacking 3DS authentication, but charge %1$s could not be cancelled at PagBank. Cancel it in the PagBank dashboard or refund this order. %2$s', 'pagbank-for-woocommerce' ),
+					$charge_id,
+					ThreeDSAuthentication::describe( $status )
+				)
+			);
+
+			$message = __( 'We could not complete the payment with this card. If the amount shows up on your statement, it will be reversed. Please use another card or payment method.', 'pagbank-for-woocommerce' );
+		} else {
+			$order->update_meta_data( ThreeDSAuthentication::REJECTED_CHARGE_META, $charge_id );
+			$order->save_meta_data();
+
+			$order->update_status(
+				'failed',
+				sprintf(
+					/* translators: 1: charge ID, 2: description of the 3DS outcome. */
+					__( 'Payment refused for lacking 3DS authentication; charge %1$s was cancelled at PagBank. %2$s', 'pagbank-for-woocommerce' ),
+					$charge_id,
+					ThreeDSAuthentication::describe( $status )
+				)
+			);
+
+			$message = __( 'Your bank did not authenticate this card, so the payment was not accepted and the charge was cancelled. Please use another card or payment method.', 'pagbank-for-woocommerce' );
+		}
+		// phpcs:enable Generic.Files.LineLength
+
+		Helpers::add_payment_error_notice( $message );
+
+		return array(
+			'result'  => 'failure',
+			'message' => $message,
+		);
 	}
 
 	/**
