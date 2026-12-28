@@ -1293,22 +1293,20 @@ msgid "You are not allowed to access this resource."
 msgstr "Você não tem permissão para acessar este recurso."
 
 #: src/core/Presentation/ThreeDSAuthentication.php
-msgid "Authenticated by the issuer (AUTHENTICATED). The issuer bears fraud chargebacks."
-msgstr "Autenticado pelo emissor (AUTHENTICATED). A responsabilidade por chargeback de fraude é do emissor."
+msgid "Authenticated by the card issuer, which is responsible in case of a fraud chargeback."
+msgstr "Autenticado pelo banco emissor do cartão, que assume a responsabilidade em caso de chargeback por fraude."
 
 #: src/core/Presentation/ThreeDSAuthentication.php
-msgid "Not authenticated: the card is not eligible for 3DS (AUTH_NOT_SUPPORTED). No liability shift: the store bears fraud chargebacks."
-msgstr "Sem autenticação: o cartão não é elegível ao 3DS (AUTH_NOT_SUPPORTED). Sem transferência de responsabilidade: chargebacks de fraude ficam com a loja."
+msgid "This card does not support 3DS authentication. In case of a fraud chargeback, the store is responsible."
+msgstr "Este cartão não aceita autenticação 3DS. Em caso de chargeback por fraude, a responsabilidade é da loja."
 
 #: src/core/Presentation/ThreeDSAuthentication.php
-msgid "Authentication not confirmed: PagBank did not report the 3DS status of the charge. No liability shift: the store bears fraud chargebacks."
-msgstr "Sem confirmação de autenticação: o PagBank não informou o status 3DS da cobrança. Sem transferência de responsabilidade: chargebacks de fraude ficam com a loja."
+msgid "PagBank did not confirm the 3DS authentication of this payment. In case of a fraud chargeback, the store is responsible."
+msgstr "O PagBank não confirmou a autenticação 3DS deste pagamento. Em caso de chargeback por fraude, a responsabilidade é da loja."
 
-#. translators: %s: 3DS status returned by PagBank, e.g. NOT_AUTHENTICATED.
 #: src/core/Presentation/ThreeDSAuthentication.php
-#, php-format
-msgid "Not authenticated: PagBank returned status %s. No liability shift: the store bears fraud chargebacks."
-msgstr "Sem autenticação: o PagBank retornou o status %s. Sem transferência de responsabilidade: chargebacks de fraude ficam com a loja."
+msgid "The card issuer did not authenticate this payment. In case of a fraud chargeback, the store is responsible."
+msgstr "O banco emissor do cartão não autenticou este pagamento. Em caso de chargeback por fraude, a responsabilidade é da loja."
 
 #: src/core/Presentation/ThreeDSAuthentication.php
 msgid "3DS authentication (PagBank):"

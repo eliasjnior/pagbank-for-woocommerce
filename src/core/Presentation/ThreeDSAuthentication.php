@@ -195,30 +195,26 @@ class ThreeDSAuthentication {
 	}
 
 	/**
-	 * Merchant-facing description of a status.
+	 * Merchant-facing description of a status. The raw status stays in STATUS_META only.
 	 *
 	 * @param string $status Classified status.
 	 */
 	public static function describe( string $status ): string {
 		if ( self::AUTHENTICATED === $status ) {
-			return __( 'Authenticated by the issuer (AUTHENTICATED). The issuer bears fraud chargebacks.', 'pagbank-for-woocommerce' );
+			return __( 'Authenticated by the card issuer, which is responsible in case of a fraud chargeback.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( self::AUTH_NOT_SUPPORTED === $status ) {
 			// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
-			return __( 'Not authenticated: the card is not eligible for 3DS (AUTH_NOT_SUPPORTED). No liability shift: the store bears fraud chargebacks.', 'pagbank-for-woocommerce' );
+			return __( 'This card does not support 3DS authentication. In case of a fraud chargeback, the store is responsible.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( self::UNKNOWN === $status ) {
 			// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
-			return __( 'Authentication not confirmed: PagBank did not report the 3DS status of the charge. No liability shift: the store bears fraud chargebacks.', 'pagbank-for-woocommerce' );
+			return __( 'PagBank did not confirm the 3DS authentication of this payment. In case of a fraud chargeback, the store is responsible.', 'pagbank-for-woocommerce' );
 		}
 
-		return sprintf(
-			/* translators: %s: 3DS status returned by PagBank, e.g. NOT_AUTHENTICATED. */
-			__( 'Not authenticated: PagBank returned status %s. No liability shift: the store bears fraud chargebacks.', 'pagbank-for-woocommerce' ),
-			$status
-		);
+		return __( 'The card issuer did not authenticate this payment. In case of a fraud chargeback, the store is responsible.', 'pagbank-for-woocommerce' );
 	}
 
 	/**

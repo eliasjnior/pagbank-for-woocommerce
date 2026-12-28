@@ -225,17 +225,18 @@ class ThreeDSAuthenticationTest extends TestCase {
 	}
 
 	/**
-	 * The description names the status and whether the store keeps the liability.
+	 * The description tells who bears fraud chargebacks, without the raw status.
 	 */
 	public function test_describe(): void {
+		$store_is_responsible = 'the store is responsible';
+
 		$this->assertStringContainsString( 'issuer', ThreeDSAuthentication::describe( 'AUTHENTICATED' ) );
-		$this->assertStringNotContainsString( 'the store bears fraud chargebacks', ThreeDSAuthentication::describe( 'AUTHENTICATED' ) );
+		$this->assertStringNotContainsString( $store_is_responsible, ThreeDSAuthentication::describe( 'AUTHENTICATED' ) );
 
-		foreach ( array( 'NOT_AUTHENTICATED', 'AUTH_NOT_SUPPORTED', 'UNKNOWN' ) as $status ) {
-			$this->assertStringContainsString( 'the store bears fraud chargebacks', ThreeDSAuthentication::describe( $status ) );
+		foreach ( array( 'NOT_AUTHENTICATED', 'AUTH_NOT_SUPPORTED', 'UNKNOWN', 'SOME_NEW_STATUS' ) as $status ) {
+			$this->assertStringContainsString( $store_is_responsible, ThreeDSAuthentication::describe( $status ) );
+			$this->assertStringNotContainsString( $status, ThreeDSAuthentication::describe( $status ) );
 		}
-
-		$this->assertStringContainsString( 'NOT_AUTHENTICATED', ThreeDSAuthentication::describe( 'NOT_AUTHENTICATED' ) );
 	}
 
 	/**
