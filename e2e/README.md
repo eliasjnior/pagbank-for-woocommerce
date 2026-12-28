@@ -85,6 +85,23 @@ Each test runs on both checkouts, with Pix.
 | offers a method for administrators only to them | The customer does not see it, the administrator does |
 | offers a method to who opened its link, until it is deleted | The link created through the REST API of the settings, a payment with it, and the access revoked, with a 410 for the old link |
 
+### Subscriptions (`subscriptions.spec.ts`)
+
+WooCommerce Subscriptions is paid, so these tests are skipped without a copy in [`private-plugins/`](../README.md#subscriptions). With `PAGBANK_REQUIRE_SUBSCRIPTIONS=1`, which CI sets, a missing copy is an error.
+
+| Test | What it checks |
+| --- | --- |
+| checkout pays and keeps the card for the renewals | On both checkouts: the subscription is `active` and the charge is the `INITIAL` one of a recurrence |
+| checkout charges R$ 1 and gives it back on a free trial | On both checkouts |
+| blocks checkout pays with a saved card and its security code | The code is asked for, and required |
+| free trial gives the R$ 1 back later when PagBank refuses at first | The refund retried in the background |
+| checkout starts a free trial when the store passes the interest on | On both checkouts: no installments are calculated for an order of zero |
+| renewal paid / declined / under review, then paid or declined | The `SUBSEQUENT` charge with the stored card, the status of the order and of the subscription, and the order note |
+| change of card to a new card / to a saved card | R$ 1 charged and refunded, and the next renewal with the new card |
+| change of card declined keeps the previous card | The customer sees an error and the renewal still works |
+| change of card reaches every subscription of the customer | The option of WooCommerce Subscriptions to update all of them at once |
+| change of card authenticates the R$ 1 with 3DS | The amount authenticated is the one charged |
+
 ### Checkout settings (`checkout-settings.spec.ts`)
 
 | Test | What it checks |
@@ -142,7 +159,7 @@ Each test pays a boleto, which carries the address, after typing a document, a n
 
 ### Planned for the next pull request
 
-- **WooCommerce Subscriptions**: nothing is tested here. Missing: first payment, renewal paid, declined and under review, change of card, and the free trial, whose R$ 1,00 card check is refunded right away and now retried in the background. The plugin is paid, so CI needs a copy (`PAGBANK_SUBSCRIPTIONS_ZIP`).
+- **WooCommerce Subscriptions**: subscriptions of marketplace vendors, resubscribing and switching plans.
 - **WCFM and Dokan**: boleto, the classic checkout, products with shipping, coupons, commissions other than 90%, the payout notes, a charge cancelled in the PagBank dashboard, and "Connect with PagBank" in the vendor dashboard.
 - **WCFM**: refunds of a split order.
 - **Dokan**: an order paid while its orders still do not count in the balance of the vendor.
@@ -164,6 +181,7 @@ Each test pays a boleto, which carries the address, after typing a document, a n
 
 ### Known problems with no test
 
+- A customer who pays a declined renewal by hand with another card does not change the card of the subscription: the next renewal charges the old one, until the customer uses "Change payment".
 - With interest passed on to the customer, the Blocks checkout shows a single installment when PagBank cannot calculate the plans and only reports the error after the customer submits.
 - PagBank refuses fractional quantities, which some plugins allow, and e-mails longer than 60 characters.
 - PagBank's firewall refuses names that look like an attack, such as `drop table`. The plugin removes tags, but cannot rewrite the rest.

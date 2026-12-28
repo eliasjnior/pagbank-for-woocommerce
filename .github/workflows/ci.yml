@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
   workflow_call:
+    secrets:
+      WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY:
+        required: true
 
 permissions:
   contents: read
@@ -351,10 +354,47 @@ jobs:
             logs/debug.log
           retention-days: 7
 
+  # WooCommerce Subscriptions is a paid plugin, kept in a private repository that a read-only deploy key opens.
+  # Pull requests from forks receive no secrets, so they skip this job; everywhere else a missing copy fails it.
+  # It uploads no artifacts: this repository is public, and the traces would carry files of the plugin.
+  subscriptions:
+    name: End-to-end tests (Subscriptions)
+    needs: package
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PAGBANK_MODE: mock
+      PAGBANK_WEBHOOK_TUNNEL: 0
+      PAGBANK_PLUGIN_DIR: ./build/e2e-package/pagbank-for-woocommerce
+      PAGBANK_REQUIRE_SUBSCRIPTIONS: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: eliasjnior/woocommerce-subscriptions
+          ssh-key: ${{ secrets.WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY }}
+          path: private-plugins/woocommerce-subscriptions
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ needs.package.outputs.zip }}
+          path: release
+          skip-decompress: true
+      - run: mkdir build && unzip -q "release/$ZIP" -d build/e2e-package
+        env:
+          ZIP: ${{ needs.package.outputs.zip }}
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run setup
+      - run: pnpm test:e2e e2e/subscriptions.spec.ts
+      - if: failure()
+        run: docker compose logs --tail 200 wordpress pagbank-mock
+
   result:
     name: CI result
     if: always()
-    needs: [branch-name, changes, phpcs, phpstan, phpunit, ui, commits, package, plugin-check, smoke-test, e2e]
+    needs: [branch-name, changes, phpcs, phpstan, phpunit, ui, commits, package, plugin-check, smoke-test, e2e, subscriptions]
     runs-on: ubuntu-latest
     steps:
       - env:

@@ -111,7 +111,7 @@ Besides WooCommerce's sample products, the setup creates:
 | Dokan and WCFM | Installed and seeded, inactive; see [Marketplace testing](#marketplace-testing) |
 | Campos Checkout Brasileiro (LinkNacional) and Brazilian Market | Installed, inactive; `pnpm checkout-fields <linknacional\|brazilian-market>` activates one with its fields on, and `off` goes back to the plugin's own fields |
 
-WooCommerce Subscriptions is a paid plugin: set `PAGBANK_SUBSCRIPTIONS_ZIP` to your copy, in the environment or in the main checkout's `.env`, and the setup unpacks it.
+WooCommerce Subscriptions is a paid plugin that cannot be downloaded or committed here. Put your copy, as a zip or as a folder, in `private-plugins/` of the main checkout: git ignores it, every worktree reads it, and the setup installs the plugin and seeds its products. It stays inactive until `pnpm subscriptions on`; see [Subscriptions](#subscriptions).
 
 ### PagBank webhooks
 
@@ -257,7 +257,9 @@ A rerun without the variables keeps the ids already saved; only a vendor with no
 
 ### Subscriptions
 
-WooCommerce Subscriptions is not on WordPress.org. Copy it to `wp/wp-content/plugins/woocommerce-subscriptions` and rerun `pnpm marketplace <dokan|wcfm>`: it is activated, and vendor1 gets `mkt-v1-assinatura` (R$ 29,90 per month) and `mkt-v1-assinatura-trial` (the same with a 7-day free trial).
+With WooCommerce Subscriptions in `private-plugins/`, `pnpm subscriptions <on|off>` turns it on or off in a store without vendors, which sells `test-sub` (R$ 29,90 per month) and `test-sub-trial` (the same with a 7-day free trial). `pnpm marketplace <dokan|wcfm>` activates it too, and vendor1 gets `mkt-v1-assinatura` and `mkt-v1-assinatura-trial`, with the same prices; `pnpm marketplace off` deactivates everything.
+
+After updating the copy, `scripts/private-plugins.sh` installs it again in a site that is already set up.
 
 ## Project layout
 
@@ -285,6 +287,7 @@ Every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). 
 - [Plugin Check](https://wordpress.org/plugins/plugin-check/), the WordPress.org review tool, on the built zip: errors fail the job, warnings are annotated
 - A smoke test that installs the zip with WooCommerce on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and on the latest one, then checks that every gateway registers, the storefront and the gateway settings screens render, and the plugin logs no PHP errors. `scripts/smoke-test.sh` runs the same checks against any local wp-env site (on `WP_ENV_PORT`, 8888 by default, or `BASE_URL`)
 - The [end-to-end tests](#end-to-end-tests), with the zip installed and PagBank mocked
+- The end-to-end tests of WooCommerce Subscriptions, in a job of their own. The plugin comes from the private repository `eliasjnior/woocommerce-subscriptions`, opened by the read-only deploy key in the `WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY` secret; push a new version to its `main` branch to test with it. Pull requests from forks have no access to secrets and skip the job, which uploads no traces because they would publish files of the plugin
 
 The zip built for each PR is attached to the workflow run, so it can be installed on a test store.
 
