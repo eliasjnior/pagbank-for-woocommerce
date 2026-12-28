@@ -1,7 +1,16 @@
 import Fs from "node:fs";
+import Path from "node:path";
 import JSZip from "jszip";
 
 import data from "../package.json";
+import {
+	isScript,
+	languagesDir,
+	moPath,
+	parsePo,
+	poPath,
+	scriptJsonName,
+} from "./helpers/translations.ts";
 
 const zipPath = process.argv[2] ?? `build/${data.name}-${data.version}.zip`;
 const root = `${data.name}/`;
@@ -17,6 +26,7 @@ const forbidden: Array<[pattern: RegExp, reason: string]> = [
 	[/^(tests|scripts|docs|wp|build|src\/ui)\//, "development folder"],
 	[/^dist\/.*(^|\/)_[^/]+\.css$/, "compiled SCSS partial"],
 	[/^vendor\/bin\//, "Composer binaries"],
+	[/\.pot$/, "translation template"],
 	[
 		/^vendor\/(phpunit|squizlabs|phpstan|szepeviktor|php-stubs|wp-coding-standards|woocommerce\/woocommerce-sniffs|slevomat|dealerdirect|phpcsstandards)\//,
 		"dev dependency",
@@ -32,8 +42,16 @@ const required = [
 	"readme.txt",
 	"vendor/autoload.php",
 	"composer.json",
-	// Every catalog the repository bundles: the template, the pt_BR .po/.mo and its script JSON files.
-	...Fs.readdirSync("languages").map((name) => `languages/${name}`),
+	// The pt_BR .po and what the build compiles from it: the .mo and one JSON file per script.
+	poPath,
+	moPath,
+	...new Set(
+		[...parsePo(poPath).entries.values()].flatMap((entry) =>
+			entry.files
+				.filter(isScript)
+				.map((file) => Path.join(languagesDir, scriptJsonName(file))),
+		),
+	),
 ];
 
 async function verify() {

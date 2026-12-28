@@ -42,10 +42,12 @@ const isComposerLeftover = (filePath: string): boolean => {
 /**
  * Dependencies ship their own tooling: dotfiles (.gitignore, .php-cs-fixer.dist.php,
  * .phpstorm.meta.php) and CLI proxies in vendor/bin/ that nothing loads at runtime.
+ * The .pot only exists where `pnpm make:pot` ran, so leaving it out keeps the zip reproducible.
  */
 const isDevelopmentFile = (filePath: string): boolean =>
 	filePath.split("/").some((segment) => segment.startsWith(".")) ||
-	filePath.startsWith("vendor/bin/");
+	filePath.startsWith("vendor/bin/") ||
+	filePath.endsWith(".pot");
 
 const getEntries = (dir: string): string[] => {
 	if (!Fs.existsSync(dir)) {

@@ -186,22 +186,15 @@ jobs:
         run: pnpm check:version
 
       - name: Build assets
-        run: pnpm exec tsx scripts/build-ui.ts
-
-      # The template also indexes the built JS, so it can only be compared after the build.
-      # Source references are ignored: they shift with every PHP edit without changing what translators see.
-      - name: Check translation template is up to date
         run: |
-          pot=languages/pagbank-for-woocommerce.pot
-          wp i18n make-pot . "$RUNNER_TEMP/fresh.pot" --exclude=vendor,wp --slug=pagbank-for-woocommerce --domain=pagbank-for-woocommerce --allow-root
-          strip_volatile() { grep -vE '^(#: |# Copyright|"POT-Creation-Date: |"X-Generator: )' "$1"; }
-          if ! diff -u <(strip_volatile "$pot") <(strip_volatile "$RUNNER_TEMP/fresh.pot"); then
-            echo "::error file=$pot::Translation template is outdated. Run pnpm make:pot and commit the result."
-            exit 1
-          fi
+          pnpm exec tsx scripts/build-ui.ts
+          pnpm exec tsx scripts/compile-translations.ts
 
+      # The template also indexes the built JS, so it can only be generated after the build.
       - name: Check the bundled pt_BR translation is complete
-        run: pnpm exec tsx scripts/check-translations.ts "$RUNNER_TEMP/fresh.pot"
+        run: |
+          wp i18n make-pot . "$RUNNER_TEMP/fresh.pot" --exclude=vendor,wp --slug=pagbank-for-woocommerce --domain=pagbank-for-woocommerce --allow-root
+          pnpm exec tsx scripts/check-translations.ts "$RUNNER_TEMP/fresh.pot"
 
       - name: Create zip
         id: zip
