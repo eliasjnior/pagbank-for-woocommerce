@@ -286,6 +286,7 @@ jobs:
             config: {
               WP_DEBUG_LOG: true,
               WP_DEBUG_DISPLAY: false,
+              WP_MEMORY_LIMIT: "256M",
               PAGBANK_FEATURE_FLAG_GOOGLE_PAY_ENABLED: true,
               PAGBANK_FEATURE_FLAG_APPLE_PAY_ENABLED: true
             }
@@ -310,6 +311,8 @@ jobs:
           cd "$SITE"
           wp() { npx --yes "@wordpress/env@$WP_ENV_VERSION" run cli wp "$@"; }
           wp plugin install "$WOOCOMMERCE" --activate
+          # WP-CLI 3 runs plugin commands as an admin request, where the setup wizard redirect ends them.
+          wp transient delete _wc_activation_redirect
           wp plugin activate pagbank-for-woocommerce
 
       - name: Run the smoke test

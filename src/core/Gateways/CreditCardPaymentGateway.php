@@ -497,8 +497,9 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 					// translators: %1$d: number of installments, %2$s: installment value.
 					$title = sprintf( __( '%1$dx de %2$s sem juros', 'pagbank-for-woocommerce' ), $plan['installments'], $installment_value );
 				} else {
+					$total = Helpers::format_money( $plan['amount']['value'] / 100 );
 					// translators: 1: installments, 2: installment value, 3: installment total.
-					$title = sprintf( __( '%1$dx de %2$s com juros (%3$s)', 'pagbank-for-woocommerce' ), $plan['installments'], $installment_value, Helpers::format_money( $plan['amount']['value'] / 100 ) );
+					$title = sprintf( __( '%1$dx de %2$s com juros (%3$s)', 'pagbank-for-woocommerce' ), $plan['installments'], $installment_value, $total );
 				}
 
 				return array(
