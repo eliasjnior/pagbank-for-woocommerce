@@ -81,7 +81,7 @@ class CheckoutBlocksFields {
 		// Priority 20: after WooCommerce saved the customer and its own additional fields.
 		add_action( 'woocommerce_customer_save_address', array( $this, 'mirror_account_address_to_fields' ), 20, 4 );
 
-		foreach ( array_keys( self::LEGACY_META_SUFFIXES ) as $field_id ) {
+		foreach ( array_merge( array_keys( self::LEGACY_META_SUFFIXES ), array( 'pagbank/company' ) ) as $field_id ) {
 			add_filter( 'woocommerce_get_default_value_for_' . $field_id, array( $this, 'default_from_legacy_meta' ), 10, 3 );
 		}
 	}
@@ -705,6 +705,11 @@ class CheckoutBlocksFields {
 
 		$changed = false;
 
+		if ( 'billing' === $address_type && in_array( 'pagbank/company', $this->account_field_ids, true ) ) {
+			$customer->update_meta_data( self::blocks_meta_key( 'billing', 'pagbank/company' ), $customer->get_billing_company() );
+			$changed = true;
+		}
+
 		foreach ( array_keys( $address ) as $key ) {
 			$field = self::blocks_field_for_legacy_key( (string) $key );
 
@@ -739,6 +744,11 @@ class CheckoutBlocksFields {
 		}
 
 		$field_id = substr( current_filter(), strlen( 'woocommerce_get_default_value_for_' ) );
+
+		if ( 'pagbank/company' === $field_id ) {
+			return self::default_company( $wc_object, (string) $group ) ?? $value;
+		}
+
 		$meta_key = self::legacy_meta_key( $field_id, (string) $group, false );
 
 		if ( '' === $meta_key ) {
@@ -748,6 +758,25 @@ class CheckoutBlocksFields {
 		$legacy = (string) $wc_object->get_meta( $meta_key );
 
 		return '' === $legacy ? $value : $legacy;
+	}
+
+	/**
+	 * The company name saved in the core address field, for a legal person only:
+	 * the order of an individual must not carry it.
+	 *
+	 * @param WC_Customer $customer The customer.
+	 * @param string      $group    The field group (billing|shipping|other).
+	 */
+	private static function default_company( WC_Customer $customer, string $group ): ?string {
+		if ( ! in_array( $group, array( 'billing', 'shipping' ), true ) ) {
+			return null;
+		}
+
+		$persontype = (string) $customer->get_meta( self::blocks_meta_key( $group, 'pagbank/persontype' ) );
+		$persontype = '' === $persontype ? (string) $customer->get_meta( $group . '_persontype' ) : $persontype;
+		$company    = 'billing' === $group ? $customer->get_billing_company() : $customer->get_shipping_company();
+
+		return '2' === $persontype && '' !== $company ? $company : null;
 	}
 
 	/**

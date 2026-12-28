@@ -70,6 +70,7 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 | --- | --- |
 | saves what changed and keeps the required fields on | The screen opens from a gateway's settings, saves a name, an optional and a disabled field, and offers no switch for the document and the number |
 | checkout follows the names, the optional and the disabled fields | On both checkouts: the renamed number, no neighborhood and an empty cellphone, and the boleto that PagBank receives |
+| blocks checkout offers the company name saved in the account | A company that never bought on Blocks, in a store that hides WooCommerce's company field |
 
 ### Third-party checkout fields (`checkout-fields.spec.ts`)
 

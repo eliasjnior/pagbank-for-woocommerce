@@ -4,12 +4,14 @@ import {
 	billingField,
 	Checkout,
 	type CheckoutKind,
+	COMPANY_STATE,
 	CUSTOMER_STATE,
 	editAddress,
 	expectProviders,
 	mock,
 	mockOrder,
 	orderMeta,
+	php,
 	restoreProfiles,
 	SETTINGS_URL,
 	saveProfiles,
@@ -107,4 +109,21 @@ test.describe("customer", () => {
 			expect(orderMeta(id, "_billing_cellphone")).toBe("");
 		});
 	}
+});
+
+test.describe("company", () => {
+	test.use({ storageState: COMPANY_STATE });
+
+	test("blocks checkout offers the company name saved in the account", async ({ page }) => {
+		// Saved by the classic checkout or in the account, before any order on Blocks.
+		php(
+			`$id = get_user_by( 'login', 'company' )->ID; delete_user_meta( $id, '_wc_billing/pagbank/company' ); update_user_meta( $id, 'billing_company', 'Empresa Salva Ltda' );`,
+		);
+
+		const checkout = new Checkout(page, "blocks");
+
+		await checkout.open("test-50");
+		await editAddress(page, "blocks");
+		await expect(billingField(page, "company")).toHaveValue("Empresa Salva Ltda");
+	});
 });
