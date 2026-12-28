@@ -25,6 +25,8 @@ export interface CardPaymentMethodSettings {
 	threeds_allow_unauthenticated?: boolean;
 	api_3ds_session_url: string;
 	threeds_nonce: string;
+	/** PagBank card id of the saved cards that must go through 3DS, by payment token id. */
+	threeds_saved_cards?: Record<string, string>;
 	messages: CardMessages;
 	installments_enabled: boolean;
 	maximum_installments: number;

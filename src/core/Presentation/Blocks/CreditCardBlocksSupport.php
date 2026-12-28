@@ -167,6 +167,7 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			'threeds_allow_unauthenticated'      => $threeds_allow_unauthenticated,
 			'api_3ds_session_url'                => $this->gateway ? $this->gateway->get_api_3ds_session_url() : '',
 			'threeds_nonce'                      => wp_create_nonce( 'pagbank_get_3ds_session' ),
+			'threeds_saved_cards'                => (object) ( $this->gateway ? $this->gateway->get_saved_cards_requiring_threeds() : array() ),
 			'messages'                           => array(
 				'invalid_public_key'            => __( 'Invalid public key.', 'pagbank-for-woocommerce' ),
 				'invalid_holder_name'           => __( 'Invalid cardholder name.', 'pagbank-for-woocommerce' ),

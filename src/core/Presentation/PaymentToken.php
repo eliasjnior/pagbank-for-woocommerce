@@ -48,6 +48,7 @@ class PaymentToken extends WC_Payment_Token {
 		'expiry_month'       => '',
 		'card_type'          => '',
 		'connect_account_id' => '',
+		'threeds_status'     => '',
 	);
 
 	/**
@@ -280,5 +281,23 @@ class PaymentToken extends WC_Payment_Token {
 	 */
 	public function set_connect_account_id( string $connect_account_id ): void {
 		$this->set_prop( 'connect_account_id', $connect_account_id );
+	}
+
+	/**
+	 * Classified 3DS status of the charge that last authenticated the card, empty when none did.
+	 *
+	 * @param string $context What the value is for. Valid values are view and edit.
+	 */
+	public function get_threeds_status( string $context = 'view' ): string {
+		return (string) $this->get_prop( 'threeds_status', $context );
+	}
+
+	/**
+	 * Set the 3DS status.
+	 *
+	 * @param string $status Status classified by ThreeDSAuthentication.
+	 */
+	public function set_threeds_status( string $status ): void {
+		$this->set_prop( 'threeds_status', $status );
 	}
 }

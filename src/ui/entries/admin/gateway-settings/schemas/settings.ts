@@ -63,6 +63,7 @@ export const creditCardSettingsSchema = z
 		maximum_installments_interest_free: z.string().min(1).catch("0"),
 		threeds_enabled: yesNoSchema,
 		threeds_allow_unauthenticated: yesNoSchema,
+		threeds_saved_cards: z.enum(["every_purchase", "once"]).catch("every_purchase"),
 	})
 	.passthrough();
 
@@ -70,7 +71,11 @@ export const creditCardSettingsSchema = z
 export const creditCardSubmissionSchema = creditCardSettingsSchema.transform((input) => {
 	const data =
 		input.threeds_enabled === "no"
-			? { ...input, threeds_allow_unauthenticated: "no" as const }
+			? {
+					...input,
+					threeds_allow_unauthenticated: "no" as const,
+					threeds_saved_cards: "every_purchase" as const,
+				}
 			: input;
 
 	if (data.installments_enabled === "no") {

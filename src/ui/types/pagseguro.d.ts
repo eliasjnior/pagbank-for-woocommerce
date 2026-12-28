@@ -80,6 +80,7 @@ interface PagSeguroDeviceInformation {
 }
 
 interface PagSeguroPaymentMethodCard {
+	id?: string;
 	number?: string;
 	expMonth?: string;
 	expYear?: string;
