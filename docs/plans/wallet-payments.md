@@ -85,7 +85,8 @@ Every PagBank method has "Who can use it": everyone, administrators only, or peo
 - [ ] Show the card brand and last digits on the order
 - [ ] `readme.txt`: feature, WooCommerce 10.6 requirement, external service (`pay.google.com`), changelog
 - [ ] Remove the Google Pay flag and update `CLAUDE.md`, `README.md` and the CI smoke test configuration
-- [ ] After #91 is merged, confirm that wallets stay hidden for carts with vendor items
+- [ ] Confirm in the browser that wallets stay hidden for carts with vendor items (#91, merged, hides
+      every method PagBank cannot split; the end-to-end tests check it without the wallets, whose flags are off)
 
 ## Phase 3: native Apple Pay
 

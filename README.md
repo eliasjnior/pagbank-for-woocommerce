@@ -7,10 +7,12 @@ This README covers development. The store-facing description, installation guide
 ## Features
 
 - Transparent checkout for every payment method, on classic (shortcode) and Blocks checkout
-- Card tokenization, saved cards, installments and 3D Secure authentication
+- Card tokenization, installments, 3D Secure authentication, and saved cards, which customers can also add in My Account
 - Pix QR codes and boleto bank slips on the order page and in customer e-mails
 - Full and partial refunds from the order screen
 - Order status kept in sync through PagBank webhooks
+- E-mail and admin alerts for a lost PagBank connection and for errors only the store can fix
+- Payment methods restricted to administrators or to people with an access link
 - WooCommerce Subscriptions renewals
 - Split payments for Dokan and WCFM marketplaces
 - Brazilian checkout fields (CPF/CNPJ, number, neighborhood, cellphone and, off by default, state and municipal registration, RG, date of birth and gender), with a country selector for the phones and, optionally, an address lookup by postal code and more formatting while typing, that defer to Brazilian Market on WooCommerce or LinkNacional's Campos Checkout Brasileiro when they are active, with the person types the store sells to and the names, required and disabled fields chosen in **WooCommerce > Settings > PagBank** (see [`docs/checkout-fields.md`](docs/checkout-fields.md))
@@ -23,7 +25,7 @@ This README covers development. The store-facing description, installation guide
 | WordPress | 6.7+ |
 | WooCommerce | 9.9+ |
 
-Development also needs Docker, Node 24 and pnpm (the version is pinned in `package.json`).
+Development also needs Docker, Node 26 (`mise.toml`) and pnpm (the version is pinned in `package.json`).
 
 ## Getting started
 
@@ -183,7 +185,7 @@ PHP tooling and Composer run inside Docker, so no local PHP install is needed.
 ```bash
 pnpm exec playwright install chromium   # once
 pnpm pagbank mock
-pnpm test:e2e                           # everything, in about five minutes
+pnpm test:e2e                           # everything, in 5 to 15 minutes
 pnpm test:e2e --grep "classic checkout" # part of it; --ui opens Playwright's own interface
 ```
 
