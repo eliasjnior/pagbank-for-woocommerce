@@ -766,11 +766,9 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 			handleChangePaymentToken("new");
 		});
 	} catch (error) {
-		if (error instanceof Error) {
-			submitCheckoutError(error.message);
-		} else {
-			submitCheckoutError("Unknown error");
-		}
+		// Only missing markup lands here: log the details and show the customer a translated message.
+		console.error(error);
+		submitCheckoutError(gateway.messages.installments_error);
 	}
 };
 
