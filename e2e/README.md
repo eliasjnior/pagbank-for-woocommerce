@@ -64,6 +64,13 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 | --- | --- |
 | WCFM splits between two vendors and the store | Credit card and Pix: 90% to each vendor and 10% to the store, with virtual products on the Blocks checkout |
 
+### Checkout settings (`checkout-settings.spec.ts`)
+
+| Test | What it checks |
+| --- | --- |
+| saves what changed and keeps the required fields on | The screen opens from a gateway's settings, saves a name, an optional and a disabled field, and offers no switch for the document and the number |
+| checkout follows the names, the optional and the disabled fields | On both checkouts: the renamed number, no neighborhood and an empty cellphone, and the boleto that PagBank receives |
+
 ### Third-party checkout fields (`checkout-fields.spec.ts`)
 
 Each test pays a boleto, which carries the address, after typing a document, a number and a neighborhood that the customer did not have saved.
@@ -72,6 +79,7 @@ Each test pays a boleto, which carries the address, after typing a document, a n
 | --- | --- |
 | LinkNacional: checkout uses its fields and sends them to PagBank | A person and a company, on both checkouts: none of our fields is duplicated and PagBank receives what was typed in theirs |
 | Brazilian Market: checkout has each field once and sends them to PagBank | The same. It has no fields on the Blocks checkout, so there ours must appear |
+| the settings show it as the provider | LinkNacional on both checkouts, Brazilian Market on the classic one only |
 | Brazilian Market: recommends deactivating it, and stays quiet once dismissed | The admin notice |
 
 ## What is not covered yet
@@ -91,7 +99,7 @@ Each test pays a boleto, which carries the address, after typing a document, a n
 - **Expiration** of a Pix or boleto that is never paid.
 - **Customers**: guest checkout, account creation, addresses in My Account and saving a card there.
 - **Third-party checkout fields**: only with every field turned on. Partial settings (only the document, only the number, LinkNacional's phone modes) are covered by unit tests alone, and My Account and the order screen are not covered with these plugins active.
-- **E-mails**, the settings screens, and the notices about a lost connection or a refused order.
+- **E-mails**, the settings screens of the gateways, and the notices about a lost connection or a refused order.
 - **Environments**: only Chromium on a desktop screen, and only the latest WordPress and WooCommerce. Older versions only get the smoke test in CI.
 - **The real webhook path**: the mock calls WordPress directly, not through the public tunnel.
 
@@ -100,4 +108,3 @@ Each test pays a boleto, which carries the address, after typing a document, a n
 - With interest passed on to the customer, the Blocks checkout shows a single installment when PagBank cannot calculate the plans and only reports the error after the customer submits.
 - PagBank refuses fractional quantities, which some plugins allow, and e-mails longer than 60 characters.
 - PagBank's firewall refuses names that look like an attack, such as `drop table`. The plugin removes tags, but cannot rewrite the rest.
-- On the Blocks checkout, a store that hides WooCommerce's company field does not get the company name the customer had saved.

@@ -161,6 +161,7 @@ msgid "This controls the title the customer sees during checkout."
 msgstr "Isso irá controlar o título que o cliente verá durante o checkout."
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
 msgid "Apple Pay"
@@ -314,6 +315,7 @@ msgid "Enable boleto"
 msgstr "Habilitar boleto"
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 #: src/core/Gateways/BoletoPaymentGateway.php
 #: src/core/Presentation/Blocks/BoletoBlocksSupport.php
 msgid "Boleto"
@@ -338,6 +340,7 @@ msgid "Awaiting boleto payment."
 msgstr "Aguardando pagamento do boleto."
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 #: src/core/Gateways/CheckoutPaymentGateway.php
 #: src/core/Presentation/Blocks/CheckoutBlocksSupport.php
 msgid "Checkout PagBank"
@@ -386,6 +389,7 @@ msgid "Enable credit card"
 msgstr "Habilitar cartão de crédito"
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 #: dist/public/blocks/checkout-credit-card.js
 #: src/core/Gateways/CreditCardPaymentGateway.php
 #: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
@@ -938,6 +942,7 @@ msgid "Enable debit card"
 msgstr "Habilitar cartão de débito"
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 #: dist/public/blocks/checkout-debit-card.js
 #: src/core/Gateways/DebitCardPaymentGateway.php
 #: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
@@ -965,6 +970,7 @@ msgid "Enable Google Pay"
 msgstr "Habilitar Google Pay"
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
 msgid "Google Pay"
@@ -1006,6 +1012,7 @@ msgid "The store must use HTTPS (SSL) to accept Google Pay payments."
 msgstr "A loja precisa usar HTTPS (SSL) para aceitar pagamentos via Google Pay."
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Presentation/Blocks/PayWithPagBankBlocksSupport.php
 msgid "Pay with PagBank"
@@ -1040,6 +1047,7 @@ msgid "Enable Pix"
 msgstr "Habilitar Pix"
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 #: src/core/Gateways/PixPaymentGateway.php
 #: src/core/Presentation/Blocks/PixBlocksSupport.php
 msgid "Pix"
@@ -1179,34 +1187,16 @@ msgstr "PagBank: o vendedor %1$d recebeu pelo split %2$s a menos que a comissão
 msgid "Link not found."
 msgstr "Link não encontrado."
 
-#. translators: %s: CNPJ number.
-#: src/core/Presentation/AddressFormatting.php
-#, php-format
-msgid "CNPJ: %s"
-msgstr "CNPJ: %s"
-
-#. translators: %s: CPF number.
-#: src/core/Presentation/AddressFormatting.php
-#, php-format
-msgid "CPF: %s"
-msgstr "CPF: %s"
-
-#: src/core/Presentation/AdminOrderFields.php
-#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
-#: src/core/Presentation/LegacyCheckoutFields.php
+#: src/core/Presentation/CheckoutFieldsSettings.php
 msgctxt "address number"
 msgid "Number"
 msgstr "Número"
 
-#: src/core/Presentation/AdminOrderFields.php
-#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
-#: src/core/Presentation/LegacyCheckoutFields.php
+#: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "Neighborhood"
 msgstr "Bairro"
 
-#: src/core/Presentation/AdminOrderFields.php
-#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
-#: src/core/Presentation/LegacyCheckoutFields.php
+#: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "Person type"
 msgstr "Tipo de pessoa"
 
@@ -1229,27 +1219,19 @@ msgctxt "person type"
 msgid "Company"
 msgstr "Pessoa jurídica"
 
-#: src/core/Presentation/AdminOrderFields.php
-#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
-#: src/core/Presentation/LegacyCheckoutFields.php
+#: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "CPF"
 msgstr "CPF"
 
-#: src/core/Presentation/AdminOrderFields.php
-#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
-#: src/core/Presentation/LegacyCheckoutFields.php
+#: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "CNPJ"
 msgstr "CNPJ"
 
-#: src/core/Presentation/AdminOrderFields.php
-#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
-#: src/core/Presentation/LegacyCheckoutFields.php
+#: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "Legal name"
 msgstr "Razão Social"
 
-#: src/core/Presentation/AdminOrderFields.php
-#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
-#: src/core/Presentation/LegacyCheckoutFields.php
+#: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "Cellphone"
 msgstr "Celular"
 
@@ -2935,6 +2917,8 @@ msgid "Refresh status"
 msgstr "Atualizar status"
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
+#: src/core/Presentation/Hooks.php
 msgid "General settings"
 msgstr "Configurações gerais"
 
@@ -3224,10 +3208,12 @@ msgid "The Google merchant ID is required to enable Google Pay in production."
 msgstr "O ID do comerciante do Google é obrigatório para habilitar o Google Pay em produção."
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 msgid "Loading settings..."
 msgstr "Carregando configurações..."
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 msgid "Unable to load the settings."
 msgstr "Não foi possível carregar as configurações."
 
@@ -3236,16 +3222,101 @@ msgid "Unsupported gateway."
 msgstr "Gateway não suportado."
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 msgid "Saving..."
 msgstr "Salvando..."
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 msgid "Save changes"
 msgstr "Salvar alterações"
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 msgid "Discard changes"
 msgstr "Descartar alterações"
+
+#: dist/admin/general-settings.js
+msgid "CPF and CNPJ"
+msgstr "CPF e CNPJ"
+
+#: dist/admin/general-settings.js
+msgid "PagBank refuses a payment without the CPF or CNPJ of the customer, so these fields can be renamed but not turned off."
+msgstr "O PagBank recusa o pagamento sem o CPF ou CNPJ do cliente. Por isso, estes campos podem ser renomeados, mas não desativados."
+
+#: dist/admin/general-settings.js
+msgid "Address number"
+msgstr "Número do endereço"
+
+#: dist/admin/general-settings.js
+msgid "PagBank refuses an address without the number, so this field can be renamed but not turned off."
+msgstr "O PagBank recusa o endereço sem o número. Por isso, este campo pode ser renomeado, mas não desativado."
+
+#: dist/admin/general-settings.js
+msgid "Address neighborhood"
+msgstr "Bairro do endereço"
+
+#: dist/admin/general-settings.js
+msgid "An NF-e cannot be issued without the neighborhood of the customer. When it is empty, PagBank receives “N/A” in its place."
+msgstr "Não é possível emitir NF-e sem o bairro do cliente. Quando ele está vazio, o PagBank recebe “N/A” no lugar."
+
+#: dist/admin/general-settings.js
+msgid "Customer cellphone"
+msgstr "Celular do cliente"
+
+#: dist/admin/general-settings.js
+msgid "For the store to contact the customer. PagBank does not receive it."
+msgstr "Para a loja falar com o cliente. O PagBank não o recebe."
+
+#: dist/admin/general-settings.js
+#, js-format
+msgid "provided by %s"
+msgstr "fornecido por %s"
+
+#: dist/admin/general-settings.js
+msgid "shown by PagBank"
+msgstr "exibido pelo PagBank"
+
+#: dist/admin/general-settings.js
+msgid "turned off"
+msgstr "desativado"
+
+#: dist/admin/general-settings.js
+msgid "Blocks checkout:"
+msgstr "Checkout em blocos:"
+
+#: dist/admin/general-settings.js
+msgid "Classic checkout:"
+msgstr "Checkout clássico:"
+
+#: dist/admin/general-settings.js
+msgid "Another plugin already adds this to both checkouts, so PagBank does not add it again. Change it in the settings of that plugin."
+msgstr "Outro plugin já adiciona isto aos dois checkouts, então o PagBank não adiciona de novo. Altere nas configurações daquele plugin."
+
+#: dist/admin/general-settings.js
+msgid "Show at checkout"
+msgstr "Exibir no checkout"
+
+#: dist/admin/general-settings.js
+msgid "Required"
+msgstr "Obrigatório"
+
+#: dist/admin/general-settings.js
+#, js-format
+msgid "Name of the field “%s”"
+msgstr "Nome do campo “%s”"
+
+#: dist/admin/general-settings.js
+msgid "Checkout"
+msgstr "Checkout"
+
+#: dist/admin/general-settings.js
+msgid "The Brazilian fields your customers fill in at checkout and in their account. Leave a name empty to use the default one."
+msgstr "Os campos brasileiros que seus clientes preenchem no checkout e na conta. Deixe um nome vazio para usar o padrão."
+
+#: dist/admin/general-settings.js
+msgid "Settings saved."
+msgstr "Configurações salvas."
 
 #: dist/public/order-received/payment-instructions.js
 msgid "Payment confirmed!"

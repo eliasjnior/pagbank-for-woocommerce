@@ -12,12 +12,13 @@ import { useForm } from "react-hook-form";
 import { ApplePaySettingsForm } from "./components/apple-pay";
 import { BoletoSettingsForm } from "./components/boleto";
 import { CheckoutSettingsForm } from "./components/checkout";
+import { SettingsNav } from "./components/common";
 import { CreditCardSettingsForm } from "./components/credit-card";
 import { DebitCardSettingsForm } from "./components/debit-card";
 import { GooglePaySettingsForm } from "./components/google-pay";
 import { PayWithPagBankSettingsForm } from "./components/pay-with-pagbank";
 import { PixSettingsForm } from "./components/pix";
-import { GATEWAY_TITLES, getRegisteredGateways } from "./constants/gateways";
+import { GATEWAY_TITLES } from "./constants/gateways";
 import { FormProvider } from "./context";
 import { useGatewaySettingsMutation, useGatewaySettingsQuery } from "./hooks/useGatewaySettings";
 import { useWooCommerceFormDisable } from "./hooks/useWooCommerceFormDisable";
@@ -96,9 +97,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 	}, [fetchError, mutation.error]);
 
 	const pluginUrl = window.pagbankSettings?.pluginUrl ?? "";
-	const settingsUrl = window.pagbankSettings?.settingsUrl ?? "";
 	const logoUrl = `${pluginUrl}/dist/images/logos/logo-pagbank.png`;
-	const registeredGateways = useMemo(getRegisteredGateways, []);
 
 	const onSubmit = handleSubmit(
 		async (formData) => {
@@ -223,30 +222,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 							{data.methodDescription}
 						</p>
 					)}
-					<nav className="pagbank-gateway-settings__nav">
-						{registeredGateways.map((id) => {
-							const isCurrentGateway = id === gatewayId;
-							if (isCurrentGateway) {
-								return (
-									<span
-										key={id}
-										className="pagbank-gateway-settings__nav-link pagbank-gateway-settings__nav-link--current"
-									>
-										{GATEWAY_TITLES[id]}
-									</span>
-								);
-							}
-							return (
-								<a
-									key={id}
-									href={`${settingsUrl}${id}`}
-									className="pagbank-gateway-settings__nav-link"
-								>
-									{GATEWAY_TITLES[id]}
-								</a>
-							);
-						})}
-					</nav>
+					<SettingsNav current={gatewayId} />
 				</div>
 
 				{errorMessage && (

@@ -4,7 +4,8 @@
  *
  * These fields are required by the PagBank API (CPF/CNPJ, address number,
  * neighborhood and cellphone). They are only inserted when no supported
- * third-party plugin already provides them:
+ * third-party plugin already provides them and the merchant did not turn them
+ * off (CheckoutFieldsSettings):
  *
  * - Brazilian Market on WooCommerce (woocommerce-extra-checkout-fields-for-brazil).
  * - Calculadora de Frete e Campos Checkout para o Brasil (woo-better-shipping-calculator-for-brazil).
@@ -33,6 +34,14 @@ use WP_Error;
  * Class LegacyCheckoutFields.
  */
 class LegacyCheckoutFields {
+
+	/**
+	 * Who shows a field group.
+	 */
+	public const PROVIDED_BY_PAGBANK          = 'pagbank';
+	public const PROVIDED_BY_BRAZILIAN_MARKET = 'brazilian_market';
+	public const PROVIDED_BY_LINKNACIONAL     = 'linknacional';
+	public const PROVIDED_BY_NOBODY           = 'nobody';
 
 	/**
 	 * User meta key storing the timestamp of the last Brazilian Market
@@ -160,60 +169,130 @@ class LegacyCheckoutFields {
 	}
 
 	/**
-	 * Resolve which field groups a third-party plugin already provides.
+	 * Resolve who shows each field group: this plugin, a third-party plugin or,
+	 * when the merchant turned the group off, nobody.
 	 *
 	 * Pure transform (no WordPress state) so it can be unit tested. Each group
 	 * resolves on its own because the plugins gate them independently: Brazilian
 	 * Market adds the number and neighborhood unconditionally while LinkNacional
-	 * hides them behind settings that default to off, and LinkNacional has no
-	 * cellphone field at all, it manages the core `billing_phone` as the contact
-	 * field, so a separate Celular next to it duplicates the role.
+	 * hides them behind settings that default to off, and LinkNacional manages the
+	 * core `billing_phone` as the contact field, so a separate Celular next to it
+	 * duplicates the role.
 	 *
-	 * @param array $state Detected plugin state, see plugin_state().
+	 * @param array $state Detected plugin state and settings, see plugin_state().
 	 *
-	 * @return array{document:bool,number:bool,neighborhood:bool,cellphone:bool}
+	 * @return array<string,string> One of the PROVIDED_BY_* constants per group.
 	 */
-	public static function resolve_provides( array $state ): array {
-		$brazilian_market = ! empty( $state['brazilian_market'] );
-		$linknacional     = ! empty( $state['linknacional'] );
-		$bm_settings      = $state['brazilian_market_settings'] ?? null;
+	public static function resolve_providers( array $state ): array {
+		$settings  = CheckoutFieldsSettings::normalize( $state['settings'] ?? null );
+		$external  = self::resolve_external_providers( $state );
+		$providers = array();
 
-		$bm_document  = $brazilian_market && self::brazilian_market_provides_document_fields( $bm_settings );
-		$bm_cellphone = $brazilian_market && self::brazilian_market_provides_cellphone_field( $bm_settings );
+		foreach ( $settings['groups'] as $group => $group_settings ) {
+			$providers[ $group ] = $external[ $group ] ?? ( $group_settings['enabled'] ? self::PROVIDED_BY_PAGBANK : self::PROVIDED_BY_NOBODY );
+		}
 
-		$ln_person_type  = (string) ( $state['linknacional_person_type'] ?? 'none' );
-		$ln_document     = $linknacional && self::linknacional_document_fields_enabled( $ln_person_type );
-		$ln_number       = $linknacional && 'yes' === (string) ( $state['linknacional_number'] ?? 'no' );
-		$ln_neighborhood = $linknacional && 'yes' === (string) ( $state['linknacional_neighborhood'] ?? 'no' );
-
-		return array(
-			'document'     => $bm_document || $ln_document,
-			'number'       => $brazilian_market || $ln_number,
-			'neighborhood' => $brazilian_market || $ln_neighborhood,
-			'cellphone'    => $bm_cellphone || $linknacional,
-		);
+		return $providers;
 	}
 
 	/**
-	 * Resolve which field groups a third-party plugin provides on the Blocks checkout.
+	 * Same as resolve_providers(), for the Blocks checkout.
 	 *
 	 * Brazilian Market only adds fields to the classic checkout, so deferring to
 	 * it on Blocks would leave the address without number and neighborhood.
 	 *
-	 * @param array $state Detected plugin state, see plugin_state().
+	 * @param array $state Detected plugin state and settings, see plugin_state().
 	 *
-	 * @return array{document:bool,number:bool,neighborhood:bool,cellphone:bool}
+	 * @return array<string,string> One of the PROVIDED_BY_* constants per group.
 	 */
-	public static function resolve_blocks_provides( array $state ): array {
+	public static function resolve_blocks_providers( array $state ): array {
 		$state['brazilian_market'] = false;
 
-		return self::resolve_provides( $state );
+		return self::resolve_providers( $state );
 	}
 
 	/**
-	 * Read the third-party plugin state from WordPress.
+	 * The third-party plugin that shows each field group, for the groups that
+	 * have one.
 	 *
-	 * @return array The state consumed by resolve_provides().
+	 * @param array $state Detected plugin state, see plugin_state().
+	 *
+	 * @return array<string,string>
+	 */
+	private static function resolve_external_providers( array $state ): array {
+		$providers = array();
+
+		if ( ! empty( $state['linknacional'] ) ) {
+			$providers = array_filter(
+				array(
+					'document'     => self::linknacional_document_fields_enabled( (string) ( $state['linknacional_person_type'] ?? 'none' ) ),
+					'number'       => 'yes' === ( $state['linknacional_number'] ?? 'no' ),
+					'neighborhood' => 'yes' === ( $state['linknacional_neighborhood'] ?? 'no' ),
+					'cellphone'    => true,
+				)
+			);
+			$providers = array_fill_keys( array_keys( $providers ), self::PROVIDED_BY_LINKNACIONAL );
+		}
+
+		if ( ! empty( $state['brazilian_market'] ) ) {
+			$settings         = $state['brazilian_market_settings'] ?? null;
+			$brazilian_market = array_filter(
+				array(
+					'document'     => self::brazilian_market_provides_document_fields( $settings ),
+					'number'       => true,
+					'neighborhood' => true,
+					'cellphone'    => self::brazilian_market_provides_cellphone_field( $settings ),
+				)
+			);
+			$providers        = array_merge( $providers, array_fill_keys( array_keys( $brazilian_market ), self::PROVIDED_BY_BRAZILIAN_MARKET ) );
+		}
+
+		return $providers;
+	}
+
+	/**
+	 * Resolve which field groups this plugin must leave out, because another
+	 * plugin provides them or because the merchant turned them off.
+	 *
+	 * @param array $state Detected plugin state and settings, see plugin_state().
+	 *
+	 * @return array<string,bool>
+	 */
+	public static function resolve_provides( array $state ): array {
+		return self::leave_out( self::resolve_providers( $state ) );
+	}
+
+	/**
+	 * Same as resolve_provides(), for the Blocks checkout.
+	 *
+	 * @param array $state Detected plugin state and settings, see plugin_state().
+	 *
+	 * @return array<string,bool>
+	 */
+	public static function resolve_blocks_provides( array $state ): array {
+		return self::leave_out( self::resolve_blocks_providers( $state ) );
+	}
+
+	/**
+	 * Whether each group is left to someone else.
+	 *
+	 * @param array<string,string> $providers The provider of each group.
+	 *
+	 * @return array<string,bool>
+	 */
+	private static function leave_out( array $providers ): array {
+		return array_map(
+			static function ( string $provider ): bool {
+				return self::PROVIDED_BY_PAGBANK !== $provider;
+			},
+			$providers
+		);
+	}
+
+	/**
+	 * Read the third-party plugin state and the store settings from WordPress.
+	 *
+	 * @return array The state consumed by resolve_providers().
 	 */
 	public static function plugin_state(): array {
 		return array(
@@ -223,35 +302,27 @@ class LegacyCheckoutFields {
 			'linknacional_person_type'  => (string) get_option( 'woo_better_calc_person_type_select', 'none' ),
 			'linknacional_number'       => (string) get_option( 'woo_better_calc_number_required', 'no' ),
 			'linknacional_neighborhood' => (string) get_option( 'woo_better_calc_enable_neighborhood_field', 'no' ),
+			'settings'                  => CheckoutFieldsSettings::get(),
 		);
 	}
 
 	/**
-	 * Check if an active third-party plugin already provides the CPF/CNPJ fields.
+	 * Who shows a field group on the classic checkout, My Account and the order
+	 * screen.
+	 *
+	 * @param string $group One of the CheckoutFieldsSettings::GROUPS.
 	 */
-	public static function external_provides_document_fields(): bool {
-		return self::external_provides_map()['document'];
+	public static function provider( string $group ): string {
+		return self::resolve_providers( self::plugin_state() )[ $group ];
 	}
 
 	/**
-	 * Check if an active third-party plugin already provides the address number field.
+	 * Whether this plugin shows a field group on the classic checkout.
+	 *
+	 * @param string $group One of the CheckoutFieldsSettings::GROUPS.
 	 */
-	public static function external_provides_number_field(): bool {
-		return self::external_provides_map()['number'];
-	}
-
-	/**
-	 * Check if an active third-party plugin already provides the neighborhood field.
-	 */
-	public static function external_provides_neighborhood_field(): bool {
-		return self::external_provides_map()['neighborhood'];
-	}
-
-	/**
-	 * Check if an active third-party plugin already covers the cellphone role.
-	 */
-	public static function external_provides_cellphone_field(): bool {
-		return self::external_provides_map()['cellphone'];
+	public static function is_ours( string $group ): bool {
+		return self::PROVIDED_BY_PAGBANK === self::provider( $group );
 	}
 
 	/**
@@ -319,15 +390,18 @@ class LegacyCheckoutFields {
 	 * was actually inserted by this plugin.
 	 *
 	 * @param array $fields   The billing fields array.
-	 * @param array $provides Which field groups are already provided externally: {document: bool, number: bool, neighborhood: bool, cellphone: bool}.
+	 * @param array $provides Which field groups to leave out, see resolve_provides().
 	 * @param bool  $required Whether the fields should be required (billing country is Brazil).
+	 * @param array $settings The CheckoutFieldsSettings.
 	 */
-	public static function insert_billing_fields( array $fields, array $provides, bool $required ): array {
+	public static function insert_billing_fields( array $fields, array $provides, bool $required, array $settings = array() ): array {
 		$new_fields = array();
+		$settings   = CheckoutFieldsSettings::normalize( $settings );
+		$labels     = CheckoutFieldsSettings::labels( $settings );
 
 		if ( empty( $provides['document'] ) ) {
 			$new_fields['billing_persontype'] = array(
-				'label'    => __( 'Person type', 'pagbank-for-woocommerce' ),
+				'label'    => $labels['persontype'],
 				'type'     => 'select',
 				'class'    => array( 'form-row-wide', 'person-type-field' ),
 				'required' => $required,
@@ -343,7 +417,7 @@ class LegacyCheckoutFields {
 			// is enforced by validate_checkout_fields() instead of the core
 			// required flag (which would demand both fields at once).
 			$new_fields['billing_cpf'] = array(
-				'label'        => __( 'CPF', 'pagbank-for-woocommerce' ),
+				'label'        => $labels['cpf'],
 				'type'         => 'tel',
 				'class'        => array( 'form-row-wide', 'person-type-field' ),
 				'required'     => false,
@@ -354,7 +428,7 @@ class LegacyCheckoutFields {
 
 			// Text (not tel) because the new alphanumeric CNPJ may contain letters.
 			$new_fields['billing_cnpj'] = array(
-				'label'        => __( 'CNPJ', 'pagbank-for-woocommerce' ),
+				'label'        => $labels['cnpj'],
 				'type'         => 'text',
 				'class'        => array( 'form-row-wide', 'person-type-field' ),
 				'required'     => false,
@@ -366,7 +440,7 @@ class LegacyCheckoutFields {
 
 		if ( empty( $provides['number'] ) ) {
 			$new_fields['billing_number'] = array(
-				'label'    => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ),
+				'label'    => $labels['number'],
 				'type'     => 'text',
 				'class'    => array( 'form-row-first', 'address-field' ),
 				'required' => $required,
@@ -376,20 +450,20 @@ class LegacyCheckoutFields {
 
 		if ( empty( $provides['neighborhood'] ) ) {
 			$new_fields['billing_neighborhood'] = array(
-				'label'    => __( 'Neighborhood', 'pagbank-for-woocommerce' ),
+				'label'    => $labels['neighborhood'],
 				'type'     => 'text',
 				'class'    => array( 'form-row-last', 'address-field' ),
-				'required' => $required,
+				'required' => $required && $settings['groups']['neighborhood']['required'],
 				'priority' => 56,
 			);
 		}
 
 		if ( empty( $provides['cellphone'] ) ) {
 			$new_fields['billing_cellphone'] = array(
-				'label'    => __( 'Cellphone', 'pagbank-for-woocommerce' ),
+				'label'    => $labels['cellphone'],
 				'type'     => 'tel',
 				'class'    => array( 'form-row-wide' ),
-				'required' => $required,
+				'required' => $required && $settings['groups']['cellphone']['required'],
 				'priority' => 99,
 			);
 		}
@@ -411,13 +485,13 @@ class LegacyCheckoutFields {
 		// by validate_checkout_fields().
 		if ( isset( $inserted['billing_persontype'] ) ) {
 			if ( isset( $fields['billing_company'] ) ) {
-				$fields['billing_company']['label']    = __( 'Legal name', 'pagbank-for-woocommerce' );
+				$fields['billing_company']['label']    = $labels['company'];
 				$fields['billing_company']['class']    = array( 'form-row-wide', 'person-type-field' );
 				$fields['billing_company']['priority'] = 44;
 				$fields['billing_company']['required'] = false;
 			} else {
 				$fields['billing_company'] = array(
-					'label'        => __( 'Legal name', 'pagbank-for-woocommerce' ),
+					'label'        => $labels['company'],
 					'type'         => 'text',
 					'class'        => array( 'form-row-wide', 'person-type-field' ),
 					'required'     => false,
@@ -436,15 +510,18 @@ class LegacyCheckoutFields {
 	 * Pure transform (no WordPress state) so it can be unit tested.
 	 *
 	 * @param array $fields   The shipping fields array.
-	 * @param array $provides Which field groups are already provided externally: {number: bool, neighborhood: bool}.
+	 * @param array $provides Which field groups to leave out, see resolve_provides().
 	 * @param bool  $required Whether the fields should be required (country is Brazil).
+	 * @param array $settings The CheckoutFieldsSettings.
 	 */
-	public static function insert_shipping_fields( array $fields, array $provides, bool $required ): array {
+	public static function insert_shipping_fields( array $fields, array $provides, bool $required, array $settings = array() ): array {
 		$new_fields = array();
+		$settings   = CheckoutFieldsSettings::normalize( $settings );
+		$labels     = CheckoutFieldsSettings::labels( $settings );
 
 		if ( empty( $provides['number'] ) ) {
 			$new_fields['shipping_number'] = array(
-				'label'    => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ),
+				'label'    => $labels['number'],
 				'type'     => 'text',
 				'class'    => array( 'form-row-first', 'address-field' ),
 				'required' => $required,
@@ -454,10 +531,10 @@ class LegacyCheckoutFields {
 
 		if ( empty( $provides['neighborhood'] ) ) {
 			$new_fields['shipping_neighborhood'] = array(
-				'label'    => __( 'Neighborhood', 'pagbank-for-woocommerce' ),
+				'label'    => $labels['neighborhood'],
 				'type'     => 'text',
 				'class'    => array( 'form-row-last', 'address-field' ),
-				'required' => $required,
+				'required' => $required && $settings['groups']['neighborhood']['required'],
 				'priority' => 56,
 			);
 		}
@@ -477,9 +554,10 @@ class LegacyCheckoutFields {
 	 * @param array $fields The billing fields.
 	 */
 	public function add_billing_fields( array $fields ): array {
-		$provides = self::external_provides_map();
+		$state    = self::plugin_state();
+		$provides = self::resolve_provides( $state );
 
-		$result = self::insert_billing_fields( $fields, $provides, self::customer_country_is_br() );
+		$result = self::insert_billing_fields( $fields, $provides, self::customer_country_is_br(), $state['settings'] );
 
 		$this->registered_document     = isset( $result['billing_persontype'] ) && ! isset( $fields['billing_persontype'] );
 		$this->registered_number       = isset( $result['billing_number'] ) && ! isset( $fields['billing_number'] );
@@ -495,16 +573,9 @@ class LegacyCheckoutFields {
 	 * @param array $fields The shipping fields.
 	 */
 	public function add_shipping_fields( array $fields ): array {
-		return self::insert_shipping_fields( $fields, self::external_provides_map(), self::customer_country_is_br() );
-	}
+		$state = self::plugin_state();
 
-	/**
-	 * Which field groups an active third-party plugin already provides.
-	 *
-	 * @return array{document:bool,number:bool,neighborhood:bool,cellphone:bool}
-	 */
-	public static function external_provides_map(): array {
-		return self::resolve_provides( self::plugin_state() );
+		return self::insert_shipping_fields( $fields, self::resolve_provides( $state ), self::customer_country_is_br(), $state['settings'] );
 	}
 
 	/**
@@ -646,13 +717,13 @@ class LegacyCheckoutFields {
 			$cnpj = trim( (string) ( $data['billing_cnpj'] ?? '' ) );
 
 			if ( '' === $cnpj ) {
-				$errors->add( 'billing_cnpj_validation', self::required_field_message( __( 'CNPJ', 'pagbank-for-woocommerce' ) ) );
+				$errors->add( 'billing_cnpj_validation', self::required_field_message( CheckoutFieldsSettings::label( 'cnpj' ) ) );
 			} elseif ( ! Helpers::is_valid_cnpj( $cnpj ) ) {
 				$errors->add( 'billing_cnpj_validation', __( 'Invalid CNPJ. Please check the digits you entered.', 'pagbank-for-woocommerce' ) );
 			}
 
 			if ( '' === trim( (string) ( $data['billing_company'] ?? '' ) ) ) {
-				$errors->add( 'billing_company_validation', self::required_field_message( __( 'Legal name', 'pagbank-for-woocommerce' ) ) );
+				$errors->add( 'billing_company_validation', self::required_field_message( CheckoutFieldsSettings::label( 'company' ) ) );
 			}
 
 			return;
@@ -662,7 +733,7 @@ class LegacyCheckoutFields {
 		$cpf = trim( (string) ( $data['billing_cpf'] ?? '' ) );
 
 		if ( '' === $cpf ) {
-			$errors->add( 'billing_cpf_validation', self::required_field_message( __( 'CPF', 'pagbank-for-woocommerce' ) ) );
+			$errors->add( 'billing_cpf_validation', self::required_field_message( CheckoutFieldsSettings::label( 'cpf' ) ) );
 		} elseif ( ! Helpers::is_valid_cpf( $cpf ) ) {
 			$errors->add( 'billing_cpf_validation', __( 'Invalid CPF. Please check the digits you entered.', 'pagbank-for-woocommerce' ) );
 		}
@@ -678,11 +749,11 @@ class LegacyCheckoutFields {
 		$required_fields = array();
 
 		if ( $this->registered_number ) {
-			$required_fields['billing_number'] = _x( 'Number', 'address number', 'pagbank-for-woocommerce' );
+			$required_fields['billing_number'] = CheckoutFieldsSettings::label( 'number' );
 		}
 
-		if ( $this->registered_neighborhood ) {
-			$required_fields['billing_neighborhood'] = __( 'Neighborhood', 'pagbank-for-woocommerce' );
+		if ( $this->registered_neighborhood && CheckoutFieldsSettings::is_required( 'neighborhood' ) ) {
+			$required_fields['billing_neighborhood'] = CheckoutFieldsSettings::label( 'neighborhood' );
 		}
 
 		foreach ( $required_fields as $key => $label ) {
@@ -702,8 +773,8 @@ class LegacyCheckoutFields {
 		$cellphone = trim( (string) ( $data['billing_cellphone'] ?? '' ) );
 
 		if ( '' === $cellphone ) {
-			if ( ! $errors->get_error_message( 'billing_cellphone_required' ) ) {
-				$errors->add( 'billing_cellphone_validation', self::required_field_message( __( 'Cellphone', 'pagbank-for-woocommerce' ) ) );
+			if ( CheckoutFieldsSettings::is_required( 'cellphone' ) && ! $errors->get_error_message( 'billing_cellphone_required' ) ) {
+				$errors->add( 'billing_cellphone_validation', self::required_field_message( CheckoutFieldsSettings::label( 'cellphone' ) ) );
 			}
 
 			return;
@@ -789,8 +860,8 @@ class LegacyCheckoutFields {
 			return;
 		}
 
-		$will_add_document  = ! self::external_provides_document_fields();
-		$will_add_cellphone = ! self::external_provides_cellphone_field();
+		$will_add_document  = self::is_ours( 'document' );
+		$will_add_cellphone = self::is_ours( 'cellphone' );
 
 		if ( ! $will_add_document && ! $will_add_cellphone ) {
 			return;

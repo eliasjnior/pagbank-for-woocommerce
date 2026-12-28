@@ -130,7 +130,7 @@ class AdminOrderFields {
 
 			// Blocks orders already carry a document row; classic orders get
 			// one built from the interop meta.
-			if ( ! $is_blocks_order && ! LegacyCheckoutFields::external_provides_document_fields() ) {
+			if ( ! $is_blocks_order && LegacyCheckoutFields::is_ours( 'document' ) ) {
 				$fields = self::insert_field_after( $fields, 'state', 'pagbank_document_summary', self::build_document_view_row( $order ) );
 			}
 
@@ -138,7 +138,7 @@ class AdminOrderFields {
 		}
 
 		if ( ! $is_blocks_order ) {
-			return self::apply_edit_form_layout( $this->insert_legacy_billing_rows( $fields ), true );
+			return self::apply_edit_form_layout( $this->insert_legacy_billing_rows( $fields, $order ), true );
 		}
 
 		$registered = $this->get_registered_address_fields();
@@ -174,6 +174,7 @@ class AdminOrderFields {
 		// (CNPJ before Razão Social); match the legacy admin form instead,
 		// with the Razão Social right above the CNPJ.
 		$fields = self::move_row_after( $fields, 'pagbank/company', 'pagbank/cpf' );
+		$fields = self::insert_interop_rows( $fields, self::text_rows( array( 'neighborhood', 'cellphone' ), $order, 'billing', false ) );
 
 		return self::apply_edit_form_layout( $fields, true );
 	}
@@ -201,19 +202,7 @@ class AdminOrderFields {
 			return self::mark_rows_hidden( $fields, self::HIDDEN_VIEW_ROWS );
 		}
 
-		$address_rows = array();
-
-		if ( ! LegacyCheckoutFields::external_provides_number_field() ) {
-			$address_rows['number'] = array( 'label' => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ) );
-		}
-
-		if ( ! LegacyCheckoutFields::external_provides_neighborhood_field() ) {
-			$address_rows['neighborhood'] = array( 'label' => __( 'Neighborhood', 'pagbank-for-woocommerce' ) );
-		}
-
-		if ( $address_rows ) {
-			$fields = self::insert_interop_rows( $fields, $address_rows );
-		}
+		$fields = self::insert_interop_rows( $fields, self::text_rows( array( 'number', 'neighborhood' ), $order, 'shipping' ) );
 
 		return self::apply_edit_form_layout( $fields, false );
 	}
@@ -227,15 +216,17 @@ class AdminOrderFields {
 	 * interop `_billing_*` meta. Each field group defers to third-party
 	 * plugins that already provide it.
 	 *
-	 * @param array $fields The billing fields.
+	 * @param array    $fields The billing fields.
+	 * @param WC_Order $order  The order being edited.
 	 */
-	private function insert_legacy_billing_rows( array $fields ): array {
-		$rows              = array();
-		$provides_document = LegacyCheckoutFields::external_provides_document_fields();
+	private function insert_legacy_billing_rows( array $fields, WC_Order $order ): array {
+		$rows             = array();
+		$is_document_ours = LegacyCheckoutFields::is_ours( 'document' );
+		$labels           = CheckoutFieldsSettings::labels();
 
-		if ( ! $provides_document ) {
+		if ( $is_document_ours ) {
 			$rows['persontype'] = array(
-				'label'   => __( 'Person type', 'pagbank-for-woocommerce' ),
+				'label'   => $labels['persontype'],
 				'type'    => 'select',
 				'options' => array(
 					''  => _x( 'Select', 'empty select option', 'pagbank-for-woocommerce' ),
@@ -243,36 +234,54 @@ class AdminOrderFields {
 					'2' => _x( 'Company', 'person type', 'pagbank-for-woocommerce' ),
 				),
 			);
-			$rows['cpf']        = array( 'label' => __( 'CPF', 'pagbank-for-woocommerce' ) );
-			$rows['cnpj']       = array( 'label' => __( 'CNPJ', 'pagbank-for-woocommerce' ) );
+			$rows['cpf']        = array( 'label' => $labels['cpf'] );
+			$rows['cnpj']       = array( 'label' => $labels['cnpj'] );
 
 			// On classic orders the Razão Social is the core company field.
 			if ( isset( $fields['company'] ) && is_array( $fields['company'] ) ) {
-				$fields['company']['label'] = __( 'Legal name', 'pagbank-for-woocommerce' );
+				$fields['company']['label'] = $labels['company'];
 			}
 		}
 
-		if ( ! LegacyCheckoutFields::external_provides_number_field() ) {
-			$rows['number'] = array( 'label' => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ) );
-		}
-
-		if ( ! LegacyCheckoutFields::external_provides_neighborhood_field() ) {
-			$rows['neighborhood'] = array( 'label' => __( 'Neighborhood', 'pagbank-for-woocommerce' ) );
-		}
-
-		if ( ! LegacyCheckoutFields::external_provides_cellphone_field() ) {
-			$rows['cellphone'] = array( 'label' => __( 'Cellphone', 'pagbank-for-woocommerce' ) );
-		}
+		$rows += self::text_rows( array( 'number', 'neighborhood', 'cellphone' ), $order, 'billing' );
 
 		$fields = self::insert_interop_rows( $fields, $rows );
 
 		// The Razão Social belongs with the document block, right above the
 		// CNPJ, not at the top of the form where the core company field sits.
-		if ( ! $provides_document ) {
+		if ( $is_document_ours ) {
 			$fields = self::move_row_after( $fields, 'company', 'pagbank/cpf' );
 		}
 
 		return $fields;
+	}
+
+	/**
+	 * Build the plain text rows of the groups this plugin shows, plus the ones
+	 * the merchant turned off after this order was placed. WooCommerce already
+	 * adds the former to a Blocks order, but drops the latter.
+	 *
+	 * @param string[] $groups  Field groups whose only field has the same name.
+	 * @param mixed    $order   The order being edited.
+	 * @param string   $address Address type (billing|shipping).
+	 * @param bool     $ours    Whether to include the groups this plugin shows.
+	 */
+	private static function text_rows( array $groups, $order, string $address, bool $ours = true ): array {
+		$providers = LegacyCheckoutFields::resolve_providers( LegacyCheckoutFields::plugin_state() );
+		$labels    = CheckoutFieldsSettings::labels();
+		$rows      = array();
+
+		foreach ( $groups as $group ) {
+			$is_leftover = LegacyCheckoutFields::PROVIDED_BY_NOBODY === $providers[ $group ]
+				&& $order instanceof WC_Order
+				&& '' !== (string) $order->get_meta( "_{$address}_{$group}" );
+
+			if ( $is_leftover || ( $ours && LegacyCheckoutFields::PROVIDED_BY_PAGBANK === $providers[ $group ] ) ) {
+				$rows[ $group ] = array( 'label' => $labels[ $group ] );
+			}
+		}
+
+		return $rows;
 	}
 
 	/**
@@ -320,7 +329,7 @@ class AdminOrderFields {
 		$is_legal_person = '2' === $persontype || ( '' === $persontype && '' !== $cnpj );
 
 		return array(
-			'label' => $is_legal_person ? __( 'CNPJ', 'pagbank-for-woocommerce' ) : __( 'CPF', 'pagbank-for-woocommerce' ),
+			'label' => CheckoutFieldsSettings::label( $is_legal_person ? 'cnpj' : 'cpf' ),
 			'value' => $is_legal_person ? $cnpj : $cpf,
 			'show'  => true,
 		);
@@ -637,7 +646,7 @@ class AdminOrderFields {
 			// Interop ids (_billing_cpf, ...) are only masked when the
 			// document group is ours; the Brazilian Market plugin ships its
 			// own admin masks for its fields.
-			'interop_document_masks' => ! LegacyCheckoutFields::external_provides_document_fields(),
+			'interop_document_masks' => LegacyCheckoutFields::is_ours( 'document' ),
 		);
 
 		wp_add_inline_script(

@@ -1,0 +1,110 @@
+import { expect, test } from "@playwright/test";
+import {
+	ADMIN_STATE,
+	billingField,
+	Checkout,
+	type CheckoutKind,
+	CUSTOMER_STATE,
+	editAddress,
+	expectProviders,
+	mock,
+	mockOrder,
+	orderMeta,
+	restoreProfiles,
+	SETTINGS_URL,
+	saveProfiles,
+	setCheckoutFields,
+	waitForOrder,
+} from "./helpers.ts";
+
+const KINDS: CheckoutKind[] = ["blocks", "classic"];
+
+let profiles = "";
+
+test.beforeAll(() => {
+	profiles = saveProfiles();
+});
+
+test.beforeEach(async () => {
+	setCheckoutFields();
+	await mock("POST", "reset");
+});
+
+test.afterEach(() => {
+	restoreProfiles(profiles);
+});
+
+test.afterAll(() => {
+	setCheckoutFields();
+});
+
+test.describe("settings screen", () => {
+	test.use({ storageState: ADMIN_STATE });
+
+	test("saves what changed and keeps the required fields on", async ({ page }) => {
+		const group = (name: string) => page.locator(`.pagbank-field-group--${name}`);
+		const save = page.getByRole("button", { name: "Save changes" });
+
+		await page.goto("/wp-admin/admin.php?page=wc-settings&tab=checkout&section=pagbank_pix");
+		await page.getByRole("link", { name: "General settings" }).click();
+		await expect(save).toBeDisabled();
+
+		// PagBank refuses an order without them.
+		for (const name of ["document", "number"]) {
+			await expect(group(name)).toBeVisible();
+			await expect(group(name).getByRole("checkbox")).toHaveCount(0);
+		}
+
+		await group("number").getByRole("textbox").fill("Número da casa");
+		await group("neighborhood").getByLabel("Show at checkout").uncheck();
+		await group("cellphone").getByLabel("Required").uncheck();
+		await save.click();
+		await expect(page.getByText("Settings saved.").first()).toBeVisible();
+
+		await page.goto(SETTINGS_URL);
+		await expect(group("number").getByRole("textbox")).toHaveValue("Número da casa");
+		await expect(group("neighborhood").getByLabel("Show at checkout")).not.toBeChecked();
+		await expect(group("cellphone").getByLabel("Required")).not.toBeChecked();
+		await expectProviders(page, "neighborhood", {
+			blocks: "turned off",
+			classic: "turned off",
+		});
+	});
+});
+
+test.describe("customer", () => {
+	test.use({ storageState: CUSTOMER_STATE });
+
+	for (const kind of KINDS) {
+		test(`${kind} checkout follows the names, the optional and the disabled fields`, async ({
+			page,
+		}) => {
+			setCheckoutFields({
+				groups: { neighborhood: { enabled: false }, cellphone: { required: false } },
+				labels: { number: "Número da casa" },
+			});
+
+			const checkout = new Checkout(page, kind);
+
+			await checkout.open("test-50");
+			await editAddress(page, kind);
+			await expect(page.getByLabel("Número da casa").first()).toBeVisible();
+			await expect(billingField(page, "neighborhood")).toHaveCount(0);
+
+			await billingField(page, "number").fill("2077");
+			await billingField(page, "cellphone").fill("");
+			await billingField(page, "cellphone").blur();
+			await checkout.choose("pagbank_boleto");
+			await checkout.submit();
+
+			const id = await waitForOrder(page);
+			const { boleto } = ((await mockOrder(id)).charges ?? [])[0].payment_method as {
+				boleto: { holder: { address: { number: string; locality: string } } };
+			};
+
+			expect(boleto.holder.address).toMatchObject({ number: "2077", locality: "N/A" });
+			expect(orderMeta(id, "_billing_number")).toBe("2077");
+			expect(orderMeta(id, "_billing_cellphone")).toBe("");
+		});
+	}
+});

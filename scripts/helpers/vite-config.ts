@@ -51,6 +51,7 @@ export const externals: Record<string, string> = {
 
 export const entries: Record<string, string> = {
 	"admin/gateway-settings": "src/ui/entries/admin/gateway-settings/index.tsx",
+	"admin/general-settings": "src/ui/entries/admin/general-settings/index.tsx",
 	"admin/order-fields": "src/ui/entries/admin/order-fields.ts",
 	"public/order-received/payment-instructions":
 		"src/ui/entries/public/order-received/payment-instructions/index.tsx",

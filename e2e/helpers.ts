@@ -172,3 +172,73 @@ export class Checkout {
 		await expect(this.page.locator(".blockUI.blockOverlay")).toHaveCount(0);
 	}
 }
+
+/** Some orders save what was typed in the profiles the other specs use. */
+const PROFILE_KEYS = "/^(_wc_)?(billing|shipping)/";
+export const saveProfiles = () =>
+	php(
+		`$all = array(); foreach ( array( 'customer', 'company' ) as $login ) { $id = get_user_by( 'login', $login )->ID; foreach ( get_user_meta( $id ) as $key => $values ) { if ( preg_match( '${PROFILE_KEYS}', $key ) ) { $all[ $id ][ $key ] = maybe_unserialize( $values[0] ); } } } echo base64_encode( wp_json_encode( $all ) );`,
+	);
+
+export const restoreProfiles = (profiles: string) =>
+	php(
+		`foreach ( json_decode( base64_decode( '${profiles}' ), true ) as $id => $saved ) { foreach ( array_keys( get_user_meta( $id ) ) as $key ) { if ( preg_match( '${PROFILE_KEYS}', $key ) && ! isset( $saved[ $key ] ) ) { delete_user_meta( $id, $key ); } } foreach ( $saved as $key => $value ) { update_user_meta( $id, $key, wp_slash( $value ) ); } }`,
+	);
+
+/** Every visible billing field with this role, whichever plugin added it. */
+export const billingField = (page: Page, role: string) =>
+	page.locator(
+		`:is(input, select)[id^="billing"]:is([id$="${role}"], [id$="${role.replace("-", "_")}"]):visible`,
+	);
+
+/** Blocks shows a complete address as a summary: the fields are behind its edit button. */
+export async function editAddress(page: Page, kind: CheckoutKind) {
+	if (kind === "classic") {
+		return;
+	}
+
+	const edit = page.locator("#billing-fields .wc-block-components-address-card__edit");
+	const form = page.locator("#billing-first_name");
+
+	await expect(edit).toBeAttached();
+
+	if ((await edit.getAttribute("aria-expanded")) === "false") {
+		await edit.click();
+	}
+
+	await expect(form).toBeVisible();
+}
+
+export const SETTINGS_URL = "/wp-admin/admin.php?page=wc-settings&tab=pagbank";
+
+/** What the settings screen says about who shows a field group on each checkout. */
+export async function expectProviders(
+	page: Page,
+	group: string,
+	providers: Record<CheckoutKind, string>,
+) {
+	if (!page.url().endsWith(SETTINGS_URL)) {
+		await page.goto(SETTINGS_URL);
+	}
+
+	for (const [kind, text] of Object.entries(providers)) {
+		await expect(
+			page.locator(`.pagbank-field-group--${group} [data-checkout="${kind}"]`),
+			`${group} on ${kind}`,
+		).toContainText(text);
+	}
+}
+
+/** The settings of the checkout fields, or the defaults of a store that never saved them. */
+export const setCheckoutFields = (settings?: {
+	groups?: Record<string, { enabled?: boolean; required?: boolean }>;
+	labels?: Record<string, string>;
+}) =>
+	php(
+		settings
+			? `update_option( 'woocommerce_pagbank_checkout_fields', json_decode( base64_decode( '${Buffer.from(JSON.stringify(settings)).toString("base64")}' ), true ) );`
+			: `delete_option( 'woocommerce_pagbank_checkout_fields' );`,
+	);
+
+export const orderMeta = (id: number, key: string) =>
+	php(`echo wc_get_order( ${id} )->get_meta( '${key}' );`);

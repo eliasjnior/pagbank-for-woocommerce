@@ -256,12 +256,10 @@ class AddressFormatting {
 			}
 
 			if ( '' !== $cnpj ) {
-				/* translators: %s: CNPJ number. */
-				$lines[] = sprintf( __( 'CNPJ: %s', 'pagbank-for-woocommerce' ), $cnpj );
+				$lines[] = CheckoutFieldsSettings::label( 'cnpj' ) . ': ' . $cnpj;
 			}
 		} elseif ( '' !== $cpf ) {
-			/* translators: %s: CPF number. */
-			$lines[] = sprintf( __( 'CPF: %s', 'pagbank-for-woocommerce' ), $cpf );
+			$lines[] = CheckoutFieldsSettings::label( 'cpf' ) . ': ' . $cpf;
 		}
 
 		return $lines;

@@ -205,12 +205,17 @@ class PaymentGateways {
 			return;
 		}
 
+		if ( GeneralSettings::TAB === $tab ) {
+			$this->enqueue_settings_scripts( 'pagbank-general-settings', 'dist/admin/general-settings.js' );
+			return;
+		}
+
 		if ( ! in_array( $section, self::get_gateway_ids(), true ) ) {
 			return;
 		}
 
 		// Enqueue React gateway settings.
-		$this->enqueue_gateway_settings_scripts( $section );
+		$this->enqueue_settings_scripts( 'pagbank-gateway-settings', 'dist/admin/gateway-settings.js', $section );
 	}
 
 	/**
@@ -235,11 +240,13 @@ class PaymentGateways {
 	}
 
 	/**
-	 * Enqueue React gateway settings scripts.
+	 * Enqueue one of the React settings screens.
 	 *
-	 * @param string $gateway_id Gateway ID.
+	 * @param string $handle     Script handle.
+	 * @param string $script     Script path inside the plugin.
+	 * @param string $gateway_id Gateway ID, on the screen of a gateway.
 	 */
-	private function enqueue_gateway_settings_scripts( string $gateway_id ): void {
+	private function enqueue_settings_scripts( string $handle, string $script, string $gateway_id = '' ): void {
 		$dependencies = array(
 			'react',
 			'react-jsx-runtime',
@@ -251,14 +258,14 @@ class PaymentGateways {
 		);
 
 		wp_enqueue_script(
-			'pagbank-gateway-settings',
-			plugins_url( 'dist/admin/gateway-settings.js', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			$handle,
+			plugins_url( $script, PAGBANK_WOOCOMMERCE_FILE_PATH ),
 			$dependencies,
 			PAGBANK_WOOCOMMERCE_VERSION,
 			true
 		);
 
-		wp_set_script_translations( 'pagbank-gateway-settings', 'pagbank-for-woocommerce' );
+		wp_set_script_translations( $handle, 'pagbank-for-woocommerce' );
 
 		wp_enqueue_style(
 			'pagbank-gateway-settings',
@@ -268,7 +275,7 @@ class PaymentGateways {
 		);
 
 		wp_localize_script(
-			'pagbank-gateway-settings',
+			$handle,
 			'pagbankSettings',
 			array(
 				'gatewayId'                   => $gateway_id,
@@ -284,6 +291,7 @@ class PaymentGateways {
 				'walletUnmetRequirements'     => Wallets::get_unmet_requirements(),
 				'storeUrl'                    => home_url(),
 				'settingsUrl'                 => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=' ),
+				'generalSettingsUrl'          => GeneralSettings::url(),
 			)
 		);
 

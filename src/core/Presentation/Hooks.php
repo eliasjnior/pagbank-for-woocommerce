@@ -217,6 +217,7 @@ class Hooks {
 	public function plugin_action_links( array $links ): array {
 		$plugin_links = array(
 			'<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout&filter=pagbank' ) ) . '">' . __( 'Settings', 'pagbank-for-woocommerce' ) . '</a>',
+			'<a href="' . esc_url( GeneralSettings::url() ) . '">' . __( 'General settings', 'pagbank-for-woocommerce' ) . '</a>',
 		);
 
 		return array_merge( $plugin_links, $links );

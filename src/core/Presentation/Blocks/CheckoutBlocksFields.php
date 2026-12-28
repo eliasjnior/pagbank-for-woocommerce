@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFields as WooCheckoutFields;
 use Automattic\WooCommerce\Blocks\Package;
+use PagBank_WooCommerce\Presentation\CheckoutFieldsSettings;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
 use WC_Customer;
@@ -117,12 +118,12 @@ class CheckoutBlocksFields {
 
 		// Input masks for the pagbank/* fields on the Blocks checkout. Only the
 		// document and cellphone fields are masked, so the script is pointless
-		// when a third-party plugin provides both.
+		// when neither is ours.
 		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
 			return;
 		}
 
-		if ( self::external_provides( 'document' ) && self::external_provides( 'cellphone' ) ) {
+		if ( ! self::is_ours( 'document' ) && ! self::is_ours( 'cellphone' ) ) {
 			return;
 		}
 
@@ -190,6 +191,14 @@ class CheckoutBlocksFields {
 			}
 		}
 
+		// The core company field, when the store shows it, holds the Razão Social.
+		// Renamed only on request: individuals see it too on this checkout.
+		$company_label = CheckoutFieldsSettings::get()['labels']['company'];
+
+		if ( '' !== $company_label && self::is_ours( 'document' ) ) {
+			$locale['BR']['company']['label'] = $company_label;
+		}
+
 		return $locale;
 	}
 
@@ -201,6 +210,8 @@ class CheckoutBlocksFields {
 			return;
 		}
 
+		$labels = CheckoutFieldsSettings::labels();
+
 		// Gated per group: LinkNacional covers document, number and neighborhood
 		// behind independent settings, so one of theirs being on must not suppress
 		// the rest of ours.
@@ -211,7 +222,7 @@ class CheckoutBlocksFields {
 		// state 80, postcode 90, phone 100), which overrides the raw
 		// defaultFields indexes and is stable regardless of other plugins.
 
-		if ( ! self::external_provides( 'document' ) ) {
+		if ( self::is_ours( 'document' ) ) {
 			// Person type selector - shown only for Brazil. Mirrors the classic
 			// checkout experience: Pessoa física shows the CPF field; Pessoa
 			// jurídica shows the CNPJ and Razão Social fields. Rendered right
@@ -220,10 +231,10 @@ class CheckoutBlocksFields {
 				array(
 					'id'                         => 'pagbank/persontype',
 					'index'                      => 41,
-					'label'                      => __( 'Person type', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['persontype'],
 					// The field is only visible when it is effectively required
 					// (Brazil), so never show the "(optional)" suffix.
-					'optionalLabel'              => __( 'Person type', 'pagbank-for-woocommerce' ),
+					'optionalLabel'              => $labels['persontype'],
 					'location'                   => 'address',
 					'type'                       => 'select',
 					'show_in_order_confirmation' => false,
@@ -250,8 +261,8 @@ class CheckoutBlocksFields {
 				array(
 					'id'                         => 'pagbank/cpf',
 					'index'                      => 42,
-					'label'                      => __( 'CPF', 'pagbank-for-woocommerce' ),
-					'optionalLabel'              => __( 'CPF', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['cpf'],
+					'optionalLabel'              => $labels['cpf'],
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
@@ -283,8 +294,8 @@ class CheckoutBlocksFields {
 				array(
 					'id'                         => 'pagbank/cnpj',
 					'index'                      => 43,
-					'label'                      => __( 'CNPJ', 'pagbank-for-woocommerce' ),
-					'optionalLabel'              => __( 'CNPJ', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['cnpj'],
+					'optionalLabel'              => $labels['cnpj'],
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
@@ -318,8 +329,8 @@ class CheckoutBlocksFields {
 					array(
 						'id'                         => 'pagbank/company',
 						'index'                      => 44,
-						'label'                      => __( 'Legal name', 'pagbank-for-woocommerce' ),
-						'optionalLabel'              => __( 'Legal name', 'pagbank-for-woocommerce' ),
+						'label'                      => $labels['company'],
+						'optionalLabel'              => $labels['company'],
 						'location'                   => 'address',
 						'type'                       => 'text',
 						'show_in_order_confirmation' => false,
@@ -335,13 +346,13 @@ class CheckoutBlocksFields {
 			}
 		}
 
-		if ( ! self::external_provides( 'number' ) ) {
+		if ( self::is_ours( 'number' ) ) {
 			// Billing number - between address_1 (50) and address_2 (60).
 			woocommerce_register_additional_checkout_field(
 				array(
 					'id'                         => 'pagbank/address-number',
 					'index'                      => 51,
-					'label'                      => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['number'],
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
@@ -350,39 +361,47 @@ class CheckoutBlocksFields {
 			);
 		}
 
-		if ( ! self::external_provides( 'neighborhood' ) ) {
+		if ( self::is_ours( 'neighborhood' ) ) {
 			// Billing neighborhood.
 			woocommerce_register_additional_checkout_field(
 				array(
 					'id'                         => 'pagbank/neighborhood',
 					'index'                      => 52,
-					'label'                      => __( 'Neighborhood', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['neighborhood'],
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
-					'required'                   => true,
+					'required'                   => CheckoutFieldsSettings::is_required( 'neighborhood' ),
 				)
 			);
 		}
 
-		if ( ! self::external_provides( 'cellphone' ) ) {
-			// Cellphone - required, so it comes before the optional core phone (100).
+		if ( self::is_ours( 'cellphone' ) ) {
+			// Cellphone - before the optional core phone (100).
+			$cellphone_required = CheckoutFieldsSettings::is_required( 'cellphone' );
+
 			woocommerce_register_additional_checkout_field(
 				array(
 					'id'                         => 'pagbank/cellphone',
 					'index'                      => 99,
-					'label'                      => __( 'Cellphone', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['cellphone'],
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
-					'required'                   => true,
+					'required'                   => $cellphone_required,
 					'sanitize_callback'          => function ( $field_value ) {
 						return Helpers::format_cellphone( (string) $field_value );
 					},
-					'validate_callback'          => function ( $field_value ) {
+					'validate_callback'          => function ( $field_value ) use ( $cellphone_required ) {
+						if ( '' === (string) $field_value && ! $cellphone_required ) {
+							return null;
+						}
+
 						if ( ! Helpers::is_valid_cellphone( (string) $field_value ) ) {
 							return new WP_Error( 'invalid_cellphone', __( 'Invalid cellphone number.', 'pagbank-for-woocommerce' ) );
 						}
+
+						return null;
 					},
 				)
 			);
@@ -390,12 +409,12 @@ class CheckoutBlocksFields {
 	}
 
 	/**
-	 * Whether a third-party plugin already provides a field group on Blocks.
+	 * Whether this plugin shows a field group on the Blocks checkout.
 	 *
-	 * @param string $group One of document, number, neighborhood or cellphone.
+	 * @param string $group One of the CheckoutFieldsSettings::GROUPS.
 	 */
-	private static function external_provides( string $group ): bool {
-		return LegacyCheckoutFields::resolve_blocks_provides( LegacyCheckoutFields::plugin_state() )[ $group ];
+	private static function is_ours( string $group ): bool {
+		return ! LegacyCheckoutFields::resolve_blocks_provides( LegacyCheckoutFields::plugin_state() )[ $group ];
 	}
 
 	/**
@@ -412,7 +431,7 @@ class CheckoutBlocksFields {
 			return;
 		}
 
-		if ( self::external_provides( 'document' ) ) {
+		if ( ! self::is_ours( 'document' ) ) {
 			return;
 		}
 

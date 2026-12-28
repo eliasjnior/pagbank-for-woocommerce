@@ -38,7 +38,7 @@ declare const pagbankOrderStatus: {
 };
 
 /**
- * pagbankSettings is localized for gateway settings page.
+ * pagbankSettings is localized for the general and gateway settings pages.
  */
 interface PagBankSettingsData {
 	gatewayId?: string;
@@ -47,6 +47,7 @@ interface PagBankSettingsData {
 	settingsUrl?: string;
 	walletUnmetRequirements?: string[];
 	storeUrl?: string;
+	generalSettingsUrl?: string;
 	iconUrl?: string;
 	logoUrl?: string;
 	isLocalhost?: boolean;
