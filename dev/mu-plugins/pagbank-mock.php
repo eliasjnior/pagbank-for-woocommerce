@@ -22,6 +22,14 @@ class PagBank_Mock {
 	private const HOSTS = '/(^|\.)(pagseguro\.com|pagseguro\.com\.br|pagseguro\.uol\.com\.br|pagbank\.com\.br)$/i';
 
 	/**
+	 * The postal code services, with the prefix of each one in the mock.
+	 */
+	private const POSTCODE_HOSTS = array(
+		'viacep.com.br'    => '/viacep',
+		'brasilapi.com.br' => '/brasilapi',
+	);
+
+	/**
 	 * Mock address inside the Compose network.
 	 */
 	private string $internal_url;
@@ -47,7 +55,7 @@ class PagBank_Mock {
 	}
 
 	/**
-	 * Answers PagBank requests from the mock, or fails them: they never reach PagBank.
+	 * Answers PagBank and postal code requests from the mock, or fails them: they never leave the machine.
 	 *
 	 * @param mixed  $response Response of an earlier filter.
 	 * @param array  $args     Request arguments.
@@ -57,11 +65,12 @@ class PagBank_Mock {
 		$parts = wp_parse_url( $url );
 		$host  = $parts['host'] ?? '';
 
-		if ( ! preg_match( self::HOSTS, $host ) ) {
+		$prefix = self::POSTCODE_HOSTS[ strtolower( $host ) ] ?? ( str_starts_with( $host, 'connect.' ) ? '/connect' : '' );
+
+		if ( ! preg_match( self::HOSTS, $host ) && ! isset( self::POSTCODE_HOSTS[ strtolower( $host ) ] ) ) {
 			return $response;
 		}
 
-		$prefix = str_starts_with( $host, 'connect.' ) ? '/connect' : '';
 		$target = $this->internal_url . $prefix . ( $parts['path'] ?? '/' ) . ( isset( $parts['query'] ) ? '?' . $parts['query'] : '' );
 
 		return wp_remote_request( $target, $args );

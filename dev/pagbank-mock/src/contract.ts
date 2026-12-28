@@ -90,6 +90,10 @@ export const CONTRACT: Record<string, Fact> = {
 		source: "sandbox",
 		note: "same key and body repeats the order; another body is 409 / IDEMPOTENCY_CONFLICT",
 	},
+	"Address by postal code": {
+		source: "production",
+		note: "ViaCEP answers 200 with erro when it does not know the code, BrasilAPI 404",
+	},
 	Webhooks: {
 		source: "sandbox",
 		note: "the order, about 2 s after every status of a charge, WAITING included",

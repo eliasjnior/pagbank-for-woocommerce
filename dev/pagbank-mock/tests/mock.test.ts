@@ -544,3 +544,18 @@ test("checks the CPF and CNPJ digits, alphanumeric CNPJ included", async () => {
 		assert.equal(await status(invalid), 400, invalid);
 	}
 });
+
+test("postal codes: both services, and what each one does not know", async () => {
+	const viacep = (cep: string) => call("GET", `/viacep/ws/${cep}/json/`);
+	const brasilapi = (cep: string) => call("GET", `/brasilapi/api/cep/v1/${cep}`);
+
+	assert.equal((await viacep("01310100")).json.logradouro, "Avenida Paulista");
+	assert.deepEqual((await viacep("13920000")).json, { erro: "true" });
+	assert.equal((await brasilapi("01310100")).json.street, "Avenida Paulista");
+	assert.equal((await brasilapi("13920000")).json.city, "Pedreira");
+	assert.equal((await brasilapi("99999999")).status, 404);
+
+	await call("POST", "/__mock/faults", { method: "GET", path: "^/viacep", status: 500 });
+	assert.equal((await viacep("01310100")).status, 500);
+	assert.equal((await viacep("01310100")).status, 200);
+});

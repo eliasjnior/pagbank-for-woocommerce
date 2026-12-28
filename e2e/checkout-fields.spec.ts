@@ -186,6 +186,20 @@ test.describe("LinkNacional", () => {
 					classic: "LinkNacional",
 				});
 			}
+
+			php(`update_option( 'woo_better_calc_enable_auto_address_fill', 'yes' );`);
+
+			try {
+				await page.reload();
+				await expect(page.locator(".pagbank-field-group--postcode-lookup")).toContainText(
+					"LinkNacional) already looks up the address",
+				);
+				await expect(
+					page.locator(".pagbank-field-group--masks").getByLabel("CPF", { exact: true }),
+				).toBeDisabled();
+			} finally {
+				php(`delete_option( 'woo_better_calc_enable_auto_address_fill' );`);
+			}
 		});
 	});
 });
@@ -290,6 +304,10 @@ test.describe("Brazilian Market", () => {
 				blocks: "shown by PagBank",
 				classic: "shown by PagBank",
 			});
+			// Its masks are on, but only on the checkout where it has fields.
+			await expect(page.locator(".pagbank-field-group--masks")).toContainText(
+				"On the classic checkout, Brazilian Market on WooCommerce takes care of this field.",
+			);
 		});
 
 		test("recommends deactivating it, and stays quiet once dismissed", async ({ page }) => {

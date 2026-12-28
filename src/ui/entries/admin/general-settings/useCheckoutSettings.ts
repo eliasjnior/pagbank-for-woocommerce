@@ -6,6 +6,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import apiFetch from "@wordpress/api-fetch";
+import type { Mask } from "@/shared/masks";
 
 export type Provider = "pagbank" | "brazilian_market" | "linknacional" | "unavailable";
 
@@ -33,10 +34,17 @@ interface GeneralOptions {
 	company_field: CompanyField;
 	/** Whether a checkbox fills in the number of an address without one. */
 	number_shortcut: boolean;
+	/** Whether the postal code fills in the address. */
+	postcode_lookup: boolean;
+	/** The fields formatted while the customer types. */
+	masks: Record<Mask, boolean>;
 }
 
-interface CheckoutSettingsResponse extends GeneralOptions {
+export interface CheckoutSettingsResponse extends GeneralOptions {
 	groups: FieldGroup[];
+	/** Who does it while it is turned on. */
+	lookup_provider: Provider;
+	mask_providers: { classic: Record<Mask, Provider>; blocks: Record<Mask, Provider> };
 }
 
 export interface CheckoutSettings extends GeneralOptions {
@@ -51,11 +59,15 @@ export const toSettings = ({
 	person_types,
 	company_field,
 	number_shortcut,
+	postcode_lookup,
+	masks,
 	groups,
 }: CheckoutSettingsResponse): CheckoutSettings => ({
 	person_types,
 	company_field,
 	number_shortcut,
+	postcode_lookup,
+	masks,
 	groups: Object.fromEntries(
 		groups.map(({ id, enabled, required }) => [id, { enabled, required }]),
 	),

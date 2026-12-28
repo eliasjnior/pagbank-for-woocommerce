@@ -404,6 +404,73 @@ class LegacyCheckoutFields {
 	}
 
 	/**
+	 * Who fills in the address from the postal code, on both checkouts.
+	 *
+	 * @param array $state Detected plugin state and settings, see plugin_state().
+	 */
+	public static function resolve_lookup_provider( array $state ): string {
+		if ( ! empty( $state['linknacional'] ) && ! empty( $state['linknacional_lookup'] ) ) {
+			return self::PROVIDED_BY_LINKNACIONAL;
+		}
+
+		return CheckoutFieldsSettings::normalize( $state['settings'] ?? null )['postcode_lookup'] ? self::PROVIDED_BY_PAGBANK : self::PROVIDED_BY_NOBODY;
+	}
+
+	/**
+	 * Who formats each field while the customer types: the plugin that shows it,
+	 * except for WooCommerce's own postal code and phone, which both plugins may
+	 * take over.
+	 *
+	 * @param array $state Detected plugin state and settings, see plugin_state().
+	 *
+	 * @return array<string,string> One of the PROVIDED_BY_* constants per CheckoutFieldsSettings::MASKS.
+	 */
+	public static function resolve_mask_providers( array $state ): array {
+		$fields    = self::resolve_providers( $state );
+		$providers = array(
+			'cpf'       => $fields['document'],
+			'cnpj'      => $fields['document'],
+			'cellphone' => $fields['cellphone'],
+			'postcode'  => self::PROVIDED_BY_PAGBANK,
+			'phone'     => self::PROVIDED_BY_PAGBANK,
+		);
+
+		if ( ! empty( $state['linknacional'] ) ) {
+			$providers['phone'] = self::PROVIDED_BY_LINKNACIONAL;
+
+			if ( ! empty( $state['linknacional_lookup'] ) ) {
+				$providers['postcode'] = self::PROVIDED_BY_LINKNACIONAL;
+			}
+		}
+
+		if ( ! empty( $state['brazilian_market'] ) && isset( $state['brazilian_market_settings']['maskedinput'] ) ) {
+			$providers['postcode'] = self::PROVIDED_BY_BRAZILIAN_MARKET;
+			$providers['phone']    = self::PROVIDED_BY_BRAZILIAN_MARKET;
+		}
+
+		foreach ( CheckoutFieldsSettings::normalize( $state['settings'] ?? null )['masks'] as $mask => $enabled ) {
+			if ( ! $enabled && self::PROVIDED_BY_PAGBANK === $providers[ $mask ] ) {
+				$providers[ $mask ] = self::PROVIDED_BY_NOBODY;
+			}
+		}
+
+		return $providers;
+	}
+
+	/**
+	 * Same as resolve_mask_providers(), for the Blocks checkout.
+	 *
+	 * @param array $state Detected plugin state and settings, see plugin_state().
+	 *
+	 * @return array<string,string>
+	 */
+	public static function resolve_blocks_mask_providers( array $state ): array {
+		$state['brazilian_market'] = false;
+
+		return self::resolve_mask_providers( $state );
+	}
+
+	/**
 	 * Read the third-party plugin state and the store settings from WordPress.
 	 *
 	 * @return array The state consumed by resolve_providers().
@@ -423,6 +490,7 @@ class LegacyCheckoutFields {
 			'linknacional_number'       => (string) get_option( 'woo_better_calc_number_required', 'no' ),
 			'linknacional_neighborhood' => (string) get_option( 'woo_better_calc_enable_neighborhood_field', 'no' ),
 			'linknacional_extras'       => $linknacional_extras,
+			'linknacional_lookup'       => 'yes' === get_option( 'woo_better_calc_enable_auto_address_fill', 'no' ) || 'yes' === get_option( 'woo_better_calc_enable_silent_address_fill', 'no' ),
 			'settings'                  => CheckoutFieldsSettings::get(),
 		);
 	}
@@ -1206,11 +1274,12 @@ class LegacyCheckoutFields {
 			return;
 		}
 
-		$will_add_document  = self::is_ours( 'document' );
-		$will_add_cellphone = self::is_ours( 'cellphone' );
-		$address_fields     = array_values( array_filter( array( 'number', 'neighborhood', 'cellphone' ), array( self::class, 'is_ours' ) ) );
+		$will_add_document = self::is_ours( 'document' );
+		$masks             = array_keys( self::resolve_mask_providers( self::plugin_state() ), self::PROVIDED_BY_PAGBANK, true );
+		$lookup            = PostcodeLookup::script_config();
+		$address_fields    = array_values( array_filter( array( 'number', 'neighborhood', 'cellphone' ), array( self::class, 'is_ours' ) ) );
 
-		$extras             = array();
+		$extras            = array();
 
 		foreach ( ExtraCheckoutFields::FIELDS as $key => $field ) {
 			if ( self::is_ours( $field['group'] ) ) {
@@ -1221,7 +1290,7 @@ class LegacyCheckoutFields {
 			}
 		}
 
-		if ( ! $will_add_document && ! $address_fields && ! $extras ) {
+		if ( ! $will_add_document && ! $address_fields && ! $extras && ! $masks && ! $lookup ) {
 			return;
 		}
 
@@ -1243,7 +1312,8 @@ class LegacyCheckoutFields {
 		$config = array(
 			'alphanumeric_cnpj' => (bool) Helpers::get_constant_value( 'PAGBANK_FEATURE_FLAG_ALPHANUMERIC_CNPJ_ENABLED', false ),
 			'document'          => $will_add_document,
-			'cellphone'         => $will_add_cellphone,
+			'masks'             => $masks,
+			'lookup'            => $lookup,
 			'person_type'       => (string) self::resolve_person_type( self::plugin_state() ),
 			'address_fields'    => $address_fields,
 			'company'           => ! self::company_is_for_everyone(),

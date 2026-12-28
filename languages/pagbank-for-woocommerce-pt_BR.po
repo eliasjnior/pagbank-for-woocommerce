@@ -1219,10 +1219,12 @@ msgctxt "person type"
 msgid "Company"
 msgstr "Pessoa jurídica"
 
+#: dist/admin/general-settings.js
 #: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "CPF"
 msgstr "CPF"
 
+#: dist/admin/general-settings.js
 #: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "CNPJ"
 msgstr "CNPJ"
@@ -1231,6 +1233,7 @@ msgstr "CNPJ"
 msgid "Legal name"
 msgstr "Razão Social"
 
+#: dist/admin/general-settings.js
 #: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "Cellphone"
 msgstr "Celular"
@@ -1247,18 +1250,18 @@ msgstr "Inscrição Estadual (IE)"
 msgid "Municipal registration (IM)"
 msgstr "Inscrição Municipal (IM)"
 
-#: src/core/Presentation/CheckoutFieldsSettings.php
 #: dist/admin/general-settings.js
+#: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "RG"
 msgstr "RG"
 
-#: src/core/Presentation/CheckoutFieldsSettings.php
 #: dist/admin/general-settings.js
+#: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "Date of birth"
 msgstr "Data de nascimento"
 
-#: src/core/Presentation/CheckoutFieldsSettings.php
 #: dist/admin/general-settings.js
+#: src/core/Presentation/CheckoutFieldsSettings.php
 msgid "Gender"
 msgstr "Gênero"
 
@@ -2416,9 +2419,22 @@ msgstr "Padrão"
 msgid "Valid until %s"
 msgstr "Válido até %s"
 
+#: src/core/Presentation/PostcodeLookup.php
 #: src/core/Presentation/SettingsApi.php
 msgid "You are not allowed to access this resource."
 msgstr "Você não tem permissão para acessar este recurso."
+
+#: src/core/Presentation/PostcodeLookup.php
+msgid "Only needed if the address lookup by postal code is on, in WooCommerce > Settings > PagBank."
+msgstr "Só é necessário se a busca de endereço pelo CEP estiver ativada, em WooCommerce > Configurações > PagBank."
+
+#: src/core/Presentation/PostcodeLookup.php
+msgid "When you type a postal code, our server asks ViaCEP and, if needed, BrasilAPI for the street, neighborhood, city and state."
+msgstr "Quando você digita um CEP, nosso servidor consulta o ViaCEP e, se necessário, a BrasilAPI para obter a rua, o bairro, a cidade e o estado."
+
+#: src/core/Presentation/PostcodeLookup.php
+msgid "They receive only the postal code, without anything that identifies you."
+msgstr "Eles recebem apenas o CEP, sem nada que identifique você."
 
 #: src/core/Presentation/ThreeDSAuthentication.php
 msgid "Authenticated by the card issuer, which is responsible in case of a fraud chargeback."
@@ -3474,6 +3490,53 @@ msgstr "Preenche o campo com “S/N”, para endereços sem número."
 #, js-format
 msgid "Name of the field “%s”"
 msgstr "Nome do campo “%s”"
+
+#: dist/admin/general-settings.js
+msgid "Address lookup by postal code"
+msgstr "Busca de endereço pelo CEP"
+
+#: dist/admin/general-settings.js
+msgid "When the customer types the CEP, the street, the neighborhood, the city and the state are filled in, and can still be changed. If the lookup fails, the customer types the address as usual."
+msgstr "Quando o cliente digita o CEP, a rua, o bairro, a cidade e o estado são preenchidos e ainda podem ser alterados. Se a busca falhar, o cliente digita o endereço normalmente."
+
+#: dist/admin/general-settings.js
+#, js-format
+msgid "%s already looks up the address, so PagBank does not do it again. Change it in the settings of that plugin."
+msgstr "%s já busca o endereço, então o PagBank não repete a busca. Altere isso nas configurações desse plugin."
+
+#: dist/admin/general-settings.js
+msgid "Fill in the address from the CEP"
+msgstr "Preencher o endereço a partir do CEP"
+
+#: dist/admin/general-settings.js
+msgid "Your store sends the CEP, and nothing else about the customer, to these free services. The second one is only asked when the first one fails or does not know the CEP."
+msgstr "Sua loja envia o CEP, e nenhum outro dado do cliente, a estes serviços gratuitos. O segundo só é consultado quando o primeiro falha ou não conhece o CEP."
+
+#: dist/admin/general-settings.js
+msgid "CEP"
+msgstr "CEP"
+
+#: dist/admin/general-settings.js
+msgid "Phone of WooCommerce"
+msgstr "Telefone do WooCommerce"
+
+#: dist/admin/general-settings.js
+msgid "Formatting while typing"
+msgstr "Formatação durante a digitação"
+
+#: dist/admin/general-settings.js
+msgid "Adds the dots, dashes and parentheses as the customer types, only for addresses in Brazil."
+msgstr "Adiciona os pontos, traços e parênteses enquanto o cliente digita, somente em endereços do Brasil."
+
+#: dist/admin/general-settings.js
+#, js-format
+msgid "%s takes care of this field."
+msgstr "%s cuida deste campo."
+
+#: dist/admin/general-settings.js
+#, js-format
+msgid "On the classic checkout, %s takes care of this field."
+msgstr "No checkout clássico, %s cuida deste campo."
 
 #: dist/admin/general-settings.js
 msgid "Checkout"

@@ -68,6 +68,76 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		}
 
 		$this->assertSame( CheckoutFieldsSettings::default_labels(), CheckoutFieldsSettings::labels( $settings ) );
+		$this->assertFalse( $settings['postcode_lookup'] );
+		$this->assertSame( CheckoutFieldsSettings::MASKS, $settings['masks'] );
+	}
+
+	/**
+	 * Another plugin that looks the address up keeps doing it alone.
+	 */
+	public function test_lookup_provider(): void {
+		$on     = array( 'settings' => array( 'postcode_lookup' => true ) );
+		$others = array(
+			'linknacional'        => true,
+			'linknacional_lookup' => true,
+		);
+
+		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_NOBODY, LegacyCheckoutFields::resolve_lookup_provider( array() ) );
+		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, LegacyCheckoutFields::resolve_lookup_provider( $on ) );
+		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_LINKNACIONAL, LegacyCheckoutFields::resolve_lookup_provider( $others + $on ) );
+		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, LegacyCheckoutFields::resolve_lookup_provider( array( 'linknacional' => true ) + $on ) );
+		// Its options stay in the database after it is deactivated.
+		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, LegacyCheckoutFields::resolve_lookup_provider( array( 'linknacional_lookup' => true ) + $on ) );
+	}
+
+	/**
+	 * The fields each checkout formats, given what the other plugins format.
+	 *
+	 * @dataProvider masks_provider
+	 *
+	 * @param array    $state   Detected state.
+	 * @param string[] $classic Fields we format on the classic checkout.
+	 * @param string[] $blocks  Fields we format on the Blocks checkout.
+	 */
+	public function test_mask_providers( array $state, array $classic, array $blocks ): void {
+		$ours = static fn( array $providers ): array => array_keys( $providers, LegacyCheckoutFields::PROVIDED_BY_PAGBANK, true );
+
+		$this->assertSame( $classic, $ours( LegacyCheckoutFields::resolve_mask_providers( $state ) ) );
+		$this->assertSame( $blocks, $ours( LegacyCheckoutFields::resolve_blocks_mask_providers( $state ) ) );
+	}
+
+	public function masks_provider(): array {
+		$defaults = array( 'cpf', 'cnpj', 'cellphone' );
+		$all      = array( 'cpf', 'cnpj', 'cellphone', 'postcode', 'phone' );
+		$on       = array( 'settings' => array( 'masks' => array_fill_keys( $all, true ) ) );
+		$market   = array(
+			'brazilian_market'          => true,
+			'brazilian_market_settings' => array(
+				'person_type' => 1,
+				'cell_phone'  => '1',
+				'maskedinput' => '1',
+			),
+		) + $on;
+		$no_mask  = $market;
+
+		unset( $no_mask['brazilian_market_settings']['maskedinput'] );
+
+		$linknacional = array(
+			'linknacional'             => true,
+			'linknacional_person_type' => 'both',
+		) + $on;
+
+		return array(
+			'defaults'                        => array( array(), $defaults, $defaults ),
+			'all on'                          => array( $on, $all, $all ),
+			'all off'                         => array( array( 'settings' => array( 'masks' => array_fill_keys( $all, false ) ) ), array(), array() ),
+			'group turned off'                => array( array( 'settings' => array( 'groups' => array( 'cellphone' => array( 'enabled' => false ) ) ) ), array( 'cpf', 'cnpj' ), array( 'cpf', 'cnpj' ) ),
+			'Brazilian Market'                => array( $market, array(), $all ),
+			'Brazilian Market without masks'  => array( $no_mask, array( 'postcode', 'phone' ), $all ),
+			'LinkNacional'                    => array( $linknacional, array( 'postcode' ), array( 'postcode' ) ),
+			'LinkNacional and its lookup'     => array( array( 'linknacional_lookup' => true ) + $linknacional, array(), array() ),
+			'LinkNacional without a document' => array( array( 'linknacional_person_type' => 'none' ) + $linknacional, array( 'cpf', 'cnpj', 'postcode' ), array( 'cpf', 'cnpj', 'postcode' ) ),
+		);
 	}
 
 	public function unsaved_settings_provider(): array {

@@ -47,6 +47,7 @@ use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\OrderStatusApi;
 use PagBank_WooCommerce\Presentation\PaymentGateways;
+use PagBank_WooCommerce\Presentation\PostcodeLookup;
 use PagBank_WooCommerce\Presentation\SettingsApi;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
@@ -101,6 +102,7 @@ add_action(
 		ApplePaySession::get_instance();
 	}
 	GeneralSettings::get_instance();
+	PostcodeLookup::get_instance();
 	CheckoutBlocksFields::get_instance();
 	LegacyCheckoutFields::get_instance();
 	AddressFormatting::get_instance();
