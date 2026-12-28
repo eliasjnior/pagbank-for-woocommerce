@@ -1132,6 +1132,12 @@ class ApiHelpers {
 
 		$pagbank_charge_id = $order->get_meta( '_pagbank_charge_id' );
 
+		$amount = self::cap_refund_amount(
+			$amount,
+			$order->get_meta( '_pagbank_charge_amount' ),
+			$order->get_meta( '_pagbank_refunded_amount' )
+		);
+
 		try {
 			$refund = $api->refund( $pagbank_charge_id, $amount, self::get_refund_idempotency_key( $pagbank_charge_id, $amount ) );
 
@@ -1140,6 +1146,13 @@ class ApiHelpers {
 			}
 
 			if ( self::is_refund_successful( $refund, $amount ) ) {
+				$refunded = $refund['amount']['summary']['refunded'] ?? null;
+
+				if ( is_numeric( $refunded ) ) {
+					$order->update_meta_data( '_pagbank_refunded_amount', (int) $refunded );
+					$order->save();
+				}
+
 				return true;
 			}
 
@@ -1147,6 +1160,31 @@ class ApiHelpers {
 		} catch ( Exception $ex ) {
 			return new WP_Error( 'error', __( 'Houve um erro ao tentar realizar o reembolso.', 'pagbank-for-woocommerce' ) );
 		}
+	}
+
+	/**
+	 * Cap a refund at what is still refundable on the PagBank charge.
+	 *
+	 * Charges created before amounts were rounded to cents can be 1 cent below the order total, so
+	 * refunding the whole order would ask PagBank for more than was charged.
+	 *
+	 * @param float $amount         Requested refund amount in reais.
+	 * @param mixed $charged_cents  Stored `_pagbank_charge_amount`, empty when unknown.
+	 * @param mixed $refunded_cents Stored `_pagbank_refunded_amount`, empty when nothing was refunded.
+	 */
+	public static function cap_refund_amount( float $amount, $charged_cents, $refunded_cents ): float {
+		if ( ! is_numeric( $charged_cents ) ) {
+			return $amount;
+		}
+
+		$remaining = (int) $charged_cents - ( is_numeric( $refunded_cents ) ? (int) $refunded_cents : 0 );
+
+		// Nothing left to cap to: let PagBank reject the request with its own error.
+		if ( $remaining <= 0 || Helpers::format_money_cents( $amount ) <= $remaining ) {
+			return $amount;
+		}
+
+		return Helpers::format_money_from_cents( $remaining );
 	}
 
 	/**

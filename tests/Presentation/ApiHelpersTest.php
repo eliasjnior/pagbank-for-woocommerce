@@ -486,4 +486,25 @@ class ApiHelpersTest extends TestCase {
 			'empty error_messages' => array( array( 'error_messages' => array() ) ),
 		);
 	}
+
+	/**
+	 * Charges made before cents were rounded can be 1 cent below the order total.
+	 *
+	 * @dataProvider cap_refund_amount_provider
+	 */
+	public function test_cap_refund_amount( float $amount, $charged, $refunded, float $expected ): void {
+		$this->assertSame( $expected, ApiHelpers::cap_refund_amount( $amount, $charged, $refunded ) );
+	}
+
+	public function cap_refund_amount_provider(): array {
+		return array(
+			'full refund of a truncated charge' => array( 19.99, '1998', '', 19.98 ),
+			'full refund of a rounded charge'   => array( 19.99, '1999', '', 19.99 ),
+			'partial refund below the charge'   => array( 10.00, '1998', '', 10.00 ),
+			'last refund after a partial one'   => array( 9.99, '1998', '1000', 9.98 ),
+			'charge with card interest'         => array( 100.00, 10500, '', 100.00 ),
+			'no stored charge amount'           => array( 19.99, '', '', 19.99 ),
+			'already fully refunded'            => array( 5.00, '1998', '1998', 5.00 ),
+		);
+	}
 }
