@@ -128,13 +128,23 @@ class Helpers {
 	}
 
 	/**
-	 * Check if WCFM is activated.
+	 * Check if WCFM Marketplace is activated. Reliable from `plugins_loaded` on.
 	 *
-	 * @return bool If WCFM is activated.
+	 * WCFM Core alone is only a dashboard and can run on top of Dokan.
+	 *
+	 * @return bool If WCFM Marketplace is activated.
 	 */
-	public static function is_wcfm_activated(): bool {
-		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook.
-		return class_exists( 'WCFM' ) || in_array( 'wc-frontend-manager/wc_frontend_manager.php', apply_filters( 'active_plugins', get_option( 'active_plugins' ) ), true );
+	public static function is_wcfm_marketplace_activated(): bool {
+		return class_exists( 'WCFMmp' );
+	}
+
+	/**
+	 * Check if Dokan is activated. Reliable from `plugins_loaded` on.
+	 *
+	 * @return bool If Dokan is activated.
+	 */
+	public static function is_dokan_activated(): bool {
+		return class_exists( 'WeDevs_Dokan' );
 	}
 
 	/**

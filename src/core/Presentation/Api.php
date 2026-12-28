@@ -338,6 +338,137 @@ class Api {
 	}
 
 	/**
+	 * URL where a marketplace vendor authorizes the store's application, only to tell which account is theirs.
+	 *
+	 * PagBank refuses an authorization without a scope; `accounts.read` is the narrowest one.
+	 *
+	 * @param string $callback_url   Where PagBank sends the vendor back.
+	 * @param string $application_id Application the store connected with.
+	 * @param string $state          Nonce checked by the callback.
+	 * @param string $code_challenge PKCE code challenge.
+	 */
+	public function get_vendor_authorization_url( string $callback_url, string $application_id, string $state, string $code_challenge ): string {
+		$query = array(
+			'response_type'         => 'code',
+			'client_id'             => $application_id,
+			'redirect_uri'          => $callback_url,
+			'scope'                 => 'accounts.read',
+			'state'                 => $state,
+			'code_challenge'        => $code_challenge,
+			'code_challenge_method' => 'S256',
+		);
+
+		return $this->get_oauth_api_url( 'oauth2/authorize' ) . '?' . http_build_query( $query, '', '&', PHP_QUERY_RFC3986 );
+	}
+
+	/**
+	 * Exchange a vendor's authorization code for their account id, revoking the token right away.
+	 *
+	 * The token is never stored or logged: the account id is all the split needs.
+	 *
+	 * @param string $callback_url   Redirect URI sent with the authorization.
+	 * @param string $oauth_code     Authorization code.
+	 * @param string $code_verifier  PKCE code verifier.
+	 * @param string $application_id Application the vendor authorized.
+	 *
+	 * @return string|WP_Error The account id.
+	 */
+	public function get_vendor_account_id_from_oauth_code( string $callback_url, string $oauth_code, string $code_verifier, string $application_id ) {
+		$applications = Connect::get_connect_applications( $this->is_sandbox ? 'sandbox' : 'production' );
+
+		if ( ! isset( $applications[ $application_id ]['access_token'] ) ) {
+			return new WP_Error( 'pagbank_oauth_invalid_application_id', __( 'Invalid application ID.', 'pagbank-for-woocommerce' ) );
+		}
+
+		$application_token = $applications[ $application_id ]['access_token'];
+		$response          = $this->request(
+			$this->get_api_url( 'oauth2/token' ),
+			array(
+				'method'  => 'POST',
+				'headers' => array(
+					'Authorization' => 'Pub ' . $application_token,
+					'Content-Type'  => 'application/json',
+				),
+				'body'    => $this->json_encode(
+					array(
+						'grant_type'    => 'authorization_code',
+						'code'          => $oauth_code,
+						'redirect_uri'  => $callback_url,
+						'code_verifier' => $code_verifier,
+					)
+				),
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			$this->log_api_request_error( $response, 'pagbank_oauth' );
+
+			return $response;
+		}
+
+		$response_code = wp_remote_retrieve_response_code( $response );
+		$body          = json_decode( wp_remote_retrieve_body( $response ), true );
+		$body          = is_array( $body ) ? $body : array();
+
+		if ( ! $this->is_success_response_code( $response_code ) ) {
+			$this->log(
+				'Vendor authorization code exchange failed',
+				'pagbank_oauth',
+				array(
+					'status' => $response_code,
+					'error'  => ConnectHealth::extract_error_code( $body ),
+				),
+				'error'
+			);
+
+			return new WP_Error( 'pagbank_vendor_oauth_failed', __( 'Invalid HTTP status.', 'pagbank-for-woocommerce' ) );
+		}
+
+		if ( ! empty( $body['access_token'] ) ) {
+			$this->revoke_access_token( $application_token, (string) $body['access_token'] );
+		}
+
+		$account_id = (string) ( $body['account_id'] ?? '' );
+
+		if ( '' === $account_id ) {
+			return new WP_Error( 'pagbank_vendor_oauth_failed', __( 'PagBank answered without the account id.', 'pagbank-for-woocommerce' ) );
+		}
+
+		return $account_id;
+	}
+
+	/**
+	 * Revoke an access token nobody will use; a failure only leaves it to expire.
+	 *
+	 * @param string $application_token Public token of the application that got it.
+	 * @param string $access_token      Token to revoke.
+	 */
+	private function revoke_access_token( string $application_token, string $access_token ): void {
+		$response = $this->request(
+			$this->get_api_url( 'oauth2/revoke' ),
+			array(
+				'method'  => 'POST',
+				'headers' => array(
+					'Authorization' => 'Pub ' . $application_token,
+					'Content-Type'  => 'application/json',
+				),
+				'body'    => $this->json_encode(
+					array(
+						'token_type_hint' => 'access_token',
+						'token'           => $access_token,
+					)
+				),
+			)
+		);
+
+		$response_code = is_wp_error( $response ) ? 0 : wp_remote_retrieve_response_code( $response );
+
+		if ( ! $this->is_success_response_code( $response_code ) ) {
+			$this->log( 'Vendor access token revocation failed', 'pagbank_oauth', array( 'status' => $response_code ), 'warning' );
+		}
+	}
+
+	/**
 	 * Create order.
 	 *
 	 * @param array       $data            The order data.

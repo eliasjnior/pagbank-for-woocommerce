@@ -121,6 +121,9 @@ done
 # One order per payment outcome, 3DS included; each is created once
 wp eval-file wp-content/plugins/pagbank-for-woocommerce/scripts/seed-orders.php
 
+# Dokan and WCFM with the marketplace test data, both left inactive (`pnpm marketplace <dokan|wcfm>`)
+./scripts/marketplace.sh install
+
 echo "Setup complete: $WP_URL (wordpress / wordpress)"
 
 if [ "${PAGBANK_WEBHOOK_TUNNEL:-1}" != 0 ]; then

@@ -1,128 +1,427 @@
 <?php
 /**
- * Tests for the WCFM split amounts.
+ * Tests for the WCFM Marketplace integration.
  *
  * @package PagBank_WooCommerce\Tests\Marketplace
  */
 
 namespace PagBank_WooCommerce\Tests\Marketplace;
 
+use PagBank_Test_Refund;
+use PagBank_Test_Wcfm;
+use PagBank_Test_Wcfm_Order;
+use PagBank_WooCommerce\Marketplace\MarketplaceIntegration;
 use PagBank_WooCommerce\Marketplace\WcfmIntegration;
 use PHPUnit\Framework\TestCase;
+
+/**
+ * WCFM integration with the database and the `$WCFMmp` global replaced by fakes.
+ */
+class TestableWcfmIntegration extends WcfmIntegration {
+
+	public $wcfm;
+	public $rows      = array();
+	public $relabeled = array();
+
+	public function __construct() {}
+
+	protected function wcfm(): ?object {
+		return $this->wcfm;
+	}
+
+	protected function find_commissions( int $order_id, int $vendor_id ): array {
+		return $this->rows[ $order_id ][ $vendor_id ] ?? array();
+	}
+
+	protected function describe_withdrawal_in_ledger( int $withdrawal_id, \WC_Order $order ): void {
+		$this->relabeled[] = $withdrawal_id;
+	}
+}
 
 /**
  * Class WcfmIntegrationTest.
  */
 class WcfmIntegrationTest extends TestCase {
 
-	/**
-	 * Sum the receivers' amounts.
-	 *
-	 * @param array $splits Splits returned by build_splits().
-	 */
-	private function sum_receivers( array $splits ): int {
-		return array_sum( array_column( array_column( $splits['receivers'], 'amount' ), 'value' ) );
-	}
+	private const VENDOR_A = 'ACCO_AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA';
 
 	/**
-	 * Rounded commissions, with the main account taking the rest of the rounded total.
+	 * @var TestableWcfmIntegration
 	 */
-	public function test_build_splits_rounds_commissions_and_adds_up_to_the_total(): void {
-		$splits = WcfmIntegration::build_splits(
-			array(
-				array(
-					'account_id' => 'ACCO_VENDOR_A',
-					'amount'     => 9.95,
-				),
-				array(
-					'account_id' => 'ACCO_VENDOR_B',
-					'amount'     => 4.35,
-				),
-			),
-			19.99,
-			'ACCO_MAIN'
+	private $wcfm;
+
+	protected function setUp(): void {
+		$GLOBALS['pagbank_test_user_meta']          = array();
+		$GLOBALS['pagbank_test_orders']             = array();
+		$GLOBALS['pagbank_test_renewal_orders']     = array();
+		$GLOBALS['pagbank_test_action_args']        = array();
+		$GLOBALS['pagbank_test_rendered_templates'] = array();
+		$GLOBALS['pagbank_test_wcfm_vendors']       = array( 7, 9 );
+		$GLOBALS['pagbank_test_wcfm_product_vendors'] = array(
+			100 => 7,
+			200 => 9,
+			300 => 5,
+			400 => '',
 		);
 
-		$this->assertSame( 'FIXED', $splits['method'] );
+		$this->wcfm       = new TestableWcfmIntegration();
+		$this->wcfm->wcfm = new PagBank_Test_Wcfm();
+	}
+
+	private function order( int $id = 1, string $payment_method = 'pagbank_credit_card', bool $paid = false ): PagBank_Test_Wcfm_Order {
+		$order                                 = new PagBank_Test_Wcfm_Order( $id, $payment_method, $paid );
+		$GLOBALS['pagbank_test_orders'][ $id ] = $order;
+
+		return $order;
+	}
+
+	private function row( int $id, string $commission, string $status = 'pending', int $auto = 0 ): array {
+		return array(
+			'ID'                 => $id,
+			'total_commission'   => $commission,
+			'withdraw_status'    => $status,
+			'is_auto_withdrawal' => $auto,
+		);
+	}
+
+	private function payouts( int $cents ): array {
+		return array(
+			7 => array(
+				'account' => self::VENDOR_A,
+				'amount'  => $cents,
+			),
+		);
+	}
+
+	public function test_only_wcfm_marketplace_vendors_own_products(): void {
+		$this->assertSame( 7, $this->wcfm->get_product_vendor_id( 100 ) );
+		$this->assertSame( 0, $this->wcfm->get_product_vendor_id( 300 ), 'a user WCFM does not know as a vendor' );
+		$this->assertSame( 0, $this->wcfm->get_product_vendor_id( 400 ), 'store product' );
+		$this->assertSame( 0, $this->wcfm->get_product_vendor_id( 999 ) );
+		$this->assertSame( 0, $this->wcfm->get_product_vendor_id( 0 ) );
+
+		$this->wcfm->wcfm = null;
+		$this->assertSame( 0, $this->wcfm->get_product_vendor_id( 100 ), 'WCFM Core alone resolves other marketplaces' );
+	}
+
+	public function test_earnings_are_the_sum_of_wcfm_commission_rows(): void {
+		$order = $this->order();
+		$this->wcfm->wcfm->wcfmmp_commission->gross_sales = array(
+			7 => 150.0,
+			9 => 20.0,
+		);
+		$this->wcfm->rows[1]                              = array(
+			7 => array( $this->row( 1, '0.10' ), $this->row( 2, '0.20' ), $this->row( 3, '89.70' ) ),
+			9 => array( $this->row( 4, '18.00' ) ),
+		);
+
 		$this->assertSame(
 			array(
-				'ACCO_VENDOR_A' => 995,
-				'ACCO_VENDOR_B' => 435,
-				'ACCO_MAIN'     => 569,
+				7 => 90.0,
+				9 => 18.0,
 			),
-			array_combine(
-				array_column( array_column( $splits['receivers'], 'account' ), 'id' ),
-				array_column( array_column( $splits['receivers'], 'amount' ), 'value' )
-			)
+			$this->wcfm->get_vendor_earnings( $order )
 		);
-		$this->assertSame( 1999, $this->sum_receivers( $splits ) );
+		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_commission->calculated );
 	}
 
-	/**
-	 * Commissions with sub-cent parts round on their own; the main account absorbs the drift.
-	 */
-	public function test_build_splits_absorbs_rounding_drift_in_the_main_account(): void {
-		$splits = WcfmIntegration::build_splits(
+	public function test_earnings_fall_back_to_the_wcfm_calculation_without_rows(): void {
+		$order = $this->order( 2 );
+		$this->wcfm->wcfm->wcfmmp_commission->gross_sales = array(
+			7 => 100.0,
+			9 => 50.0,
+		);
+		$this->wcfm->wcfm->wcfmmp_commission->commissions = array(
+			7 => 84.999,
+			9 => 40,
+		);
+		$this->wcfm->rows[2]                              = array( 9 => array( $this->row( 5, '41.00' ) ) );
+
+		$this->assertSame(
 			array(
-				array(
-					'account_id' => 'ACCO_VENDOR_A',
-					'amount'     => 3.335,
-				),
-				array(
-					'account_id' => 'ACCO_VENDOR_B',
-					'amount'     => 3.335,
-				),
-				array(
-					'account_id' => 'ACCO_VENDOR_C',
-					'amount'     => 3.335,
-				),
+				7 => 85.0,
+				9 => 41.0,
 			),
-			10.00,
-			'ACCO_MAIN'
+			$this->wcfm->get_vendor_earnings( $order )
 		);
-
-		$this->assertSame( 1000, $this->sum_receivers( $splits ) );
+		$this->assertSame( array( 7 ), $this->wcfm->wcfm->wcfmmp_commission->calculated );
 	}
 
-	/**
-	 * Commissions to the same account are merged into one receiver.
-	 */
-	public function test_build_splits_merges_receivers_of_the_same_account(): void {
-		$splits = WcfmIntegration::build_splits(
+	public function test_earnings_cover_shipping_only_vendors_and_ignore_non_vendors(): void {
+		$order = $this->order( 3 );
+		$this->wcfm->wcfm->wcfmmp_commission->gross_sales = array(
+			7 => 12.0,
+			5 => 30.0,
+			0 => 1.0,
+		);
+		$this->wcfm->wcfm->wcfmmp_commission->commissions = array( 7 => 12 );
+
+		$this->assertSame( array( 7 => 12.0 ), $this->wcfm->get_vendor_earnings( $order ) );
+	}
+
+	public function test_renewal_orders_use_their_own_rows_and_calculation(): void {
+		$renewal                                = $this->order( 4 );
+		$GLOBALS['pagbank_test_renewal_orders'] = array( 4 );
+		$this->wcfm->wcfm->wcfmmp_commission->gross_sales = array( 7 => 30.0 );
+		$this->wcfm->wcfm->wcfmmp_commission->commissions = array( 7 => 27 );
+
+		$this->assertSame( array( 7 => 27.0 ), $this->wcfm->get_vendor_earnings( $renewal ), 'rows not written yet' );
+
+		$this->wcfm->rows[4] = array( 7 => array( $this->row( 8, '26.50' ) ) );
+		$this->assertSame( array( 7 => 26.5 ), $this->wcfm->get_vendor_earnings( $renewal ), 'rows written at renewal creation' );
+	}
+
+	public function test_earnings_are_empty_without_wcfm_marketplace(): void {
+		$this->wcfm->wcfm = null;
+
+		$this->assertSame( array(), $this->wcfm->get_vendor_earnings( $this->order() ) );
+	}
+
+	private function paid_split_order( int $id, array $payouts ): PagBank_Test_Wcfm_Order {
+		$order = $this->order( $id, 'pagbank_pix', true );
+		$order->update_meta_data( MarketplaceIntegration::SPLIT_META, $payouts );
+		$order->update_meta_data( '_pagbank_charge_id', 'CHAR_1' );
+
+		return $order;
+	}
+
+	public function test_payout_creates_one_completed_withdrawal_linked_to_the_rows(): void {
+		$order                = $this->paid_split_order( 10, $this->payouts( 9000 ) );
+		$this->wcfm->rows[10] = array( 7 => array( $this->row( 1, '60.00' ), $this->row( 2, '30.00' ) ) );
+
+		$this->wcfm->maybe_record_vendor_payouts( 10 );
+
+		$calls = $this->wcfm->wcfm->wcfmmp_withdraw->calls;
+
+		$this->assertSame( array( 'processed', 7, 10, '1,2', 'pagbank_pix', '90.00', '90.00', 0, 'pending', 'by_split_pay', 0 ), $calls[0] );
+		$this->assertSame( array( 'status', 101, 'completed', 'PagBank' ), $calls[1] );
+		$this->assertSame( array( 'meta', 101, 'withdraw_amount', '90.00' ), $calls[2] );
+		$this->assertSame( array( 'meta', 101, 'currency', 'BRL' ), $calls[3] );
+		$this->assertSame( array( 'meta', 101, 'transaction_id', 'CHAR_1' ), $calls[4] );
+		$this->assertSame( array( 101 ), $this->wcfm->relabeled );
+		$this->assertContains( array( 'wcfmmp_withdrawal_request_approved', 101 ), $GLOBALS['pagbank_test_action_args'] );
+		$this->assertSame( array( 7 => 101 ), $order->get_meta( WcfmIntegration::WITHDRAWALS_META ) );
+	}
+
+	public function test_payout_is_recorded_once(): void {
+		$this->paid_split_order( 11, $this->payouts( 1000 ) );
+		$this->wcfm->rows[11] = array( 7 => array( $this->row( 1, '10.00' ) ) );
+
+		$this->wcfm->maybe_record_vendor_payouts( 11 );
+		$this->wcfm->maybe_record_vendor_payouts( 11 );
+		$this->wcfm->retry_vendor_payouts( 11 );
+
+		$this->assertCount( 5, $this->wcfm->wcfm->wcfmmp_withdraw->calls );
+	}
+
+	public function test_payout_skips_vendors_already_recorded_when_retried(): void {
+		$payouts = $this->payouts( 1000 ) + array(
+			9 => array(
+				'account' => 'ACCO_BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB',
+				'amount'  => 500,
+			),
+		);
+		$order   = $this->paid_split_order( 12, $payouts );
+
+		$this->wcfm->rows[12] = array( 7 => array( $this->row( 1, '10.00' ) ) );
+		$this->wcfm->maybe_record_vendor_payouts( 12 );
+
+		$this->assertSame( array( 7 => 101 ), $order->get_meta( WcfmIntegration::WITHDRAWALS_META ) );
+		$this->assertSame( '', $order->get_meta( MarketplaceIntegration::PAYOUTS_RECORDED_META ), 'vendor 9 has no rows yet' );
+
+		$this->wcfm->rows[12][9] = array( $this->row( 2, '5.00' ) );
+		$this->wcfm->retry_vendor_payouts( 12 );
+
+		$this->assertSame(
 			array(
-				array(
-					'account_id' => 'ACCO_VENDOR_A',
-					'amount'     => 1.15,
-				),
-				array(
-					'account_id' => 'ACCO_VENDOR_A',
-					'amount'     => 0.57,
-				),
+				7 => 101,
+				9 => 102,
 			),
-			39.90,
-			'ACCO_MAIN'
+			$order->get_meta( WcfmIntegration::WITHDRAWALS_META )
 		);
-
-		$this->assertCount( 2, $splits['receivers'] );
-		$this->assertSame( 172, $splits['receivers'][0]['amount']['value'] );
-		$this->assertSame( 3990, $this->sum_receivers( $splits ) );
+		$this->assertNotSame( '', $order->get_meta( MarketplaceIntegration::PAYOUTS_RECORDED_META ) );
 	}
 
-	/**
-	 * No commission means no split.
-	 */
-	public function test_build_splits_returns_null_without_commission(): void {
-		$this->assertNull(
-			WcfmIntegration::build_splits(
-				array(
-					array(
-						'account_id' => 'ACCO_VENDOR_A',
-						'amount'     => 0.0,
-					),
-				),
-				19.99,
-				'ACCO_MAIN'
-			)
+	public function test_payout_waits_for_the_commission_rows(): void {
+		$order = $this->paid_split_order( 13, $this->payouts( 1000 ) );
+
+		$this->wcfm->maybe_record_vendor_payouts( 13 );
+
+		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_withdraw->calls );
+		$this->assertSame( '', $order->get_meta( MarketplaceIntegration::PAYOUTS_RECORDED_META ) );
+
+		$this->wcfm->rows[13] = array( 7 => array( $this->row( 1, '10.00' ) ) );
+		$this->wcfm->retry_vendor_payouts( 13 );
+
+		$this->assertSame( '1', $this->wcfm->wcfm->wcfmmp_withdraw->calls[0][3] );
+	}
+
+	public function test_payout_ignores_rows_wcfm_already_settled(): void {
+		$order                = $this->paid_split_order( 14, $this->payouts( 1000 ) );
+		$this->wcfm->rows[14] = array(
+			7 => array(
+				$this->row( 1, '4.00', 'completed' ),
+				$this->row( 2, '6.00', 'pending', 1 ),
+				$this->row( 3, '10.00' ),
+			),
+		);
+
+		$this->wcfm->maybe_record_vendor_payouts( 14 );
+
+		$this->assertSame( '3', $this->wcfm->wcfm->wcfmmp_withdraw->calls[0][3] );
+		$this->assertNotSame( '', $order->get_meta( MarketplaceIntegration::PAYOUTS_RECORDED_META ) );
+	}
+
+	public function test_payout_tolerates_one_cent_of_rounding_per_row(): void {
+		$this->paid_split_order( 15, $this->payouts( 3332 ) );
+		$this->wcfm->rows[15] = array( 7 => array( $this->row( 1, '16.67' ), $this->row( 2, '16.67' ) ) );
+
+		$this->wcfm->maybe_record_vendor_payouts( 15 );
+
+		$this->assertSame( '1,2', $this->wcfm->wcfm->wcfmmp_withdraw->calls[0][3] );
+		$this->assertSame( '33.32', $this->wcfm->wcfm->wcfmmp_withdraw->calls[0][5], 'the amount that actually moved' );
+	}
+
+	public function test_fitted_payout_settles_every_row_and_reports_the_shortfall(): void {
+		$order                = $this->paid_split_order( 16, $this->payouts( 7000 ) );
+		$this->wcfm->rows[16] = array( 7 => array( $this->row( 1, '50.00' ), $this->row( 2, '40.00' ), $this->row( 3, '20.00' ) ) );
+
+		$this->wcfm->maybe_record_vendor_payouts( 16 );
+
+		$call = $this->wcfm->wcfm->wcfmmp_withdraw->calls[0];
+
+		$this->assertSame( '1,2,3', $call[3], 'a row left pending would be withdrawn in full' );
+		$this->assertSame( '70.00', $call[5], 'the amount that actually moved' );
+		$this->assertCount( 2, $order->notes, 'the split note and the shortfall note' );
+		$this->assertStringContainsString( '40,00', $order->notes[1] );
+	}
+
+	public function test_cent_rounding_per_row_is_not_reported_as_a_shortfall(): void {
+		$order                = $this->paid_split_order( 17, $this->payouts( 8998 ) );
+		$this->wcfm->rows[17] = array( 7 => array( $this->row( 1, '45.00' ), $this->row( 2, '45.00' ) ) );
+
+		$this->wcfm->maybe_record_vendor_payouts( 17 );
+
+		$this->assertSame( '89.98', $this->wcfm->wcfm->wcfmmp_withdraw->calls[0][5] );
+		$this->assertCount( 1, $order->notes );
+	}
+
+	private function legacy_order( int $id, int $created ): PagBank_Test_Wcfm_Order {
+		$GLOBALS['pagbank_test_options'][ WcfmIntegration::SPLIT_META_SINCE_OPTION ] = 2000;
+		$GLOBALS['pagbank_test_user_meta'][7][ MarketplaceIntegration::ACCOUNT_ID_META ] = self::VENDOR_A;
+
+		$order               = $this->order( $id, 'pagbank_boleto', true );
+		$order->date_created = new \DateTimeImmutable( '@' . $created );
+		$order->update_meta_data( '_pagbank_charge_id', 'CHAR_LEGACY' );
+
+		$this->wcfm->wcfm->wcfmmp_commission->gross_sales = array( 7 => 60.0 );
+
+		return $order;
+	}
+
+	public function test_orders_split_before_the_upgrade_get_their_payouts_rebuilt(): void {
+		$this->legacy_order( 30, 1000 );
+		$this->wcfm->rows[30] = array( 7 => array( $this->row( 1, '54.00' ) ) );
+
+		$this->wcfm->maybe_record_vendor_payouts( 30 );
+
+		$this->assertSame( '54.00', $this->wcfm->wcfm->wcfmmp_withdraw->calls[0][5] );
+	}
+
+	public function test_orders_the_old_version_already_settled_are_left_alone(): void {
+		$this->legacy_order( 31, 1000 );
+		$this->wcfm->rows[31] = array( 7 => array( $this->row( 1, '54.00', 'completed' ) ) );
+
+		$this->wcfm->maybe_record_vendor_payouts( 31 );
+
+		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_withdraw->calls );
+	}
+
+	public function test_orders_created_after_the_upgrade_without_split_are_not_rebuilt(): void {
+		$this->legacy_order( 32, 3000 );
+		$this->wcfm->rows[32] = array( 7 => array( $this->row( 1, '54.00' ) ) );
+
+		$this->wcfm->maybe_record_vendor_payouts( 32 );
+
+		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_withdraw->calls );
+	}
+
+	public function test_payout_without_wcfm_marketplace_is_retried_later(): void {
+		$order            = $this->paid_split_order( 18, $this->payouts( 1000 ) );
+		$this->wcfm->wcfm = null;
+
+		$this->wcfm->maybe_record_vendor_payouts( 18 );
+
+		$this->assertSame( '', $order->get_meta( MarketplaceIntegration::PAYOUTS_RECORDED_META ) );
+	}
+
+	public function test_refund_of_a_split_order_is_explained_on_the_order(): void {
+		$order                                  = $this->paid_split_order( 20, $this->payouts( 1000 ) );
+		$GLOBALS['pagbank_test_orders'][21]     = new PagBank_Test_Refund( true );
+		$GLOBALS['pagbank_test_orders'][22]     = new PagBank_Test_Refund( false );
+		$this->order( 23, 'pagbank_pix', true );
+
+		$this->wcfm->note_split_refund( 20, 22 );
+		$this->assertCount( 0, $order->notes, 'manual refund: no money moved' );
+
+		$this->wcfm->note_split_refund( 20, 21 );
+		$this->assertCount( 1, $order->notes );
+
+		$this->wcfm->note_split_refund( 23, 21 );
+		$this->assertCount( 0, $GLOBALS['pagbank_test_orders'][23]->notes, 'order without a split' );
+	}
+
+	public function test_invalid_account_id_is_rejected_before_wcfm_saves_the_form(): void {
+		$form = array( 'payment' => array( 'pagbank' => array( 'account_id' => 'nope' ) ) );
+
+		$result = $this->wcfm->validate_vendor_settings( $form, 'vendor_setting_manage' );
+
+		$this->assertTrue( $result['has_error'] );
+		$this->assertNotEmpty( $result['message'] );
+		$this->assertStringNotContainsString( '"', $result['message'], 'WCFM prints it inside a JSON string' );
+	}
+
+	public function test_valid_empty_and_foreign_forms_pass_validation(): void {
+		$valid = array( 'payment' => array( 'pagbank' => array( 'account_id' => ' acco_aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa ' ) ) );
+		$empty = array( 'payment' => array( 'pagbank' => array( 'account_id' => '' ) ) );
+		$other = array( 'payment' => array( 'pagbank' => array( 'account_id' => 'nope' ) ) );
+
+		$this->assertArrayNotHasKey( 'has_error', $this->wcfm->validate_vendor_settings( $valid, 'vendor_setting_manage' ) );
+		$this->assertArrayNotHasKey( 'has_error', $this->wcfm->validate_vendor_settings( $empty, 'vendor_setting_manage' ) );
+		$this->assertArrayNotHasKey( 'has_error', $this->wcfm->validate_vendor_settings( array(), 'vendor_setting_manage' ) );
+		$this->assertArrayNotHasKey( 'has_error', $this->wcfm->validate_vendor_settings( $other, 'profile_manage' ) );
+		$this->assertSame( 'x', $this->wcfm->validate_vendor_settings( 'x' ) );
+	}
+
+	public function test_vendor_settings_save_the_normalised_account_id(): void {
+		$this->wcfm->save_vendor_settings( 7, array( 'payment' => array( 'pagbank' => array( 'account_id' => ' acco_aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa ' ) ) ) );
+		$this->assertSame( self::VENDOR_A, $GLOBALS['pagbank_test_user_meta'][7][ MarketplaceIntegration::ACCOUNT_ID_META ] );
+
+		$this->wcfm->save_vendor_settings( 7, array( 'payment' => array( 'pagbank' => array( 'account_id' => 'garbage' ) ) ) );
+		$this->assertSame( self::VENDOR_A, $GLOBALS['pagbank_test_user_meta'][7][ MarketplaceIntegration::ACCOUNT_ID_META ], 'invalid values never overwrite' );
+
+		$this->wcfm->save_vendor_settings( 7, array( 'store_name' => 'Shop' ) );
+		$this->assertSame( self::VENDOR_A, $GLOBALS['pagbank_test_user_meta'][7][ MarketplaceIntegration::ACCOUNT_ID_META ], 'forms without the field leave it alone' );
+
+		$this->wcfm->save_vendor_settings( 7, array( 'payment' => array( 'pagbank' => array( 'account_id' => '' ) ) ) );
+		$this->assertArrayNotHasKey( MarketplaceIntegration::ACCOUNT_ID_META, $GLOBALS['pagbank_test_user_meta'][7] );
+	}
+
+	public function test_payment_section_renders_the_saved_account_id(): void {
+		$GLOBALS['pagbank_test_user_meta'][7][ MarketplaceIntegration::ACCOUNT_ID_META ] = self::VENDOR_A;
+
+		$this->wcfm->payments_settings( 7 );
+		$this->wcfm->standalone_payments_settings( 7 );
+
+		$this->assertCount( 1, $GLOBALS['pagbank_test_rendered_templates'], 'WCFM shows its own payment section' );
+		$this->assertSame(
+			array(
+				'user_id'           => 7,
+				'account_id'        => self::VENDOR_A,
+				'standalone'        => false,
+				'connect_available' => false,
+			),
+			$GLOBALS['pagbank_test_rendered_templates'][0]['args']
 		);
 	}
 }

@@ -62,6 +62,9 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		public $total_refunded = 0.0;
 		public $notes          = array();
 		public $calls          = array();
+		public $items          = array();
+		public $saved          = 0;
+		public $date_created   = null;
 
 		public function __construct( $id = 1, $payment_method = '', $paid = false, $meta = array() ) {
 			$this->id             = $id;
@@ -121,7 +124,26 @@ if ( ! class_exists( 'WC_Order' ) ) {
 			$this->meta[ $key ] = $value;
 		}
 
+		public function get_items( $type = 'line_item' ) {
+			return $this->items[ $type ] ?? array();
+		}
+
+		public function get_date_created() {
+			return $this->date_created;
+		}
+
+		public function delete_meta_data( $key ) {
+			unset( $this->meta[ $key ] );
+		}
+
 		public function save_meta_data() {
+			++$this->saved;
+		}
+
+		public function save() {
+			++$this->saved;
+
+			return $this->id;
 		}
 	}
 }
@@ -155,7 +177,102 @@ if ( ! class_exists( 'WP_Error' ) ) {
 
 if ( ! function_exists( 'do_action' ) ) {
 	function do_action( $hook_name, ...$args ) {
-		$GLOBALS['pagbank_test_actions'][] = $hook_name;
+		$GLOBALS['pagbank_test_actions'][]     = $hook_name;
+		$GLOBALS['pagbank_test_action_args'][] = array_merge( array( $hook_name ), $args );
+	}
+}
+
+if ( ! class_exists( 'WC_Product' ) ) {
+	/**
+	 * Stand-in for WC_Product: only identity and parent.
+	 */
+	class WC_Product {
+
+		public $id;
+		public $parent_id;
+
+		public function __construct( $id = 0, $parent_id = 0 ) {
+			$this->id        = $id;
+			$this->parent_id = $parent_id;
+		}
+
+		public function get_id() {
+			return $this->id;
+		}
+
+		public function get_parent_id() {
+			return $this->parent_id;
+		}
+	}
+}
+
+if ( ! class_exists( 'PagBank_Test_Order_Item' ) ) {
+	/**
+	 * Stand-in for an order line item.
+	 */
+	class PagBank_Test_Order_Item {
+
+		public $product_id;
+		public $meta;
+
+		public function __construct( $product_id = 0, $meta = array() ) {
+			$this->product_id = $product_id;
+			$this->meta       = $meta;
+		}
+
+		public function get_product_id() {
+			return $this->product_id;
+		}
+
+		public function get_meta( $key, $single = true ) {
+			return $this->meta[ $key ] ?? '';
+		}
+	}
+}
+
+if ( ! function_exists( 'get_user_meta' ) ) {
+	function get_user_meta( $user_id, $key = '', $single = false ) {
+		return $GLOBALS['pagbank_test_user_meta'][ $user_id ][ $key ] ?? '';
+	}
+}
+
+if ( ! function_exists( 'update_user_meta' ) ) {
+	function update_user_meta( $user_id, $key, $value ) {
+		$GLOBALS['pagbank_test_user_meta'][ $user_id ][ $key ] = $value;
+
+		return true;
+	}
+}
+
+if ( ! function_exists( 'delete_user_meta' ) ) {
+	function delete_user_meta( $user_id, $key ) {
+		unset( $GLOBALS['pagbank_test_user_meta'][ $user_id ][ $key ] );
+
+		return true;
+	}
+}
+
+if ( ! function_exists( 'wp_parse_url' ) ) {
+	function wp_parse_url( $url, $component = -1 ) {
+		return parse_url( $url, $component ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+	}
+}
+
+if ( ! function_exists( 'esc_html__' ) ) {
+	function esc_html__( $text, $domain = 'default' ) {
+		return $text;
+	}
+}
+
+if ( ! function_exists( 'absint' ) ) {
+	function absint( $value ) {
+		return abs( (int) $value );
+	}
+}
+
+if ( ! function_exists( 'wcs_order_contains_renewal' ) ) {
+	function wcs_order_contains_renewal( $order ) {
+		return in_array( $order->get_id(), $GLOBALS['pagbank_test_renewal_orders'] ?? array(), true );
 	}
 }
 
@@ -237,4 +354,137 @@ if ( ! function_exists( 'get_option' ) ) {
 	function get_option( $option, $default_value = false ) {
 		return $GLOBALS['pagbank_test_options'][ $option ] ?? $default_value;
 	}
+}
+
+if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+	define( 'MINUTE_IN_SECONDS', 60 );
+}
+
+if ( ! function_exists( 'get_transient' ) ) {
+	function get_transient( $transient ) {
+		return $GLOBALS['pagbank_test_transients'][ $transient ] ?? false;
+	}
+}
+
+if ( ! function_exists( 'set_transient' ) ) {
+	function set_transient( $transient, $value, $expiration = 0 ) {
+		$GLOBALS['pagbank_test_transients'][ $transient ] = $value;
+
+		return true;
+	}
+}
+
+if ( ! function_exists( 'delete_transient' ) ) {
+	function delete_transient( $transient ) {
+		unset( $GLOBALS['pagbank_test_transients'][ $transient ] );
+
+		return true;
+	}
+}
+
+if ( ! function_exists( 'get_userdata' ) ) {
+	function get_userdata( $user_id ) {
+		$name = $GLOBALS['pagbank_test_users'][ $user_id ] ?? null;
+
+		return null === $name ? false : (object) array(
+			'ID'           => $user_id,
+			'display_name' => $name,
+		);
+	}
+}
+
+if ( ! function_exists( 'esc_html' ) ) {
+	function esc_html( $text ) {
+		return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' );
+	}
+}
+
+if ( ! function_exists( 'get_woocommerce_currency_symbol' ) ) {
+	function get_woocommerce_currency_symbol() {
+		return 'R$';
+	}
+
+	function wc_get_price_decimal_separator() {
+		return ',';
+	}
+
+	function wc_get_price_thousand_separator() {
+		return '.';
+	}
+
+	function wc_get_price_decimals() {
+		return 2;
+	}
+
+	function get_woocommerce_price_format() {
+		return '%1$s&nbsp;%2$s';
+	}
+}
+
+if ( ! function_exists( 'home_url' ) ) {
+	function home_url( $path = '' ) {
+		return 'https://shop.test/' . ltrim( $path, '/' );
+	}
+}
+
+if ( ! function_exists( 'admin_url' ) ) {
+	function admin_url( $path = '' ) {
+		return 'https://shop.test/wp-admin/' . ltrim( $path, '/' );
+	}
+}
+
+if ( ! function_exists( 'add_query_arg' ) ) {
+	function add_query_arg( $key, $value = null, $url = null ) {
+		$args = is_array( $key ) ? $key : array( $key => $value );
+		$url  = is_array( $key ) ? (string) $value : (string) $url;
+
+		return $url . ( str_contains( $url, '?' ) ? '&' : '?' ) . http_build_query( $args );
+	}
+}
+
+if ( ! interface_exists( 'WC_Logger_Interface' ) ) {
+	interface WC_Logger_Interface {
+	}
+}
+
+if ( ! function_exists( 'wc_get_logger' ) ) {
+	function wc_get_logger() {
+		return new class() implements WC_Logger_Interface {
+			public function __call( $name, $arguments ) {
+				$GLOBALS['pagbank_test_logs'][] = array( $name, $arguments );
+			}
+		};
+	}
+}
+
+if ( ! function_exists( 'wp_parse_args' ) ) {
+	function wp_parse_args( $args, $defaults = array() ) {
+		return array_merge( $defaults, (array) $args );
+	}
+}
+
+// HTTP calls answer from `pagbank_test_http_responses` ([status, body] in order) and are recorded.
+if ( ! function_exists( 'wp_remote_request' ) ) {
+	function wp_remote_request( $url, $args = array() ) {
+		$GLOBALS['pagbank_test_http_requests'][] = array( $url, $args );
+		$response                                = array_shift( $GLOBALS['pagbank_test_http_responses'] ) ?? array( 500, '' );
+
+		return array(
+			'response' => array( 'code' => $response[0] ),
+			'body'     => $response[1],
+		);
+	}
+
+	function wp_remote_retrieve_response_code( $response ) {
+		return $response['response']['code'] ?? 0;
+	}
+
+	function wp_remote_retrieve_body( $response ) {
+		return $response['body'] ?? '';
+	}
+}
+
+// Marketplace-specific shims (WCFM, Dokan, ...) live in their own files.
+foreach ( glob( __DIR__ . '/stubs/*.php' ) as $pagbank_test_stub ) {
+	require_once $pagbank_test_stub;
 }

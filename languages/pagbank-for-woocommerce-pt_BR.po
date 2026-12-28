@@ -29,6 +29,8 @@ msgstr "Aceite pagamentos via cartão de crédito, boleto e Pix no checkout do W
 
 #. Author of the plugin
 #: pagbank-for-woocommerce.php
+#: src/core/Marketplace/DokanIntegration.php
+#: src/core/Marketplace/VendorConnect.php
 #: src/core/Marketplace/WcfmIntegration.php
 #: src/core/Presentation/ApiHelpers.php
 msgid "PagBank"
@@ -637,6 +639,7 @@ msgid "The payment method does not support installments."
 msgstr "O método de pagamento não suporta parcelamento."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Marketplace/VendorConnect.php
 #: src/core/Presentation/ConnectAjaxApi.php
 msgid "Invalid nonce."
 msgstr "Nonce inválido."
@@ -975,9 +978,103 @@ msgstr "Aguardando pagamento do Pix."
 msgid "Pix risk analysis: %1$s - %2$s"
 msgstr "Análise de risco do Pix: %1$s - %2$s"
 
+#. translators: 1: vendor user id, 2: amount, 3: order number.
+#: src/core/Marketplace/DokanIntegration.php
+#, php-format
+msgid "PagBank: payout of %2$s to vendor %1$d recorded in Dokan (order #%3$s)."
+msgstr "PagBank: repasse de %2$s ao vendedor %1$d registrado no Dokan (pedido #%3$s)."
+
+#: src/core/Marketplace/DokanIntegration.php
+msgid "This order was split between vendors. Refund each vendor's order instead, so their Dokan balance follows the amount PagBank returns."
+msgstr "Este pedido foi dividido entre vendedores. Faça o reembolso nos pedidos de cada vendedor para que o saldo deles no Dokan acompanhe o valor que o PagBank devolve."
+
+#: src/core/Marketplace/DokanIntegration.php
+msgid "Enter your PagBank account identifier later, under Settings > Payment in the dashboard."
+msgstr "Informe o identificador da conta PagBank depois, em Configurações > Pagamento do painel."
+
+#: src/core/Marketplace/DokanIntegration.php
+msgid "The account that receives the vendor's share of payments split by PagBank. Without it, the vendor's products cannot be purchased."
+msgstr "Conta que recebe a parte do vendedor nos pagamentos divididos pelo PagBank. Sem ela, os produtos do vendedor não podem ser comprados."
+
+#: src/core/Marketplace/DokanIntegration.php
+#: src/templates/my-account/legacy/dokan-payment-settings.php
+msgid "PagBank account identifier"
+msgstr "Identificador da conta PagBank"
+
+#. translators: %s: order number.
+#: src/core/Marketplace/DokanIntegration.php
 #: src/core/Marketplace/WcfmIntegration.php
-msgid "You cannot refund an order that has vendor commissions."
-msgstr "Você não pode reembolsar um pedido que possui comissões de vendedores."
+#, php-format
+msgid "Paid directly by PagBank for order #%s."
+msgstr "Pago diretamente pelo PagBank no pedido #%s."
+
+#. translators: %d: vendor user id.
+#: src/core/Marketplace/DokanIntegration.php
+#, php-format
+msgid "PagBank: the payout to vendor %d could not be recorded in Dokan. Deduct the amount PagBank paid from their balance manually."
+msgstr "PagBank: não foi possível registrar o repasse do vendedor %d no Dokan. Desconte o valor pago pelo PagBank do saldo dele manualmente."
+
+#: src/core/Marketplace/MarketplaceIntegration.php
+msgid "The PagBank account identifier is invalid. It starts with ACCO_ and is shown in PagBank under Venda online > Integrações > Identificador para Marketplace."
+msgstr "O identificador da conta PagBank é inválido. Ele começa com ACCO_ e fica no PagBank em Venda online > Integrações > Identificador para Marketplace."
+
+#: src/core/Marketplace/MarketplaceIntegration.php
+msgid "This payment method is not available for products sold by partner vendors. Choose credit card, Pix or boleto."
+msgstr "Este método de pagamento não está disponível para produtos de vendedores parceiros. Escolha cartão de crédito, Pix ou boleto."
+
+#: src/core/Marketplace/MarketplaceIntegration.php
+msgid "PagBank: the vendor commissions exceeded the charge amount and were reduced in the split."
+msgstr "PagBank: as comissões dos vendedores ultrapassavam o valor da cobrança e foram reduzidas no split."
+
+#. translators: %s: one "vendor (account): amount" entry per line.
+#: src/core/Marketplace/MarketplaceIntegration.php
+#, php-format
+msgid "PagBank: the vendors received their share directly through the split.<br>%s"
+msgstr "PagBank: os vendedores receberam a parte deles diretamente pelo split.<br>%s"
+
+#. translators: %s: comma-separated vendor user ids.
+#: src/core/Marketplace/MarketplaceIntegration.php
+#, php-format
+msgid "PagBank: vendors %s have no PagBank account identifier and were left out of the split. Their share remains as balance in the marketplace."
+msgstr "PagBank: os vendedores %s não têm identificador de conta PagBank e ficaram fora do split. O valor deles continua como saldo no marketplace."
+
+#: src/core/Marketplace/MarketplaceIntegration.php
+msgid "One of the vendors in your cart cannot receive payments through PagBank right now. Remove their products and try again."
+msgstr "Um dos vendedores do seu carrinho não pode receber pagamentos pelo PagBank no momento. Remova os produtos dele e tente novamente."
+
+#: src/core/Marketplace/VendorConnect.php
+msgid "Waiting for the PagBank login…"
+msgstr "Aguardando o login no PagBank…"
+
+#: src/core/Marketplace/VendorConnect.php
+msgid "PagBank account connected."
+msgstr "Conta PagBank conectada."
+
+#: src/core/Marketplace/VendorConnect.php
+msgid "Could not get your PagBank account. Try again or type the identifier."
+msgstr "Não foi possível obter a sua conta PagBank. Tente novamente ou digite o identificador."
+
+#: src/core/Marketplace/VendorConnect.php
+msgid "Allow pop-ups for this site to log in to PagBank."
+msgstr "Permita pop-ups neste site para entrar no PagBank."
+
+#: src/core/Marketplace/VendorConnect.php
+msgid "PagBank account connected. You can close this window."
+msgstr "Conta PagBank conectada. Você pode fechar esta janela."
+
+#: src/core/Marketplace/VendorConnect.php
+msgid "The PagBank login was cancelled."
+msgstr "O login no PagBank foi cancelado."
+
+#: src/core/Marketplace/WcfmIntegration.php
+msgid "PagBank: the refund was debited from every split receiver, the store and the vendors alike, in proportion to what each one received."
+msgstr "PagBank: o reembolso foi debitado de todos os recebedores do split, a loja e os vendedores, na proporção do que cada um recebeu."
+
+#. translators: 1: vendor user id, 2: amount.
+#: src/core/Marketplace/WcfmIntegration.php
+#, php-format
+msgid "PagBank: vendor %1$d received %2$s less through the split than their WCFM commission. Pay the difference outside PagBank."
+msgstr "PagBank: o vendedor %1$d recebeu pelo split %2$s a menos que a comissão dele no WCFM. Pague a diferença por fora."
 
 #: src/core/Presentation/AccessLinksApi.php
 msgid "Link not found."
@@ -1087,6 +1184,10 @@ msgstr "O PagBank respondeu com o status HTTP %1$d (%2$s)."
 #: src/core/Presentation/Api.php
 msgid "PagBank answered without the new token data."
 msgstr "O PagBank respondeu sem os dados do novo token."
+
+#: src/core/Presentation/Api.php
+msgid "PagBank answered without the account id."
+msgstr "O PagBank respondeu sem o identificador da conta."
 
 #. translators: %1$s: order id, %2$s: blog name.
 #: src/core/Presentation/ApiHelpers.php
@@ -2136,6 +2237,48 @@ msgstr "OPÇÃO 2: USE O CÓDIGO DO PIX"
 msgid "ATTENTION: This Pix code expires on %s."
 msgstr "ATENÇÃO: Este código Pix expira em %s."
 
+#: src/templates/my-account/legacy/dokan-payment-settings.php
+msgid "Identifier"
+msgstr "Identificador"
+
+#: src/templates/my-account/legacy/dokan-payment-settings.php
+msgid "The account that receives your share of each sale, directly in PagBank. Without it, your products cannot be purchased."
+msgstr "Conta que recebe a sua parte das vendas, direto no PagBank. Sem ela, os seus produtos não podem ser comprados."
+
+#: src/templates/my-account/legacy/dokan-payment-settings.php
+#: src/templates/my-account/legacy/wcfm-payment-settings.php
+msgid "Click here to open the Marketplace Identifier page."
+msgstr "Clique aqui para acessar a página do Identificador para Marketplace."
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "Connect your PagBank account"
+msgstr "Conecte sua conta PagBank"
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "PagBank account connected"
+msgstr "Conta PagBank conectada"
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "Log in to PagBank and we fill in the identifier for you. Your password stays with PagBank."
+msgstr "Entre no PagBank e nós preenchemos o identificador para você. Sua senha fica só com o PagBank."
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "Your share of each sale goes to"
+msgstr "Sua parte de cada venda vai para"
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "Connect with PagBank"
+msgstr "Conectar com PagBank"
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgctxt "followed by the PagBank logo"
+msgid "Connect with"
+msgstr "Conectar com"
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "or type the identifier"
+msgstr "ou digite o identificador"
+
 #: src/templates/my-account/legacy/wcfm-payment-settings.php
 msgid "PagBank Marketplace"
 msgstr "PagBank Marketplace"
@@ -2143,10 +2286,6 @@ msgstr "PagBank Marketplace"
 #: src/templates/my-account/legacy/wcfm-payment-settings.php
 msgid "Account identifier"
 msgstr "Identificador da conta"
-
-#: src/templates/my-account/legacy/wcfm-payment-settings.php
-msgid "Click here to open the Marketplace Identifier page."
-msgstr "Clique aqui para acessar a página do Identificador para Marketplace."
 
 #: dist/admin/gateway-settings.js
 msgid "Decrease"

@@ -24,6 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
+use PagBank_WooCommerce\Marketplace\DokanIntegration;
 use PagBank_WooCommerce\Marketplace\WcfmIntegration;
 use PagBank_WooCommerce\Presentation\AccessLinksApi;
 use PagBank_WooCommerce\Presentation\AddressFormatting;
@@ -101,7 +102,15 @@ add_action(
 	BlocksPaymentMethods::get_instance();
 	ThreeDSAuthentication::get_instance();
 
-	if ( Helpers::is_wcfm_activated() ) {
-		WcfmIntegration::get_instance();
-	}
+	// Marketplaces load after us alphabetically; only one may split, or both would rewrite it.
+	add_action(
+		'plugins_loaded',
+		function (): void {
+			if ( Helpers::is_dokan_activated() ) {
+				DokanIntegration::get_instance();
+			} elseif ( Helpers::is_wcfm_marketplace_activated() ) {
+				WcfmIntegration::get_instance();
+			}
+		}
+	);
 } )();

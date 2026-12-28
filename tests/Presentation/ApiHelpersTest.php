@@ -315,6 +315,20 @@ class ApiHelpersTest extends TestCase {
 	}
 
 	/**
+	 * Equal refunds recorded on different orders of one charge (Dokan sub-orders)
+	 * or one after another on the same order must not be replayed as one request.
+	 */
+	public function test_get_refund_idempotency_key_changes_with_scope(): void {
+		$first_order  = ApiHelpers::get_refund_idempotency_key( 'CHAR_ABC', 10.00, '11|1' );
+		$second_order = ApiHelpers::get_refund_idempotency_key( 'CHAR_ABC', 10.00, '12|1' );
+		$next_refund  = ApiHelpers::get_refund_idempotency_key( 'CHAR_ABC', 10.00, '11|2' );
+
+		$this->assertNotSame( $first_order, $second_order );
+		$this->assertNotSame( $first_order, $next_refund );
+		$this->assertSame( $first_order, ApiHelpers::get_refund_idempotency_key( 'CHAR_ABC', 10.00, '11|1' ) );
+	}
+
+	/**
 	 * The QR code image link must be selected by its rel, not by index, since
 	 * the Pix charge response also carries QRCODE.BASE64 and JSR_BIOMETRIC_PIX.
 	 */
@@ -356,6 +370,34 @@ class ApiHelpersTest extends TestCase {
 
 		$this->assertSame( '', ApiHelpers::find_charge_link_href( $links, 'QRCODE.PNG' ) );
 		$this->assertSame( '', ApiHelpers::find_charge_link_href( array(), 'QRCODE.PNG' ) );
+	}
+
+	/**
+	 * Boleto links share the SELF rel, and a split charge puts a SPLIT link among them.
+	 */
+	public function test_find_charge_link_href_by_media_ignores_rel_and_position(): void {
+		$links = array(
+			array(
+				'rel'   => 'SPLIT',
+				'href'  => 'https://api/splits/SPLI_1',
+				'media' => 'application/json',
+			),
+			array(
+				'rel'   => 'SELF',
+				'href'  => 'https://boleto/1.png',
+				'media' => 'image/png',
+			),
+			array(
+				'rel'   => 'SELF',
+				'href'  => 'https://boleto/1.pdf',
+				'media' => 'APPLICATION/PDF',
+			),
+		);
+
+		$this->assertSame( 'https://boleto/1.pdf', ApiHelpers::find_charge_link_href_by_media( $links, 'application/pdf' ) );
+		$this->assertSame( 'https://boleto/1.png', ApiHelpers::find_charge_link_href_by_media( $links, 'image/png' ) );
+		$this->assertSame( '', ApiHelpers::find_charge_link_href_by_media( $links, 'text/html' ) );
+		$this->assertSame( '', ApiHelpers::find_charge_link_href_by_media( array(), 'image/png' ) );
 	}
 
 	/**
