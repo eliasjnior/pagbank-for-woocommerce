@@ -8,6 +8,7 @@
 		"helpers:pinGitHubActionDigests"
 	],
 	"baseBranchPatterns": ["/^v\\d+\\.\\d+\\.\\d+$/"],
+	"useBaseBranchConfig": "merge",
 	"labels": ["dependencies"],
 	"minimumReleaseAge": "3 days",
 	"osvVulnerabilityAlerts": true,
