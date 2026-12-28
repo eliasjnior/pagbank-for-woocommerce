@@ -1,4 +1,6 @@
 # Orca worktree settings (https://www.onorca.dev).
 scripts:
-  setup: bash scripts/worktree-codegraph.sh
+  setup: bash scripts/worktree-setup.sh
   archive: bash scripts/worktree-remove.sh
+# Agents start with the dependencies and the code index in place.
+setupAgentStartupPolicy: wait-for-setup
