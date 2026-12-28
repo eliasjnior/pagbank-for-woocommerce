@@ -61,8 +61,17 @@ done
 wp plugin delete akismet hello 2>/dev/null || true
 
 wp theme install storefront --activate
+# Kept inactive to test the classic checkout: both narrow the payment column and restyle its inputs
+extra_themes="astra oceanwp"
+for theme in $extra_themes; do
+	if ! wp theme is-installed "$theme"; then
+		wp theme install "$theme"
+	fi
+done
 for theme in $(wp theme list --status=inactive --field=name); do
-	wp theme delete "$theme"
+	if [[ " $extra_themes " != *" $theme "* ]]; then
+		wp theme delete "$theme"
+	fi
 done
 
 # A Brazilian store that is open and ready to check out
