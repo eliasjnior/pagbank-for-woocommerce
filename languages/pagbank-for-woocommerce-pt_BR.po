@@ -703,8 +703,32 @@ msgid "%1$dx of %2$s with interest (%3$s)"
 msgstr "%1$dx de %2$s com juros (%3$s)"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "We could not verify this card. Please try again or use another card."
+msgstr "Não foi possível verificar este cartão. Tente novamente ou use outro cartão."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Your bank did not authenticate this card, so it was not saved. Please use another card."
+msgstr "Seu banco não autenticou este cartão, por isso ele não foi salvo. Use outro cartão."
+
+#. translators: 1: opening link tag, 2: closing link tag.
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "To add a card, first %1$scomplete your billing address%2$s with your full name, CPF or CNPJ and cellphone."
+msgstr "Para adicionar um cartão, primeiro %1$scomplete seu endereço de cobrança%2$s com nome completo, CPF ou CNPJ e celular."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "You can only add a card during checkout."
 msgstr "Você só pode adicionar um cartão durante o checkout."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "To verify the card, we charge %s and refund it right away. Your bank may ask for a confirmation."
+msgstr "Para verificar o cartão, cobramos %s e reembolsamos em seguida. Seu banco pode pedir uma confirmação."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "To verify the card, we charge %s and refund it right away."
+msgstr "Para verificar o cartão, cobramos %s e reembolsamos em seguida."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Security code"
@@ -1230,6 +1254,10 @@ msgid "The payment token was not found."
 msgstr "O token de pagamento não foi encontrado."
 
 #: src/core/Presentation/ApiHelpers.php
+msgid "Card verification"
+msgstr "Verificação de cartão"
+
+#: src/core/Presentation/ApiHelpers.php
 msgid "Subscription"
 msgstr "Assinatura"
 
@@ -1425,6 +1453,18 @@ msgstr "Não foi possível obter o token de pagamento do Google Pay."
 #: src/core/Presentation/Blocks/PayWithPagBankBlocksSupport.php
 msgid "Pay with your PagBank account: balance, credit in full or in installments."
 msgstr "Pague usando sua conta PagBank: saldo, crédito à vista ou parcelado."
+
+#. translators: %s: store name.
+#: src/core/Presentation/CardCheck.php
+#, php-format
+msgid "[%s] Refund a card verification charge in PagBank"
+msgstr "[%s] Reembolse uma cobrança de verificação de cartão no PagBank"
+
+#. translators: 1: charge amount, 2: PagBank charge id.
+#: src/core/Presentation/CardCheck.php
+#, php-format
+msgid "A customer added a card in My Account and the %1$s charge that verifies it could not be refunded automatically. Refund charge %2$s in the PagBank dashboard."
+msgstr "Um cliente adicionou um cartão em Minha conta e a cobrança de %1$s que o verifica não pôde ser reembolsada automaticamente. Reembolse a cobrança %2$s no painel do PagBank."
 
 #: src/core/Presentation/ConnectAjaxApi.php
 msgid "The request is invalid. Please try again. If the problem persists, contact support."

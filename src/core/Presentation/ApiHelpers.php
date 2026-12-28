@@ -1001,6 +1001,80 @@ class ApiHelpers {
 	}
 
 	/**
+	 * Get the payment data of the charge that checks a card added in My Account.
+	 *
+	 * It carries no notification URL: the charge belongs to no order and is refunded right away.
+	 *
+	 * @param WC_Order    $billing        Customer billing data, see CardCheck::get_billing_order().
+	 * @param int         $user_id        Customer id.
+	 * @param string      $encrypted_card Encrypted card.
+	 * @param string      $card_holder    Card holder.
+	 * @param string|null $threeds_id     3DS authentication ID.
+	 */
+	public static function get_card_check_payment_data( WC_Order $billing, int $user_id, string $encrypted_card, string $card_holder, ?string $threeds_id = null ): array {
+		$reference_id   = 'card-check-' . $user_id . '-' . bin2hex( random_bytes( 8 ) );
+		$amount         = Helpers::format_money_cents( CardCheck::AMOUNT );
+		$description    = __( 'Card verification', 'pagbank-for-woocommerce' );
+		$payment_method = array(
+			'type'         => 'CREDIT_CARD',
+			'installments' => 1,
+			'capture'      => true,
+			'card'         => array(
+				'encrypted' => $encrypted_card,
+				'store'     => true,
+			),
+			'holder'       => array(
+				'name'   => self::get_card_holder_name( $card_holder, $billing ),
+				'tax_id' => self::get_order_tax_id_api_data( $billing ),
+			),
+		);
+
+		if ( $threeds_id ) {
+			$payment_method['authentication_method'] = array(
+				'type' => 'THREEDS',
+				'id'   => $threeds_id,
+			);
+		}
+
+		return array(
+			'reference_id' => $reference_id,
+			'items'        => array(
+				array(
+					'name'        => $description,
+					'unit_amount' => $amount,
+					'quantity'    => 1,
+				),
+			),
+			'customer'     => self::get_order_customer_api_data( $billing ),
+			'charges'      => array(
+				array(
+					'reference_id'   => $reference_id,
+					'description'    => $description,
+					'amount'         => array(
+						'value'    => $amount,
+						'currency' => 'BRL',
+					),
+					'payment_method' => $payment_method,
+				),
+			),
+		);
+	}
+
+	/**
+	 * Whether the billing data has what PagBank requires to charge a card.
+	 *
+	 * @param WC_Order $billing Billing data.
+	 */
+	public static function has_customer_data( WC_Order $billing ): bool {
+		$customer = self::get_order_customer_api_data( $billing );
+
+		// PagBank wants a surname from people; a company may have a one-word name.
+		$has_name = 14 === strlen( $customer['tax_id'] ) ? '' !== $customer['name'] : str_contains( $customer['name'], ' ' );
+
+		return $has_name && '' !== $customer['email'] && '' !== $customer['tax_id'];
+	}
+
+	/**
 	 * Get Credit Card payment data when order has a empty value subscription.
 	 *
 	 * @param CreditCardPaymentGateway $gateway Gateway.
