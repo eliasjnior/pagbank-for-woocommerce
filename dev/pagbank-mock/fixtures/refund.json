@@ -1,0 +1,305 @@
+{
+	"captured_at": "2026-12-28T13:00:00.000Z",
+	"environment": "production",
+	"exchanges": [
+		{
+			"step": "read charge",
+			"method": "GET",
+			"path": "/charges/CHAR_<redacted>",
+			"status": 200,
+			"content_type": "application/vnd.pagseguro.api.v1+json",
+			"response": {
+				"id": "CHAR_<redacted>",
+				"reference_id": "capture",
+				"status": "PAID",
+				"created_at": "2026-12-28T09:51:57.992-03:00",
+				"paid_at": "2026-12-28T09:51:58.000-03:00",
+				"amount": {
+					"value": 100,
+					"currency": "BRL",
+					"summary": {
+						"total": 100,
+						"paid": 100,
+						"refunded": 0,
+						"incremented": 0
+					}
+				},
+				"payment_response": {
+					"code": "20000",
+					"message": "SUCESSO",
+					"reference": "000000000000",
+					"raw_data": {
+						"authorization_code": "000000",
+						"nsu": "000000000000",
+						"reason_code": "00",
+						"security_level_indicator": "210"
+					}
+				},
+				"payment_method": {
+					"type": "CREDIT_CARD",
+					"installments": 1,
+					"capture": true,
+					"card": {
+						"id": "CARD_<redacted>",
+						"brand": "mastercard",
+						"first_digits": "223786",
+						"last_digits": "0000",
+						"exp_month": "12",
+						"exp_year": "2034",
+						"holder": {
+							"name": "Cliente Teste"
+						},
+						"issuer": {
+							"name": "NU PAGAMENTOS SA",
+							"product": "<product>"
+						},
+						"country": "BRA"
+					},
+					"soft_descriptor": "<soft_descriptor>"
+				},
+				"notification_urls": [
+					"https://order-api.api.pci.aws.pagseguro.uol/orders/notifications"
+				],
+				"metadata": {
+					"ps_order_id": "ORDE_<redacted>"
+				},
+				"links": [
+					{
+						"rel": "SELF",
+						"href": "https://api.pagseguro.com/charges/CHAR_<redacted>",
+						"media": "application/json",
+						"type": "GET"
+					},
+					{
+						"rel": "CHARGE.CANCEL",
+						"href": "https://api.pagseguro.com/charges/CHAR_<redacted>/cancel",
+						"media": "application/json",
+						"type": "POST"
+					}
+				]
+			}
+		},
+		{
+			"step": "partial refund",
+			"method": "POST",
+			"path": "/charges/CHAR_<redacted>/cancel",
+			"request": {
+				"amount": {
+					"value": 40
+				}
+			},
+			"status": 201,
+			"content_type": "application/json",
+			"response": {
+				"id": "CHAR_<redacted>",
+				"reference_id": "capture",
+				"status": "PAID",
+				"created_at": "2026-12-28T09:51:57.992-03:00",
+				"description": "",
+				"amount": {
+					"value": 100,
+					"currency": "BRL",
+					"summary": {
+						"total": 100,
+						"paid": 100,
+						"refunded": 40,
+						"incremented": 0
+					}
+				},
+				"payment_response": {
+					"code": "20000",
+					"message": "SUCESSO",
+					"reference": "000000000000",
+					"raw_data": {
+						"authorization_code": "000000",
+						"nsu": "000000000000",
+						"reason_code": "00",
+						"security_level_indicator": "210"
+					}
+				},
+				"payment_method": {
+					"type": "CREDIT_CARD",
+					"installments": 1,
+					"capture": true,
+					"card": {
+						"id": "CARD_<redacted>",
+						"brand": "mastercard",
+						"first_digits": "223786",
+						"last_digits": "0000",
+						"exp_month": "12",
+						"exp_year": "2034",
+						"holder": {
+							"name": "Cliente Teste"
+						},
+						"store": false,
+						"issuer": {
+							"name": "NU PAGAMENTOS SA",
+							"product": "<product>"
+						},
+						"country": "BRA"
+					},
+					"soft_descriptor": "<soft_descriptor>"
+				},
+				"notification_urls": [
+					"https://order-api.api.pci.aws.pagseguro.uol/orders/notifications"
+				],
+				"metadata": {
+					"ps_order_id": "ORDE_<redacted>"
+				},
+				"links": [
+					{
+						"rel": "SELF",
+						"href": "https://api.pagseguro.com/charges/CHAR_<redacted>",
+						"media": "application/json",
+						"type": "GET"
+					},
+					{
+						"rel": "CHARGE.CANCEL",
+						"href": "https://api.pagseguro.com/charges/CHAR_<redacted>/cancel",
+						"media": "application/json",
+						"type": "POST"
+					}
+				]
+			}
+		},
+		{
+			"step": "repeated key",
+			"method": "POST",
+			"path": "/charges/CHAR_<redacted>/cancel",
+			"request": {
+				"amount": {
+					"value": 100
+				}
+			},
+			"status": 409,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"code": "40005",
+						"message": "Charge already exists",
+						"description": "idempotency_key_in_use",
+						"parameter_name": "x-idempotency-key",
+						"error": "Charge already exists"
+					}
+				]
+			}
+		},
+		{
+			"step": "refund the rest",
+			"method": "POST",
+			"path": "/charges/CHAR_<redacted>/cancel",
+			"request": {
+				"amount": {
+					"value": 60
+				}
+			},
+			"status": 201,
+			"content_type": "application/json",
+			"response": {
+				"id": "CHAR_<redacted>",
+				"reference_id": "capture",
+				"status": "CANCELED",
+				"created_at": "2026-12-28T09:51:57.992-03:00",
+				"paid_at": "2026-12-28T09:51:58.000-03:00",
+				"description": "",
+				"amount": {
+					"value": 100,
+					"currency": "BRL",
+					"summary": {
+						"total": 100,
+						"paid": 100,
+						"refunded": 100,
+						"incremented": 0
+					}
+				},
+				"payment_response": {
+					"code": "20000",
+					"message": "SUCESSO",
+					"reference": "000000000000",
+					"raw_data": {
+						"authorization_code": "000000",
+						"nsu": "000000000000",
+						"reason_code": "00",
+						"security_level_indicator": "210"
+					}
+				},
+				"payment_method": {
+					"type": "CREDIT_CARD",
+					"installments": 1,
+					"capture": true,
+					"card": {
+						"id": "CARD_<redacted>",
+						"brand": "mastercard",
+						"first_digits": "223786",
+						"last_digits": "0000",
+						"exp_month": "12",
+						"exp_year": "2034",
+						"holder": {
+							"name": "Cliente Teste"
+						},
+						"store": false,
+						"issuer": {
+							"name": "NU PAGAMENTOS SA",
+							"product": "<product>"
+						},
+						"country": "BRA"
+					},
+					"soft_descriptor": "<soft_descriptor>"
+				},
+				"notification_urls": [
+					"https://order-api.api.pci.aws.pagseguro.uol/orders/notifications"
+				],
+				"metadata": {
+					"ps_order_id": "ORDE_<redacted>"
+				},
+				"links": [
+					{
+						"rel": "SELF",
+						"href": "https://api.pagseguro.com/charges/CHAR_<redacted>",
+						"media": "application/json",
+						"type": "GET"
+					}
+				]
+			}
+		},
+		{
+			"step": "already refunded",
+			"method": "POST",
+			"path": "/charges/CHAR_<redacted>/cancel",
+			"request": {
+				"amount": {
+					"value": 10
+				}
+			},
+			"status": 400,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"code": "40007",
+						"message": "unable_refund",
+						"description": "Invalid transaction status to refund.",
+						"parameter_name": "charges/<redacted>",
+						"error": "unable_refund"
+					}
+				]
+			}
+		},
+		{
+			"step": "unknown charge",
+			"method": "GET",
+			"path": "/charges/CHAR_<redacted>",
+			"status": 404,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"code": "resource_not_found",
+						"message": "Resource not found."
+					}
+				]
+			}
+		}
+	]
+}

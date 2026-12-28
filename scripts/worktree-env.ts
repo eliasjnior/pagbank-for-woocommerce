@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { basename, dirname, join } from "node:path";
 import { rootDir } from "./helpers/vite-config.ts";
@@ -15,6 +15,7 @@ const PORTS = {
 	PHPMYADMIN_PORT: 2,
 	MAILPIT_PORT: 3,
 	MAILPIT_SMTP_PORT: 4,
+	PAGBANK_MOCK_PORT: 5,
 };
 
 const force = process.argv.includes("--force");
@@ -82,10 +83,17 @@ if (git("rev-parse", "--git-dir") === git("rev-parse", "--git-common-dir") && !f
 	process.exit(0);
 }
 
-if (readBase(envFile) !== undefined && !force) {
-	console.log(
-		`.env already reserves ports from ${readBase(envFile)}. Use --force to pick new ones.`,
-	);
+const reservedBase = readBase(envFile);
+
+if (reservedBase !== undefined && !force) {
+	// A .env from before a service existed lacks its port, which would fall back to the main checkout's.
+	for (const [name, offset] of Object.entries(PORTS)) {
+		if (readEnv(envFile, name) === undefined) {
+			appendFileSync(envFile, `${name}=${reservedBase + offset}\n`);
+		}
+	}
+
+	console.log(`.env already reserves ports from ${reservedBase}. Use --force to pick new ones.`);
 	process.exit(0);
 }
 
@@ -153,3 +161,4 @@ console.log(`Reserved ports ${first}-${first + 9} for ${project}:`);
 console.log(`  WordPress   ${url}`);
 console.log(`  phpMyAdmin  http://localhost:${ports.PHPMYADMIN_PORT}`);
 console.log(`  Mailpit     http://localhost:${ports.MAILPIT_PORT}`);
+console.log(`  PagBank mock http://localhost:${ports.PAGBANK_MOCK_PORT}`);

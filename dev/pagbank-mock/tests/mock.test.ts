@@ -1,0 +1,546 @@
+import assert from "node:assert/strict";
+import { constants, createHash, createPublicKey, publicEncrypt } from "node:crypto";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { after, before, beforeEach, test } from "node:test";
+import { createApp } from "../src/app.ts";
+import { Store } from "../src/store.ts";
+
+const PUBLIC_URL = "http://mock.test";
+const HOLDER = "Cliente Teste";
+const store = new Store();
+let app: ReturnType<typeof createApp>;
+let receiver: Server;
+let connection: {
+	access_token: string;
+	refresh_token: string;
+	public_key: string;
+	account_id: string;
+};
+let webhooks: Array<{ url?: string; host?: string; type?: string; body: Record<string, never> }> =
+	[];
+
+// biome-ignore lint/suspicious/noExplicitAny: response bodies are asserted field by field
+type Json = any;
+
+async function call(method: string, path: string, body?: unknown, headers: HeadersInit = {}) {
+	const response = await app.request(path, {
+		method,
+		headers: { Authorization: connection?.access_token ?? "", ...headers },
+		body: body === undefined ? undefined : JSON.stringify(body),
+	});
+	const text = await response.text();
+	let json: Json = text;
+
+	try {
+		json = JSON.parse(text);
+	} catch {}
+
+	return { status: response.status, json, headers: response.headers };
+}
+
+const encrypt = (number: string) =>
+	publicEncrypt(
+		{
+			key: createPublicKey({
+				key: Buffer.from(connection.public_key, "base64"),
+				format: "der",
+				type: "spki",
+			}),
+			padding: constants.RSA_PKCS1_PADDING,
+		},
+		Buffer.from(`${number};123;12;2030;${HOLDER};${Date.now()}`),
+	).toString("base64");
+
+const APPROVED = "4539620659922097";
+const DECLINED = "4929291898380766";
+
+const order = (charge?: object, extra: object = {}) => ({
+	reference_id: "10:0123456789abcdef0123456789abcdef",
+	customer: { name: HOLDER, email: "customer@example.com", tax_id: "52998224725" },
+	items: [{ name: "Caneca", quantity: 1, unit_amount: 24_000 }],
+	notification_urls: ["https://tunnel.example/wc-api/pagbank_woocommerce_handler"],
+	...(charge ? { charges: [{ amount: { value: 24_000, currency: "BRL" }, ...charge }] } : {}),
+	...extra,
+});
+
+const card = (number: string, extra: object = {}) => ({
+	payment_method: {
+		type: "CREDIT_CARD",
+		installments: 1,
+		capture: true,
+		card: { encrypted: encrypt(number), ...extra },
+	},
+});
+
+const pix = { payment_method: { type: "PIX", pix: { expiration_date: "2030-01-01T00:00:00Z" } } };
+
+/** Webhooks of one order: a late one from the previous test can still arrive. */
+const received = (reference: string) =>
+	webhooks.filter(({ body }) => (body as Json).reference_id === reference);
+
+async function until(condition: () => boolean) {
+	for (let i = 0; i < 100 && !condition(); i++) {
+		await new Promise((resolve) => setTimeout(resolve, 10));
+	}
+
+	assert.ok(condition(), "Timed out");
+}
+
+before(async () => {
+	receiver = createServer((req, res) => {
+		let body = "";
+
+		req.on("data", (chunk) => {
+			body += chunk;
+		});
+		req.on("end", () => {
+			webhooks.push({
+				url: req.url,
+				host: req.headers.host,
+				type: req.headers["content-type"],
+				body: JSON.parse(body),
+			});
+			res.end("{}");
+		});
+	});
+	await new Promise<void>((resolve) => receiver.listen(0, "127.0.0.1", resolve));
+
+	app = createApp(
+		store,
+		{ publicUrl: PUBLIC_URL },
+		{
+			target: `http://127.0.0.1:${(receiver.address() as AddressInfo).port}`,
+			host: "store.test",
+			delayMs: 0,
+		},
+	);
+	connection = (await call("POST", "/__mock/connection")).json;
+});
+
+after(() => receiver.close());
+
+beforeEach(() => {
+	store.reset();
+	webhooks = [];
+});
+
+test("refuses unknown tokens", async () => {
+	const { status, json } = await call("POST", "/orders", order(pix), { Authorization: "nope" });
+
+	assert.equal(status, 401);
+	assert.ok(json.error_messages[0].description);
+});
+
+test("approves and declines by test card", async () => {
+	const approved = await call("POST", "/orders", order(card(APPROVED, { store: true })));
+	const [charge] = approved.json.charges;
+
+	assert.equal(approved.status, 201);
+	assert.equal(charge.status, "PAID");
+	assert.equal(charge.payment_method.card.last_digits, "2097");
+	assert.match(charge.payment_method.card.id, /^CARD_/);
+
+	const reused = await call(
+		"POST",
+		"/orders",
+		order({
+			payment_method: {
+				type: "CREDIT_CARD",
+				installments: 1,
+				capture: true,
+				card: { id: charge.payment_method.card.id },
+			},
+		}),
+	);
+	assert.equal(reused.json.charges[0].status, "PAID");
+
+	const declined = await call("POST", "/orders", order(card(DECLINED)));
+	assert.equal(declined.status, 201);
+	assert.equal(declined.json.charges[0].status, "DECLINED");
+	assert.equal(declined.json.charges[0].payment_response.code, "10002");
+});
+
+test("reports every invalid field with its parameter name", async () => {
+	const body = order(pix, {
+		customer: { name: HOLDER, email: "x", tax_id: "1" },
+		items: undefined,
+	});
+	const { status, json } = await call("POST", "/orders", body);
+
+	assert.equal(status, 400);
+	assert.deepEqual(
+		json.error_messages.map(({ code, parameter_name }: Json) => [code, parameter_name]).sort(),
+		[
+			["40001", "items"],
+			["40002", "customer.email"],
+			["40002", "customer.email"],
+			["40002", "customer.tax_id"],
+		],
+	);
+});
+
+test("refuses a card encrypted with another key", async () => {
+	const { status, json } = await call(
+		"POST",
+		"/orders",
+		order({
+			payment_method: {
+				type: "CREDIT_CARD",
+				installments: 1,
+				capture: true,
+				card: { encrypted: Buffer.alloc(256, 7).toString("base64") },
+			},
+		}),
+	);
+
+	assert.equal(status, 400);
+	assert.equal(json.error_messages[0].code, "40002");
+});
+
+test("pays a Pix and tells the store at its internal address", async () => {
+	const created = await call("POST", "/orders", order(pix, { reference_id: "21:x" }));
+	const [charge] = created.json.charges;
+
+	assert.equal(charge.status, "WAITING");
+	assert.ok(charge.qr_code.text);
+	assert.ok(
+		charge.links.find(({ rel }: Json) => rel === "QRCODE.PNG").href.startsWith(PUBLIC_URL),
+	);
+
+	await call("POST", `/__mock/orders/${created.json.id}/paid`);
+	await until(() =>
+		received("21:x").some(({ body }) => (body as Json).charges[0].status === "PAID"),
+	);
+
+	const webhook = received("21:x").at(-1) as (typeof webhooks)[number];
+
+	assert.equal(webhook.url, "/wc-api/pagbank_woocommerce_handler");
+	assert.equal(webhook.host, "store.test");
+	assert.equal(webhook.type, "application/json");
+	assert.equal((webhook.body as Json).charges[0].status, "PAID");
+	assert.equal((await call("GET", `/orders/${created.json.id}`)).json.charges[0].status, "PAID");
+});
+
+test("puts the boleto PDF and PNG first", async () => {
+	const address = {
+		street: "Avenida Paulista",
+		number: "1000",
+		locality: "Bela Vista",
+		city: "São Paulo",
+		region: "SP",
+		region_code: "SP",
+		country: "BRA",
+		postal_code: "01310100",
+	};
+	const { json } = await call(
+		"POST",
+		"/orders",
+		order({
+			payment_method: {
+				type: "BOLETO",
+				boleto: {
+					due_date: "2030-01-01",
+					holder: {
+						name: HOLDER,
+						tax_id: "52998224725",
+						email: "a@example.com",
+						address,
+					},
+				},
+			},
+		}),
+	);
+
+	assert.deepEqual(
+		json.charges[0].links.slice(0, 2).map(({ media }: Json) => media),
+		["application/pdf", "image/png"],
+	);
+	assert.ok(json.charges[0].payment_method.boleto.barcode);
+});
+
+test("follows the amount simulator when it is on", async () => {
+	await call("PUT", "/__mock/settings", { simulator: true });
+
+	const created = await call(
+		"POST",
+		"/orders",
+		order({ ...pix, amount: { value: 9_000, currency: "BRL" } }, { reference_id: "20:x" }),
+	);
+
+	await until(() => received("20:x").length === 2);
+	assert.equal((await call("GET", `/orders/${created.json.id}`)).json.charges[0].status, "PAID");
+});
+
+test("refunds in parts, then cancels the charge", async () => {
+	const { json } = await call("POST", "/orders", order(card(APPROVED)));
+	const path = `/charges/${json.charges[0].id}/cancel`;
+	const partial = await call("POST", path, { amount: { value: 4_000 } });
+
+	assert.equal(partial.status, 201);
+	assert.equal(partial.json.status, "PAID");
+	assert.equal(partial.json.amount.summary.refunded, 4_000);
+	assert.equal((await call("POST", path, { amount: { value: 20_001 } })).status, 400);
+	assert.equal((await call("POST", path, { amount: { value: 20_000 } })).json.status, "CANCELED");
+	assert.equal(
+		(await call("POST", path, { amount: { value: 1 } })).json.error_messages[0].code,
+		"40007",
+	);
+});
+
+test("replays an idempotent request and refuses the key with another body", async () => {
+	const headers = { "x-idempotency-key": "key-1" };
+	const body = order(pix);
+	const first = await call("POST", "/orders", body, headers);
+	const second = await call("POST", "/orders", body, headers);
+
+	assert.equal(second.json.id, first.json.id);
+
+	const conflict = await call("POST", "/orders", { ...body, reference_id: "11:x" }, headers);
+	assert.equal(conflict.status, 409);
+	assert.equal(conflict.json.error_messages[0].code, "IDEMPOTENCY_CONFLICT");
+});
+
+test("forces the next result once", async () => {
+	await call("POST", "/__mock/faults/card-no-funds");
+	await call("POST", "/__mock/faults/pix-key");
+
+	assert.equal((await call("POST", "/orders", order(pix))).json.error_messages[0].code, "40010");
+
+	const declined = await call("POST", "/orders", order(card(APPROVED)));
+	assert.equal(declined.json.charges[0].payment_response.code, "20003");
+	assert.equal(
+		(await call("POST", "/orders", order(card(APPROVED)))).json.charges[0].status,
+		"PAID",
+	);
+});
+
+const VENDORS = [1, 2].map((n) => `ACCO_00000000-0000-0000-0000-00000000000${n}`);
+const splits = (amounts: Array<[string, number]>) => ({
+	splits: {
+		method: "FIXED",
+		receivers: amounts.map(([id, value]) => ({ account: { id }, amount: { value } })),
+	},
+});
+
+test("splits a charge between the store and two vendors", async () => {
+	const { status, json } = await call(
+		"POST",
+		"/orders",
+		order({
+			...pix,
+			...splits([
+				[connection.account_id, 2_400],
+				[VENDORS[0], 10_800],
+				[VENDORS[1], 10_800],
+			]),
+		}),
+	);
+
+	assert.equal(status, 201);
+
+	const { href } = json.charges[0].links.find(({ rel }: Json) => rel === "SPLIT");
+	const split = await call("GET", new URL(href).pathname);
+
+	assert.deepEqual(
+		split.json.receivers.map(({ type, amount }: Json) => [type, amount.value]),
+		[
+			["PRIMARY", 2_400],
+			["SECONDARY", 10_800],
+			["SECONDARY", 10_800],
+		],
+	);
+});
+
+test("refuses splits that do not close", async () => {
+	const error = async (amounts: Array<[string, number]>) =>
+		(await call("POST", "/orders", order({ ...pix, ...splits(amounts) }))).json
+			.error_messages[0].error;
+
+	assert.equal(await error([[connection.account_id, 24_000]]), "invalid_min_receivers");
+	assert.equal(
+		await error([
+			[connection.account_id, 1],
+			[VENDORS[0], 24_000],
+		]),
+		"amount_too_large",
+	);
+	assert.equal(
+		await error([
+			[connection.account_id, 1],
+			[VENDORS[0], 2],
+		]),
+		"amount_too_small",
+	);
+	assert.equal(
+		await error([
+			[VENDORS[1], 12_000],
+			[VENDORS[0], 12_000],
+		]),
+		"invalid_primary_receiver",
+	);
+
+	await call("PUT", "/__mock/settings", { max_split_receivers: 2 });
+	assert.equal(
+		await error([
+			[connection.account_id, 2_400],
+			[VENDORS[0], 10_800],
+			[VENDORS[1], 10_800],
+		]),
+		"invalid_max_receivers",
+	);
+});
+
+test("runs the OAuth flow with PKCE and rotates the refresh token", async () => {
+	const verifier = "a".repeat(64);
+	const redirect_uri = "http://store.test/callback?environment=sandbox";
+	const query = new URLSearchParams({
+		client_id: "app",
+		redirect_uri,
+		scope: "payments.read",
+		state: "nonce",
+		code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+	});
+	const headers = { Authorization: "Pub token" };
+	const authorize = async () => {
+		const response = await app.request(`/connect/oauth2/authorize?${query}`, {
+			method: "POST",
+			body: new URLSearchParams({ decision: "allow", account: VENDORS[0] }),
+		});
+		const location = new URL(response.headers.get("location") ?? "");
+
+		assert.equal(location.searchParams.get("state"), "nonce");
+		assert.equal(location.searchParams.get("environment"), "sandbox");
+
+		return {
+			grant_type: "authorization_code",
+			redirect_uri,
+			code: location.searchParams.get("code"),
+		};
+	};
+
+	const refused = await call(
+		"POST",
+		"/oauth2/token",
+		{ ...(await authorize()), code_verifier: "b" },
+		headers,
+	);
+	assert.equal(refused.json.error_messages[0].error, "invalid_grant");
+
+	const token = await call(
+		"POST",
+		"/oauth2/token",
+		{ ...(await authorize()), code_verifier: verifier },
+		headers,
+	);
+	assert.equal(token.json.account_id, VENDORS[0]);
+
+	const refresh = { grant_type: "refresh_token", refresh_token: token.json.refresh_token };
+	assert.equal((await call("POST", "/oauth2/refresh", refresh, headers)).status, 201);
+	assert.equal((await call("POST", "/oauth2/refresh", refresh, headers)).status, 400);
+});
+
+test("prices installments and keeps the interest-free ones at the order total", async () => {
+	const { json } = await call(
+		"GET",
+		"/charges/fees/calculate?payment_methods=CREDIT_CARD&value=30000&max_installments=6&max_installments_no_interest=3&credit_card_bin=453962",
+	);
+	const plans = json.payment_methods.credit_card.visa.installment_plans;
+
+	assert.equal(plans.length, 6);
+	assert.deepEqual([plans[2].installment_value, plans[2].amount.value], [10_000, 30_000]);
+	assert.equal(plans[5].interest_free, false);
+	assert.ok(plans[5].amount.value > 30_000);
+});
+
+test("authenticates 3DS with a challenge and carries the result to the charge", async () => {
+	const { json: session } = await call("POST", "/checkout-sdk/sessions");
+	const headers = { Authorization: session.session };
+	const mastercard = "5200000000001096";
+	const started = await call(
+		"POST",
+		"/checkout-sdk/3ds/authentications",
+		{
+			customer: { phones: [{ country: "55", area: "11", number: "998765432" }] },
+			amount: { value: 24_000, currency: "BRL" },
+			paymentMethod: { card: { encrypted: encrypt(mastercard) } },
+		},
+		headers,
+	);
+	const path = `/checkout-sdk/3ds/authentications/${started.json.id}`;
+
+	assert.equal(started.json.status, "REQUIRE_INITIALIZATION");
+
+	const challenge = await call("POST", path, undefined, headers);
+	assert.equal(challenge.json.status, "REQUIRE_CHALLENGE");
+
+	const completed = await call("PATCH", path, { jwt: challenge.json.challenge.payload }, headers);
+	assert.equal(completed.json.status, "AUTH_FLOW_COMPLETED");
+
+	const charge = card(mastercard);
+	const { json } = await call(
+		"POST",
+		"/orders",
+		order({
+			payment_method: {
+				...charge.payment_method,
+				authentication_method: { type: "THREEDS", id: started.json.id },
+			},
+		}),
+	);
+	assert.equal(json.charges[0].payment_method.authentication_method.status, "AUTHENTICATED");
+});
+
+test("pays a hosted checkout and sends the customer back", async () => {
+	const { status, json } = await call(
+		"POST",
+		"/checkouts",
+		{
+			...order(),
+			reference_id: "22:x",
+			shipping: { type: "FIXED", amount: 1_500 },
+			discount_amount: 500,
+			redirect_url: "http://store.test/thanks",
+			payment_notification_urls: ["http://store.test/hook"],
+		},
+		{ Authorization: `Bearer ${connection.access_token}` },
+	);
+	const pay = json.links.find(({ rel }: Json) => rel === "PAY").href;
+	const response = await app.request(pay.replace(PUBLIC_URL, ""), {
+		method: "POST",
+		body: new URLSearchParams({ method: "PIX", outcome: "PAID" }),
+	});
+
+	assert.equal(status, 201);
+	assert.equal(response.headers.get("location"), "http://store.test/thanks");
+	await until(() => received("22:x").length === 1);
+	assert.equal((received("22:x")[0].body as Json).charges[0].amount.value, 25_000);
+	assert.match((received("22:x")[0].body as Json).id, /^ORDE_/);
+});
+
+test("escapes order data on the dashboard", async () => {
+	await call("POST", "/orders", order(pix, { reference_id: "<script>x</script>" }));
+
+	const { json } = await call("GET", "/");
+	assert.ok(!json.includes("<script>x"));
+	assert.ok(json.includes("&lt;script&gt;x"));
+});
+
+test("checks the CPF and CNPJ digits, alphanumeric CNPJ included", async () => {
+	const status = async (tax_id: string) =>
+		(
+			await call(
+				"POST",
+				"/orders",
+				order(pix, { customer: { name: HOLDER, email: "customer@example.com", tax_id } }),
+			)
+		).status;
+
+	for (const valid of ["52998224725", "11222333000181", "12ABC34501DE35"]) {
+		assert.equal(await status(valid), 201, valid);
+	}
+
+	for (const invalid of ["11111111111", "52998224724", "11222333000180", "12ABC34501DE34"]) {
+		assert.equal(await status(invalid), 400, invalid);
+	}
+});

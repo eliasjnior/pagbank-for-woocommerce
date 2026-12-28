@@ -1,0 +1,97 @@
+/**
+ * What the mock assumes about PagBank and where each assumption comes from.
+ *
+ * `production` and `sandbox`: seen in a real response there. `docs`: written in the documentation. `plugin`: the plugin
+ * requires it, although the docs disagree or say nothing. `assumed`: a guess to confirm.
+ */
+export type Source = "production" | "sandbox" | "docs" | "plugin" | "assumed";
+
+interface Fact {
+	source: Source;
+	note: string;
+}
+
+/** Success statuses. */
+export const STATUS = {
+	order: 201,
+	checkout: 201,
+	cancel: 201,
+	publicKey: 200,
+	threedsSession: 201,
+	token: 200,
+	refresh: 201,
+	revoke: 200,
+} as const;
+
+export const CONTRACT: Record<string, Fact> = {
+	"POST /orders": { source: "sandbox", note: "201; reads add summary.incremented" },
+	"POST /orders declined card": {
+		source: "sandbox",
+		note: "201 with charge status DECLINED, code 10002 and raw_data.reason_code 70",
+	},
+	"POST /orders Pix charge": {
+		source: "sandbox",
+		note: "charge.qr_code.text and links QRCODE.PNG / QRCODE.BASE64",
+	},
+	"POST /orders boleto charge": {
+		source: "sandbox",
+		note: "payment_method.boleto.barcode, links[0] PDF, links[1] PNG",
+	},
+	"POST /orders Pay with PagBank": {
+		source: "sandbox",
+		note: "qr_codes[] or deep_links[].url and no charge; the charge type once paid is assumed",
+	},
+	"POST /orders splits": {
+		source: "docs",
+		note: "account.id + amount.value; the create page also shows id + value",
+	},
+	"Split receiver limit": {
+		source: "assumed",
+		note: "unlimited; the docs list invalid_max_receivers (exactly 2)",
+	},
+	"SPLIT link position": { source: "assumed", note: "first link of the charge" },
+	"Validation errors": {
+		source: "sandbox",
+		note: "code, description and parameter_name, without the error key",
+	},
+	"401 body": { source: "sandbox", note: "error_messages with code UNAUTHORIZED" },
+	"GET /charges/{id}": {
+		source: "sandbox",
+		note: "empty 400 in the sandbox, copied while the setting is on",
+	},
+	"POST /charges/{id}/cancel": {
+		source: "production",
+		note: "201; refused (40008) for about 40 s after the payment or another refund, and a key is used up even then (40005); also 40008 while the balance does not cover the refund and the fees of earlier ones; an empty 400 in the sandbox",
+	},
+	"GET /charges/fees/calculate": {
+		source: "production",
+		note: "installment_plans keyed by brand, R$ 5.00 minimum per installment; rates are one account's; an empty 400 in the sandbox",
+	},
+	"POST /checkouts": {
+		source: "sandbox",
+		note: "201 (the docs say 200), and 401 for a token without Bearer",
+	},
+	"POST /public-keys": { source: "sandbox", note: "200; the docs say 201" },
+	"POST /checkout-sdk/sessions": { source: "sandbox", note: "201; the docs say 200" },
+	"Card not authenticated by 3DS": {
+		source: "sandbox",
+		note: "debit declined (20017), credit paid; production declined both with 10000",
+	},
+	"Text limits and firewall": {
+		source: "sandbox",
+		note: "names, streets, e-mails and amounts of the unusual-orders scenario",
+	},
+	"3DS authentications": {
+		source: "sandbox",
+		note: "every path but CHANGE_PAYMENT_METHOD, which no test card gives and is assumed",
+	},
+	"OAuth token": { source: "docs", note: "fields; the error body is assumed" },
+	"Idempotent replay": {
+		source: "sandbox",
+		note: "same key and body repeats the order; another body is 409 / IDEMPOTENCY_CONFLICT",
+	},
+	Webhooks: {
+		source: "sandbox",
+		note: "the order, about 2 s after every status of a charge, WAITING included",
+	},
+};

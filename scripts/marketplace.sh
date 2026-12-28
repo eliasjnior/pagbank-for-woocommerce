@@ -15,7 +15,7 @@ DOKAN_PLUGINS=(dokan-lite)
 # Order matters: the marketplace add-on needs the frontend manager loaded first.
 WCFM_PLUGINS=(wc-frontend-manager wc-multivendor-marketplace)
 SUBSCRIPTIONS_PLUGIN=woocommerce-subscriptions
-SEED=wp-content/plugins/pagbank-for-woocommerce/scripts/marketplace/seed.php
+SEED=/repo/scripts/marketplace/seed.php
 
 wp() {
 	docker compose exec -T -u www-data \

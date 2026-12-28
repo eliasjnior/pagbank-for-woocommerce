@@ -23,7 +23,7 @@ const forbidden: Array<[pattern: RegExp, reason: string]> = [
 	[/\.map$/, "source map"],
 	[/\.(ts|tsx|scss)$/, "UI source"],
 	[/(^|\/)node_modules\//, "node_modules"],
-	[/^(tests|scripts|docs|wp|build|src\/ui)\//, "development folder"],
+	[/^(tests|scripts|docs|dev|e2e|docker|logs|wp|build|src\/ui)\//, "development folder"],
 	[/^dist\/.*(^|\/)_[^/]+\.css$/, "compiled SCSS partial"],
 	[/^vendor\/bin\//, "Composer binaries"],
 	[/\.pot$/, "translation template"],
@@ -116,6 +116,16 @@ async function verify() {
 			if (call) {
 				errors.push(`${path} calls ${call}, which is undefined in the browser`);
 			}
+		}
+	}
+
+	// The mocked PagBank API is a development tool; a store must never be able to talk to it.
+	for (const [path, entry] of files) {
+		if (
+			/\.(php|js|json)$/.test(path) &&
+			/pagbank[-_ ]mock|__mock\//i.test(await entry.async("string"))
+		) {
+			errors.push(`${path} mentions the PagBank mock`);
 		}
 	}
 

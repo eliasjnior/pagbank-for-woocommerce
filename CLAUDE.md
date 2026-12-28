@@ -36,9 +36,10 @@ Access the development site at http://wordpress.localhost (`wordpress` / `wordpr
 - WordPress: http://wordpress.localhost
 - PHPMyAdmin: http://localhost:8081
 - Mailpit (Email testing): http://localhost:8025
+- PagBank mock dashboard: http://localhost:8082 (only used after `pnpm pagbank mock`)
 - PagBank webhooks: a public `*.trycloudflare.com` URL that changes on every start; `pnpm tunnel:url` prints it
 
-**Worktrees:** those URLs belong to the main checkout. A worktree runs its own stack (Compose project, `wp/`, database volume) on the ports `pnpm worktree:env` reserved in its `.env`: read `WP_URL`, `PHPMYADMIN_PORT` and `MAILPIT_PORT` from there, never assume port 80, and only run `docker compose` from the worktree's own directory so you don't stop or reset another one's stack. `pnpm run setup` writes the `.env` itself; run `pnpm worktree:env` before `docker compose up` if you start the stack first.
+**Worktrees:** those URLs belong to the main checkout. A worktree runs its own stack (Compose project, `wp/`, database volume) on the ports `pnpm worktree:env` reserved in its `.env`: read `WP_URL`, `PHPMYADMIN_PORT`, `MAILPIT_PORT` and `PAGBANK_MOCK_PORT` from there, never assume port 80, and only run `docker compose` from the worktree's own directory so you don't stop or reset another one's stack. `pnpm run setup` writes the `.env` itself; run `pnpm worktree:env` before `docker compose up` if you start the stack first.
 
 A worktree's stack never starts on its own (Orca's `setup` hook, `scripts/worktree-setup.sh`, only installs the dependencies, reserves the ports and builds the CodeGraph index). Start it only when the task needs WordPress: `pnpm run setup` the first time, which ends with `Setup complete: <url>`, and `docker compose up -d --wait` after that. Run `docker compose stop` when you are done, so stacks don't pile up. Unit tests, linting and builds need no stack. PHP notices and errors land in `logs/debug.log`, and e-mails in Mailpit.
 
@@ -114,7 +115,28 @@ pnpm test
 
 # Run specific test
 ./scripts/phpunit.sh path/to/test.php
+
+# Test the PagBank mock and the capture scenarios (no Docker)
+pnpm test:mock
+
+# Playwright, on a running stack in mock mode; test:e2e:package uses the zip in build/
+pnpm pagbank mock && pnpm test:e2e
 ```
+
+### Mocked PagBank API
+```bash
+# Choose what the site talks to: the mock, or the real API
+pnpm pagbank <mock|sandbox|status>
+
+# Run the capture scenarios on the mock; --sandbox calls the real API, so only when asked to
+pnpm pagbank:capture [scenario...] [--sandbox]
+```
+
+- `dev/pagbank-mock/` is a Hono + Zod server run by Node's type stripping (no build): the API, the OAuth and hosted checkout pages, webhooks, a dashboard and a control API under `/__mock/`
+- `dev/mu-plugins/pagbank-mock.php` diverts every PagBank host to it, including the browser SDK's 3DS calls, and fails closed: in mock mode nothing reaches PagBank. `src/` knows nothing about it, and must stay that way; `scripts/verify-export.ts` rejects a zip that contains or mentions the mock
+- `scripts/pagbank-mode.php` keeps one set of connection options per mode, so tokens never cross
+- When the plugin starts using another PagBank endpoint or field, add it to the mock and to `capture/scenarios.ts`, and record in `src/contract.ts` whether the answer comes from the `sandbox`, the `docs`, what the `plugin` requires, or is `assumed`
+- PagBank's webhook signature (`x-payload-signature`) does not work with Connect, so the plugin confirms every webhook by querying the API, and the mock does not sign them
 
 ### WordPress CLI
 ```bash
@@ -168,6 +190,9 @@ src/
    - `ConnectHealth` records refresh failures per environment (`woocommerce_pagbank_connect_health_{env}`), classified as transient (network, 408/429, 5xx; retried after 15 min) or definitive (other 4xx, `invalid_grant`; retried daily), and emails `admin_email` once per incident level plus an admin notice and a Connect UI warning. `Connect::save()` (reconnect or successful refresh) clears it
    - `OrderErrorAlerts::handle_order_error()` handles every failed `create_order`/`create_checkout`: a private order note with the PagBank error, a field-specific customer message when the customer can fix it (CPF/CNPJ, e-mail, phone, name, address), and, for errors only the admin can fix (`pix_key_not_found`/40010, split receivers, HTTP 401/403), a generic "choose another payment method" for the customer plus an alert in `woocommerce_pagbank_order_error_alerts` (keyed `{env}:{key}`) that emails `admin_email` at most daily and shows a dismissible notice. A successful order of the same gateway clears it (any gateway for 401), and alerts lapse after 7 days without occurrences
    - `OrderErrorAlerts::handle_declined_charge()` handles every DECLINED card/wallet charge, at checkout, renewal and webhook: the `DeclineReasons` order note once per charge (`_pagbank_decline_note_charge_id`) and, when `DeclineReasons::requires_merchant_action()`, the `merchant_decline` alert. A created order does not clear that one, since declines come back on created orders: `resolve()` needs a `PAID`/`AUTHORIZED` charge of the same gateway
+
+   - `ErrorExplanations` turns PagBank's documented error codes, and the answers seen in production, into what went wrong and what to do, for the order notes and the refund alert. It returns an empty string for an unknown error, and the raw PagBank error always follows the explanation. A 403 without `error_messages` is PagBank's firewall (`KEY_BLOCKED`), not a missing permission. A refused refund is also kept in an order note
+   - `ChargeRefund::refund()` makes every refund. PagBank refuses to refund a charge in its first minute and burns the `x-idempotency-key` of any answered refund, so the key carries a per-order attempt number (`_pagbank_refund_attempt`) that only moves on after an answer; without one (timeout, 5xx) the key stays, and `40005` makes it read the charge to learn whether the earlier refund went through. The refunds the plugin owes by itself (3DS not authenticated, card check of a free subscription) are retried with Action Scheduler for about seven hours, then left to the merchant in an order note
 
 4. **Webhook Processing**: `WebhookHandler.php` processes payment status updates from PagBank
 
@@ -262,6 +287,7 @@ that proves the contract is loose.
 - PHPUnit configured in `phpunit.xml` with bootstrap at `tests/bootstrap.php`
 - Tests run inside Docker container via `scripts/phpunit.sh`
 - Unit tests live in `tests/Validators`, `tests/Presentation` and `tests/Marketplace`. They run without WordPress: `tests/bootstrap.php` shims the few WordPress/WooCommerce functions and classes the code under test touches, so extend it when a test needs more; Dokan and WCFM stand-ins live in `tests/stubs/`, which it loads
+- `e2e/` holds the Playwright tests. They share one site, one cart and one mock, so they run one at a time, reset the mock before each test and read orders through `/__mock/orders`. `e2e/README.md` describes each test and the known gaps: keep it in sync
 - `scripts/smoke-test.sh` exercises the built plugin on a running wp-env site (see Continuous Integration)
 
 ## Build Output
@@ -274,12 +300,14 @@ that proves the contract is loose.
 
 `.github/workflows/ci.yml` runs on every pull request (and is reused by the release). The `changes` job maps the changed files to the php, ui and plugin areas and pull requests skip the jobs of untouched areas; `CI result` aggregates every job and is the only required check, so a new job must be added to its `needs`, and a new path that affects a job must be added to the `changes` patterns:
 
-- PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on PHP 8.1–8.3, Biome, `tsc`
+- PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on PHP 8.1–8.3, Biome, `tsc`, the mock's tests
 - commitlint on every commit and on the PR title, which becomes the squash commit on `main`; commit body lines are limited to 100 characters
 - Branch name: pull requests into a `vX.Y.Z` release branch must come from `<type>/<name>` (Conventional Commits types, lowercase) or `renovate/...`, and pull requests into `main` only from a `vX.Y.Z` branch. Name new branches that way; a layer of a stack must be typed too, since its base is the typed branch below it
 - Package: `check:version`, a production build with the compiled translations, `scripts/check-translations.ts` against a fresh `make-pot` (every string translated in the pt_BR `.po`, with references that still place it in the right `.mo`/JSON files), then the zip and its verification
 - Plugin Check on the zip. It also scans `src/templates/`, which `.phpcs.xml` leaves out
 - Smoke test on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and the latest one
+
+- End-to-end tests with the zip installed and PagBank mocked
 
 What this means when changing code:
 
