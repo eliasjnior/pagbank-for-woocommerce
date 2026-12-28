@@ -118,6 +118,9 @@ for gateway in $(wp wc payment_gateway list --user=wordpress --field=id | grep '
 	fi
 done
 
+# One order per payment outcome, 3DS included; each is created once
+wp eval-file wp-content/plugins/pagbank-for-woocommerce/scripts/seed-orders.php
+
 echo "Setup complete: $WP_URL (wordpress / wordpress)"
 
 if [ "${PAGBANK_WEBHOOK_TUNNEL:-1}" != 0 ]; then
