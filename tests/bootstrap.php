@@ -144,3 +144,9 @@ if ( ! defined( 'PAGBANK_WOOCOMMERCE_FILE_PATH' ) ) {
 if ( ! defined( 'PAGBANK_WOOCOMMERCE_TEMPLATES_PATH' ) ) {
 	define( 'PAGBANK_WOOCOMMERCE_TEMPLATES_PATH', dirname( __DIR__ ) . '/src/templates/' );
 }
+
+if ( ! function_exists( 'get_option' ) ) {
+	function get_option( $option, $default_value = false ) {
+		return $GLOBALS['pagbank_test_options'][ $option ] ?? $default_value;
+	}
+}

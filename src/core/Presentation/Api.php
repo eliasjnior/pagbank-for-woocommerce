@@ -11,7 +11,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use Carbon\Carbon;
 use Wilkques\PKCE\Generator;
 use WP_Error;
 
@@ -235,7 +234,7 @@ class Api {
 			'environment'     => $environment,
 			'token_type'      => $decoded_response_body['token_type'],
 			'access_token'    => $decoded_response_body['access_token'],
-			'expiration_date' => Carbon::now()->addSeconds( $decoded_response_body['expires_in'] )->toISOString(),
+			'expiration_date' => gmdate( 'Y-m-d\TH:i:s\Z', time() + (int) $decoded_response_body['expires_in'] ),
 			'refresh_token'   => $decoded_response_body['refresh_token'],
 			'scope'           => $decoded_response_body['scope'],
 			'account_id'      => $decoded_response_body['account_id'],
@@ -303,7 +302,7 @@ class Api {
 			'environment'     => $environment,
 			'token_type'      => $decoded_response_body['token_type'],
 			'access_token'    => $decoded_response_body['access_token'],
-			'expiration_date' => Carbon::now()->addSeconds( $decoded_response_body['expires_in'] )->toISOString(),
+			'expiration_date' => gmdate( 'Y-m-d\TH:i:s\Z', time() + (int) $decoded_response_body['expires_in'] ),
 			'refresh_token'   => $decoded_response_body['refresh_token'],
 			'scope'           => $decoded_response_body['scope'],
 			'account_id'      => $decoded_response_body['account_id'],
