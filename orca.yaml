@@ -1,3 +1,4 @@
 # Orca worktree settings (https://www.onorca.dev).
 scripts:
+  setup: bash scripts/worktree-codegraph.sh
   archive: bash scripts/worktree-remove.sh

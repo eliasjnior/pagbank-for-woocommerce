@@ -89,6 +89,8 @@ Approve the project commands once with `wt config approvals add`, so worktrees c
 
 Each worktree gets a block of ten ports from 20010 to 20999, starting at a slot derived from its path and moving on when those ports are busy or taken by another worktree: WordPress HTTP and HTTPS at the first two, then phpMyAdmin, Mailpit and Mailpit's SMTP. To pin the block instead, for example when something else on your machine uses that range, set `PAGBANK_PORT_BASE` to its first port (`PAGBANK_PORT_BASE=30000 pnpm worktree:env --force`).
 
+If the [CodeGraph](https://www.npmjs.com/package/@colbymchenry/codegraph) CLI is installed, Worktrunk and Orca also run `scripts/worktree-codegraph.sh`, which builds the new worktree's own code index in `.codegraph/`; without it the script does nothing.
+
 Keep a worktree's `.env` once WordPress is installed, since its URL is stored in the database; `pnpm worktree:env --force` picks new ports.
 
 ## Commands

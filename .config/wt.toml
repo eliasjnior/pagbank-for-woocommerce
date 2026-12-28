@@ -8,6 +8,10 @@ copy = "wt step copy-ignored"
 [[pre-start]]
 env = "pnpm worktree:env"
 
+# Each worktree needs its own CodeGraph index; skipped when the CLI is not installed.
+[[pre-start]]
+codegraph = "./scripts/worktree-codegraph.sh"
+
 # Stops the stack, drops its database volume and deletes wp/ and logs/, including what an older
 # stack left owned by www-data or root.
 [pre-remove]
