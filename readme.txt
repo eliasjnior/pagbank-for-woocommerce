@@ -308,3 +308,4 @@ Caso o lojista não possua o identificador da conta preenchido, os produtos cada
 * Melhorado mensagens de erro no reembolso, exibindo o motivo da recusa informado pelo PagBank (ex.: saldo insuficiente).
 * Corrigido atualização do status do pedido pelo webhook quando a consulta da cobrança no PagBank falha.
 * Atualizado dependências com correções de segurança.
+* Atualizado a compatibilidade declarada para WordPress 7.2 e WooCommerce 11.4.
