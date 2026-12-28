@@ -188,7 +188,7 @@ export const restoreProfiles = (profiles: string) =>
 /** Every visible billing field with this role, whichever plugin added it. */
 export const billingField = (page: Page, role: string) =>
 	page.locator(
-		`:is(input, select)[id^="billing"]:is([id$="${role}"], [id$="${role.replace("-", "_")}"]):visible`,
+		`:is(input, select):is([id^="billing"], [id^="woo_better"]):is([id$="${role}"], [id$="${role.replace("-", "_")}"]):visible`,
 	);
 
 /** Blocks shows a complete address as a summary: the fields are behind its edit button. */
@@ -240,6 +240,8 @@ export async function setCountry(page: Page, kind: CheckoutKind, country: string
 /** The settings of the checkout fields, or the defaults of a store that never saved them. */
 export const setCheckoutFields = (settings?: {
 	person_types?: "both" | "individual" | "company";
+	company_field?: "person_type" | "optional" | "required";
+	number_shortcut?: boolean;
 	groups?: Record<string, { enabled?: boolean; required?: boolean }>;
 	labels?: Record<string, string>;
 }) =>

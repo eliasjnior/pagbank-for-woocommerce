@@ -44,6 +44,12 @@ class LegacyCheckoutFields {
 	public const PROVIDED_BY_NOBODY           = 'nobody';
 
 	/**
+	 * A field of one person type, when the customer is never of that type or the
+	 * plugin that asks for the document does not tell us which type it is.
+	 */
+	public const UNAVAILABLE = 'unavailable';
+
+	/**
 	 * User meta key storing the timestamp of the last Brazilian Market
 	 * deprecation notice dismissal. The notice is snoozed for 24 hours and
 	 * then shown again while the plugin remains active.
@@ -81,6 +87,13 @@ class LegacyCheckoutFields {
 	private bool $registered_cellphone = false;
 
 	/**
+	 * The ExtraCheckoutFields this plugin inserted in the current request.
+	 *
+	 * @var string[]
+	 */
+	private array $registered_extras = array();
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct() {
@@ -95,9 +108,15 @@ class LegacyCheckoutFields {
 		add_filter( 'woocommerce_process_myaccount_field_billing_cnpj', array( $this, 'normalize_cnpj_value' ) );
 		add_filter( 'woocommerce_process_myaccount_field_billing_cellphone', array( $this, 'normalize_cellphone_value' ) );
 		add_action( 'woocommerce_after_save_address_validation', array( $this, 'validate_account_address' ), 10, 4 );
+		// Priority 20: after CheckoutBlocksFields filled an empty field.
+		add_filter( 'woocommerce_my_account_edit_address_field_value', array( $this, 'extra_field_value' ), 20, 2 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
 		add_action( 'admin_notices', array( $this, 'maybe_render_brazilian_market_deprecation_notice' ) );
 		add_action( 'wp_ajax_' . self::BRAZILIAN_MARKET_NOTICE_DISMISS_ACTION, array( $this, 'dismiss_brazilian_market_deprecation_notice' ) );
+
+		foreach ( array( 'ie_indicator', 'ie', 'birthdate' ) as $key ) {
+			add_filter( 'default_checkout_billing_' . $key, array( $this, 'extra_field_value' ), 10, 2 );
+		}
 	}
 
 	/**
@@ -169,6 +188,82 @@ class LegacyCheckoutFields {
 	}
 
 	/**
+	 * Whether the Brazilian Market settings enable one of the optional fields.
+	 *
+	 * The keys only exist while the option is on. The RG and the IE belong to a
+	 * person type, and are left out when the store does not have it.
+	 *
+	 * @param mixed  $settings The `wcbcf_settings` option value.
+	 * @param string $group    One of ie, rg, birthdate and gender.
+	 */
+	private static function brazilian_market_provides_extra_field( $settings, string $group ): bool {
+		if ( ! is_array( $settings ) || ! isset( $settings[ $group ] ) ) {
+			return false;
+		}
+
+		$person_types = array(
+			'ie' => array( 1, 3 ),
+			'rg' => array( 1, 2 ),
+		);
+
+		return ! isset( $person_types[ $group ] ) || in_array( (int) ( $settings['person_type'] ?? 0 ), $person_types[ $group ], true );
+	}
+
+	/**
+	 * Whether the LinkNacional settings enable one of the optional fields.
+	 *
+	 * @param array  $state Detected plugin state, see plugin_state().
+	 * @param string $group One of ie, im, rg, birthdate and gender.
+	 */
+	private static function linknacional_provides_extra_field( array $state, string $group ): bool {
+		$person_types = array(
+			'ie' => array( 'legal', 'both' ),
+			'im' => array( 'legal', 'both' ),
+			'rg' => array( 'physical', 'both' ),
+		);
+
+		return 'yes' === ( $state['linknacional_extras'][ $group ] ?? 'no' )
+			&& ( ! isset( $person_types[ $group ] ) || in_array( $state['linknacional_person_type'] ?? 'none', $person_types[ $group ], true ) );
+	}
+
+	/**
+	 * The person type of every customer of a checkout, whoever asks for it.
+	 *
+	 * @param array $state Detected plugin state and settings, see plugin_state().
+	 *
+	 * @return string|null '1' (CPF), '2' (CNPJ), empty when the customer chooses in
+	 *                     a field we can read, or null when we cannot know.
+	 */
+	public static function resolve_person_type( array $state ): ?string {
+		switch ( self::resolve_external_providers( $state )['document'] ?? self::PROVIDED_BY_PAGBANK ) {
+			case self::PROVIDED_BY_BRAZILIAN_MARKET:
+				return array(
+					2 => '1',
+					3 => '2',
+				)[ (int) $state['brazilian_market_settings']['person_type'] ] ?? '';
+			case self::PROVIDED_BY_LINKNACIONAL:
+				// With both, its single field tells them apart by the length of the document.
+				return array(
+					'physical' => '1',
+					'legal'    => '2',
+				)[ $state['linknacional_person_type'] ] ?? null;
+		}
+
+		return CheckoutFieldsSettings::fixed_person_type( $state['settings'] ?? array() );
+	}
+
+	/**
+	 * Same as resolve_person_type(), for the Blocks checkout.
+	 *
+	 * @param array $state Detected plugin state and settings, see plugin_state().
+	 */
+	public static function resolve_blocks_person_type( array $state ): ?string {
+		$state['brazilian_market'] = false;
+
+		return self::resolve_person_type( $state );
+	}
+
+	/**
 	 * Resolve who shows each field group: this plugin, a third-party plugin or,
 	 * when the merchant turned the group off, nobody.
 	 *
@@ -188,8 +283,18 @@ class LegacyCheckoutFields {
 		$external  = self::resolve_external_providers( $state );
 		$providers = array();
 
+		$person_type = self::resolve_person_type( $state );
+
 		foreach ( $settings['groups'] as $group => $group_settings ) {
-			$providers[ $group ] = $external[ $group ] ?? ( $group_settings['enabled'] ? self::PROVIDED_BY_PAGBANK : self::PROVIDED_BY_NOBODY );
+			$expected = CheckoutFieldsSettings::GROUPS[ $group ]['person_type'] ?? '';
+
+			if ( isset( $external[ $group ] ) ) {
+				$providers[ $group ] = $external[ $group ];
+			} elseif ( ! $group_settings['enabled'] ) {
+				$providers[ $group ] = self::PROVIDED_BY_NOBODY;
+			} else {
+				$providers[ $group ] = '' === $expected || in_array( $person_type, array( '', $expected ), true ) ? self::PROVIDED_BY_PAGBANK : self::UNAVAILABLE;
+			}
 		}
 
 		return $providers;
@@ -229,6 +334,11 @@ class LegacyCheckoutFields {
 					'number'       => 'yes' === ( $state['linknacional_number'] ?? 'no' ),
 					'neighborhood' => 'yes' === ( $state['linknacional_neighborhood'] ?? 'no' ),
 					'cellphone'    => true,
+					'ie'           => self::linknacional_provides_extra_field( $state, 'ie' ),
+					'im'           => self::linknacional_provides_extra_field( $state, 'im' ),
+					'rg'           => self::linknacional_provides_extra_field( $state, 'rg' ),
+					'birthdate'    => self::linknacional_provides_extra_field( $state, 'birthdate' ),
+					'gender'       => self::linknacional_provides_extra_field( $state, 'gender' ),
 				)
 			);
 			$providers = array_fill_keys( array_keys( $providers ), self::PROVIDED_BY_LINKNACIONAL );
@@ -242,6 +352,10 @@ class LegacyCheckoutFields {
 					'number'       => true,
 					'neighborhood' => true,
 					'cellphone'    => self::brazilian_market_provides_cellphone_field( $settings ),
+					'ie'           => self::brazilian_market_provides_extra_field( $settings, 'ie' ),
+					'rg'           => self::brazilian_market_provides_extra_field( $settings, 'rg' ),
+					'birthdate'    => self::brazilian_market_provides_extra_field( $settings, 'birthdate' ),
+					'gender'       => self::brazilian_market_provides_extra_field( $settings, 'gender' ),
 				)
 			);
 			$providers        = array_merge( $providers, array_fill_keys( array_keys( $brazilian_market ), self::PROVIDED_BY_BRAZILIAN_MARKET ) );
@@ -295,6 +409,12 @@ class LegacyCheckoutFields {
 	 * @return array The state consumed by resolve_providers().
 	 */
 	public static function plugin_state(): array {
+		$linknacional_extras = array();
+
+		foreach ( array( 'ie', 'im', 'rg', 'birthdate', 'gender' ) as $group ) {
+			$linknacional_extras[ $group ] = (string) get_option( "woo_better_calc_enable_{$group}_field", 'no' );
+		}
+
 		return array(
 			'brazilian_market'          => self::is_brazilian_market_active(),
 			'brazilian_market_settings' => get_option( 'wcbcf_settings' ),
@@ -302,6 +422,7 @@ class LegacyCheckoutFields {
 			'linknacional_person_type'  => (string) get_option( 'woo_better_calc_person_type_select', 'none' ),
 			'linknacional_number'       => (string) get_option( 'woo_better_calc_number_required', 'no' ),
 			'linknacional_neighborhood' => (string) get_option( 'woo_better_calc_enable_neighborhood_field', 'no' ),
+			'linknacional_extras'       => $linknacional_extras,
 			'settings'                  => CheckoutFieldsSettings::get(),
 		);
 	}
@@ -468,6 +589,7 @@ class LegacyCheckoutFields {
 			);
 		}
 
+		$new_fields += self::extra_fields( $provides, $labels );
 		$person_type = CheckoutFieldsSettings::fixed_person_type( $settings );
 
 		if ( '' !== $person_type && isset( $new_fields['billing_persontype'] ) ) {
@@ -490,8 +612,11 @@ class LegacyCheckoutFields {
 		// person type selector toggle its visibility. The field is created
 		// when missing (e.g. the store hides the company field in the
 		// WooCommerce settings). Requiredness for legal persons is enforced
-		// by validate_checkout_fields().
-		if ( isset( $inserted['billing_persontype'] ) && '1' === $person_type ) {
+		// by validate_checkout_fields(). The merchant may ask everyone for it
+		// instead, as the core field does.
+		$for_everyone = 'person_type' !== $settings['company_field'];
+
+		if ( isset( $inserted['billing_persontype'] ) && '1' === $person_type && ! $for_everyone ) {
 			unset( $fields['billing_company'] );
 		} elseif ( isset( $inserted['billing_persontype'] ) ) {
 			if ( isset( $fields['billing_company'] ) ) {
@@ -509,6 +634,54 @@ class LegacyCheckoutFields {
 					'autocomplete' => 'organization',
 				);
 			}
+
+			$fields['billing_company']['required'] = $required && 'required' === $settings['company_field'];
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * The optional fields of the groups that are ours. Never marked as required
+	 * for WooCommerce, which would also demand the ones hidden from the person
+	 * type: validate_extra_fields() does it.
+	 *
+	 * @param array                $provides Which field groups to leave out, see resolve_provides().
+	 * @param array<string,string> $labels   The label of each field.
+	 */
+	private static function extra_fields( array $provides, array $labels ): array {
+		$attributes = array(
+			'ie'        => array(
+				'maxlength'         => 18,
+				'custom_attributes' => array( 'inputmode' => 'numeric' ),
+			),
+			'im'        => array( 'maxlength' => 15 ),
+			'rg'        => array( 'maxlength' => 20 ),
+			'birthdate' => array(
+				'type'         => 'date',
+				'autocomplete' => 'bday',
+			),
+		);
+		$fields     = array();
+
+		foreach ( ExtraCheckoutFields::FIELDS as $key => $field ) {
+			if ( $provides[ $field['group'] ] ?? true ) {
+				continue;
+			}
+
+			$options = ExtraCheckoutFields::options( $key );
+
+			$fields[ 'billing_' . $key ] = array_merge(
+				array(
+					'label'    => $labels[ $key ],
+					'type'     => $options ? 'select' : 'text',
+					'class'    => array( 'form-row-wide' ),
+					'required' => false,
+					'priority' => $field['priority'],
+				),
+				$options ? array( 'options' => array( '' => __( 'Select an option', 'pagbank-for-woocommerce' ) ) + $options ) : array( 'autocomplete' => 'off' ),
+				$attributes[ $key ] ?? array()
+			);
 		}
 
 		return $fields;
@@ -574,6 +747,14 @@ class LegacyCheckoutFields {
 		$this->registered_number       = isset( $result['billing_number'] ) && ! isset( $fields['billing_number'] );
 		$this->registered_neighborhood = isset( $result['billing_neighborhood'] ) && ! isset( $fields['billing_neighborhood'] );
 		$this->registered_cellphone    = isset( $result['billing_cellphone'] ) && ! isset( $fields['billing_cellphone'] );
+		$this->registered_extras       = array_values(
+			array_filter(
+				array_keys( ExtraCheckoutFields::FIELDS ),
+				static function ( string $key ) use ( $fields, $result ): bool {
+					return isset( $result[ 'billing_' . $key ] ) && ! isset( $fields[ 'billing_' . $key ] );
+				}
+			)
+		);
 
 		return $result;
 	}
@@ -614,6 +795,8 @@ class LegacyCheckoutFields {
 		if ( $this->registered_cellphone ) {
 			$this->validate_cellphone_field( $data, $errors );
 		}
+
+		$this->validate_extra_fields( $data, $errors );
 	}
 
 	/**
@@ -653,15 +836,35 @@ class LegacyCheckoutFields {
 			$errors->add( 'billing_cellphone_validation', __( 'Invalid cellphone number.', 'pagbank-for-woocommerce' ) );
 		}
 
+		$extras = array(
+			'billing_state'      => $customer->get_billing_state(),
+			'billing_persontype' => $data['billing_persontype'],
+		);
+
+		foreach ( $this->registered_extras as $key ) {
+			$extras[ 'billing_' . $key ] = (string) $customer->get_meta( 'billing_' . $key );
+		}
+
+		$extras = $this->clean_extra_fields( $extras );
+		$this->validate_extra_fields( $extras, $errors );
+
 		foreach ( $errors->get_error_messages() as $message ) {
 			wc_add_notice( $message, 'error' );
 		}
 
-		if ( $errors->has_errors() || ! $this->registered_document ) {
+		if ( $errors->has_errors() ) {
 			return;
 		}
 
-		$data = self::clear_document_posted_data( $data );
+		foreach ( $this->registered_extras as $key ) {
+			$customer->update_meta_data( 'billing_' . $key, $extras[ 'billing_' . $key ] );
+		}
+
+		if ( ! $this->registered_document ) {
+			return;
+		}
+
+		$data = self::clear_document_posted_data( $data, self::company_is_for_everyone() );
 
 		$customer->update_meta_data( 'billing_persontype', $data['billing_persontype'] );
 		$customer->update_meta_data( 'billing_cpf', $data['billing_cpf'] );
@@ -683,18 +886,128 @@ class LegacyCheckoutFields {
 	 * @return array|mixed
 	 */
 	public function clear_unselected_document_fields( $data ) {
-		if ( ! is_array( $data ) || ! $this->registered_document || ! isset( $data['billing_persontype'] ) ) {
+		if ( ! is_array( $data ) ) {
 			return $data;
 		}
 
-		// A foreign customer has no document: the fields are hidden, but posted.
-		if ( 'BR' !== ( $data['billing_country'] ?? '' ) ) {
-			return array_merge( $data, array_fill_keys( array( 'billing_persontype', 'billing_cpf', 'billing_cnpj' ), '' ) );
+		$is_brazil = 'BR' === ( $data['billing_country'] ?? '' );
+
+		if ( $this->registered_document && isset( $data['billing_persontype'] ) ) {
+			// A foreign customer has no document: the fields are hidden, but posted.
+			if ( $is_brazil ) {
+				$data['billing_persontype'] = self::person_type( (string) $data['billing_persontype'] );
+				$data                       = self::clear_document_posted_data( $data, self::company_is_for_everyone() );
+			} else {
+				$data = array_merge( $data, array_fill_keys( array( 'billing_persontype', 'billing_cpf', 'billing_cnpj' ), '' ) );
+			}
 		}
 
-		$data['billing_persontype'] = self::person_type( (string) $data['billing_persontype'] );
+		if ( $is_brazil ) {
+			return $this->clean_extra_fields( $data );
+		}
 
-		return self::clear_document_posted_data( $data );
+		foreach ( $this->registered_extras as $key ) {
+			$data[ 'billing_' . $key ] = '';
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Empty the optional fields the customer did not see, and write the IE the
+	 * way the interop meta holds it.
+	 *
+	 * @param array $data The posted checkout data.
+	 */
+	private function clean_extra_fields( array $data ): array {
+		$values = array();
+
+		foreach ( $this->registered_extras as $key ) {
+			$values[ $key ] = (string) ( $data[ 'billing_' . $key ] ?? '' );
+		}
+
+		$values = ExtraCheckoutFields::clean( $values, self::extras_person_type( $data ) );
+
+		if ( isset( $values['ie'] ) ) {
+			$values['ie'] = ExtraCheckoutFields::interop_ie( $values['ie_indicator'], $values['ie'] );
+		}
+
+		foreach ( $values as $key => $value ) {
+			$data[ 'billing_' . $key ] = $value;
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Validate the optional fields the customer sees.
+	 *
+	 * @param array    $data   The posted checkout data, already cleaned.
+	 * @param WP_Error $errors The checkout validation errors.
+	 */
+	private function validate_extra_fields( array $data, WP_Error $errors ): void {
+		$person_type = self::extras_person_type( $data );
+		$indicator   = (string) ( $data['billing_ie_indicator'] ?? '' );
+
+		foreach ( $this->registered_extras as $key ) {
+			if ( ! ExtraCheckoutFields::is_visible( $key, $person_type, $indicator ) ) {
+				continue;
+			}
+
+			$value = (string) ( $data[ 'billing_' . $key ] ?? '' );
+			// A taxpayer always has a number, even when the group is optional.
+			$required = 'ie' === $key || CheckoutFieldsSettings::is_required( ExtraCheckoutFields::FIELDS[ $key ]['group'] );
+			$message  = '' === $value && $required
+				? self::required_field_message( CheckoutFieldsSettings::label( $key ) )
+				: ExtraCheckoutFields::error( $key, $value, (string) ( $data['billing_state'] ?? '' ) );
+
+			if ( '' !== $message ) {
+				$errors->add( 'billing_' . $key . '_validation', $message );
+			}
+		}
+	}
+
+	/**
+	 * The person type that decides which optional fields the customer sees: the
+	 * selector may be ours or of Brazilian Market.
+	 *
+	 * @param array $data The posted checkout data.
+	 */
+	private static function extras_person_type( array $data ): string {
+		$fixed = (string) self::resolve_person_type( self::plugin_state() );
+
+		return '' === $fixed ? (string) ( $data['billing_persontype'] ?? '' ) : $fixed;
+	}
+
+	/**
+	 * Show a saved optional field the way its input takes it.
+	 *
+	 * @param mixed $value The saved value.
+	 * @param mixed $key   The field key, e.g. `billing_ie`.
+	 *
+	 * @return mixed
+	 */
+	public function extra_field_value( $value = '', $key = '' ) {
+		$field = is_string( $key ) ? substr( $key, strlen( 'billing_' ) ) : '';
+
+		if ( ! in_array( $field, $this->registered_extras, true ) || ( null !== $value && ! is_string( $value ) ) ) {
+			return $value;
+		}
+
+		if ( 'ie_indicator' === $field && ! $value ) {
+			$customer = function_exists( 'WC' ) ? WC()->customer : null;
+
+			return $customer instanceof WC_Customer ? ExtraCheckoutFields::indicator_for_ie( (string) $customer->get_meta( 'billing_ie' ) ) : $value;
+		}
+
+		return ExtraCheckoutFields::to_field( $field, (string) $value );
+	}
+
+	/**
+	 * Whether individuals are asked for the company name too.
+	 */
+	private static function company_is_for_everyone(): bool {
+		return 'person_type' !== CheckoutFieldsSettings::get()['company_field'];
 	}
 
 	/**
@@ -714,9 +1027,10 @@ class LegacyCheckoutFields {
 	 *
 	 * Pure transform (no WordPress state) so it can be unit tested.
 	 *
-	 * @param array $data The posted checkout data.
+	 * @param array $data         The posted checkout data.
+	 * @param bool  $keep_company Whether individuals also fill in the company name.
 	 */
-	public static function clear_document_posted_data( array $data ): array {
+	public static function clear_document_posted_data( array $data, bool $keep_company = false ): array {
 		// '1' or anything else defaults to individual (the selector defaults
 		// to '1'), mirroring the validation.
 		if ( '2' === (string) ( $data['billing_persontype'] ?? '' ) ) {
@@ -729,7 +1043,7 @@ class LegacyCheckoutFields {
 
 		// The company field is the Razão Social of legal persons when the
 		// document group is ours.
-		if ( isset( $data['billing_company'] ) ) {
+		if ( isset( $data['billing_company'] ) && ! $keep_company ) {
 			$data['billing_company'] = '';
 		}
 
@@ -754,7 +1068,7 @@ class LegacyCheckoutFields {
 				$errors->add( 'billing_cnpj_validation', __( 'Invalid CNPJ. Please check the digits you entered.', 'pagbank-for-woocommerce' ) );
 			}
 
-			if ( '' === trim( (string) ( $data['billing_company'] ?? '' ) ) ) {
+			if ( ! self::company_is_for_everyone() && '' === trim( (string) ( $data['billing_company'] ?? '' ) ) ) {
 				$errors->add( 'billing_company_validation', self::required_field_message( CheckoutFieldsSettings::label( 'company' ) ) );
 			}
 
@@ -896,7 +1210,18 @@ class LegacyCheckoutFields {
 		$will_add_cellphone = self::is_ours( 'cellphone' );
 		$address_fields     = array_values( array_filter( array( 'number', 'neighborhood', 'cellphone' ), array( self::class, 'is_ours' ) ) );
 
-		if ( ! $will_add_document && ! $address_fields ) {
+		$extras             = array();
+
+		foreach ( ExtraCheckoutFields::FIELDS as $key => $field ) {
+			if ( self::is_ours( $field['group'] ) ) {
+				$extras[ $key ] = array(
+					'person_type' => ExtraCheckoutFields::person_type( $key ),
+					'required'    => 'ie' === $key || CheckoutFieldsSettings::is_required( $field['group'] ),
+				);
+			}
+		}
+
+		if ( ! $will_add_document && ! $address_fields && ! $extras ) {
 			return;
 		}
 
@@ -919,8 +1244,11 @@ class LegacyCheckoutFields {
 			'alphanumeric_cnpj' => (bool) Helpers::get_constant_value( 'PAGBANK_FEATURE_FLAG_ALPHANUMERIC_CNPJ_ENABLED', false ),
 			'document'          => $will_add_document,
 			'cellphone'         => $will_add_cellphone,
-			'person_type'       => CheckoutFieldsSettings::fixed_person_type(),
+			'person_type'       => (string) self::resolve_person_type( self::plugin_state() ),
 			'address_fields'    => $address_fields,
+			'company'           => ! self::company_is_for_everyone(),
+			'extras'            => (object) $extras,
+			'no_number'         => self::is_ours( 'number' ) ? self::no_number_label() : '',
 		);
 
 		wp_add_inline_script(
@@ -928,6 +1256,14 @@ class LegacyCheckoutFields {
 			'window.PagBankCheckoutFieldsConfig = ' . wp_json_encode( $config ) . ';',
 			'before'
 		);
+	}
+
+	/**
+	 * The label of the checkbox that fills in the number of an address without
+	 * one, or empty when the merchant did not turn it on.
+	 */
+	public static function no_number_label(): string {
+		return CheckoutFieldsSettings::get()['number_shortcut'] ? __( 'No number', 'pagbank-for-woocommerce' ) : '';
 	}
 
 	/**

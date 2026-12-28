@@ -48,6 +48,12 @@ class AdminOrderFields {
 		'pagbank/cpf',
 		'pagbank/cnpj',
 		'pagbank/company',
+		'pagbank/ie-indicator',
+		'pagbank/ie',
+		'pagbank/im',
+		'pagbank/rg',
+		'pagbank/birthdate',
+		'pagbank/gender',
 	);
 
 	/**
@@ -64,19 +70,32 @@ class AdminOrderFields {
 		'pagbank/address-number' => 'number',
 		'pagbank/neighborhood'   => 'neighborhood',
 		'pagbank/cellphone'      => 'cellphone',
+		'pagbank/ie-indicator'   => 'ie_indicator',
+		'pagbank/ie'             => 'ie',
+		'pagbank/im'             => 'im',
+		'pagbank/rg'             => 'rg',
+		'pagbank/birthdate'      => 'birthdate',
+		'pagbank/gender'         => 'gender',
 	);
 
 	/**
 	 * Rows hidden from the read-only panels: number, neighborhood and
 	 * cellphone already appear inside the formatted address, and the person
 	 * type is implied by which document is shown. The document rows that
-	 * remain reflect each group's own stored values.
+	 * remain reflect each group's own stored values. The optional fields get
+	 * rows of their own from the interop meta, on the billing panel only.
 	 */
 	private const HIDDEN_VIEW_ROWS = array(
 		'pagbank/persontype',
 		'pagbank/address-number',
 		'pagbank/neighborhood',
 		'pagbank/cellphone',
+		'pagbank/ie-indicator',
+		'pagbank/ie',
+		'pagbank/im',
+		'pagbank/rg',
+		'pagbank/birthdate',
+		'pagbank/gender',
 	);
 
 	/**
@@ -92,6 +111,8 @@ class AdminOrderFields {
 		// injection (10), so the pagbank rows already exist in $fields.
 		add_filter( 'woocommerce_admin_billing_fields', array( $this, 'filter_admin_billing_fields' ), 20, 3 );
 		add_filter( 'woocommerce_admin_shipping_fields', array( $this, 'filter_admin_shipping_fields' ), 20, 3 );
+		// Priority 50: after WooCommerce saved the order data (40).
+		add_action( 'woocommerce_process_shop_order_meta', array( $this, 'normalize_extra_fields' ), 50 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'admin_enqueue_scripts' ) );
 	}
 
@@ -127,6 +148,10 @@ class AdminOrderFields {
 
 		if ( 'view' === $context ) {
 			$fields = self::mark_rows_hidden( $fields, self::HIDDEN_VIEW_ROWS );
+
+			foreach ( array_reverse( self::extra_view_rows( $order ) ) as $key => $row ) {
+				$fields = self::insert_field_after( $fields, 'state', 'pagbank_' . $key . '_summary', $row );
+			}
 
 			// Blocks orders already carry a document row; classic orders get
 			// one built from the interop meta.
@@ -174,7 +199,7 @@ class AdminOrderFields {
 		// (CNPJ before Razão Social); match the legacy admin form instead,
 		// with the Razão Social right above the CNPJ.
 		$fields = self::move_row_after( $fields, 'pagbank/company', 'pagbank/cpf' );
-		$fields = self::insert_interop_rows( $fields, self::text_rows( array( 'neighborhood', 'cellphone' ), $order, 'billing', false ) );
+		$fields = self::insert_interop_rows( $fields, self::extra_rows( $order, false ) + self::text_rows( array( 'neighborhood', 'cellphone' ), $order, 'billing', false ) );
 
 		return self::apply_edit_form_layout( $fields, true );
 	}
@@ -243,6 +268,7 @@ class AdminOrderFields {
 			}
 		}
 
+		$rows += self::extra_rows( $order );
 		$rows += self::text_rows( array( 'number', 'neighborhood', 'cellphone' ), $order, 'billing' );
 
 		$fields = self::insert_interop_rows( $fields, $rows );
@@ -285,6 +311,97 @@ class AdminOrderFields {
 	}
 
 	/**
+	 * Build the edit rows of the optional fields: of the groups this plugin
+	 * shows, plus the ones this order has although nobody shows them any more.
+	 *
+	 * @param WC_Order $order The order being edited.
+	 * @param bool     $ours  Whether to include the groups this plugin shows.
+	 */
+	private static function extra_rows( WC_Order $order, bool $ours = true ): array {
+		$providers = LegacyCheckoutFields::resolve_providers( LegacyCheckoutFields::plugin_state() );
+		$labels    = CheckoutFieldsSettings::labels();
+		$rows      = array();
+
+		foreach ( ExtraCheckoutFields::FIELDS as $key => $field ) {
+			$provider    = $providers[ $field['group'] ];
+			$is_leftover = in_array( $provider, array( LegacyCheckoutFields::PROVIDED_BY_NOBODY, LegacyCheckoutFields::UNAVAILABLE ), true )
+				&& '' !== (string) $order->get_meta( '_billing_' . $key );
+
+			if ( ! $is_leftover && ( ! $ours || LegacyCheckoutFields::PROVIDED_BY_PAGBANK !== $provider ) ) {
+				continue;
+			}
+
+			$options      = ExtraCheckoutFields::options( $key );
+			$rows[ $key ] = array( 'label' => $labels[ $key ] );
+
+			if ( $options ) {
+				$rows[ $key ] += array(
+					'type'    => 'select',
+					'options' => array( '' => _x( 'Select', 'empty select option', 'pagbank-for-woocommerce' ) ) + $options,
+				);
+			} elseif ( 'birthdate' === $key ) {
+				$rows[ $key ] += array(
+					'type'  => 'date',
+					'value' => ExtraCheckoutFields::to_field( $key, (string) $order->get_meta( '_billing_birthdate' ) ),
+				);
+			}
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * Build the read-only rows of the optional fields an order has, unless
+	 * another plugin shows them.
+	 *
+	 * @param WC_Order $order The order.
+	 */
+	private static function extra_view_rows( WC_Order $order ): array {
+		$providers = LegacyCheckoutFields::resolve_providers( LegacyCheckoutFields::plugin_state() );
+		$labels    = CheckoutFieldsSettings::labels();
+		$external  = array( LegacyCheckoutFields::PROVIDED_BY_BRAZILIAN_MARKET, LegacyCheckoutFields::PROVIDED_BY_LINKNACIONAL );
+		$rows      = array();
+
+		foreach ( ExtraCheckoutFields::FIELDS as $key => $field ) {
+			$value = (string) $order->get_meta( '_billing_' . $key );
+
+			if ( '' === $value || in_array( $providers[ $field['group'] ], $external, true ) ) {
+				continue;
+			}
+
+			$rows[ $key ] = array(
+				'label' => $labels[ $key ],
+				'value' => ExtraCheckoutFields::options( $key )[ $value ] ?? ( 'birthdate' === $key ? ExtraCheckoutFields::to_field( $key, $value, true ) : $value ),
+				'show'  => true,
+			);
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * Write the IE the way the interop meta holds it, after the merchant edited
+	 * the indicator or the number of a classic order.
+	 *
+	 * @param mixed $order_id Order ID.
+	 */
+	public function normalize_extra_fields( $order_id = 0 ): void {
+		$order = wc_get_order( absint( $order_id ) );
+
+		if ( ! $order instanceof WC_Order || 'store-api' === $order->get_created_via() || ! LegacyCheckoutFields::is_ours( 'ie' ) ) {
+			return;
+		}
+
+		$saved = (string) $order->get_meta( '_billing_ie' );
+		$ie    = ExtraCheckoutFields::interop_ie( (string) $order->get_meta( '_billing_ie_indicator' ), $saved );
+
+		if ( $saved !== $ie ) {
+			$order->update_meta_data( '_billing_ie', $ie );
+			$order->save_meta_data();
+		}
+	}
+
+	/**
 	 * Insert interop-keyed rows after the state field, skipping the ones
 	 * already present (e.g. added by another plugin), with the document rows
 	 * rendered on full-width rows.
@@ -305,7 +422,7 @@ class AdminOrderFields {
 				continue;
 			}
 
-			if ( in_array( $key, array( 'persontype', 'cpf', 'cnpj', 'cellphone' ), true ) ) {
+			if ( in_array( $key, array_merge( array( 'persontype', 'cpf', 'cnpj', 'cellphone' ), array_keys( ExtraCheckoutFields::FIELDS ) ), true ) ) {
 				$row['wrapper_class'] = 'form-field-wide';
 			}
 

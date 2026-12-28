@@ -42,9 +42,15 @@ class CheckoutFieldsSettings {
 	);
 
 	/**
+	 * When the company name is shown: only to companies, which must fill it in, or
+	 * to everyone, as WooCommerce's own setting does.
+	 */
+	public const COMPANY_FIELD = array( 'person_type', 'optional', 'required' );
+
+	/**
 	 * The field groups, with the defaults of a store that never saved the
 	 * settings. PagBank refuses an order without the locked ones, so they can
-	 * only be renamed.
+	 * only be renamed. The ones with a `person_type` are for that person type alone.
 	 */
 	public const GROUPS = array(
 		'document'     => array(
@@ -71,12 +77,47 @@ class CheckoutFieldsSettings {
 			'required' => true,
 			'labels'   => array( 'cellphone' ),
 		),
+		'ie'           => array(
+			'locked'      => false,
+			'enabled'     => false,
+			'required'    => true,
+			'person_type' => '2',
+			'labels'      => array( 'ie_indicator', 'ie' ),
+		),
+		'im'           => array(
+			'locked'      => false,
+			'enabled'     => false,
+			'required'    => false,
+			'person_type' => '2',
+			'labels'      => array( 'im' ),
+		),
+		'rg'           => array(
+			'locked'      => false,
+			'enabled'     => false,
+			'required'    => false,
+			'person_type' => '1',
+			'labels'      => array( 'rg' ),
+		),
+		'birthdate'    => array(
+			'locked'      => false,
+			'enabled'     => false,
+			'required'    => false,
+			'person_type' => '',
+			'labels'      => array( 'birthdate' ),
+		),
+		'gender'       => array(
+			'locked'      => false,
+			'enabled'     => false,
+			'required'    => false,
+			'person_type' => '',
+			'labels'      => array( 'gender' ),
+		),
 	);
 
 	/**
 	 * The settings of this store.
 	 *
-	 * @return array{person_types:string,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
+	 * @return array{person_types:string,company_field:string,number_shortcut:bool,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
 	 */
 	public static function get(): array {
 		return self::normalize( get_option( self::OPTION ) );
@@ -96,17 +137,20 @@ class CheckoutFieldsSettings {
 	 *
 	 * @param mixed $settings The saved or submitted settings.
 	 *
-	 * @return array{person_types:string,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
+	 * @return array{person_types:string,company_field:string,number_shortcut:bool,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
 	 */
 	public static function normalize( $settings ): array {
 		$settings   = is_array( $settings ) ? $settings : array();
 		$groups     = is_array( $settings['groups'] ?? null ) ? $settings['groups'] : array();
 		$labels     = is_array( $settings['labels'] ?? null ) ? $settings['labels'] : array();
 		$types      = $settings['person_types'] ?? null;
+		$company    = $settings['company_field'] ?? null;
 		$normalized = array(
-			'person_types' => is_string( $types ) && isset( self::PERSON_TYPES[ $types ] ) ? $types : 'both',
-			'groups'       => array(),
-			'labels'       => array(),
+			'person_types'    => is_string( $types ) && isset( self::PERSON_TYPES[ $types ] ) ? $types : 'both',
+			'company_field'   => in_array( $company, self::COMPANY_FIELD, true ) ? $company : 'person_type',
+			'number_shortcut' => ! empty( $settings['number_shortcut'] ),
+			'groups'          => array(),
+			'labels'          => array(),
 		);
 
 		foreach ( self::GROUPS as $group => $defaults ) {
@@ -141,6 +185,12 @@ class CheckoutFieldsSettings {
 			'number'       => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ),
 			'neighborhood' => __( 'Neighborhood', 'pagbank-for-woocommerce' ),
 			'cellphone'    => __( 'Cellphone', 'pagbank-for-woocommerce' ),
+			'ie_indicator' => __( 'ICMS taxpayer', 'pagbank-for-woocommerce' ),
+			'ie'           => __( 'State registration (IE)', 'pagbank-for-woocommerce' ),
+			'im'           => __( 'Municipal registration (IM)', 'pagbank-for-woocommerce' ),
+			'rg'           => __( 'RG', 'pagbank-for-woocommerce' ),
+			'birthdate'    => __( 'Date of birth', 'pagbank-for-woocommerce' ),
+			'gender'       => __( 'Gender', 'pagbank-for-woocommerce' ),
 		);
 	}
 

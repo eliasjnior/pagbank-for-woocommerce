@@ -7,7 +7,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import apiFetch from "@wordpress/api-fetch";
 
-export type Provider = "pagbank" | "brazilian_market" | "linknacional";
+export type Provider = "pagbank" | "brazilian_market" | "linknacional" | "unavailable";
 
 export interface FieldGroup {
 	id: string;
@@ -15,6 +15,8 @@ export interface FieldGroup {
 	locked: boolean;
 	enabled: boolean;
 	required: boolean;
+	/** The person type that has the fields: "1" (CPF), "2" (CNPJ) or empty for both. */
+	for: "" | "1" | "2";
 	labels: Array<{ id: string; default: string; value: string }>;
 	/** Who shows the group on each checkout while it is enabled. */
 	providers: { classic: Provider; blocks: Provider };
@@ -23,13 +25,21 @@ export interface FieldGroup {
 /** Who the store sells to. */
 export type PersonTypes = "both" | "individual" | "company";
 
-interface CheckoutSettingsResponse {
+/** Who fills in the company name: companies, or everyone. */
+export type CompanyField = "person_type" | "optional" | "required";
+
+interface GeneralOptions {
 	person_types: PersonTypes;
+	company_field: CompanyField;
+	/** Whether a checkbox fills in the number of an address without one. */
+	number_shortcut: boolean;
+}
+
+interface CheckoutSettingsResponse extends GeneralOptions {
 	groups: FieldGroup[];
 }
 
-export interface CheckoutSettings {
-	person_types: PersonTypes;
+export interface CheckoutSettings extends GeneralOptions {
 	groups: Record<string, { enabled: boolean; required: boolean }>;
 	labels: Record<string, string>;
 }
@@ -39,9 +49,13 @@ const QUERY_KEY = ["checkout-settings"];
 
 export const toSettings = ({
 	person_types,
+	company_field,
+	number_shortcut,
 	groups,
 }: CheckoutSettingsResponse): CheckoutSettings => ({
 	person_types,
+	company_field,
+	number_shortcut,
 	groups: Object.fromEntries(
 		groups.map(({ id, enabled, required }) => [id, { enabled, required }]),
 	),

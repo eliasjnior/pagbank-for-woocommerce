@@ -11,9 +11,11 @@ import {
 	expectProviders,
 	mock,
 	mockOrder,
+	orderMeta,
 	php,
 	restoreProfiles,
 	saveProfiles,
+	setCheckoutFields,
 	waitForOrder,
 } from "./helpers.ts";
 
@@ -22,6 +24,33 @@ import {
 const TYPED = { number: "2077", neighborhood: "Vila Teste" };
 const CPF = { typed: "111.444.777-35", sent: "11144477735" };
 const CNPJ = { typed: "11.444.777/0001-61", sent: "11444777000161" };
+
+const EXTRA_GROUPS = ["ie", "im", "rg", "birthdate", "gender"];
+const EXTRAS: Record<string, string> = { ie: "99999993", im: "12345", rg: "123456789" };
+
+/** Each optional field is on the page once, whoever shows it, or not at all. */
+async function expectExtras(page: Page, visible: string[]) {
+	for (const role of ["ie-indicator", ...EXTRA_GROUPS]) {
+		await expect(billingField(page, role), role).toHaveCount(visible.includes(role) ? 1 : 0);
+	}
+}
+
+/** Fills in the optional fields of another plugin, some of which it requires. */
+async function fillExtras(page: Page, roles: string[]) {
+	for (const role of roles) {
+		const field = billingField(page, role);
+
+		if (role === "gender") {
+			await field.selectOption({ index: 1 });
+		} else if (role === "birthdate") {
+			const isDate = (await field.getAttribute("type")) === "date";
+
+			await field.fill(isDate ? "2000-02-29" : "29/02/2000");
+		} else {
+			await field.fill(EXTRAS[role]);
+		}
+	}
+}
 
 const checkoutFields = (name: string) =>
 	execFileSync("./scripts/checkout-fields.sh", [name], { stdio: ["ignore", "pipe", "pipe"] });
@@ -45,12 +74,13 @@ async function payBoleto(page: Page, checkout: Checkout) {
 	await checkout.choose("pagbank_boleto");
 	await checkout.submit();
 
-	const order = await mockOrder(await waitForOrder(page));
+	const id = await waitForOrder(page);
+	const order = await mockOrder(id);
 	const { boleto } = (order.charges ?? [])[0].payment_method as {
 		boleto: { holder: { tax_id: string; address: { number: string; locality: string } } };
 	};
 
-	return { customer: order.customer, holder: boleto.holder };
+	return { id, customer: order.customer, holder: boleto.holder };
 }
 
 let profiles = "";
@@ -61,9 +91,16 @@ test.beforeAll(() => {
 
 test.beforeEach(async () => {
 	await mock("POST", "reset");
+	// Ours are on too: only the resolution keeps them from showing up twice.
+	setCheckoutFields({
+		groups: Object.fromEntries(
+			EXTRA_GROUPS.map((group) => [group, { enabled: true, required: false }]),
+		),
+	});
 });
 
 test.afterEach(() => {
+	setCheckoutFields();
 	restoreProfiles(profiles);
 });
 
@@ -78,9 +115,9 @@ test.describe("LinkNacional", () => {
 		checkoutFields("linknacional");
 	});
 
-	for (const [person, state, document] of [
-		["individual", CUSTOMER_STATE, CPF],
-		["company", COMPANY_STATE, CNPJ],
+	for (const [person, state, document, registrations] of [
+		["individual", CUSTOMER_STATE, CPF, ["rg"]],
+		["company", COMPANY_STATE, CNPJ, ["ie", "im"]],
 	] as const) {
 		test.describe(person, () => {
 			test.use({ storageState: state });
@@ -104,6 +141,8 @@ test.describe("LinkNacional", () => {
 					}
 
 					await page.locator("#billing_document").fill(document.typed);
+					await expectExtras(page, [...registrations, "birthdate", "gender"]);
+					await fillExtras(page, [...registrations, "birthdate", "gender"]);
 					await billingField(page, "number").fill(TYPED.number);
 					await billingField(page, "neighborhood").fill(TYPED.neighborhood);
 					await billingField(page, "neighborhood").blur();
@@ -116,12 +155,16 @@ test.describe("LinkNacional", () => {
 						]);
 					}
 
-					const { customer, holder } = await payBoleto(page, checkout);
+					const { id, customer, holder } = await payBoleto(page, checkout);
 
 					expect(customer.tax_id).toBe(document.sent);
 					expect(holder.tax_id).toBe(document.sent);
 					expect(holder.address.number).toBe(TYPED.number);
 					expect(holder.address.locality).toBe(TYPED.neighborhood);
+
+					for (const role of registrations) {
+						expect(orderMeta(id, `_billing_${role}`)).toBe(EXTRAS[role]);
+					}
 				});
 			}
 		});
@@ -131,7 +174,13 @@ test.describe("LinkNacional", () => {
 		test.use({ storageState: ADMIN_STATE });
 
 		test("the settings show it as the provider on both checkouts", async ({ page }) => {
-			for (const group of ["document", "number", "neighborhood", "cellphone"]) {
+			for (const group of [
+				"document",
+				"number",
+				"neighborhood",
+				"cellphone",
+				...EXTRA_GROUPS,
+			]) {
 				await expectProviders(page, group, {
 					blocks: "LinkNacional",
 					classic: "LinkNacional",
@@ -147,9 +196,9 @@ test.describe("Brazilian Market", () => {
 		checkoutFields("brazilian-market");
 	});
 
-	for (const [person, state, document, role] of [
-		["individual", CUSTOMER_STATE, CPF, "cpf"],
-		["company", COMPANY_STATE, CNPJ, "cnpj"],
+	for (const [person, state, document, role, registration] of [
+		["individual", CUSTOMER_STATE, CPF, "cpf", "rg"],
+		["company", COMPANY_STATE, CNPJ, "cnpj", "ie"],
 	] as const) {
 		test.describe(person, () => {
 			test.use({ storageState: state });
@@ -174,17 +223,42 @@ test.describe("Brazilian Market", () => {
 						await expect(billingField(page, name), name).toHaveCount(1);
 					}
 
+					const isCompany = person === "company";
+
+					if (kind === "classic") {
+						// It has no municipal registration, so that one is ours.
+						await expectExtras(page, [
+							registration,
+							"birthdate",
+							"gender",
+							...(isCompany ? ["im"] : []),
+						]);
+						await fillExtras(page, [registration, "birthdate", "gender"]);
+					} else {
+						await expectExtras(page, [
+							...(isCompany ? ["ie-indicator", "im"] : ["rg"]),
+							"birthdate",
+							"gender",
+						]);
+					}
+
 					await billingField(page, role).fill(document.typed);
 					await billingField(page, "number").fill(TYPED.number);
 					await billingField(page, "neighborhood").fill(TYPED.neighborhood);
 					await billingField(page, "neighborhood").blur();
 
-					const { customer, holder } = await payBoleto(page, checkout);
+					const { id, customer, holder } = await payBoleto(page, checkout);
 
 					expect(customer.tax_id).toBe(document.sent);
 					expect(holder.tax_id).toBe(document.sent);
 					expect(holder.address.number).toBe(TYPED.number);
 					expect(holder.address.locality).toBe(TYPED.neighborhood);
+
+					if (kind === "classic") {
+						expect(orderMeta(id, `_billing_${registration}`)).toBe(
+							EXTRAS[registration],
+						);
+					}
 				});
 			}
 		});
@@ -196,12 +270,26 @@ test.describe("Brazilian Market", () => {
 		test("the settings show it as the provider on the classic checkout only", async ({
 			page,
 		}) => {
-			for (const group of ["document", "number", "neighborhood", "cellphone"]) {
+			for (const group of [
+				"document",
+				"number",
+				"neighborhood",
+				"cellphone",
+				"ie",
+				"rg",
+				"birthdate",
+				"gender",
+			]) {
 				await expectProviders(page, group, {
 					blocks: "shown by PagBank",
 					classic: "Brazilian Market",
 				});
 			}
+
+			await expectProviders(page, "im", {
+				blocks: "shown by PagBank",
+				classic: "shown by PagBank",
+			});
 		});
 
 		test("recommends deactivating it, and stays quiet once dismissed", async ({ page }) => {

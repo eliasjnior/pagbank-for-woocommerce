@@ -71,3 +71,22 @@
 	display: flex;
 	gap: $card-fields-gap;
 }
+
+// Below the address number, for addresses without one. WooCommerce floats every
+// label of a text field over its input.
+.wc-block-components-text-input.wc-block-components-address-form__pagbank-address-number
+	label.pagbank-no-number {
+	align-items: center;
+	cursor: pointer;
+	display: flex;
+	font-size: 0.875em;
+	gap: 6px;
+	line-height: 1.5;
+	margin: 4px 0 0;
+	max-width: none;
+	overflow: visible;
+	padding: 0;
+	pointer-events: auto;
+	position: static;
+	transform: none;
+}

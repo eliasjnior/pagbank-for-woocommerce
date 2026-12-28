@@ -170,9 +170,10 @@ src/
 │   │   ├── WebhookHandler.php
 │   │   ├── GeneralSettings.php    # "PagBank" tab of the WooCommerce settings
 │   │   ├── CheckoutFieldsSettings.php
+│   │   ├── ExtraCheckoutFields.php # Optional fields: IE, IM, RG, date of birth, gender
 │   │   ├── LegacyCheckoutFields.php
 │   │   └── Blocks/                # Checkout Blocks payment methods and fields
-│   ├── Validators/                # CPF, CNPJ and alphanumeric CNPJ validation
+│   ├── Validators/                # CPF, CNPJ, alphanumeric CNPJ and state registration (IE)
 │   └── Marketplace/               # PagBank split for Dokan and WCFM
 ├── templates/                     # PHP templates for checkout, orders and e-mails
 └── ui/                            # TypeScript/React frontend code
@@ -357,7 +358,9 @@ The plugin ships its own Brazil-specific checkout fields — no external plugin 
 - **Classic checkout**: `LegacyCheckoutFields` registers a person type selector (`billing_persontype`, '1' = CPF / '2' = CNPJ) toggling between `billing_cpf` and `billing_cnpj` (the core `billing_company` is relabeled "Razão Social" and required for legal persons), plus address number, neighborhood and cellphone via `woocommerce_billing_fields`/`woocommerce_shipping_fields`. Because the field keys match the interop contract, WooCommerce persists order/customer meta automatically.
 - **Blocks checkout**: `CheckoutBlocksFields` registers `pagbank/persontype` (select, '1'/'2'), `pagbank/cpf`, `pagbank/cnpj` (conditionally visible via Opis JSON Schema rules referencing `customer.address`), `pagbank/company` (Razão Social — only when the store hides the core company field), `pagbank/address-number`, `pagbank/neighborhood` and `pagbank/cellphone` additional checkout fields. `pagbank/tax-id` is the pre-split legacy field, still read as fallback in `ApiHelpers`.
 
-Interop meta contract (shared with third-party plugins): order meta `_billing_persontype` ('1' = CPF, '2' = CNPJ), `_billing_cpf`, `_billing_cnpj`, `_billing_number`, `_billing_neighborhood`, `_billing_cellphone`; customer meta uses the same keys without the leading underscore.
+Interop meta contract (shared with third-party plugins): order meta `_billing_persontype` ('1' = CPF, '2' = CNPJ), `_billing_cpf`, `_billing_cnpj`, `_billing_number`, `_billing_neighborhood`, `_billing_cellphone`; customer meta uses the same keys without the leading underscore. The optional fields add `_billing_ie` (digits, `ISENTO` or empty), `_billing_im`, `_billing_rg`, `_billing_birthdate` (`Y-m-d`) and `_billing_gender` (Portuguese values), in the formats of the other plugins, plus our own `_billing_ie_indicator`.
+
+`ExtraCheckoutFields` defines the optional fields once for both checkouts, My Account and the order screen: who sees each one, its validation and the conversion between the field and the interop value. They are off by default.
 
 The merchant chooses per group whether it is shown and required, and the name of each field, in **WooCommerce > Settings > PagBank** (`GeneralSettings`, a React screen in `src/ui/entries/admin/general-settings` saved through `pagbank/v1/settings/checkout`). `CheckoutFieldsSettings` holds the option, its defaults (today's behaviour) and `normalize()`, which keeps the document and the number on because PagBank refuses an order without them. Its `person_types` (`both`, `individual`, `company`) removes the selector: read the type through `fixed_person_type()`, and orders still record `_billing_persontype`. The fields are hidden, optional and cleared from the order when the country is not Brazil. Read labels through it, never hardcode one. Decisions are in `docs/checkout-fields.md`: keep it in sync.
 
@@ -371,6 +374,12 @@ Per group, per plugin:
 | address number | always, while active | `woo_better_calc_number_required === 'yes'` (default `no`) |
 | neighborhood | always, while active | `woo_better_calc_enable_neighborhood_field === 'yes'` (default `no`) |
 | cellphone | `wcbcf_settings['cell_phone']` in `1`/`2` (own field) or `-1` (relabels the core phone) | always, while active: it manages the phone itself (`woo_better_calc_phone_mode`), with an optional `billing_cellphone` of its own since 5.x, so our Celular would duplicate the role |
+| ie | `isset( wcbcf_settings['ie'] )`, person type 1 or 3 | `woo_better_calc_enable_ie_field === 'yes'`, person type `legal` or `both` |
+| im | never | `woo_better_calc_enable_im_field === 'yes'`, person type `legal` or `both` |
+| rg | `isset( wcbcf_settings['rg'] )`, person type 1 or 2 | `woo_better_calc_enable_rg_field === 'yes'`, person type `physical` or `both` |
+| birthdate, gender | `isset( wcbcf_settings[...] )` | `woo_better_calc_enable_{birthdate,gender}_field === 'yes'` |
+
+IE, IM and RG belong to one person type (`person_type` in `CheckoutFieldsSettings::GROUPS`). `resolve_person_type()` says which one the customers of a checkout are; when LinkNacional asks for both documents in its single field it returns null, and ours of those groups resolve to `unavailable`.
 
 Plugin detection:
 - **Brazilian Market on WooCommerce** (`woocommerce-extra-checkout-fields-for-brazil`): detected via `class_exists( 'Extra_Checkout_Fields_For_Brazil' )` — never use `Extra_Checkout_Fields_For_Brazil_Front_End` (the LinkNacional plugin ships a stub of it). Settings option: `wcbcf_settings` (`person_type` 0=off/1=both/2=CPF/3=CNPJ, `cell_phone`). Classic checkout only (no Blocks support). Deprecated path: when active, a dismissible admin notice (`LegacyCheckoutFields::maybe_render_brazilian_market_deprecation_notice`) recommends deactivating it — the plugin is unmaintained (no alphanumeric CNPJ support) and compatibility will eventually be dropped. Dismissing stores a per-user timestamp (AJAX + user meta) that snoozes the notice for 24h; it reappears while the plugin stays active.

@@ -20,9 +20,12 @@ import {
 	formatCpf,
 	maskDocumentForDisplay,
 } from "@/shared/masks";
+import { syncNoNumber } from "@/shared/no-number";
 
 interface BlocksCheckoutFieldsConfig {
 	alphanumeric_cnpj: boolean;
+	/** Label of the checkbox of an address without number, or empty without it. */
+	no_number: string;
 }
 
 type StoreAddress = Record<string, string | undefined>;
@@ -53,6 +56,7 @@ declare global {
 // optimizer plugin.
 const config: BlocksCheckoutFieldsConfig = window.PagBankBlocksCheckoutFieldsConfig ?? {
 	alphanumeric_cnpj: true,
+	no_number: "",
 };
 
 const nativeValueSetter = Object.getOwnPropertyDescriptor(
@@ -290,6 +294,28 @@ const enhanceAddressCards = (): void => {
 	});
 };
 
+const applyNoNumber = (): void => {
+	if (!config.no_number) {
+		return;
+	}
+
+	document
+		.querySelectorAll<HTMLInputElement>(
+			".wc-block-components-address-form__pagbank-address-number input[type=text]",
+		)
+		.forEach((input) => {
+			const wrapper = input.closest(
+				".wc-block-components-address-form__pagbank-address-number",
+			);
+
+			if (wrapper) {
+				syncNoNumber(input, wrapper, config.no_number, (value) =>
+					setReactInputValue(input, value),
+				);
+			}
+		});
+};
+
 let enhanceScheduled = false;
 
 const scheduleEnhance = (): void => {
@@ -302,6 +328,7 @@ const scheduleEnhance = (): void => {
 	window.requestAnimationFrame(() => {
 		enhanceScheduled = false;
 		enhanceAddressCards();
+		applyNoNumber();
 	});
 };
 

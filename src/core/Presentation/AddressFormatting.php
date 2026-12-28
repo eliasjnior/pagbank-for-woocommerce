@@ -258,6 +258,16 @@ class AddressFormatting {
 			if ( '' !== $cnpj ) {
 				$lines[] = CheckoutFieldsSettings::label( 'cnpj' ) . ': ' . $cnpj;
 			}
+
+			// What the customer needs to check for the invoice. The personal data
+			// stays out: the page opens for whoever has its link.
+			foreach ( array( 'ie', 'im' ) as $key ) {
+				$value = (string) $order->get_meta( '_billing_' . $key );
+
+				if ( '' !== $value && LegacyCheckoutFields::is_ours( $key ) ) {
+					$lines[] = CheckoutFieldsSettings::label( $key ) . ': ' . $value;
+				}
+			}
 		} elseif ( '' !== $cpf ) {
 			$lines[] = CheckoutFieldsSettings::label( 'cpf' ) . ': ' . $cpf;
 		}

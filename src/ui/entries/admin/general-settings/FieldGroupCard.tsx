@@ -7,9 +7,15 @@
 import { Notice, SelectControl, TextControl, ToggleControl } from "@wordpress/components";
 import { __, sprintf } from "@wordpress/i18n";
 import { SettingsCard } from "../gateway-settings/components/common";
-import type { CheckoutSettings, FieldGroup, PersonTypes, Provider } from "./useCheckoutSettings";
+import type {
+	CheckoutSettings,
+	CompanyField,
+	FieldGroup,
+	PersonTypes,
+	Provider,
+} from "./useCheckoutSettings";
 
-const PLUGIN_NAMES: Record<Exclude<Provider, "pagbank">, string> = {
+const PLUGIN_NAMES: Record<Exclude<Provider, "pagbank" | "unavailable">, string> = {
 	brazilian_market: "Brazilian Market on WooCommerce",
 	linknacional: "Campos Checkout Brasileiro (LinkNacional)",
 };
@@ -43,6 +49,41 @@ const GROUP_TEXTS: Record<string, { title: string; description: string }> = {
 			"pagbank-for-woocommerce",
 		),
 	},
+	ie: {
+		title: __("State registration", "pagbank-for-woocommerce"),
+		description: __(
+			"For companies, when the store issues NF-e. The customer says whether the company is an ICMS taxpayer, and only a taxpayer fills in the number.",
+			"pagbank-for-woocommerce",
+		),
+	},
+	im: {
+		title: __("Municipal registration", "pagbank-for-woocommerce"),
+		description: __(
+			"For companies, when the store issues service invoices (NFS-e) and its city asks for it.",
+			"pagbank-for-woocommerce",
+		),
+	},
+	rg: {
+		title: __("RG", "pagbank-for-woocommerce"),
+		description: __(
+			"For individuals. No invoice needs it, and the CPF already identifies the customer. It is personal data: under the LGPD, only collect it when the store needs it.",
+			"pagbank-for-woocommerce",
+		),
+	},
+	birthdate: {
+		title: __("Date of birth", "pagbank-for-woocommerce"),
+		description: __(
+			"No payment or invoice needs it. It is personal data: under the LGPD, only collect it when the store needs it, such as to sell age-restricted products.",
+			"pagbank-for-woocommerce",
+		),
+	},
+	gender: {
+		title: __("Gender", "pagbank-for-woocommerce"),
+		description: __(
+			"No payment or invoice needs it. It is personal data: under the LGPD, only collect it when the store needs it. The customer can always choose not to say.",
+			"pagbank-for-woocommerce",
+		),
+	},
 };
 
 /** The fields of each choice; the selector itself is pointless with only one. */
@@ -53,6 +94,10 @@ const UNUSED_LABELS: Record<PersonTypes, string[]> = {
 };
 
 const describeProvider = (provider: Provider, enabled: boolean): string => {
+	if (provider === "unavailable") {
+		return __("not available", "pagbank-for-woocommerce");
+	}
+
 	if (provider !== "pagbank") {
 		return sprintf(
 			/* translators: %s: name of another plugin. */
@@ -80,7 +125,9 @@ export const FieldGroupCard = ({ group, settings, disabled, onChange }: FieldGro
 	const { title, description } = GROUP_TEXTS[group.id] ?? { title: group.id, description: "" };
 
 	const labels = group.labels.filter(
-		({ id }) => !UNUSED_LABELS[settings.person_types].includes(id),
+		({ id }) =>
+			!UNUSED_LABELS[settings.person_types].includes(id) ||
+			(id === "company" && settings.company_field !== "person_type"),
 	);
 
 	const setGroup = (change: Partial<{ enabled: boolean; required: boolean }>) =>
@@ -107,7 +154,16 @@ export const FieldGroupCard = ({ group, settings, disabled, onChange }: FieldGro
 				</li>
 			</ul>
 
-			{!isOurs && (
+			{!isOurs && [classic, blocks].includes("unavailable") && (
+				<Notice status="info" isDismissible={false}>
+					{__(
+						"The plugin that asks for the CPF or CNPJ does not tell PagBank which one the customer has, so PagBank cannot show this only to the right customers. Turn it on in the settings of that plugin.",
+						"pagbank-for-woocommerce",
+					)}
+				</Notice>
+			)}
+
+			{!isOurs && ![classic, blocks].includes("unavailable") && (
 				<Notice status="info" isDismissible={false}>
 					{__(
 						"Another plugin already adds this to both checkouts, so PagBank does not add it again. Change it in the settings of that plugin.",
@@ -163,6 +219,47 @@ export const FieldGroupCard = ({ group, settings, disabled, onChange }: FieldGro
 					onChange={(value) =>
 						onChange({ ...settings, person_types: value as PersonTypes })
 					}
+					disabled={disabled}
+				/>
+			)}
+
+			{isOurs && group.id === "document" && (
+				<SelectControl
+					__nextHasNoMarginBottom
+					__next40pxDefaultSize
+					label={__("Who fills in the legal name", "pagbank-for-woocommerce")}
+					value={settings.company_field}
+					options={[
+						{
+							value: "person_type",
+							label: __("Only companies, required", "pagbank-for-woocommerce"),
+						},
+						{
+							value: "optional",
+							label: __("Everyone, optional", "pagbank-for-woocommerce"),
+						},
+						{
+							value: "required",
+							label: __("Everyone, required", "pagbank-for-woocommerce"),
+						},
+					]}
+					onChange={(value) =>
+						onChange({ ...settings, company_field: value as CompanyField })
+					}
+					disabled={disabled}
+				/>
+			)}
+
+			{isOurs && group.id === "number" && (
+				<ToggleControl
+					__nextHasNoMarginBottom
+					label={__("Offer a “No number” checkbox", "pagbank-for-woocommerce")}
+					help={__(
+						"It fills in the field with “S/N”, for addresses without a number.",
+						"pagbank-for-woocommerce",
+					)}
+					checked={settings.number_shortcut}
+					onChange={(checked) => onChange({ ...settings, number_shortcut: checked })}
 					disabled={disabled}
 				/>
 			)}

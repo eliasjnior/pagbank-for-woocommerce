@@ -1235,6 +1235,33 @@ msgstr "Razão Social"
 msgid "Cellphone"
 msgstr "Celular"
 
+#: src/core/Presentation/CheckoutFieldsSettings.php
+msgid "ICMS taxpayer"
+msgstr "Contribuinte de ICMS"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+msgid "State registration (IE)"
+msgstr "Inscrição Estadual (IE)"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+msgid "Municipal registration (IM)"
+msgstr "Inscrição Municipal (IM)"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+#: dist/admin/general-settings.js
+msgid "RG"
+msgstr "RG"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+#: dist/admin/general-settings.js
+msgid "Date of birth"
+msgstr "Data de nascimento"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+#: dist/admin/general-settings.js
+msgid "Gender"
+msgstr "Gênero"
+
 #: src/core/Presentation/Api.php
 msgid "The environment is invalid."
 msgstr "O ambiente é inválido."
@@ -1512,6 +1539,63 @@ msgstr "O PagBank não aceitou os valores do pedido. O total pode estar abaixo d
 msgid "PagBank received too many requests from this store in a short time. Wait a few minutes and try again."
 msgstr "O PagBank recebeu muitas requisições desta loja em pouco tempo. Aguarde alguns minutos e tente de novo."
 
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgid "Taxpayer, with a state registration"
+msgstr "Contribuinte, com Inscrição Estadual"
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgid "Exempt from the state registration"
+msgstr "Isento de Inscrição Estadual"
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgid "Not a taxpayer"
+msgstr "Não contribuinte"
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgctxt "gender"
+msgid "Female"
+msgstr "Feminino"
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgctxt "gender"
+msgid "Male"
+msgstr "Masculino"
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgctxt "gender"
+msgid "Non-binary"
+msgstr "Não-binário"
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgctxt "gender"
+msgid "Other"
+msgstr "Outro"
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgctxt "gender"
+msgid "Prefer not to say"
+msgstr "Prefiro não dizer"
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgid "Invalid state registration. Please check the number and the state of the address."
+msgstr "Inscrição Estadual inválida. Verifique o número e o estado do endereço."
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgid "Invalid municipal registration."
+msgstr "Inscrição Municipal inválida."
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgid "Invalid RG."
+msgstr "RG inválido."
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgid "Invalid date of birth."
+msgstr "Data de nascimento inválida."
+
+#: src/core/Presentation/ExtraCheckoutFields.php
+msgid "Invalid option."
+msgstr "Opção inválida."
+
 #. translators: %s: error description and code from PagBank
 #: src/core/Presentation/ApiHelpers.php
 #, php-format
@@ -1635,6 +1719,11 @@ msgstr "CNPJ inválido. Verifique os dígitos informados."
 #: src/core/Presentation/LegacyCheckoutFields.php
 msgid "Invalid cellphone number."
 msgstr "Número de celular inválido."
+
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Select an option"
+msgstr "Selecione uma opção"
 
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
@@ -2104,6 +2193,10 @@ msgstr "Gerenciar plugins"
 #, php-format
 msgid "%s is a required field."
 msgstr "%s é um campo obrigatório."
+
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "No number"
+msgstr "Sem número"
 
 #: src/core/Presentation/OrderErrorAlerts.php
 msgid "PagBank did not accept the CPF/CNPJ provided. Check the document and try again."
@@ -3269,6 +3362,38 @@ msgid "For the store to contact the customer. PagBank does not receive it."
 msgstr "Para a loja falar com o cliente. O PagBank não o recebe."
 
 #: dist/admin/general-settings.js
+msgid "State registration"
+msgstr "Inscrição Estadual"
+
+#: dist/admin/general-settings.js
+msgid "For companies, when the store issues NF-e. The customer says whether the company is an ICMS taxpayer, and only a taxpayer fills in the number."
+msgstr "Para pessoas jurídicas, quando a loja emite NF-e. O cliente informa se a empresa é contribuinte de ICMS, e só quem é contribuinte preenche o número."
+
+#: dist/admin/general-settings.js
+msgid "Municipal registration"
+msgstr "Inscrição Municipal"
+
+#: dist/admin/general-settings.js
+msgid "For companies, when the store issues service invoices (NFS-e) and its city asks for it."
+msgstr "Para pessoas jurídicas, quando a loja emite nota de serviço (NFS-e) e o município dela exige."
+
+#: dist/admin/general-settings.js
+msgid "For individuals. No invoice needs it, and the CPF already identifies the customer. It is personal data: under the LGPD, only collect it when the store needs it."
+msgstr "Para pessoas físicas. Nenhuma nota fiscal precisa dele, e o CPF já identifica o cliente. É um dado pessoal: pela LGPD, só colete se a loja precisar."
+
+#: dist/admin/general-settings.js
+msgid "No payment or invoice needs it. It is personal data: under the LGPD, only collect it when the store needs it, such as to sell age-restricted products."
+msgstr "Nenhum pagamento ou nota fiscal precisa dela. É um dado pessoal: pela LGPD, só colete se a loja precisar, por exemplo para vender produtos com restrição de idade."
+
+#: dist/admin/general-settings.js
+msgid "No payment or invoice needs it. It is personal data: under the LGPD, only collect it when the store needs it. The customer can always choose not to say."
+msgstr "Nenhum pagamento ou nota fiscal precisa dele. É um dado pessoal: pela LGPD, só colete se a loja precisar. O cliente sempre pode escolher não dizer."
+
+#: dist/admin/general-settings.js
+msgid "not available"
+msgstr "não disponível"
+
+#: dist/admin/general-settings.js
 #, js-format
 msgid "provided by %s"
 msgstr "fornecido por %s"
@@ -3288,6 +3413,10 @@ msgstr "Checkout em blocos:"
 #: dist/admin/general-settings.js
 msgid "Classic checkout:"
 msgstr "Checkout clássico:"
+
+#: dist/admin/general-settings.js
+msgid "The plugin that asks for the CPF or CNPJ does not tell PagBank which one the customer has, so PagBank cannot show this only to the right customers. Turn it on in the settings of that plugin."
+msgstr "O plugin que pede o CPF ou CNPJ não informa ao PagBank qual deles o cliente tem. Por isso, o PagBank não consegue mostrar este campo só para os clientes certos. Ative-o nas configurações daquele plugin."
 
 #: dist/admin/general-settings.js
 msgid "Another plugin already adds this to both checkouts, so PagBank does not add it again. Change it in the settings of that plugin."
@@ -3316,6 +3445,30 @@ msgstr "Só pessoas físicas (CPF)"
 #: dist/admin/general-settings.js
 msgid "Only companies (CNPJ)"
 msgstr "Só pessoas jurídicas (CNPJ)"
+
+#: dist/admin/general-settings.js
+msgid "Who fills in the legal name"
+msgstr "Quem preenche a razão social"
+
+#: dist/admin/general-settings.js
+msgid "Only companies, required"
+msgstr "Só pessoas jurídicas, obrigatória"
+
+#: dist/admin/general-settings.js
+msgid "Everyone, optional"
+msgstr "Todos, opcional"
+
+#: dist/admin/general-settings.js
+msgid "Everyone, required"
+msgstr "Todos, obrigatória"
+
+#: dist/admin/general-settings.js
+msgid "Offer a “No number” checkbox"
+msgstr "Oferecer a opção “Sem número”"
+
+#: dist/admin/general-settings.js
+msgid "It fills in the field with “S/N”, for addresses without a number."
+msgstr "Preenche o campo com “S/N”, para endereços sem número."
 
 #: dist/admin/general-settings.js
 #, js-format
