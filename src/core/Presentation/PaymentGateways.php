@@ -247,6 +247,7 @@ class PaymentGateways {
 			'wp-element',
 			'wp-components',
 			'wp-api-fetch',
+			'wp-html-entities',
 			'wp-i18n',
 		);
 

@@ -368,7 +368,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		wp_enqueue_script(
 			'pagbank-checkout-credit-card',
 			plugins_url( 'dist/public/legacy/checkout-credit-card.js', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array(),
+			array( 'jquery' ),
 			PAGBANK_WOOCOMMERCE_VERSION,
 			true
 		);
