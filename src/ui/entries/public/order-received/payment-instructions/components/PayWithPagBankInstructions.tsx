@@ -102,7 +102,10 @@ export const PayWithPagBankInstructions = ({
 							)}
 						</li>
 					</ol>
-					<QRCodeDisplay src={qrCodeImage} alt="QR Code PagBank" />
+					<QRCodeDisplay
+						src={qrCodeImage}
+						alt={__("QR Code PagBank", "pagbank-for-woocommerce")}
+					/>
 
 					<hr />
 

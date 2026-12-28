@@ -2,42 +2,42 @@
 # This file is distributed under the GPL-2.0.
 msgid ""
 msgstr ""
-"Content-Transfer-Encoding: 8bit\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"MIME-Version: 1.0\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-28T01:39:01+00:00\n"
 "Project-Id-Version: PagBank for WooCommerce 2.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/pagbank-for-woocommerce\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-28T02:10:43+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: pagbank-for-woocommerce\n"
-"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: pagbank-for-woocommerce.php:3
+#: pagbank-for-woocommerce.php
 msgid "PagBank for WooCommerce"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: pagbank-for-woocommerce.php:4
+#: pagbank-for-woocommerce.php
 msgid "https://github.com/pagseguro/pagbank-for-woocommerce"
 msgstr ""
 
 #. Description of the plugin
-#: pagbank-for-woocommerce.php:5
+#: pagbank-for-woocommerce.php
 msgid "Aceite pagamentos via cartão de crédito, boleto e Pix no checkout do WooCommerce através do PagBank."
 msgstr ""
 
 #. Author of the plugin
-#: pagbank-for-woocommerce.php:7
+#: pagbank-for-woocommerce.php
 #: src/core/Marketplace/WcfmIntegration.php:275
 #: src/core/Presentation/ApiHelpers.php:665
 msgid "PagBank"
 msgstr ""
 
 #. Author URI of the plugin
-#: pagbank-for-woocommerce.php:8
+#: pagbank-for-woocommerce.php
 msgid "https://pagseguro.uol.com.br/"
 msgstr ""
 
@@ -254,7 +254,7 @@ msgstr ""
 #: src/core/Gateways/ApplePayPaymentGateway.php:234
 #: src/core/Gateways/BoletoPaymentGateway.php:230
 #: src/core/Gateways/CheckoutPaymentGateway.php:275
-#: src/core/Gateways/CreditCardPaymentGateway.php:1293
+#: src/core/Gateways/CreditCardPaymentGateway.php:1294
 #: src/core/Gateways/GooglePayPaymentGateway.php:234
 #: src/core/Gateways/PayWithPagBankGateway.php:231
 #: src/core/Gateways/PixPaymentGateway.php:265
@@ -264,7 +264,7 @@ msgstr ""
 #: src/core/Gateways/ApplePayPaymentGateway.php:311
 #: src/core/Gateways/BoletoPaymentGateway.php:352
 #: src/core/Gateways/CheckoutPaymentGateway.php:340
-#: src/core/Gateways/CreditCardPaymentGateway.php:1340
+#: src/core/Gateways/CreditCardPaymentGateway.php:1341
 #: src/core/Gateways/PayWithPagBankGateway.php:364
 #: src/core/Gateways/PixPaymentGateway.php:432
 msgid "- O método de pagamento está desabilitado."
@@ -273,7 +273,7 @@ msgstr ""
 #: src/core/Gateways/ApplePayPaymentGateway.php:315
 #: src/core/Gateways/BoletoPaymentGateway.php:356
 #: src/core/Gateways/CheckoutPaymentGateway.php:344
-#: src/core/Gateways/CreditCardPaymentGateway.php:1344
+#: src/core/Gateways/CreditCardPaymentGateway.php:1345
 #: src/core/Gateways/PayWithPagBankGateway.php:368
 #: src/core/Gateways/PixPaymentGateway.php:436
 msgid "- A sua conta PagBank não está conectada."
@@ -282,7 +282,7 @@ msgstr ""
 #: src/core/Gateways/ApplePayPaymentGateway.php:319
 #: src/core/Gateways/BoletoPaymentGateway.php:360
 #: src/core/Gateways/CheckoutPaymentGateway.php:348
-#: src/core/Gateways/CreditCardPaymentGateway.php:1348
+#: src/core/Gateways/CreditCardPaymentGateway.php:1349
 #: src/core/Gateways/PayWithPagBankGateway.php:372
 #: src/core/Gateways/PixPaymentGateway.php:440
 msgid "- A moeda da loja não é BRL."
@@ -295,7 +295,7 @@ msgstr ""
 #: src/core/Gateways/ApplePayPaymentGateway.php:327
 #: src/core/Gateways/BoletoPaymentGateway.php:364
 #: src/core/Gateways/CheckoutPaymentGateway.php:352
-#: src/core/Gateways/CreditCardPaymentGateway.php:1352
+#: src/core/Gateways/CreditCardPaymentGateway.php:1353
 #: src/core/Gateways/GooglePayPaymentGateway.php:327
 #: src/core/Gateways/PayWithPagBankGateway.php:376
 #: src/core/Gateways/PixPaymentGateway.php:444
@@ -389,13 +389,17 @@ msgstr ""
 
 #: src/core/Gateways/CreditCardPaymentGateway.php:213
 #: src/core/Presentation/Blocks/CreditCardBlocksSupport.php:151
-#: src/core/Presentation/Hooks.php:120
-#: src/core/Presentation/Hooks.php:139
+#: src/core/Presentation/Hooks.php:112
+#: src/core/Presentation/Hooks.php:131
 msgid "Cartão de crédito"
 msgstr ""
 
+#: src/core/Gateways/CreditCardPaymentGateway.php:220
+msgid "Preencha os dados do seu cartão de crédito no formulário abaixo:"
+msgstr ""
+
 #: src/core/Gateways/CreditCardPaymentGateway.php:224
-#: src/core/Gateways/CreditCardPaymentGateway.php:1260
+#: src/core/Gateways/CreditCardPaymentGateway.php:1261
 #: dist/admin/gateway-settings.js:1
 msgid "Parcelamento"
 msgstr ""
@@ -526,174 +530,190 @@ msgstr ""
 msgid "O cartão não pode ser autenticado. Use outro método de pagamento."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:384
+#: src/core/Gateways/CreditCardPaymentGateway.php:347
+msgid "Não foi possível calcular as parcelas. Tente novamente."
+msgstr ""
+
+#: src/core/Gateways/CreditCardPaymentGateway.php:385
 msgid "O método de pagamento não suporta parcelamento."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:398
-#: src/core/Gateways/CreditCardPaymentGateway.php:916
+#: src/core/Gateways/CreditCardPaymentGateway.php:399
+#: src/core/Gateways/CreditCardPaymentGateway.php:917
 msgid "Nonce inválido."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:408
+#: src/core/Gateways/CreditCardPaymentGateway.php:409
 msgid "O parcelamento não está ativado."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:418
+#: src/core/Gateways/CreditCardPaymentGateway.php:419
 msgid "O repasse de juros não está ativado."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:428
+#: src/core/Gateways/CreditCardPaymentGateway.php:429
 msgid "O \"card_bin\" ou \"payment_token\" é obrigatório."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:436
+#: src/core/Gateways/CreditCardPaymentGateway.php:437
 msgid "Você não pode enviar o \"card_bin\" e o \"payment_token\" ao mesmo tempo."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:455
+#: src/core/Gateways/CreditCardPaymentGateway.php:456
 msgid "Token de pagamento inválido."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:466
+#: src/core/Gateways/CreditCardPaymentGateway.php:467
 msgid "Ops, houve um erro com o token de pagamento."
 msgstr ""
 
 #. translators: %1$d: number of installments, %2$s: installment value.
-#: src/core/Gateways/CreditCardPaymentGateway.php:498
+#: src/core/Gateways/CreditCardPaymentGateway.php:499
 #: src/core/Presentation/ApiHelpers.php:1044
 #: dist/public/blocks/checkout-credit-card.js:4
-#, js-format,php-format
+#, php-format,js-format
 msgid "%1$dx de %2$s sem juros"
 msgstr ""
 
 #. translators: 1: installments, 2: installment value, 3: installment total.
-#: src/core/Gateways/CreditCardPaymentGateway.php:502
+#: src/core/Gateways/CreditCardPaymentGateway.php:503
 #, php-format
 msgid "%1$dx de %2$s com juros (%3$s)"
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:568
-#: src/core/Gateways/CreditCardPaymentGateway.php:777
+#: src/core/Gateways/CreditCardPaymentGateway.php:569
+#: src/core/Gateways/CreditCardPaymentGateway.php:778
 msgid "Você só pode adicionar um cartão durante o checkout."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:669
+#: src/core/Gateways/CreditCardPaymentGateway.php:670
 msgid "Código de segurança"
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:670
+#: src/core/Gateways/CreditCardPaymentGateway.php:671
 msgid "CVC"
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:675
+#: src/core/Gateways/CreditCardPaymentGateway.php:676
 msgid "Titular do cartão"
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:679
+#: src/core/Gateways/CreditCardPaymentGateway.php:680
 #: dist/public/blocks/checkout-credit-card.js:1
 #: dist/public/blocks/checkout-debit-card.js:1
 msgid "Número do cartão"
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:683
+#: src/core/Gateways/CreditCardPaymentGateway.php:684
 msgid "Data de validade (MM/YY)"
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:684
+#: src/core/Gateways/CreditCardPaymentGateway.php:685
 msgid "MM / YY"
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:794
+#: src/core/Gateways/CreditCardPaymentGateway.php:768
+msgid "O parcelamento ocorrerá somente para o pagamento inicial. As cobranças subsequentes não serão parceladas."
+msgstr ""
+
+#: src/core/Gateways/CreditCardPaymentGateway.php:795
 msgid "O código de segurança do cartão é necessário para assinaturas."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:804
+#: src/core/Gateways/CreditCardPaymentGateway.php:805
 msgid "O titular do cartão é obrigatório."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:811
+#: src/core/Gateways/CreditCardPaymentGateway.php:812
 msgid "O cartão criptografado não foi identificado. Por favor, contate o suporte."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:818
+#: src/core/Gateways/CreditCardPaymentGateway.php:819
 msgid "O bin do cartão não foi identificado. Por favor, contate o suporte."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:826
+#: src/core/Gateways/CreditCardPaymentGateway.php:827
 msgid "Bin do cartão inválido. Por favor, contate o suporte."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:837
-#: src/core/Gateways/CreditCardPaymentGateway.php:1012
-#: src/core/Gateways/CreditCardPaymentGateway.php:1016
+#: src/core/Gateways/CreditCardPaymentGateway.php:838
+#: src/core/Gateways/CreditCardPaymentGateway.php:1013
+#: src/core/Gateways/CreditCardPaymentGateway.php:1017
 msgid "O token de pagamento é inválido."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:847
+#: src/core/Gateways/CreditCardPaymentGateway.php:848
 msgid "É necessário selecionar a quantidade de parcelas."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:854
+#: src/core/Gateways/CreditCardPaymentGateway.php:855
 msgid "A quantidade de parcelas é inválida."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:865
+#: src/core/Gateways/CreditCardPaymentGateway.php:866
 msgid "A autenticação 3DS é obrigatória para novos cartões."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:926
+#: src/core/Gateways/CreditCardPaymentGateway.php:927
 msgid "A autenticação 3DS não está habilitada."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:1027
-#: src/core/Gateways/CreditCardPaymentGateway.php:1031
+#: src/core/Gateways/CreditCardPaymentGateway.php:1028
+#: src/core/Gateways/CreditCardPaymentGateway.php:1032
 msgid "Erro ao obter o plano de parcelamento."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:1047
-#: src/core/Gateways/CreditCardPaymentGateway.php:1051
+#: src/core/Gateways/CreditCardPaymentGateway.php:1048
+#: src/core/Gateways/CreditCardPaymentGateway.php:1052
 msgid "O plano de parcelamento não foi encontrado."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:1089
-#: src/core/Gateways/CreditCardPaymentGateway.php:1093
+#: src/core/Gateways/CreditCardPaymentGateway.php:1090
+#: src/core/Gateways/CreditCardPaymentGateway.php:1094
 msgid "Houve um erro durante o pagamento. Tente novamente."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:1108
-#: src/core/Gateways/CreditCardPaymentGateway.php:1112
+#: src/core/Gateways/CreditCardPaymentGateway.php:1109
+#: src/core/Gateways/CreditCardPaymentGateway.php:1113
 msgid "Houve um erro durante o reembolso da cobrança inicial. Contate o administrador."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:1118
-#: src/core/Gateways/CreditCardPaymentGateway.php:1414
+#: src/core/Gateways/CreditCardPaymentGateway.php:1119
+#: src/core/Gateways/CreditCardPaymentGateway.php:1415
 #: src/core/Presentation/WebhookHandler.php:547
 msgid "O PagBank está analisando a transação."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:1120
-#: src/core/Gateways/CreditCardPaymentGateway.php:1124
-#: src/core/Gateways/CreditCardPaymentGateway.php:1416
+#: src/core/Gateways/CreditCardPaymentGateway.php:1121
+#: src/core/Gateways/CreditCardPaymentGateway.php:1125
+#: src/core/Gateways/CreditCardPaymentGateway.php:1417
 #: src/core/Gateways/PixPaymentGateway.php:223
 #: src/core/Presentation/WebhookHandler.php:553
 msgid "O pagamento foi recusado."
 msgstr ""
 
-#: src/core/Gateways/CreditCardPaymentGateway.php:1127
-#: src/core/Gateways/CreditCardPaymentGateway.php:1131
-#: src/core/Gateways/CreditCardPaymentGateway.php:1418
+#: src/core/Gateways/CreditCardPaymentGateway.php:1128
+#: src/core/Gateways/CreditCardPaymentGateway.php:1132
+#: src/core/Gateways/CreditCardPaymentGateway.php:1419
 msgid "Houve um erro no pagamento. Por favor, entre em contato com o suporte."
 msgstr ""
 
 #. translators: 1: charge ID, 2: installments, 3: card brand, 4: card last 4 digits, 5: PagBank charge URL.
-#: src/core/Gateways/CreditCardPaymentGateway.php:1157
+#: src/core/Gateways/CreditCardPaymentGateway.php:1158
 #, php-format
 msgid "<b>Cobrança:</b> %1$s.<br><b>Parcelas:</b> %2$d.<br><b>Bandeira do cartão:</b> %3$s.<br><b>Últimos 4 dígitos do cartão:</b> %4$s.<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">Visualizar pagamento no PagBank</a>"
 msgstr ""
 
+#: src/core/Gateways/CreditCardPaymentGateway.php:1396
+msgid "Token de pagamento não encontrado."
+msgstr ""
+
+#: src/core/Gateways/CreditCardPaymentGateway.php:1409
+msgid "Houve um erro no pagamento da renovação."
+msgstr ""
+
 #. translators: %s: error message.
-#: src/core/Gateways/CreditCardPaymentGateway.php:1431
+#: src/core/Gateways/CreditCardPaymentGateway.php:1432
 #, php-format
 msgid "Falha na renovação via PagBank: %s"
 msgstr ""
@@ -713,6 +733,10 @@ msgstr ""
 #: src/core/Gateways/DebitCardPaymentGateway.php:93
 #: src/core/Presentation/Blocks/DebitCardBlocksSupport.php:133
 msgid "Cartão de débito"
+msgstr ""
+
+#: src/core/Gateways/DebitCardPaymentGateway.php:100
+msgid "Preencha os dados do seu cartão de débito no formulário abaixo:"
 msgstr ""
 
 #: src/core/Gateways/DebitCardPaymentGateway.php:119
@@ -1104,13 +1128,13 @@ msgstr ""
 msgid "CPF/CNPJ inválido. Informe 11 dígitos para CPF ou 14 para CNPJ."
 msgstr ""
 
-#. translators: %d is the number of installments.
-#: src/core/Presentation/Hooks.php:197
+#. translators: 1: number of installments, 2: installment value.
+#: src/core/Presentation/Hooks.php:189
 #, php-format
 msgid "Cartão de crédito (%1$dx de %2$s)"
 msgstr ""
 
-#: src/core/Presentation/Hooks.php:210
+#: src/core/Presentation/Hooks.php:202
 msgid "Configurações"
 msgstr ""
 
@@ -1284,6 +1308,7 @@ msgid "Escaneie o QR code abaixo e confirme o pagamento"
 msgstr ""
 
 #: src/templates/emails/email-pix-instructions.php:22
+#: dist/public/order-received/payment-instructions.js:4
 msgid "QR Code Pix"
 msgstr ""
 
@@ -1505,6 +1530,14 @@ msgid "Atualizar status"
 msgstr ""
 
 #: dist/admin/gateway-settings.js:1
+msgid "Diminuir"
+msgstr ""
+
+#: dist/admin/gateway-settings.js:1
+msgid "Aumentar"
+msgstr ""
+
+#: dist/admin/gateway-settings.js:1
 msgid "Sandbox (Testes)"
 msgstr ""
 
@@ -1614,6 +1647,10 @@ msgstr ""
 
 #: dist/admin/gateway-settings.js:1
 msgid "Tempo para o QR Code do Pix expirar. Mínimo: 1 minuto."
+msgstr ""
+
+#: dist/admin/gateway-settings.js:1
+msgid "Título é obrigatório"
 msgstr ""
 
 #: dist/admin/gateway-settings.js:1
@@ -1795,6 +1832,11 @@ msgstr ""
 msgid "The card cannot be authenticated. Please use a different payment method."
 msgstr ""
 
+#: dist/public/blocks/checkout-apple-pay.js:1
+#: dist/public/blocks/checkout-google-pay.js:1
+msgid "Pagamento cancelado pelo usuário."
+msgstr ""
+
 #: dist/public/blocks/checkout-credit-card.js:1
 #: dist/public/blocks/checkout-debit-card.js:1
 msgid "Nome do titular"
@@ -1803,6 +1845,11 @@ msgstr ""
 #: dist/public/blocks/checkout-credit-card.js:1
 #: dist/public/blocks/checkout-debit-card.js:1
 msgid "Validade"
+msgstr ""
+
+#: dist/public/blocks/checkout-credit-card.js:1
+#: dist/public/blocks/checkout-debit-card.js:1
+msgid "MM/AA"
 msgstr ""
 
 #: dist/public/blocks/checkout-credit-card.js:1
@@ -1902,6 +1949,10 @@ msgstr ""
 
 #: dist/public/order-received/payment-instructions.js:1
 msgid "Escolha se deseja pagar com saldo, crédito à vista ou parcelado"
+msgstr ""
+
+#: dist/public/order-received/payment-instructions.js:1
+msgid "QR Code PagBank"
 msgstr ""
 
 #: dist/public/order-received/payment-instructions.js:1

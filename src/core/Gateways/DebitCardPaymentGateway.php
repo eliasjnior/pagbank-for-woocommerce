@@ -97,7 +97,7 @@ class DebitCardPaymentGateway extends CreditCardPaymentGateway {
 				'title'       => __( 'Descrição', 'pagbank-for-woocommerce' ),
 				'type'        => 'textarea',
 				'description' => __( 'Isso irá controlar a descrição que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
-				'default'     => 'Preencha os dados do seu cartão de débito no formulário abaixo:',
+				'default'     => __( 'Preencha os dados do seu cartão de débito no formulário abaixo:', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'logs_enabled'    => array(

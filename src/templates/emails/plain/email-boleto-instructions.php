@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 echo "\n\n";
 echo "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n\n";
-echo esc_html( strtoupper( __( 'Instruções de pagamento do Boleto', 'pagbank-for-woocommerce' ) ) ) . "\n\n";
+echo esc_html( wc_strtoupper( __( 'Instruções de pagamento do Boleto', 'pagbank-for-woocommerce' ) ) ) . "\n\n";
 echo "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n\n";
 
 echo esc_html__( 'Use o código de barras abaixo para pagar o boleto:', 'pagbank-for-woocommerce' ) . "\n\n";

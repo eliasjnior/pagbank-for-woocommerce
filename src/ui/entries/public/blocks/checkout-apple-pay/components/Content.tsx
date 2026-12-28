@@ -10,6 +10,7 @@ import type {
 	EventRegistrationProps,
 } from "@woocommerce/types";
 import { decodeEntities } from "@wordpress/html-entities";
+import { __ } from "@wordpress/i18n";
 import { useEffect, useRef, useState } from "react";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
 import { settings } from "../settings";
@@ -184,7 +185,10 @@ export const Content = ({
 					session.oncancel = () => {
 						resolve({
 							type: emitResponse.responseTypes.ERROR,
-							message: "Pagamento cancelado pelo usuário.",
+							message: __(
+								"Pagamento cancelado pelo usuário.",
+								"pagbank-for-woocommerce",
+							),
 							messageContext: emitResponse.noticeContexts.PAYMENTS,
 						});
 					};

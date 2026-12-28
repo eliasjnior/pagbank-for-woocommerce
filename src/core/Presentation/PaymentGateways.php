@@ -232,6 +232,8 @@ class PaymentGateways {
 			true
 		);
 
+		wp_set_script_translations( 'pagbank-gateway-settings', 'pagbank-for-woocommerce' );
+
 		wp_enqueue_style(
 			'pagbank-gateway-settings',
 			plugins_url( 'dist/styles/admin/gateway-settings.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),

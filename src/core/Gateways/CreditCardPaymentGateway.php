@@ -217,7 +217,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'title'       => __( 'Descrição', 'pagbank-for-woocommerce' ),
 				'type'        => 'textarea',
 				'description' => __( 'Isso irá controlar a descrição que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
-				'default'     => 'Preencha os dados do seu cartão de crédito no formulário abaixo:',
+				'default'     => __( 'Preencha os dados do seu cartão de crédito no formulário abaixo:', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'installments_enabled'               => array(
@@ -344,6 +344,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'threeds_change_payment_method' => __( 'Este cartão não pode ser utilizado. Use outro método de pagamento.', 'pagbank-for-woocommerce' ),
 				'invalid_cellphone'             => __( 'O celular informado não é válido.', 'pagbank-for-woocommerce' ),
 				'threeds_not_supported'         => __( 'O cartão não pode ser autenticado. Use outro método de pagamento.', 'pagbank-for-woocommerce' ),
+				'installments_error'            => __( 'Não foi possível calcular as parcelas. Tente novamente.', 'pagbank-for-woocommerce' ),
 			),
 			'settings'          => array(
 				'installments_enabled'               => $this->installments_enabled,
@@ -764,7 +765,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	public function installments_fields_warning(): void {
 		if ( $this->cart_contains_subscription() ) {
-			echo '<small>' . esc_html( 'O parcelamento ocorrerá somente para o pagamento inicial. As cobranças subsquentes não haverá parcelamento.' ) . '</small>';
+			echo '<small>' . esc_html__( 'O parcelamento ocorrerá somente para o pagamento inicial. As cobranças subsequentes não serão parceladas.', 'pagbank-for-woocommerce' ) . '</small>';
 		}
 	}
 
@@ -1392,7 +1393,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$token         = WC_Payment_Tokens::get( $payment_token );
 
 			if ( ! $payment_token || ! $token ) {
-				throw new Exception( 'Token de pagamento não encontrado.' );
+				throw new Exception( __( 'Token de pagamento não encontrado.', 'pagbank-for-woocommerce' ) );
 			}
 
 			$data = ApiHelpers::get_card_renewal_payment_data(
@@ -1405,7 +1406,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $renewal_order->get_id(), null ) );
 
 			if ( is_wp_error( $response ) ) {
-				throw new Exception( 'Houve um erro no pagamento da renovação.' );
+				throw new Exception( __( 'Houve um erro no pagamento da renovação.', 'pagbank-for-woocommerce' ) );
 			}
 
 			$charge = $response['charges'][0];

@@ -49,6 +49,7 @@ interface GatewayConfig {
 		threeds_change_payment_method: string;
 		invalid_cellphone: string;
 		threeds_not_supported: string;
+		installments_error: string;
 	};
 	settings: {
 		installments_enabled: boolean;
@@ -715,7 +716,7 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 					cardNumberInput.value = "";
 				}
 
-				submitCheckoutError("Não foi possível calcular as parcelas. Tente novamente.");
+				submitCheckoutError(gateway.messages.installments_error);
 			} finally {
 				setContainerLoading(false);
 			}

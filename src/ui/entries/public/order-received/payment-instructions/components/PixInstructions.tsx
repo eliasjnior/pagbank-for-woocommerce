@@ -49,7 +49,7 @@ export const PixInstructions = ({
 					)}
 				</li>
 			</ol>
-			<QRCodeDisplay src={pixQrCode} alt="QR Code Pix" />
+			<QRCodeDisplay src={pixQrCode} alt={__("QR Code Pix", "pagbank-for-woocommerce")} />
 
 			<hr />
 

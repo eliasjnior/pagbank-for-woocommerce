@@ -65,7 +65,6 @@ class Hooks {
 	 * Hooks constructor.
 	 */
 	public function __construct() {
-		add_action( 'init', array( $this, 'load_text_domain' ) );
 		add_filter( 'woocommerce_payment_token_class', array( $this, 'filter_payment_token_class_name' ), 10, 2 );
 		add_filter( 'woocommerce_payment_methods_types', array( $this, 'filter_payment_method_types' ), 10, 1 );
 		add_filter( 'woocommerce_payment_methods_list_item', array( $this, 'filter_payment_methods_list_item' ), 10, 2 );
@@ -84,13 +83,6 @@ class Hooks {
 		add_filter( 'woocommerce_email_attachments', array( $this, 'attach_boleto_pdf_to_email' ), 10, 3 );
 		add_action( 'woocommerce_email_sent', array( $this, 'cleanup_boleto_pdfs_after_email' ), 10, 3 );
 		add_filter( 'woocommerce_format_log_entry', array( $this, 'format_log_entry' ), 10, 2 );
-	}
-
-	/**
-	 * Load text domain.
-	 */
-	public function load_text_domain(): void {
-		load_plugin_textdomain( 'pagbank-for-woocommerce', false, dirname( plugin_basename( PAGBANK_WOOCOMMERCE_FILE_PATH ) ) . '/languages' );
 	}
 
 	/**
@@ -193,7 +185,7 @@ class Hooks {
 			$installment_value           = $order->get_total() / $installments;
 			$installment_value_formatted = Helpers::format_money( $installment_value );
 
-			// translators: %d is the number of installments.
+			// translators: 1: number of installments, 2: installment value.
 			$total_rows['payment_method']['value'] = sprintf( __( 'Cartão de crédito (%1$dx de %2$s)', 'pagbank-for-woocommerce' ), $installments, $installment_value_formatted );
 		}
 

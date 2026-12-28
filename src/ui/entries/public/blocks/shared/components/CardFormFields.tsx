@@ -78,7 +78,7 @@ export const CardFormFields = ({
 						id={`${idPrefix}-expiry`}
 						value={expiry}
 						onChange={(e) => onExpiryChange(formatExpiry(e.target.value, expiry))}
-						placeholder="MM/AA"
+						placeholder={__("MM/AA", "pagbank-for-woocommerce")}
 						autoComplete="cc-exp"
 						inputMode="numeric"
 						maxLength={5}
