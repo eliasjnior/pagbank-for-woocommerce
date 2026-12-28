@@ -448,6 +448,7 @@ class WebhookHandler {
 
 				return 'on-hold';
 			case 'failed':
+				DeclineReasons::add_order_note( $order, $charge );
 				$order->update_status( 'failed', __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
 
 				do_action( 'pagbank_order_failed', $order );

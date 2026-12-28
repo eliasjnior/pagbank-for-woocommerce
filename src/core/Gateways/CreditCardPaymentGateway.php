@@ -16,6 +16,7 @@ use PagBank_WooCommerce\Gateways\Traits\ReactSettingsTrait;
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\DeclineReasons;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\PaymentToken;
@@ -1199,11 +1200,15 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			if ( $charge['status'] === 'IN_ANALYSIS' ) {
 				$order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
 			} elseif ( $charge['status'] === 'DECLINED' ) {
-				Helpers::add_payment_error_notice( __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
+				DeclineReasons::add_order_note( $order, $charge );
+
+				$decline_message = DeclineReasons::get_customer_message( $charge );
+
+				Helpers::add_payment_error_notice( $decline_message );
 
 				return array(
 					'result'  => 'failure',
-					'message' => __( 'The payment was declined.', 'pagbank-for-woocommerce' ),
+					'message' => $decline_message,
 				);
 			} elseif ( $charge['status'] !== 'PAID' ) {
 				Helpers::add_payment_error_notice( __( 'There was an error with the payment. Please contact support.', 'pagbank-for-woocommerce' ) );
@@ -1602,6 +1607,8 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			if ( $charge['status'] === 'IN_ANALYSIS' ) {
 				$renewal_order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
 			} elseif ( $charge['status'] === 'DECLINED' ) {
+				DeclineReasons::add_order_note( $renewal_order, $charge );
+
 				throw new Exception( __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
 			} elseif ( $charge['status'] !== 'PAID' ) {
 				throw new Exception( __( 'There was an error with the payment. Please contact support.', 'pagbank-for-woocommerce' ) );
