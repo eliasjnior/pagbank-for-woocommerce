@@ -186,6 +186,55 @@ if ( ! class_exists( 'WP_Error' ) ) {
 	}
 }
 
+if ( ! function_exists( 'as_schedule_single_action' ) ) {
+	function as_schedule_single_action( $timestamp, $hook, $args = array(), $group = '' ) {
+		$GLOBALS['pagbank_test_scheduled'][] = array(
+			'delay' => $timestamp - time(),
+			'hook'  => $hook,
+			'args'  => $args,
+		);
+
+		return count( $GLOBALS['pagbank_test_scheduled'] );
+	}
+}
+
+if ( ! function_exists( 'as_unschedule_action' ) ) {
+	function as_unschedule_action( $hook, $args = array(), $group = '' ) {
+		$GLOBALS['pagbank_test_scheduled'] = array_values(
+			array_filter(
+				$GLOBALS['pagbank_test_scheduled'],
+				static fn( $action ) => $action['hook'] !== $hook || $action['args'] !== $args
+			)
+		);
+	}
+}
+
+if ( ! function_exists( 'wp_specialchars_decode' ) ) {
+	function wp_specialchars_decode( $text, $quote_style = ENT_NOQUOTES ) {
+		return htmlspecialchars_decode( $text, $quote_style );
+	}
+}
+
+if ( ! function_exists( 'get_bloginfo' ) ) {
+	function get_bloginfo( $show = '' ) {
+		return 'Test store';
+	}
+}
+
+if ( ! function_exists( 'wp_strip_all_tags' ) ) {
+	function wp_strip_all_tags( $text ) {
+		return trim( strip_tags( $text ) );
+	}
+}
+
+if ( ! function_exists( 'wp_mail' ) ) {
+	function wp_mail( $to, $subject, $message ) {
+		$GLOBALS['pagbank_test_mails'][] = compact( 'to', 'subject', 'message' );
+
+		return true;
+	}
+}
+
 if ( ! function_exists( 'do_action' ) ) {
 	function do_action( $hook_name, ...$args ) {
 		$GLOBALS['pagbank_test_actions'][]     = $hook_name;

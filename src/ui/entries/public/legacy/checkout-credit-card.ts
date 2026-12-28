@@ -78,14 +78,22 @@ const sessionCache = new Map<string, ThreeDSSession>();
 const wcForms = {
 	checkout: jQuery("form.checkout"),
 	orderReview: jQuery("form#order_review"),
+	addPaymentMethod: jQuery("form#add_payment_method"),
 };
 
+/**
+ * Form submitted by the browser instead of WooCommerce's AJAX: "Pay for order" and
+ * "Add payment method" in My Account.
+ */
+const getStandaloneForm = (): JQuery | null =>
+	[wcForms.orderReview, wcForms.addPaymentMethod].find(($form) => $form.length > 0) ?? null;
+
 const scrollToNotices = (): void => {
-	const isOrderReview = jQuery(document.body).hasClass("woocommerce-order-pay");
-	const $form = isOrderReview ? wcForms.orderReview : wcForms.checkout;
+	const $standaloneForm = getStandaloneForm();
+	const $form = $standaloneForm ?? wcForms.checkout;
 
 	let scrollElement = jQuery(
-		isOrderReview
+		$standaloneForm
 			? ".woocommerce-notices-wrapper"
 			: ".woocommerce-NoticeGroup-updateOrderReview, .woocommerce-NoticeGroup-checkout",
 	);
@@ -344,11 +352,10 @@ const collectThreeDSData = (
 };
 
 const submitCheckoutError = (errorMessage: string): void => {
-	const isOrderReview = jQuery(document.body).hasClass("woocommerce-order-pay");
+	const $form = getStandaloneForm();
 
-	if (isOrderReview) {
-		const $container = jQuery(".woocommerce-notices-wrapper");
-		const $form = jQuery("form#order_review");
+	if ($form) {
+		const $container = jQuery(".woocommerce-notices-wrapper").first();
 
 		$container.empty();
 
@@ -362,7 +369,7 @@ const submitCheckoutError = (errorMessage: string): void => {
 				"</div>",
 		);
 
-		// Needs to trigger in the next tick, because the order review form will be submitted again.
+		// Needs to trigger in the next tick, because WooCommerce blocks the form on submit too.
 		setTimeout(() => {
 			$form.removeClass("processing").unblock();
 		}, 500);
@@ -837,7 +844,7 @@ const init = (): void => {
 	// Single submit handler dispatches to the gateway matching the chosen
 	// payment_method, so multiple PagBank card gateways can coexist without
 	// stacking duplicate preventDefault() calls.
-	wcForms.orderReview.on("submit", async (event: JQuery.SubmitEvent) => {
+	getStandaloneForm()?.on("submit", async (event: JQuery.SubmitEvent) => {
 		event.preventDefault();
 
 		const selectedMethod = jQuery(

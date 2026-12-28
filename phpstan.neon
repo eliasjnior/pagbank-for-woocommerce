@@ -12,6 +12,7 @@ parameters:
     bootstrapFiles:
         - phpstan-bootstrap.php
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+        - vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php
     # WordPress functions that terminate execution (call wp_die internally)
     earlyTerminatingFunctionCalls:
         - wp_send_json_error
