@@ -192,7 +192,7 @@ importers:
         version: 6.30.0
       '@wordpress/notices':
         specifier: ^5.57.0
-        version: 5.57.0(@date-fns/tz@1.4.1)(@emotion/is-prop-valid@1.4.0)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.2)(tsx@4.23.15))
+        version: 5.57.0(@date-fns/tz@1.4.1)(@emotion/is-prop-valid@1.4.0)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.3)(tsx@4.23.15))
       autonumeric:
         specifier: ^4.10.10
         version: 4.10.10
@@ -274,7 +274,7 @@ importers:
         version: 1.105.2
       terser:
         specifier: ^5.51.2
-        version: 5.51.2
+        version: 5.51.3
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -283,7 +283,7 @@ importers:
         version: 7.0.2
       vite:
         specifier: ^8.3.4
-        version: 8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.2)(tsx@4.23.15)
+        version: 8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.3)(tsx@4.23.15)
 
 packages:
 
@@ -922,9 +922,6 @@ packages:
 
   '@jridgewell/source-map@0.3.11':
     resolution: {integrity: sha512-ZMp1V8ZFcPG5dIWnQLr3NSI1MiCU7UETdS/A0G8V/XWHvJv3ZsFqutJn1Y5RPmAPX6F3BiE397OqveU/9NCuIA==}
-
-  '@jridgewell/sourcemap-codec@1.5.0':
-    resolution: {integrity: sha512-gv3ZRaISU3fjPAgNsriBRqGWQL6quFx04YMPW/zD8XMLsU32mhCCbfbO6KZFLjvYpCZ8zyDEgqsgf+PwPaM7GQ==}
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
@@ -2621,8 +2618,8 @@ packages:
   tannin@1.2.0:
     resolution: {integrity: sha512-U7GgX/RcSeUETbV7gYgoz8PD7Ni4y95pgIP/Z6ayI3CfhSujwKEBlGFTCRN+Aqnuyf4AN2yHL+L8x+TCGjb9uA==}
 
-  terser@5.51.2:
-    resolution: {integrity: sha512-bWnjSNscmuI+GJze6ZupnHP8G/cTcsJF+bXCeQknk2SHQsgbNJnLrqiH9jZ2W4STPVXH2mDKKRX3iwPhc9Cn/Q==}
+  terser@5.51.3:
+    resolution: {integrity: sha512-j5jPZZ6Sz0Eg2unusKhdRzUhUlHXJ3Bw2AkIXyJ6AqajWwihUlZOdJS+KSnZzmtVk6mFGdm3hHg0+M2sgyEz5Q==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -3322,7 +3319,7 @@ snapshots:
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
-      '@jridgewell/sourcemap-codec': 1.5.0
+      '@jridgewell/sourcemap-codec': 1.6.0
       '@jridgewell/trace-mapping': 0.3.31
 
   '@jridgewell/remapping@2.3.5':
@@ -3337,14 +3334,12 @@ snapshots:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
 
-  '@jridgewell/sourcemap-codec@1.5.0': {}
-
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
   '@jridgewell/trace-mapping@0.3.31':
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
-      '@jridgewell/sourcemap-codec': 1.5.0
+      '@jridgewell/sourcemap-codec': 1.6.0
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
@@ -3698,7 +3693,7 @@ snapshots:
       - '@types/react-dom'
       - supports-color
 
-  '@wordpress/components@42.0.0(@date-fns/tz@1.4.1)(@emotion/is-prop-valid@1.4.0)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.2)(tsx@4.23.15))':
+  '@wordpress/components@42.0.0(@date-fns/tz@1.4.1)(@emotion/is-prop-valid@1.4.0)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.3)(tsx@4.23.15))':
     dependencies:
       '@ariakit/react': 0.4.42(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@date-fns/utc': 2.1.1
@@ -3732,7 +3727,7 @@ snapshots:
       '@wordpress/react-inert-value': 1.0.0(@types/react@18.3.27)(react@18.3.1)
       '@wordpress/rich-text': 7.57.0(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@wordpress/style-runtime': 0.13.0
-      '@wordpress/ui': 0.24.0(@date-fns/tz@1.4.1)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.2)(tsx@4.23.15))
+      '@wordpress/ui': 0.24.0(@date-fns/tz@1.4.1)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.3)(tsx@4.23.15))
       '@wordpress/warning': 3.57.0
       change-case: 4.1.2
       clsx: 2.1.1
@@ -3925,10 +3920,10 @@ snapshots:
     optionalDependencies:
       '@types/react': 18.3.27
 
-  '@wordpress/notices@5.57.0(@date-fns/tz@1.4.1)(@emotion/is-prop-valid@1.4.0)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.2)(tsx@4.23.15))':
+  '@wordpress/notices@5.57.0(@date-fns/tz@1.4.1)(@emotion/is-prop-valid@1.4.0)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.3)(tsx@4.23.15))':
     dependencies:
       '@wordpress/a11y': 4.57.0
-      '@wordpress/components': 42.0.0(@date-fns/tz@1.4.1)(@emotion/is-prop-valid@1.4.0)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.2)(tsx@4.23.15))
+      '@wordpress/components': 42.0.0(@date-fns/tz@1.4.1)(@emotion/is-prop-valid@1.4.0)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@10.2.2)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.3)(tsx@4.23.15))
       '@wordpress/data': 10.57.0(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       clsx: 2.1.1
       react: 18.3.1
@@ -4026,7 +4021,7 @@ snapshots:
 
   '@wordpress/style-runtime@0.13.0': {}
 
-  '@wordpress/theme@2.3.0(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.2)(tsx@4.23.15))':
+  '@wordpress/theme@2.3.0(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.3)(tsx@4.23.15))':
     dependencies:
       '@babel/parser': 7.29.9
       '@babel/types': 7.29.8
@@ -4047,11 +4042,11 @@ snapshots:
       postcss: 8.5.35
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      vite: 8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.2)(tsx@4.23.15)
+      vite: 8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.3)(tsx@4.23.15)
     transitivePeerDependencies:
       - '@types/react-dom'
 
-  '@wordpress/ui@0.24.0(@date-fns/tz@1.4.1)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.2)(tsx@4.23.15))':
+  '@wordpress/ui@0.24.0(@date-fns/tz@1.4.1)(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.3)(tsx@4.23.15))':
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.4.1)(@types/react@18.3.27)(date-fns@4.4.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@daypicker/react': 10.0.2(@types/react@18.3.27)(react@18.3.1)
@@ -4065,7 +4060,7 @@ snapshots:
       '@wordpress/private-apis': 2.0.0
       '@wordpress/react-inert-value': 1.0.0(@types/react@18.3.27)(react@18.3.1)
       '@wordpress/style-runtime': 0.13.0
-      '@wordpress/theme': 2.3.0(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.2)(tsx@4.23.15))
+      '@wordpress/theme': 2.3.0(@types/react-dom@18.3.7(@types/react@18.3.27))(@types/react@18.3.27)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.35)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.3)(tsx@4.23.15))
       '@wordpress/warning': 3.57.0
       clsx: 2.1.1
       date-fns: 4.4.0
@@ -4980,7 +4975,7 @@ snapshots:
     dependencies:
       '@tannin/plural-forms': 1.1.0
 
-  terser@5.51.2:
+  terser@5.51.3:
     dependencies:
       '@jridgewell/source-map': 0.3.11
       acorn: 8.17.0
@@ -5065,7 +5060,7 @@ snapshots:
 
   verkit@0.5.0: {}
 
-  vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.2)(tsx@4.23.15):
+  vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.6.1)(sass@1.105.2)(terser@5.51.3)(tsx@4.23.15):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -5078,7 +5073,7 @@ snapshots:
       fsevents: 2.3.3
       jiti: 2.6.1
       sass: 1.105.2
-      terser: 5.51.2
+      terser: 5.51.3
       tsx: 4.23.15
 
   wrap-ansi@9.0.2:
