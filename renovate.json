@@ -26,6 +26,12 @@
 			"groupName": "non-major dependencies"
 		},
 		{
+			"description": "The PHP range in composer.json is the plugin's support policy, changed by hand.",
+			"matchManagers": ["composer"],
+			"matchDepNames": ["php"],
+			"enabled": false
+		},
+		{
 			"matchManagers": ["github-actions"],
 			"groupName": "GitHub Actions"
 		}
