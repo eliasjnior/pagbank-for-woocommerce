@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use Carbon\Carbon;
+use DateTimeImmutable;
 use Exception;
 
 /**
@@ -145,7 +145,7 @@ class Connect {
 			'application_id'  => '',
 			'environment'     => '',
 			'access_token'    => '',
-			'expiration_date' => Carbon::now()->toISOString(),
+			'expiration_date' => gmdate( 'Y-m-d\TH:i:s\Z' ),
 			'refresh_token'   => '',
 			'scope'           => '',
 			'account_id'      => '',
@@ -177,13 +177,14 @@ class Connect {
 			return null;
 		}
 
-		$expiration_date = Carbon::parse( $data['expiration_date'] );
+		$expiration_date = new DateTimeImmutable( $data['expiration_date'] );
+		$now             = new DateTimeImmutable();
 
-		if ( $expiration_date->isPast() ) {
+		if ( $expiration_date < $now ) {
 			return null;
 		}
 
-		if ( $expiration_date->subDays( 30 )->isPast() ) {
+		if ( $expiration_date->modify( '-30 days' ) < $now ) {
 			return $this->refresh_token( $data );
 		}
 

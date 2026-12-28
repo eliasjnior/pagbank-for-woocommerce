@@ -11,7 +11,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use Carbon\Carbon;
 use Exception;
 use PagBank_WooCommerce\Gateways\BoletoPaymentGateway;
 use PagBank_WooCommerce\Gateways\CheckoutPaymentGateway;
@@ -437,7 +436,7 @@ class ApiHelpers {
 					'payment_method' => array(
 						'type' => 'PIX',
 						'pix'  => array(
-							'expiration_date' => Carbon::now()->addMinutes( $expiration_in_minutes )->toAtomString(),
+							'expiration_date' => gmdate( DATE_ATOM, time() + (int) $expiration_in_minutes * MINUTE_IN_SECONDS ),
 						),
 					),
 				),
@@ -535,7 +534,7 @@ class ApiHelpers {
 			'reference_id'              => self::get_order_reference_id_data( $order ),
 			'items'                     => $items,
 			'customer'                  => self::get_order_customer_api_data( $order ),
-			'expiration_date'           => Carbon::now()->addMinutes( $expiration_in_minutes )->toAtomString(),
+			'expiration_date'           => gmdate( DATE_ATOM, time() + (int) $expiration_in_minutes * MINUTE_IN_SECONDS ),
 			'redirect_url'              => $return_url,
 			'return_url'                => $return_url,
 			'notification_urls'         => array(
@@ -659,7 +658,7 @@ class ApiHelpers {
 					'payment_method' => array(
 						'type'   => 'BOLETO',
 						'boleto' => array(
-							'due_date'          => Carbon::now()->addDays( $expiration_in_days )->toDateString(),
+							'due_date'          => gmdate( 'Y-m-d', time() + (int) $expiration_in_days * DAY_IN_SECONDS ),
 							'instruction_lines' => array(
 								// translators: %s: blog name.
 								'line_1' => sprintf( __( 'Pagamento para %s', 'pagbank-for-woocommerce' ), get_bloginfo( 'name' ) ),

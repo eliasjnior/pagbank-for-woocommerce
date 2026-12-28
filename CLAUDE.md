@@ -213,7 +213,6 @@ that proves the contract is loose.
 ### PHP
 - `jakeasmith/http_build_url`: URL manipulation
 - `giggsey/libphonenumber-for-php`: Phone validation
-- `nesbot/carbon`: Date handling
 - `wilkques/pkce-php`: OAuth PKCE flow for PagBank connection
 
 ### TypeScript
