@@ -253,6 +253,26 @@ test.describe("renewal", () => {
 		expect(orderNotes(renewal)).toMatch(/PagBank renewal failed/);
 	});
 
+	test("declined, then paid when WooCommerce Subscriptions tries again", async ({ page }) => {
+		const { subscription } = await subscribe(page);
+
+		php("update_option( 'woocommerce_subscriptions_enable_retry', 'yes' );");
+
+		try {
+			await mock("POST", "faults/card-no-funds");
+
+			const renewal = renew(subscription);
+
+			// The first retry rule puts the order back to pending.
+			await expectOrderStatus(renewal, "pending");
+			php(`do_action( 'woocommerce_scheduled_subscription_payment_retry', ${renewal} );`);
+			await expectOrderStatus(renewal, "processing");
+			await expectSubscriptionStatus(subscription, "active");
+		} finally {
+			php("update_option( 'woocommerce_subscriptions_enable_retry', 'no' );");
+		}
+	});
+
 	for (const [answer, order, status] of [
 		["paid", "processing", "active"],
 		["declined", "failed", "on-hold"],
@@ -309,6 +329,31 @@ test.describe("change of card", () => {
 		await page.locator("#place_order").click();
 		await expectChanged(page);
 		await expectRenewalWith(subscription, CARDS.frictionless.slice(-4));
+	});
+
+	test("to a new card when the store passes the interest on", async ({ page }) => {
+		const { subscription } = await subscribe(page);
+
+		setGatewaySettings(GATEWAY, {
+			installments_enabled: "yes",
+			maximum_installments: "12",
+			transfer_of_interest_enabled: "yes",
+			maximum_installments_interest_free: "3",
+		});
+
+		try {
+			await openCardChange(page, subscription);
+			await expect(page.locator(".woocommerce-error, .is-error")).toHaveCount(0);
+			await newCard(page, CARDS.frictionless);
+			await page.locator("#place_order").click();
+			await expectChanged(page);
+			await expectRenewalWith(subscription, CARDS.frictionless.slice(-4));
+		} finally {
+			setGatewaySettings(GATEWAY, {
+				installments_enabled: "no",
+				transfer_of_interest_enabled: "no",
+			});
+		}
 	});
 
 	test("to a saved card", async ({ page }) => {

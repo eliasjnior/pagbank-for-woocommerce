@@ -33,7 +33,6 @@ use WC_Payment_Token;
 use WC_Payment_Tokens;
 use WC_Subscriptions_Cart;
 use WC_Subscriptions_Change_Payment_Gateway;
-use WC_Subscriptions_Manager;
 use WooCommerce;
 use WP_Error;
 
@@ -775,6 +774,22 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	}
 
 	/**
+	 * Whether the customer chooses installments: there are none for a card check, such as the one of a free trial.
+	 */
+	private function takes_installments(): bool {
+		return $this->installments_enabled && ! $this->is_adding_card() && ! $this->is_changing_subscription_card() && $this->get_total_to_pay() > 0;
+	}
+
+	/**
+	 * Total in cents of the order being paid, or of the cart.
+	 */
+	private function get_total_to_pay(): int {
+		$order = wc_get_order( get_query_var( 'order-pay' ) );
+
+		return Helpers::format_money_cents( $order instanceof WC_Order ? $order->get_total() : WC()->cart->get_totals()['total'] );
+	}
+
+	/**
 	 * Whether the customer's billing data allows charging, and authenticating, a card outside the checkout.
 	 */
 	private function has_billing_data_to_add_card(): bool {
@@ -869,7 +884,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$this->saved_payment_methods();
 		$this->open_card_form();
 		$this->form();
-		if ( $this->installments_enabled && ! $this->is_changing_subscription_card() ) {
+		if ( $this->takes_installments() ) {
 			$this->installments_fields();
 			$this->installments_fields_warning();
 		}
@@ -1071,7 +1086,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$order_id    = get_query_var( 'order-pay' );
 		$is_checkout = empty( $order_id );
 		$order       = $is_checkout ? null : wc_get_order( $order_id );
-		$total       = Helpers::format_money_cents( $is_checkout ? WC()->cart->get_totals()['total'] : $order->get_total() );
+		$total       = $this->get_total_to_pay();
 
 		if ( $this->transfer_of_interest_enabled ) {
 			wc_get_template(
@@ -1193,13 +1208,13 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		if ( $this->installments_enabled && ! $is_adding_card && ! $is_changing_card ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_installments = isset( $_POST[ $this->card_field_prefix . '-installments' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-installments' ] );
-			if ( ! $has_installments ) {
+			if ( ! $has_installments && $this->takes_installments() ) {
 				wc_add_notice( __( 'Please select the number of installments.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-			$installments = (int) sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-installments' ] ) );
+			$installments = $has_installments ? (int) sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-installments' ] ) ) : 1;
 			if ( $installments > $this->maximum_installments || $installments < 1 ) {
 				wc_add_notice( __( 'The number of installments is invalid.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
@@ -1983,7 +1998,15 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				$amount
 			);
 
-			$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $renewal_order->get_id(), null ) );
+			$idempotency_key = ApiHelpers::get_create_order_idempotency_key( $data, $renewal_order->get_id(), null );
+			$declined_charge = (string) $renewal_order->get_meta( DeclineReasons::NOTE_META_KEY );
+
+			// The same key would only repeat the decline, without charging the card again.
+			if ( '' !== $declined_charge ) {
+				$idempotency_key = md5( $idempotency_key . '|' . $declined_charge );
+			}
+
+			$response = $this->api->create_order( $data, $idempotency_key );
 
 			if ( is_wp_error( $response ) ) {
 				OrderErrorAlerts::handle_order_error( $this, $this->environment, $renewal_order, $response, '' );
@@ -2013,19 +2036,17 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			}
 
 			$renewal_order->payment_complete( $charge['id'] );
-
-			WC_Subscriptions_Manager::process_subscription_payments_on_order( $renewal_order );
 		} catch ( Exception $ex ) {
 			// Renewals run on cron, where there is no session to carry a notice.
-			$renewal_order->add_order_note(
+			// WooCommerce Subscriptions suspends the subscription and schedules its retries when the order fails.
+			$renewal_order->update_status(
+				'failed',
 				sprintf(
 					/* translators: %s: error message. */
 					__( 'PagBank renewal failed: %s', 'pagbank-for-woocommerce' ),
 					$ex->getMessage()
 				)
 			);
-
-			WC_Subscriptions_Manager::process_subscription_payment_failure_on_order( $renewal_order );
 		}
 	}
 }

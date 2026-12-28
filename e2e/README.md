@@ -97,6 +97,8 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | free trial gives the R$ 1 back later when PagBank refuses at first | The refund retried in the background |
 | checkout starts a free trial when the store passes the interest on | On both checkouts: no installments are calculated for an order of zero |
 | renewal paid / declined / under review, then paid or declined | The `SUBSEQUENT` charge with the stored card, the status of the order and of the subscription, and the order note |
+| renewal declined, then paid when WooCommerce Subscriptions tries again | The retry reaches PagBank as another charge instead of repeating the decline |
+| change of card to a new card when the store passes the interest on | No installments, and no error about them |
 | change of card to a new card / to a saved card | R$ 1 charged and refunded, and the next renewal with the new card |
 | change of card declined keeps the previous card | The customer sees an error and the renewal still works |
 | change of card reaches every subscription of the customer | The option of WooCommerce Subscriptions to update all of them at once |

@@ -684,8 +684,9 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 			`${prefix}-card-number`,
 		) as HTMLInputElement | null;
 
+		// Not printed when only the card is checked: free trials and changes of card.
 		if (installmentsSelect === null) {
-			throw new Error("Installments select not found");
+			return;
 		}
 
 		if (cardNumberInput === null) {
