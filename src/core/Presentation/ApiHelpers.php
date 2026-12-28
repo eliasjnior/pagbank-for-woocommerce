@@ -264,13 +264,8 @@ class ApiHelpers {
 	 * @param WC_Order $order Order.
 	 */
 	private static function get_order_customer_api_data( WC_Order $order ): array {
-		$person_type = self::get_order_person_type( $order );
-		$is_cnpj     = $person_type['type'] === 'cnpj';
-
-		$company_name = $is_cnpj ? self::sanitize_pagbank_name( $order->get_billing_company(), true ) : '';
-
 		return array(
-			'name'   => self::clip( '' !== $company_name ? $company_name : self::get_order_person_name( $order ), 120 ),
+			'name'   => self::clip( self::get_order_customer_name( $order ), 120 ),
 			'email'  => self::sanitize_pagbank_email( $order->get_billing_email() ),
 			'tax_id' => self::get_order_tax_id_api_data( $order ),
 		);
@@ -406,6 +401,18 @@ class ApiHelpers {
 		}
 
 		return $names[0] ?? '';
+	}
+
+	/**
+	 * Get the name of who buys, as sent to PagBank: the company of an order with a
+	 * CNPJ, otherwise the person.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public static function get_order_customer_name( WC_Order $order ): string {
+		$company = 'cnpj' === self::get_order_person_type( $order )['type'] ? self::sanitize_pagbank_name( $order->get_billing_company(), true ) : '';
+
+		return '' !== $company ? $company : self::get_order_person_name( $order );
 	}
 
 	/**
@@ -868,7 +875,7 @@ class ApiHelpers {
 								'line_2' => __( 'PagBank', 'pagbank-for-woocommerce' ),
 							),
 							'holder'            => array(
-								'name'    => self::clip( self::get_order_person_name( $order ), 100 ),
+								'name'    => self::clip( self::get_order_customer_name( $order ), 100 ),
 								'tax_id'  => self::get_order_tax_id_api_data( $order ),
 								'email'   => self::sanitize_pagbank_boleto_email( $order->get_billing_email() ),
 								'address' => $holder_address,

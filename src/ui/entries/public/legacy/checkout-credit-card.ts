@@ -3,7 +3,11 @@ import cardValidator from "card-validator";
 import escapeHtml from "escape-html";
 import jQuery from "jquery";
 import parsePhoneNumber from "libphonenumber-js/mobile";
-import { sanitizePagBankName, toPagBankCustomerName } from "@/shared/pagbank-name";
+import {
+	sanitizePagBankName,
+	toPagBankCompanyName,
+	toPagBankCustomerName,
+} from "@/shared/pagbank-name";
 import { initCardForm } from "./card-form";
 
 type CardBin = {
@@ -343,7 +347,18 @@ const collectThreeDSData = (
 	const firstName = readFieldValue("billing_first_name");
 	const lastName = readFieldValue("billing_last_name");
 	const formName = `${firstName} ${lastName}`.trim();
-	const customerName = toPagBankCustomerName(formName, snapshot?.customer.name, cardHolder);
+	const companyName = toPagBankCompanyName({
+		personType: readFieldValue("billing_persontype"),
+		// LinkNacional has a single field for both documents.
+		document: readFieldValue("billing_cnpj") || readFieldValue("billing_document"),
+		company: readFieldValue("billing_company"),
+	});
+	// Without the form, on order-pay, the snapshot already has the name of the company.
+	const customerName =
+		companyName ||
+		(formName
+			? toPagBankCustomerName(formName, snapshot?.customer.name, cardHolder)
+			: snapshot?.customer.name || toPagBankCustomerName(cardHolder));
 
 	return {
 		customer: { name: customerName, email, phones },

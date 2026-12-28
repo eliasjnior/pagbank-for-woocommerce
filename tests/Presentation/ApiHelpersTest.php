@@ -587,4 +587,37 @@ class ApiHelpersTest extends TestCase {
 			'already fully refunded'            => array( 5.00, '1998', '1998', 5.00 ),
 		);
 	}
+
+	/**
+	 * A company buys in its own name; whoever typed the order only appears when
+	 * there is no company.
+	 *
+	 * @dataProvider customer_name_provider
+	 *
+	 * @param array<string,string> $meta     Order data.
+	 * @param string               $expected Name sent to PagBank.
+	 */
+	public function test_order_customer_name( array $meta, string $expected ): void {
+		$order = new \WC_Order( 1, '', false, $meta + array( '_billing_name' => 'Maria Silva' ) );
+
+		$this->assertSame( $expected, ApiHelpers::get_order_customer_name( $order ) );
+	}
+
+	public function customer_name_provider(): array {
+		$cnpj = array(
+			'_billing_persontype' => '2',
+			'_billing_cnpj'       => '11222333000181',
+		);
+		$cpf  = array(
+			'_billing_persontype' => '1',
+			'_billing_cpf'        => '52998224725',
+		);
+
+		return array(
+			'company'              => array( $cnpj + array( '_billing_company' => '3M do Brasil Ltda.' ), '3M do Brasil Ltda' ),
+			'company without name' => array( $cnpj, 'Maria Silva' ),
+			'person'               => array( $cpf, 'Maria Silva' ),
+			'person with company'  => array( $cpf + array( '_billing_company' => 'Empresa Ltda' ), 'Maria Silva' ),
+		);
+	}
 }

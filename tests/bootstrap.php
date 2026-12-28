@@ -94,6 +94,18 @@ if ( ! class_exists( 'WC_Order' ) ) {
 			return $this->meta[ $key ] ?? '';
 		}
 
+		public function get_billing_company() {
+			return $this->meta['_billing_company'] ?? '';
+		}
+
+		public function get_formatted_billing_full_name() {
+			return $this->meta['_billing_name'] ?? '';
+		}
+
+		public function get_formatted_shipping_full_name() {
+			return '';
+		}
+
 		public function get_status() {
 			return $this->status;
 		}

@@ -805,8 +805,13 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			}
 
 			$customer_name = $customer
-				? trim( $customer->get_billing_first_name() . ' ' . $customer->get_billing_last_name() )
+				? ApiHelpers::sanitize_pagbank_name( $customer->get_billing_first_name() . ' ' . $customer->get_billing_last_name() )
 				: '';
+
+			if ( $customer && $this->is_adding_card() ) {
+				$customer_name = ApiHelpers::get_order_customer_name( CardCheck::get_billing_order( $customer ) );
+			}
+
 			$email         = $customer ? $customer->get_billing_email() : '';
 			$phone         = $customer ? self::get_customer_cellphone( $customer ) : '';
 			$street        = $customer ? $customer->get_billing_address_1() : '';
@@ -817,9 +822,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		} else {
 			$total = $order ? $order->get_total() : 0;
 
-			$customer_name = $order
-				? trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() )
-				: '';
+			$customer_name = $order ? ApiHelpers::get_order_customer_name( $order ) : '';
 			$email         = $order ? $order->get_billing_email() : '';
 			$cellphone     = $order ? (string) $order->get_meta( '_billing_cellphone' ) : '';
 			$phone         = $order && '' === $cellphone ? $order->get_billing_phone() : $cellphone;
@@ -836,7 +839,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				// Name and e-mail take the same normalization the order API
 				// applies, so the 3DS payload and the charge describe the
 				// same customer.
-				'name'  => ApiHelpers::sanitize_pagbank_name( $customer_name ),
+				'name'  => $customer_name,
 				'email' => ApiHelpers::sanitize_pagbank_email( $email ),
 				'phone' => $phone,
 			),
