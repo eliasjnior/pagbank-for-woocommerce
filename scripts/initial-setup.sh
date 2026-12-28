@@ -14,7 +14,8 @@ fi
 WP_URL=${WP_URL:-http://wordpress.localhost}
 
 # The stack boots while the dependencies install and the assets build
-mkdir -p logs
+# Docker would create a missing vendor/ as root, and Composer could not write to it
+mkdir -p logs vendor
 docker compose up -d --wait >logs/docker-up.log 2>&1 &
 docker_up=$!
 ./scripts/composer.sh install
@@ -46,6 +47,8 @@ wp config set SCRIPT_DEBUG true --raw
 wp rewrite structure '/%postname%/'
 
 wp plugin install woocommerce --activate
+# The redirect to WooCommerce's setup wizard would silently end the next `wp plugin` command
+wp transient delete _wc_activation_redirect
 wp plugin activate pagbank-for-woocommerce
 
 # Third-party Brazilian checkout fields, installed but inactive so the plugin's own fields are the
