@@ -2057,6 +2057,38 @@ msgid "Continue"
 msgstr "Continuar"
 
 #: dist/admin/gateway-settings.js
+msgid "View account registration data"
+msgstr "Consultar os dados de cadastro da conta"
+
+#: dist/admin/gateway-settings.js
+msgid "View orders and charges"
+msgstr "Visualizar pedidos e cobranças"
+
+#: dist/admin/gateway-settings.js
+msgid "Create orders and charges"
+msgstr "Criar pedidos e cobranças"
+
+#: dist/admin/gateway-settings.js
+msgid "Refund payments"
+msgstr "Reembolsar pagamentos"
+
+#: dist/admin/gateway-settings.js
+msgid "View split payments"
+msgstr "Visualizar pagamentos divididos"
+
+#: dist/admin/gateway-settings.js
+msgid "Create Checkout PagBank pages"
+msgstr "Criar páginas do Checkout PagBank"
+
+#: dist/admin/gateway-settings.js
+msgid "View Checkout PagBank pages"
+msgstr "Visualizar páginas do Checkout PagBank"
+
+#: dist/admin/gateway-settings.js
+msgid "Update Checkout PagBank pages"
+msgstr "Atualizar páginas do Checkout PagBank"
+
+#: dist/admin/gateway-settings.js
 msgid "The PagBank connection is not available on localhost. Please use a valid domain."
 msgstr "A conexão com o PagBank não está disponível em localhost. Por favor, use um domínio válido."
 
@@ -2097,8 +2129,16 @@ msgid "Connection valid until:"
 msgstr "Conexão válida até:"
 
 #: dist/admin/gateway-settings.js
-msgid "Scopes:"
-msgstr "Escopos:"
+msgid "Permissions:"
+msgstr "Permissões:"
+
+#: dist/admin/gateway-settings.js
+msgid "Granted"
+msgstr "Concedida"
+
+#: dist/admin/gateway-settings.js
+msgid "Missing"
+msgstr "Ausente"
 
 #: dist/admin/gateway-settings.js
 msgid "We recommend reconnecting to PagBank to get new permissions and features."
