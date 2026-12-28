@@ -1,6 +1,15 @@
 import { execFileSync } from "node:child_process";
-import { expect, test } from "@playwright/test";
-import { CARDS, Checkout, CUSTOMER_STATE, mock, waitForOrder } from "./helpers.ts";
+import { expect, type Page, test } from "@playwright/test";
+import {
+	CARDS,
+	Checkout,
+	CUSTOMER_STATE,
+	expectOrderStatus,
+	mock,
+	mockOrder,
+	php,
+	waitForOrder,
+} from "./helpers.ts";
 
 const VENDOR_1 = "ACCO_00000000-0000-0000-0000-000000000001";
 const VENDOR_2 = "ACCO_00000000-0000-0000-0000-000000000002";
@@ -9,11 +18,26 @@ const STORE = "ACCO_00000000-0000-0000-0000-000000000100";
 const marketplace = (name: string) =>
 	execFileSync("./scripts/marketplace.sh", [name], { stdio: ["ignore", "pipe", "pipe"] });
 
+/** Buys one course of each vendor and returns the order. */
+async function buyFromTwoVendors(page: Page, gateway: "pagbank_credit_card" | "pagbank_pix") {
+	const checkout = new Checkout(page, "blocks");
+
+	await checkout.open("mkt-v1-curso", "mkt-v2-curso");
+	await checkout.choose(gateway);
+
+	if (gateway === "pagbank_credit_card") {
+		await checkout.fillCard(gateway, CARDS.approved);
+	}
+
+	await checkout.submit();
+
+	return waitForOrder(page);
+}
+
 test.use({ storageState: CUSTOMER_STATE });
 
-test.beforeAll(() => {
-	test.setTimeout(120_000);
-	marketplace("wcfm");
+test.beforeEach(async () => {
+	await mock("POST", "reset");
 });
 
 test.afterAll(() => {
@@ -21,32 +45,97 @@ test.afterAll(() => {
 	marketplace("off");
 });
 
-test.beforeEach(async () => {
-	await mock("POST", "reset");
-});
+for (const name of ["wcfm", "dokan"] as const) {
+	test.describe(name, () => {
+		test.beforeAll(() => {
+			test.setTimeout(120_000);
+			marketplace(name);
+		});
 
-for (const gateway of ["pagbank_credit_card", "pagbank_pix"] as const) {
-	test(`WCFM splits ${gateway} between two vendors and the store`, async ({ page }) => {
-		const checkout = new Checkout(page, "blocks");
+		for (const gateway of ["pagbank_credit_card", "pagbank_pix"] as const) {
+			test(`splits ${gateway} between two vendors and the store`, async ({ page }) => {
+				await buyFromTwoVendors(page, gateway);
 
-		await checkout.open("mkt-v1-curso", "mkt-v2-curso");
-		await checkout.choose(gateway);
+				const [split] = await mock<
+					Array<{
+						receivers: Array<{ account: { id: string }; amount: { value: number } }>;
+					}>
+				>("GET", "splits");
 
-		if (gateway === "pagbank_credit_card") {
-			await checkout.fillCard(gateway, CARDS.approved);
+				expect(
+					Object.fromEntries(
+						split.receivers.map(({ account, amount }) => [account.id, amount.value]),
+					),
+				).toEqual({ [VENDOR_1]: 10_800, [VENDOR_2]: 10_800, [STORE]: 2_400 });
+			});
 		}
 
-		await checkout.submit();
-		await waitForOrder(page);
+		test("offers only the methods PagBank can split", async ({ page }) => {
+			const methods = (kind: "blocks" | "classic") =>
+				page
+					.locator(
+						kind === "blocks"
+							? 'input[id^="radio-control-wc-payment-method-options-pagbank_"]'
+							: 'input[name="payment_method"][value^="pagbank_"]',
+					)
+					.evaluateAll((inputs) =>
+						inputs.map((input) => (input as HTMLInputElement).value).sort(),
+					);
 
-		const [split] = await mock<
-			Array<{ receivers: Array<{ account: { id: string }; amount: { value: number } }> }>
-		>("GET", "splits");
+			for (const kind of ["blocks", "classic"] as const) {
+				await new Checkout(page, kind).open("mkt-v1-curso");
+				await expect
+					.poll(() => methods(kind))
+					.toEqual(["pagbank_boleto", "pagbank_credit_card", "pagbank_pix"]);
+			}
+		});
 
-		expect(
-			Object.fromEntries(
-				split.receivers.map(({ account, amount }) => [account.id, amount.value]),
-			),
-		).toEqual({ [VENDOR_1]: 10_800, [VENDOR_2]: 10_800, [STORE]: 2_400 });
+		test("does not sell the products of a vendor without an account", async ({ page }) => {
+			await page.goto(`/?p=${php(`echo wc_get_product_id_by_sku( 'mkt-v3-curso' );`)}`);
+			await expect(page.locator(".product .price").first()).toBeVisible();
+			await expect(page.locator("form.cart button[type=submit]")).toHaveCount(0);
+		});
 	});
 }
+
+test("dokan: a refund goes through the order of the vendor and settles the balance", async ({
+	page,
+}) => {
+	// What the vendor can withdraw. PagBank already paid the vendor, so a sale must not change it.
+	const balance = (vendor: string) =>
+		Number(
+			php(
+				`echo dokan()->vendor->get( get_user_by( 'login', '${vendor}' )->ID )->get_balance( false );`,
+			),
+		);
+	const refund = (code: string) =>
+		php(
+			`$o = ${code}; $r = wc_create_refund( array( 'order_id' => $o->get_id(), 'amount' => 60, 'refund_payment' => true ) ); echo is_wp_error( $r ) ? $r->get_error_message() : 'refunded';`,
+		);
+
+	const before = [balance("vendor1"), balance("vendor2")];
+	const id = await buyFromTwoVendors(page, "pagbank_credit_card");
+	const refunded = async () => (await mockOrder(id)).charges?.[0].amount.summary.refunded;
+
+	await expectOrderStatus(id, "processing");
+	php(
+		`foreach ( dokan()->order->get_child_orders( ${id} ) as $o ) { $o->update_status( 'completed' ); }`,
+	);
+	expect(balance("vendor1")).toBeCloseTo(before[0], 2);
+	expect(balance("vendor2")).toBeCloseTo(before[1], 2);
+
+	expect(refund(`wc_get_order( ${id} )`)).toContain("split between vendors");
+	expect(await refunded()).toBe(0);
+
+	expect(
+		refund(
+			`current( array_filter( dokan()->order->get_child_orders( ${id} ), fn( $o ) => (int) $o->get_meta( '_dokan_vendor_id' ) === get_user_by( 'login', 'vendor1' )->ID ) )`,
+		),
+	).toBe("refunded");
+	expect(await refunded()).toBe(6_000);
+
+	// PagBank took R$ 27.00 from each vendor, but only vendor1 gave the money back: the store
+	// owes vendor2 that part, and vendor1 owes the rest of the R$ 54.00 of its own refund.
+	expect(balance("vendor1")).toBeCloseTo(before[0] - 27, 2);
+	expect(balance("vendor2")).toBeCloseTo(before[1] + 27, 2);
+});
