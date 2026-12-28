@@ -54,6 +54,7 @@ export const entries: Record<string, string> = {
 	"admin/order-fields": "src/ui/entries/admin/order-fields.ts",
 	"public/order-received/payment-instructions":
 		"src/ui/entries/public/order-received/payment-instructions/index.tsx",
+	"public/vendor-connect": "src/ui/entries/public/vendor-connect.ts",
 	"public/legacy/checkout-credit-card": "src/ui/entries/public/legacy/checkout-credit-card.ts",
 	"public/legacy/checkout-submission": "src/ui/entries/public/legacy/checkout-submission.ts",
 	"public/legacy/checkout-fields": "src/ui/entries/public/legacy/checkout-fields.ts",

@@ -159,7 +159,7 @@ The plugin automatically splits the payment between the store and its vendors on
 For each vendor:
 
 1. [Log in to the vendor's PagBank account](https://minhaconta.pagbank.com.br/venda-online/integracoes/identificador-de-marketplace) and copy the identifier under *Venda online > Integrações > Identificador para Marketplace*. It starts with `ACCO_`.
-2. In the vendor dashboard, enter the identifier under *Settings > Payment* (Dokan: "PagBank" method; WCFM: "PagBank Marketplace" section). On Dokan, the administrator can also fill it in on the user profile, under *Users*.
+2. In the vendor dashboard, enter the identifier under *Settings > Payment* (Dokan: "PagBank" method; WCFM: "PagBank Marketplace" section), or click *Fill in with my PagBank login* and log in to the vendor's PagBank account: only the account identifier is kept. On Dokan, the administrator can also fill it in on the user profile, under *Users*.
 
 How it works:
 

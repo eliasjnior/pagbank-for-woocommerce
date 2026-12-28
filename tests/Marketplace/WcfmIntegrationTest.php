@@ -416,9 +416,10 @@ class WcfmIntegrationTest extends TestCase {
 		$this->assertCount( 1, $GLOBALS['pagbank_test_rendered_templates'], 'WCFM shows its own payment section' );
 		$this->assertSame(
 			array(
-				'user_id'    => 7,
-				'account_id' => self::VENDOR_A,
-				'standalone' => false,
+				'user_id'           => 7,
+				'account_id'        => self::VENDOR_A,
+				'standalone'        => false,
+				'connect_available' => false,
 			),
 			$GLOBALS['pagbank_test_rendered_templates'][0]['args']
 		);

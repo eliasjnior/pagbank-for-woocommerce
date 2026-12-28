@@ -4,9 +4,10 @@
  *
  * @package PagBank_WooCommerce\Templates
  *
- * @var int    $user_id    Vendor user id.
- * @var string $account_id Saved PagBank account id.
- * @var bool   $standalone Whether the field needs its own collapsible section.
+ * @var int    $user_id           Vendor user id.
+ * @var string $account_id        Saved PagBank account id.
+ * @var bool   $standalone        Whether the field needs its own collapsible section.
+ * @var bool   $connect_available Whether the vendor can fill it by logging in to PagBank.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -36,6 +37,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 		placeholder="ACCO_00000000-0000-0000-0000-000000000000"
 		autocomplete="off"
 	>
+	<?php if ( ! empty( $connect_available ) ) : ?>
+		<p class="wcfm_title wcfm_ele"></p>
+		<p class="wcfm_ele">
+			<button type="button" class="wcfm_submit_button pagbank-vendor-connect" data-target="pagbank_account_id">
+				<?php esc_html_e( 'Fill in with my PagBank login', 'pagbank-for-woocommerce' ); ?>
+			</button>
+			<span class="pagbank-vendor-connect-status" role="status"></span>
+		</p>
+	<?php endif; ?>
 	<p class="wcfm_desc">
 		<a href="https://minhaconta.pagbank.com.br/venda-online/integracoes/identificador-de-marketplace" target="_blank" rel="noopener">
 			<?php esc_html_e( 'Click here to open the Marketplace Identifier page.', 'pagbank-for-woocommerce' ); ?>

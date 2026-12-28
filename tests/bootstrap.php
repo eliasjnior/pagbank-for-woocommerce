@@ -368,6 +368,69 @@ if ( ! function_exists( 'get_woocommerce_currency_symbol' ) ) {
 	}
 }
 
+if ( ! function_exists( 'home_url' ) ) {
+	function home_url( $path = '' ) {
+		return 'https://shop.test/' . ltrim( $path, '/' );
+	}
+}
+
+if ( ! function_exists( 'admin_url' ) ) {
+	function admin_url( $path = '' ) {
+		return 'https://shop.test/wp-admin/' . ltrim( $path, '/' );
+	}
+}
+
+if ( ! function_exists( 'add_query_arg' ) ) {
+	function add_query_arg( $key, $value = null, $url = null ) {
+		$args = is_array( $key ) ? $key : array( $key => $value );
+		$url  = is_array( $key ) ? (string) $value : (string) $url;
+
+		return $url . ( str_contains( $url, '?' ) ? '&' : '?' ) . http_build_query( $args );
+	}
+}
+
+if ( ! interface_exists( 'WC_Logger_Interface' ) ) {
+	interface WC_Logger_Interface {
+	}
+}
+
+if ( ! function_exists( 'wc_get_logger' ) ) {
+	function wc_get_logger() {
+		return new class() implements WC_Logger_Interface {
+			public function __call( $name, $arguments ) {
+				$GLOBALS['pagbank_test_logs'][] = array( $name, $arguments );
+			}
+		};
+	}
+}
+
+if ( ! function_exists( 'wp_parse_args' ) ) {
+	function wp_parse_args( $args, $defaults = array() ) {
+		return array_merge( $defaults, (array) $args );
+	}
+}
+
+// HTTP calls answer from `pagbank_test_http_responses` ([status, body] in order) and are recorded.
+if ( ! function_exists( 'wp_remote_request' ) ) {
+	function wp_remote_request( $url, $args = array() ) {
+		$GLOBALS['pagbank_test_http_requests'][] = array( $url, $args );
+		$response                                = array_shift( $GLOBALS['pagbank_test_http_responses'] ) ?? array( 500, '' );
+
+		return array(
+			'response' => array( 'code' => $response[0] ),
+			'body'     => $response[1],
+		);
+	}
+
+	function wp_remote_retrieve_response_code( $response ) {
+		return $response['response']['code'] ?? 0;
+	}
+
+	function wp_remote_retrieve_body( $response ) {
+		return $response['body'] ?? '';
+	}
+}
+
 // Marketplace-specific shims (WCFM, Dokan, ...) live in their own files.
 foreach ( glob( __DIR__ . '/stubs/*.php' ) as $pagbank_test_stub ) {
 	require_once $pagbank_test_stub;

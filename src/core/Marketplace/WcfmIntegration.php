@@ -330,7 +330,7 @@ class WcfmIntegration extends MarketplaceIntegration {
 	 *
 	 * @param int $vendor_id User id.
 	 */
-	protected function is_vendor( int $vendor_id ): bool {
+	public function is_vendor( int $vendor_id ): bool {
 		return function_exists( 'wcfm_is_vendor' ) && wcfm_is_vendor( $vendor_id );
 	}
 
@@ -503,12 +503,19 @@ class WcfmIntegration extends MarketplaceIntegration {
 	 * @param bool $standalone Whether to draw the collapsible section around the field.
 	 */
 	private function render_settings( int $user_id, bool $standalone ): void {
+		$connect_available = $this->vendor_connect()->is_available( $user_id );
+
+		if ( $connect_available ) {
+			$this->vendor_connect()->enqueue_script();
+		}
+
 		wc_get_template(
 			'my-account/legacy/wcfm-payment-settings.php',
 			array(
-				'user_id'    => $user_id,
-				'account_id' => $this->get_vendor_account_id( $user_id ),
-				'standalone' => $standalone,
+				'user_id'           => $user_id,
+				'account_id'        => $this->get_vendor_account_id( $user_id ),
+				'standalone'        => $standalone,
+				'connect_available' => $connect_available,
 			),
 			'woocommerce/pagbank/',
 			PAGBANK_WOOCOMMERCE_TEMPLATES_PATH

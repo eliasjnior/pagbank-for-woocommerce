@@ -58,6 +58,11 @@ abstract class MarketplaceIntegration {
 	public const SPLIT_GATEWAYS = array( 'pagbank_credit_card', 'pagbank_pix', 'pagbank_boleto' );
 
 	/**
+	 * Fills vendor account ids from a PagBank login.
+	 */
+	private ?VendorConnect $vendor_connect = null;
+
+	/**
 	 * Register the hooks shared by every marketplace.
 	 */
 	protected function register_hooks(): void {
@@ -82,6 +87,19 @@ abstract class MarketplaceIntegration {
 		add_action( 'woocommerce_payment_complete', array( $this, 'maybe_record_vendor_payouts' ) );
 		add_action( 'woocommerce_order_status_processing', array( $this, 'maybe_record_vendor_payouts' ) );
 		add_action( 'woocommerce_order_status_completed', array( $this, 'maybe_record_vendor_payouts' ) );
+
+		$this->vendor_connect()->register_hooks();
+	}
+
+	/**
+	 * Vendor account id capture through a PagBank login.
+	 */
+	public function vendor_connect(): VendorConnect {
+		if ( null === $this->vendor_connect ) {
+			$this->vendor_connect = new VendorConnect( $this );
+		}
+
+		return $this->vendor_connect;
 	}
 
 	/**
@@ -112,6 +130,13 @@ abstract class MarketplaceIntegration {
 	 * @param array    $payouts Per vendor id: `account` and `amount` in cents.
 	 */
 	abstract protected function record_vendor_payouts( WC_Order $order, array $payouts ): void;
+
+	/**
+	 * Whether the user is one of the marketplace's vendors.
+	 *
+	 * @param int $user_id User id.
+	 */
+	abstract public function is_vendor( int $user_id ): bool;
 
 	/**
 	 * Read a vendor's PagBank account id.

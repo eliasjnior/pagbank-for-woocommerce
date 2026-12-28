@@ -637,6 +637,7 @@ msgid "The payment method does not support installments."
 msgstr "O método de pagamento não suporta parcelamento."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Marketplace/VendorConnect.php
 #: src/core/Presentation/ConnectAjaxApi.php
 msgid "Invalid nonce."
 msgstr "Nonce inválido."
@@ -1016,6 +1017,26 @@ msgstr "PagBank: os vendedores %s não têm identificador de conta PagBank e fic
 msgid "One of the vendors in your cart cannot receive payments through PagBank right now. Remove their products and try again."
 msgstr "Um dos vendedores do seu carrinho não pode receber pagamentos pelo PagBank no momento. Remova os produtos dele e tente novamente."
 
+#: src/core/Marketplace/VendorConnect.php
+msgid "Waiting for the PagBank login…"
+msgstr "Aguardando o login no PagBank…"
+
+#: src/core/Marketplace/VendorConnect.php
+msgid "PagBank account connected."
+msgstr "Conta PagBank conectada."
+
+#: src/core/Marketplace/VendorConnect.php
+msgid "Could not get your PagBank account. Try again or type the identifier."
+msgstr "Não foi possível obter a sua conta PagBank. Tente novamente ou digite o identificador."
+
+#: src/core/Marketplace/VendorConnect.php
+msgid "Allow pop-ups for this site to log in to PagBank."
+msgstr "Permita pop-ups neste site para entrar no PagBank."
+
+#: src/core/Marketplace/VendorConnect.php
+msgid "The PagBank login was cancelled."
+msgstr "O login no PagBank foi cancelado."
+
 #: src/core/Marketplace/WcfmIntegration.php
 msgid "PagBank: the refund was debited from every split receiver, the store and the vendors alike, in proportion to what each one received."
 msgstr "PagBank: o reembolso foi debitado de todos os recebedores do split, a loja e os vendedores, na proporção do que cada um recebeu."
@@ -1130,6 +1151,10 @@ msgstr "O PagBank respondeu com o status HTTP %1$d (%2$s)."
 #: src/core/Presentation/Api.php
 msgid "PagBank answered without the new token data."
 msgstr "O PagBank respondeu sem os dados do novo token."
+
+#: src/core/Presentation/Api.php
+msgid "PagBank answered without the account id."
+msgstr "O PagBank respondeu sem o identificador da conta."
 
 #. translators: %1$s: order id, %2$s: blog name.
 #: src/core/Presentation/ApiHelpers.php
@@ -2045,6 +2070,11 @@ msgstr "ATENÇÃO: Este código Pix expira em %s."
 #: src/templates/my-account/legacy/dokan-payment-settings.php
 msgid "Identifier"
 msgstr "Identificador"
+
+#: src/templates/my-account/legacy/dokan-payment-settings.php
+#: src/templates/my-account/legacy/wcfm-payment-settings.php
+msgid "Fill in with my PagBank login"
+msgstr "Preencher com o meu login PagBank"
 
 #: src/templates/my-account/legacy/dokan-payment-settings.php
 msgid "The account that receives your share of each sale, directly in PagBank. Without it, your products cannot be purchased."

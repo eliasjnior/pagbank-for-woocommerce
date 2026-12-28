@@ -397,9 +397,19 @@ class DokanIntegration extends MarketplaceIntegration {
 			return;
 		}
 
+		$vendor_id         = $this->get_current_vendor_id();
+		$connect_available = $this->vendor_connect()->is_available( $vendor_id );
+
+		if ( $connect_available ) {
+			$this->vendor_connect()->enqueue_script();
+		}
+
 		wc_get_template(
 			'my-account/legacy/dokan-payment-settings.php',
-			array( 'account_id' => $this->get_vendor_account_id( $this->get_current_vendor_id() ) ),
+			array(
+				'account_id'        => $this->get_vendor_account_id( $vendor_id ),
+				'connect_available' => $connect_available,
+			),
 			'woocommerce/pagbank/',
 			PAGBANK_WOOCOMMERCE_TEMPLATES_PATH
 		);
@@ -625,7 +635,7 @@ class DokanIntegration extends MarketplaceIntegration {
 	 *
 	 * @param int $user_id User id.
 	 */
-	protected function is_vendor( int $user_id ): bool {
+	public function is_vendor( int $user_id ): bool {
 		// Dokan grants `dokandar` to administrators too; their products are the store's.
 		return $user_id > 0
 			&& function_exists( 'dokan_is_user_seller' )

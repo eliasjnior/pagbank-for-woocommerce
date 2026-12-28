@@ -4,7 +4,8 @@
  *
  * @package PagBank_WooCommerce\Templates
  *
- * @var string $account_id Account id saved for the vendor.
+ * @var string $account_id        Account id saved for the vendor.
+ * @var bool   $connect_available Whether the vendor can fill it by logging in to PagBank.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -28,6 +29,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 				placeholder="ACCO_XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
 			>
 		</div>
+		<?php if ( ! empty( $connect_available ) ) : ?>
+			<p>
+				<button type="button" class="dokan-btn dokan-btn-default pagbank-vendor-connect" data-target="pagbank_account_id">
+					<?php esc_html_e( 'Fill in with my PagBank login', 'pagbank-for-woocommerce' ); ?>
+				</button>
+				<span class="pagbank-vendor-connect-status" role="status"></span>
+			</p>
+		<?php endif; ?>
 		<input type="hidden" name="dokan_update_payment_settings">
 		<p class="help-block">
 			<?php esc_html_e( 'The account that receives your share of each sale, directly in PagBank. Without it, your products cannot be purchased.', 'pagbank-for-woocommerce' ); ?>

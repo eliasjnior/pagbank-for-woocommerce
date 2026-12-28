@@ -22,6 +22,11 @@ class FakeMarketplace extends MarketplaceIntegration {
 	public $vendors_by_product = array();
 	public $earnings           = array();
 	public $recorded           = array();
+	public $vendors            = array( 7, 9 );
+
+	public function is_vendor( int $user_id ): bool {
+		return in_array( $user_id, $this->vendors, true );
+	}
 
 	public function get_product_vendor_id( int $product_id ): int {
 		return $this->vendors_by_product[ $product_id ] ?? 0;
