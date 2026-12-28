@@ -65,7 +65,7 @@ pnpm bump <major|minor|patch|X.Y.Z>
 # Check that every version declaration matches package.json
 pnpm check:version
 
-# Generate languages/pagbank-for-woocommerce.pot (needs a production build in dist/)
+# Generate languages/pagbank-for-woocommerce.pot, references without line numbers (needs a production build in dist/)
 pnpm make:pot
 
 # Regenerate the .pot, merge it into the pt_BR .po, compile it, then check it
