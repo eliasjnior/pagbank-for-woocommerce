@@ -61,6 +61,8 @@ interface GatewayConfig {
 		threeds_allow_unauthenticated: boolean;
 		api_3ds_session_url: string;
 		threeds_nonce: string;
+		/** PagBank card id of the saved cards that must go through 3DS, by payment token id. */
+		threeds_saved_cards: Record<string, string>;
 		environment: "sandbox" | "production";
 	};
 }
@@ -143,6 +145,12 @@ const fetch3DSSession = async (gateway: GatewayConfig): Promise<ThreeDSSession> 
 	return data.data;
 };
 
+/**
+ * Amount charged and refunded right away when the order total is zero, such as
+ * on a subscription with a free trial.
+ */
+const CARD_CHECK_AMOUNT = 100;
+
 interface ThreeDSBillingAddress {
 	street: string;
 	number: string;
@@ -160,9 +168,7 @@ interface ThreeDSCustomerPhone {
 }
 
 interface ThreeDSAuthParams {
-	cardNumber: string;
-	expMonth: string;
-	expYear: string;
+	card: { number: string; expMonth: string; expYear: string } | { id: string };
 	cardHolder: string;
 	amount: number;
 	installments: number;
@@ -210,14 +216,10 @@ const authenticate3DS = async (
 				paymentMethod: {
 					type: gateway.card_type,
 					installments: gateway.card_type === "DEBIT_CARD" ? 1 : params.installments,
-					card: {
-						number: params.cardNumber,
-						expMonth: params.expMonth,
-						expYear: params.expYear,
-						holder: {
-							name: sanitizedCardHolder,
-						},
-					},
+					card:
+						"id" in params.card
+							? params.card
+							: { ...params.card, holder: { name: sanitizedCardHolder } },
 				},
 				amount: {
 					value: params.amount,
@@ -396,6 +398,78 @@ const submitCheckoutError = (errorMessage: string): void => {
 	}
 };
 
+/**
+ * Run 3DS for the payment and write its outcome in the hidden fields.
+ *
+ * Throws the message to show when the payment cannot go on.
+ */
+const authenticatePayment = async (
+	gateway: GatewayConfig,
+	card: ThreeDSAuthParams["card"],
+	cardHolder: string,
+): Promise<void> => {
+	const prefix = gateway.card_field_prefix;
+
+	const threedsIdInput = document.getElementById(
+		`${prefix}-threeds-id`,
+	) as HTMLInputElement | null;
+
+	const threedsStatusInput = document.getElementById(
+		`${prefix}-threeds-status`,
+	) as HTMLInputElement | null;
+
+	const installmentsSelect = document.getElementById(
+		`${prefix}-installments`,
+	) as HTMLSelectElement | null;
+
+	const installments = installmentsSelect ? Number.parseInt(installmentsSelect.value, 10) : 1;
+
+	// PagBank's 3DS SDK expects amount.value in cents, matching the order POST.
+	// Prefer the selected option's data-amount-cents (set per-plan in
+	// setInstallments for transfer-of-interest, so the WITH-interest total is
+	// authenticated). Fall back to the select-level data-amount-cents (cart
+	// total in cents) and finally to the PHP-rendered snapshot — the
+	// snapshot is the only source for debit and for the order-pay page.
+	const selectedOption = installmentsSelect?.options[installmentsSelect.selectedIndex];
+	const optionAmountCents = selectedOption?.getAttribute("data-amount-cents");
+	const selectAmountCents = installmentsSelect?.getAttribute("data-amount-cents");
+
+	const threeDSContext = collectThreeDSData(gateway, cardHolder);
+	const amount =
+		Number.parseInt(optionAmountCents || selectAmountCents || "0", 10) ||
+		threeDSContext.amount ||
+		CARD_CHECK_AMOUNT;
+
+	const result = await authenticate3DS(gateway, {
+		card,
+		cardHolder,
+		amount,
+		installments,
+		customer: threeDSContext.customer,
+		billingAddress: threeDSContext.billingAddress,
+	});
+
+	if (result.status !== "AUTH_FLOW_COMPLETED") {
+		console.warn("PagBank 3DS authentication status:", result.status);
+	}
+
+	if (result.status === "CHANGE_PAYMENT_METHOD") {
+		throw new Error(gateway.messages.threeds_change_payment_method);
+	}
+
+	if (result.status === "AUTH_NOT_SUPPORTED") {
+		if (!gateway.settings.threeds_allow_unauthenticated || !threedsStatusInput) {
+			throw new Error(gateway.messages.threeds_not_supported);
+		}
+
+		threedsStatusInput.value = result.status;
+	}
+
+	if (result.status === "AUTH_FLOW_COMPLETED" && result.id && threedsIdInput) {
+		threedsIdInput.value = result.id;
+	}
+};
+
 const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> => {
 	const prefix = gateway.card_field_prefix;
 
@@ -403,11 +477,17 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 		`[name=wc-${gateway.gateway_id}-payment-token]:checked`,
 	) as HTMLInputElement | null;
 
-	if (selectedPaymentToken !== null && selectedPaymentToken.value !== "new") {
-		return true;
-	}
-
 	try {
+		if (selectedPaymentToken !== null && selectedPaymentToken.value !== "new") {
+			const cardId = gateway.settings.threeds_saved_cards[selectedPaymentToken.value];
+
+			if (cardId) {
+				await authenticatePayment(gateway, { id: cardId }, "");
+			}
+
+			return true;
+		}
+
 		const cardHolderInput = document.getElementById(
 			`${prefix}-card-holder`,
 		) as HTMLInputElement | null;
@@ -529,14 +609,6 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 			`${prefix}-card-bin`,
 		) as HTMLInputElement | null;
 
-		const threedsIdInput = document.getElementById(
-			`${prefix}-threeds-id`,
-		) as HTMLInputElement | null;
-
-		const threedsStatusInput = document.getElementById(
-			`${prefix}-threeds-status`,
-		) as HTMLInputElement | null;
-
 		if (!encryptedCardInput) {
 			throw new Error(gateway.messages.invalid_encrypted_card);
 		} else if (!cardBinInput) {
@@ -548,64 +620,16 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 		encryptedCardInput.value = encryptedCard.encryptedCard;
 		cardBinInput.value = card.number.substring(0, 6);
 
-		// 3DS Authentication
 		if (gateway.settings.threeds_enabled) {
-			const installmentsSelect = document.getElementById(
-				`${prefix}-installments`,
-			) as HTMLSelectElement | null;
-
-			const installments = installmentsSelect
-				? Number.parseInt(installmentsSelect.value, 10)
-				: 1;
-
-			// PagBank's 3DS SDK expects amount.value in cents, matching the order POST.
-			// Prefer the selected option's data-amount-cents (set per-plan in
-			// setInstallments for transfer-of-interest, so the WITH-interest total is
-			// authenticated). Fall back to the select-level data-amount-cents (cart
-			// total in cents) and finally to the PHP-rendered snapshot — the
-			// snapshot is the only source for debit and for the order-pay page.
-			const selectedOption = installmentsSelect?.options[installmentsSelect.selectedIndex];
-			const optionAmountCents = selectedOption?.getAttribute("data-amount-cents");
-			const selectAmountCents = installmentsSelect?.getAttribute("data-amount-cents");
-
-			const threeDSContext = collectThreeDSData(gateway, card.holder);
-			const amount = Number.parseInt(
-				optionAmountCents ||
-					selectAmountCents ||
-					(threeDSContext.amount > 0 ? String(threeDSContext.amount) : "0"),
-				10,
+			await authenticatePayment(
+				gateway,
+				{
+					number: card.number,
+					expMonth: card.expirationDate.month,
+					expYear: card.expirationDate.year,
+				},
+				card.holder,
 			);
-
-			const result = await authenticate3DS(gateway, {
-				cardNumber: card.number,
-				expMonth: card.expirationDate.month,
-				expYear: card.expirationDate.year,
-				cardHolder: card.holder,
-				amount,
-				installments,
-				customer: threeDSContext.customer,
-				billingAddress: threeDSContext.billingAddress,
-			});
-
-			if (result.status !== "AUTH_FLOW_COMPLETED") {
-				console.warn("PagBank 3DS authentication status:", result.status);
-			}
-
-			if (result.status === "CHANGE_PAYMENT_METHOD") {
-				throw new Error(gateway.messages.threeds_change_payment_method);
-			}
-
-			if (result.status === "AUTH_NOT_SUPPORTED") {
-				if (!gateway.settings.threeds_allow_unauthenticated || !threedsStatusInput) {
-					throw new Error(gateway.messages.threeds_not_supported);
-				}
-
-				threedsStatusInput.value = result.status;
-			}
-
-			if (result.status === "AUTH_FLOW_COMPLETED" && result.id && threedsIdInput) {
-				threedsIdInput.value = result.id;
-			}
 		}
 
 		return true;

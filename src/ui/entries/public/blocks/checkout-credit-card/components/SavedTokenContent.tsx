@@ -11,8 +11,10 @@ import type {
 } from "@woocommerce/types";
 import { useEffect, useRef } from "react";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
+import { use3DS } from "../../shared";
 import { useInstallments } from "../hooks/useInstallments";
 import { settings } from "../settings";
+import { authenticatePayment } from "../threeds";
 import { InstallmentsSelect } from "./InstallmentsSelect";
 
 interface SavedTokenContentProps {
@@ -29,36 +31,60 @@ export const SavedTokenContent = ({
 	emitResponse,
 	billing,
 }: SavedTokenContentProps): JSX.Element | null => {
+	const { authenticate, isAuthenticating } = use3DS({ settings, cardType: "CREDIT_CARD" });
+
 	const { installments, setInstallments, installmentPlans, isLoading } = useInstallments({
 		cartTotalInCents: billing.cartTotal.value,
 		paymentToken: token,
 	});
 
-	// Ref for installments to avoid re-registering callback
-	const installmentsRef = useRef(installments);
+	// Ref for the payment data to avoid re-registering callback
+	const paymentRef = useRef({ installments, installmentPlans, billing });
 
 	useEffect(() => {
-		installmentsRef.current = installments;
-	}, [installments]);
+		paymentRef.current = { installments, installmentPlans, billing };
+	}, [installments, installmentPlans, billing]);
 
 	// Payment setup handler for saved token
 	// biome-ignore lint/correctness/useExhaustiveDependencies: eventRegistration and emitResponse are stable WooCommerce Blocks references.
 	useEffect(() => {
 		const unsubscribe = eventRegistration.onPaymentSetup(async () => {
+			const cardId = settings.threeds_saved_cards?.[token];
+			let threedsFields: Record<string, string> = {};
+
+			if (cardId) {
+				const result = await authenticatePayment({
+					authenticate,
+					card: { id: cardId },
+					...paymentRef.current,
+				});
+
+				if ("error" in result) {
+					return {
+						type: emitResponse.responseTypes.ERROR,
+						message: result.error,
+						messageContext: emitResponse.noticeContexts.PAYMENTS,
+					};
+				}
+
+				threedsFields = result.fields;
+			}
+
 			return {
 				type: emitResponse.responseTypes.SUCCESS,
 				meta: {
 					paymentMethodData: {
 						[SUBMISSION_ID_FIELD]: createSubmissionId(),
 						"wc-pagbank_credit_card-payment-token": token,
-						"pagbank_credit_card-installments": installmentsRef.current,
+						"pagbank_credit_card-installments": paymentRef.current.installments,
+						...threedsFields,
 					},
 				},
 			};
 		});
 
 		return unsubscribe;
-	}, [token]);
+	}, [token, authenticate]);
 
 	if (!settings.installments_enabled || settings.cart_has_subscription) {
 		return null;
@@ -71,7 +97,7 @@ export const SavedTokenContent = ({
 				value={installments}
 				onChange={setInstallments}
 				plans={installmentPlans}
-				isLoading={isLoading}
+				isLoading={isLoading || isAuthenticating}
 			/>
 		</div>
 	);

@@ -72,6 +72,35 @@ class ThreeDSAuthenticationTest extends TestCase {
 	}
 
 	/**
+	 * A saved card authenticates on every purchase unless the store asks only once and it already did.
+	 *
+	 * @dataProvider saved_card_provider
+	 *
+	 * @param bool   $enabled  Whether the gateway uses 3DS.
+	 * @param string $mode     Setting for saved cards.
+	 * @param string $status   Status stored on the card.
+	 * @param bool   $expected Expected result.
+	 */
+	public function test_saved_card_requires_authentication( bool $enabled, string $mode, string $status, bool $expected ): void {
+		$this->assertSame( $expected, ThreeDSAuthentication::saved_card_requires_authentication( $enabled, $mode, $status ) );
+	}
+
+	/**
+	 * Cases for test_saved_card_requires_authentication.
+	 */
+	public function saved_card_provider(): array {
+		return array(
+			'3DS disabled'                          => array( false, 'every_purchase', '', false ),
+			'every purchase, new to 3DS'            => array( true, 'every_purchase', '', true ),
+			'every purchase, already authenticated' => array( true, 'every_purchase', 'AUTHENTICATED', true ),
+			'once, saved before 3DS was enabled'    => array( true, 'once', '', true ),
+			'once, already authenticated'           => array( true, 'once', 'AUTHENTICATED', false ),
+			'once, issuer did not authenticate'     => array( true, 'once', 'NOT_AUTHENTICATED', true ),
+			'unknown mode falls back to always'     => array( true, '', 'AUTHENTICATED', true ),
+		);
+	}
+
+	/**
 	 * Only AUTHENTICATED shifts the liability to the issuer.
 	 */
 	public function test_is_liability_shifted(): void {

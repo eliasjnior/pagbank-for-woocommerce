@@ -11,18 +11,12 @@ import type {
 } from "@woocommerce/types";
 import { decodeEntities } from "@wordpress/html-entities";
 import cardValidator from "card-validator";
-import parsePhoneNumber from "libphonenumber-js/mobile";
 import { useEffect, useRef, useState } from "react";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
-import {
-	CardFormFields,
-	convertTwoDigitsYearToFourDigits,
-	getCardBin,
-	type ThreeDSAuthenticateParams,
-	use3DS,
-} from "../../shared";
+import { CardFormFields, convertTwoDigitsYearToFourDigits, getCardBin, use3DS } from "../../shared";
 import { useInstallments } from "../hooks/useInstallments";
 import { settings } from "../settings";
+import { authenticatePayment } from "../threeds";
 import { InstallmentsSelect } from "./InstallmentsSelect";
 
 interface ContentProps {
@@ -87,6 +81,12 @@ export const Content = ({
 	useEffect(() => {
 		billingRef.current = billing;
 	}, [billing]);
+
+	const installmentPlansRef = useRef(installmentPlans);
+
+	useEffect(() => {
+		installmentPlansRef.current = installmentPlans;
+	}, [installmentPlans]);
 
 	// Payment setup handler - register only once
 	// biome-ignore lint/correctness/useExhaustiveDependencies: eventRegistration and emitResponse are stable WooCommerce Blocks references.
@@ -188,101 +188,31 @@ export const Content = ({
 					};
 				}
 
-				// 3DS Authentication if enabled
-				let threedsId: string | undefined;
-				let threedsStatus: string | undefined;
+				let threedsFields: Record<string, string> = {};
 
 				if (is3DSEnabled) {
-					const cellphone = parsePhoneNumber(
-						currentBilling.billingData["pagbank/cellphone"],
-						"BR",
-					);
-
-					if (!cellphone) {
-						return {
-							type: emitResponse.responseTypes.ERROR,
-							message: settings.messages.invalid_cellphone,
-							messageContext: emitResponse.noticeContexts.PAYMENTS,
-						};
-					}
-
-					if (cellphone.getType() !== "MOBILE") {
-						return {
-							type: emitResponse.responseTypes.ERROR,
-							message: settings.messages.invalid_cellphone,
-							messageContext: emitResponse.noticeContexts.PAYMENTS,
-						};
-					}
-
-					const threeDSParams: ThreeDSAuthenticateParams = {
-						customer: {
-							name: `${currentBilling.billingData.first_name} ${currentBilling.billingData.last_name}`,
-							email: currentBilling.billingData.email,
-							phones: [
-								{
-									country: cellphone.countryCallingCode,
-									area: cellphone.nationalNumber
-										.replace(/\D/g, "")
-										.substring(0, 2),
-									number: cellphone.nationalNumber
-										.replace(/\D/g, "")
-										.substring(2),
-									type: "MOBILE",
-								},
-							],
-						},
+					const result = await authenticatePayment({
+						authenticate,
+						billing: currentBilling,
 						card: {
 							number: cardNumber,
 							expMonth,
 							expYear,
-							holder: {
-								name: holder.trim(),
-							},
+							holder: { name: holder.trim() },
 						},
-						amount: {
-							value: currentBilling.cartTotal.value,
-							currency: currentBilling.currency.code,
-						},
-						installments: Number.parseInt(installments, 10),
-						billingAddress: {
-							street: currentBilling.billingData.address_1,
-							number: currentBilling.billingData["pagbank/address-number"],
-							regionCode: currentBilling.billingData.state,
-							country: "BRA",
-							city: currentBilling.billingData.city,
-							postalCode: currentBilling.billingData.postcode.replace(/\D/g, ""),
-						},
-					};
+						installments,
+						installmentPlans: installmentPlansRef.current,
+					});
 
-					const result = await authenticate(threeDSParams);
-
-					if (result.status !== "AUTH_FLOW_COMPLETED") {
-						console.warn("PagBank 3DS authentication status:", result.status);
-					}
-
-					if (result.status === "CHANGE_PAYMENT_METHOD") {
+					if ("error" in result) {
 						return {
 							type: emitResponse.responseTypes.ERROR,
-							message: settings.messages.threeds_change_payment_method,
+							message: result.error,
 							messageContext: emitResponse.noticeContexts.PAYMENTS,
 						};
 					}
 
-					if (result.status === "AUTH_FLOW_COMPLETED" && result.id) {
-						threedsId = result.id;
-					}
-
-					if (result.status === "AUTH_NOT_SUPPORTED") {
-						if (settings.threeds_allow_unauthenticated) {
-							threedsStatus = result.status;
-						} else {
-							return {
-								type: emitResponse.responseTypes.ERROR,
-								message: settings.messages.threeds_not_supported,
-								messageContext: emitResponse.noticeContexts.PAYMENTS,
-							};
-						}
-					}
+					threedsFields = result.fields;
 				}
 
 				// Return success with payment data
@@ -295,12 +225,7 @@ export const Content = ({
 							"pagbank_credit_card-card-holder": holder.trim(),
 							"pagbank_credit_card-card-bin": cardBin,
 							"pagbank_credit_card-installments": installments,
-							...(threedsId && {
-								"pagbank_credit_card-threeds-id": threedsId,
-							}),
-							...(threedsStatus && {
-								"pagbank_credit_card-threeds-status": threedsStatus,
-							}),
+							...threedsFields,
 							...(shouldSavePayment && {
 								"wc-pagbank_credit_card-payment-token": "new",
 								"wc-pagbank_credit_card-new-payment-method": "true",

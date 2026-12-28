@@ -53,6 +53,14 @@ class ThreeDSAuthentication {
 	public const LEGACY_OPTION = 'threeds_allow_unsupported';
 
 	/**
+	 * Credit card setting with how often a saved card goes through 3DS.
+	 */
+	public const SAVED_CARDS_OPTION = 'threeds_saved_cards';
+
+	public const SAVED_CARDS_EVERY_PURCHASE = 'every_purchase';
+	public const SAVED_CARDS_ONCE           = 'once';
+
+	/**
 	 * Gateway whose payments carry the 3DS outcome.
 	 */
 	private const GATEWAY_ID = 'pagbank_credit_card';
@@ -107,6 +115,23 @@ class ThreeDSAuthentication {
 
 		return 'yes' === ( $settings['threeds_enabled'] ?? 'no' )
 			&& 'yes' === ( $settings[ self::OPTION ] ?? 'no' );
+	}
+
+	/**
+	 * Whether a purchase with a saved card must go through 3DS.
+	 *
+	 * Cards saved before 3DS was enabled carry no status, so they always authenticate.
+	 *
+	 * @param bool   $threeds_enabled Whether the gateway uses 3DS.
+	 * @param string $mode            Value of SAVED_CARDS_OPTION.
+	 * @param string $card_status     3DS status stored on the card.
+	 */
+	public static function saved_card_requires_authentication( bool $threeds_enabled, string $mode, string $card_status ): bool {
+		if ( ! $threeds_enabled ) {
+			return false;
+		}
+
+		return self::SAVED_CARDS_ONCE !== $mode || ! self::is_liability_shifted( $card_status );
 	}
 
 	/**

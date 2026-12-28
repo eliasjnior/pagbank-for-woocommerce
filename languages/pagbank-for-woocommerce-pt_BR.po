@@ -469,6 +469,26 @@ msgid "Accepts cards that are not eligible for 3DS and charges the issuer did no
 msgstr "Aceita cartões não elegíveis ao 3DS e cobranças que o emissor não autenticou. Nesses pagamentos não há transferência de responsabilidade: chargebacks por fraude ficam com a loja. Desativado, esses pagamentos são cancelados na hora e o cliente é orientado a usar outro cartão."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "3DS on saved cards"
+msgstr "3DS em cartões salvos"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "With \"Only once per card\", the customer authenticates when adding the card or on the first purchase with it. On the following purchases, the store bears fraud chargebacks."
+msgstr "Com \"Somente uma vez por cartão\", o cliente autentica ao adicionar o cartão ou na primeira compra com ele. Nas compras seguintes, a loja responde por chargebacks de fraude."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "On every purchase"
+msgstr "Em toda compra"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Only once per card"
+msgstr "Somente uma vez por cartão"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Fields not found."
 msgstr "Campos não encontrados."
 
@@ -751,8 +771,8 @@ msgid "The number of installments is invalid."
 msgstr "A quantidade de parcelas é inválida."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "3DS authentication is required for new cards."
-msgstr "A autenticação 3DS é obrigatória para novos cartões."
+msgid "3DS authentication is required for this card."
+msgstr "A autenticação 3DS é obrigatória para este cartão."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "3DS authentication is not enabled."
