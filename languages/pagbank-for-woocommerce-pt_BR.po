@@ -1605,6 +1605,14 @@ msgid "PagBank refused the connection credentials of the store. Reconnect your P
 msgstr "O PagBank recusou as credenciais da conexão da loja. Reconecte a sua conta do PagBank nas configurações do plugin."
 
 #: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank declined a card payment for a reason on the store's side, not the customer's card."
+msgstr "O PagBank recusou um pagamento com cartão por um motivo do lado da loja, não do cartão do cliente."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "Contact PagBank support with the decline code below and the last affected order."
+msgstr "Entre em contato com o suporte do PagBank informando o código de recusa abaixo e o último pedido afetado."
+
+#: src/core/Presentation/OrderErrorAlerts.php
 msgid "PagBank reported that the connected account is not allowed to perform this operation."
 msgstr "O PagBank informou que a conta conectada não tem permissão para esta operação."
 

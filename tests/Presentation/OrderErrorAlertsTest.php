@@ -181,4 +181,63 @@ class OrderErrorAlertsTest extends TestCase {
 		$this->assertTrue( OrderErrorAlerts::is_resolved_by( 'production:unauthorized', $pix, 'production', 'pagbank_boleto' ) );
 		$this->assertFalse( OrderErrorAlerts::is_resolved_by( 'sandbox:unauthorized', $pix, 'production', 'pagbank_boleto' ) );
 	}
+
+	/**
+	 * A decline comes back on a created order, so only an authorized charge of the same gateway clears it.
+	 */
+	public function test_merchant_decline_is_resolved_by_an_authorized_charge_only(): void {
+		$alert = array( 'gateway' => 'pagbank_credit_card' );
+		$id    = 'production:' . OrderErrorAlerts::KEY_MERCHANT_DECLINE;
+
+		$this->assertFalse( OrderErrorAlerts::is_resolved_by( $id, $alert, 'production', 'pagbank_credit_card' ) );
+		$this->assertFalse( OrderErrorAlerts::is_resolved_by( $id, $alert, 'production', 'pagbank_credit_card', array( 'status' => 'DECLINED' ) ) );
+		$this->assertFalse( OrderErrorAlerts::is_resolved_by( $id, $alert, 'production', 'pagbank_credit_card', array( 'status' => 'IN_ANALYSIS' ) ) );
+		$this->assertFalse( OrderErrorAlerts::is_resolved_by( $id, $alert, 'production', 'pagbank_google_pay', array( 'status' => 'PAID' ) ) );
+		$this->assertTrue( OrderErrorAlerts::is_resolved_by( $id, $alert, 'production', 'pagbank_credit_card', array( 'status' => 'PAID' ) ) );
+		$this->assertTrue( OrderErrorAlerts::is_resolved_by( $id, $alert, 'production', 'pagbank_credit_card', array( 'status' => 'AUTHORIZED' ) ) );
+	}
+
+	/**
+	 * Only declines the store must solve become alerts, described with the codes the admin gives PagBank support.
+	 */
+	public function test_describe_merchant_decline(): void {
+		$merchant = array(
+			'payment_response' => array(
+				'code'     => '20017',
+				'message'  => 'TRANSACAO NAO PERMITIDA',
+				'raw_data' => array( 'reason_code' => '03' ),
+			),
+		);
+
+		$this->assertSame( 'TRANSACAO NAO PERMITIDA (code 20017, reason_code 03)', OrderErrorAlerts::describe_merchant_decline( $merchant ) );
+		$this->assertSame(
+			'LOJISTA, CONTATE O ADQUIRENTE (code 20999)',
+			OrderErrorAlerts::describe_merchant_decline(
+				array(
+					'payment_response' => array(
+						'code'    => '20999',
+						'message' => 'LOJISTA, CONTATE O ADQUIRENTE',
+					),
+				)
+			)
+		);
+		$this->assertNull( OrderErrorAlerts::describe_merchant_decline( array( 'payment_response' => array( 'code' => '20003' ) ) ) );
+		$this->assertNull( OrderErrorAlerts::describe_merchant_decline( array( 'status' => 'DECLINED' ) ) );
+	}
+
+	/**
+	 * A customer-side decline only gets the order note, once per charge.
+	 */
+	public function test_customer_side_decline_only_adds_the_note(): void {
+		$order  = new WC_Order( 1, 'pagbank_credit_card' );
+		$charge = array(
+			'id'               => 'CHAR_1',
+			'payment_response' => array( 'code' => '20003' ),
+		);
+
+		OrderErrorAlerts::handle_declined_charge( 'production', $order, $charge );
+		OrderErrorAlerts::handle_declined_charge( 'production', $order, $charge );
+
+		$this->assertCount( 1, $order->notes );
+	}
 }
