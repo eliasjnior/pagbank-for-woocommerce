@@ -8,8 +8,9 @@
  *   física) and the CNPJ + Razão Social fields (Pessoa jurídica).
  * - The optional fields (IE, IM, RG, date of birth, gender) follow the country,
  *   the person type and, for the IE, whether the company is a taxpayer.
- * - CPF, CNPJ and cellphone inputs are masked as the customer types, and
- *   prefilled values are formatted on load.
+ * - CPF, CNPJ, cellphone and, if the store wants it, postal code and phone are
+ *   masked as the customer types, and prefilled values are formatted on load.
+ * - The postal code fills in the address, if the store wants it.
  *
  * Uses delegated listeners so the behavior survives the classic checkout DOM
  * churn (`updated_checkout` fragment replacements).
@@ -17,19 +18,17 @@
 
 import jQuery from "jquery";
 
-import {
-	caretPositionForCount,
-	countSignificantChars,
-	formatCellphone,
-	formatCnpj,
-	formatCpf,
-} from "@/shared/masks";
+import { createAddressLookup, type LookupConfig } from "@/shared/address-lookup";
+import { applyFieldMask, type Mask } from "@/shared/masks";
 import { syncNoNumber } from "@/shared/no-number";
 
 interface CheckoutFieldsConfig {
 	alphanumeric_cnpj: boolean;
 	document: boolean;
-	cellphone: boolean;
+	/** The fields formatted while the customer types. */
+	masks: Mask[];
+	/** How to look an address up by postal code, or null when the store does not. */
+	lookup: LookupConfig | null;
 	/** The only person type the store sells to, or empty when the customer chooses. */
 	person_type: "" | "1" | "2";
 	/** Suffixes of the address fields that are ours. */
@@ -54,7 +53,8 @@ declare global {
 const config: CheckoutFieldsConfig = window.PagBankCheckoutFieldsConfig ?? {
 	alphanumeric_cnpj: true,
 	document: true,
-	cellphone: true,
+	masks: ["cpf", "cnpj", "cellphone"],
+	lookup: null,
 	person_type: "",
 	address_fields: ["number", "neighborhood", "cellphone"],
 	company: true,
@@ -62,23 +62,16 @@ const config: CheckoutFieldsConfig = window.PagBankCheckoutFieldsConfig ?? {
 	no_number: "",
 };
 
-const applyMask = (
-	input: HTMLInputElement,
-	format: (value: string) => string,
-	isAlphanumeric: boolean,
-): void => {
-	const caret = input.selectionStart ?? input.value.length;
-	const significantBefore = countSignificantChars(input.value, caret, isAlphanumeric);
-	const formatted = format(input.value);
+const setPlainValue = (input: HTMLInputElement, value: string): void => {
+	input.value = value;
+};
 
-	if (formatted === input.value) {
-		return;
-	}
+/** The mask of an input, if it is ours to format and the address is in Brazil. */
+const maskFor = (id: string): Mask | undefined => {
+	const [, type, field] = id.match(/^(billing|shipping)_(.+)$/) ?? [];
+	const mask = config.masks.find((candidate) => candidate === field);
 
-	input.value = formatted;
-
-	const newCaret = caretPositionForCount(formatted, significantBefore, isAlphanumeric);
-	input.setSelectionRange(newCaret, newCaret);
+	return mask && countryIsBrazil(type as "billing" | "shipping") ? mask : undefined;
 };
 
 /**
@@ -237,25 +230,35 @@ const applyVisibility = (): void => {
  * Format prefilled values (e.g. from customer meta) on load.
  */
 const formatPrefilledValues = (): void => {
-	if (config.document) {
-		const cpf = document.getElementById("billing_cpf") as HTMLInputElement | null;
-		if (cpf?.value) {
-			cpf.value = formatCpf(cpf.value);
-		}
+	for (const type of ["billing", "shipping"]) {
+		for (const field of config.masks) {
+			const input = document.getElementById(`${type}_${field}`);
+			const mask = maskFor(`${type}_${field}`);
 
-		const cnpj = document.getElementById("billing_cnpj") as HTMLInputElement | null;
-		if (cnpj?.value) {
-			cnpj.value = formatCnpj(cnpj.value, config.alphanumeric_cnpj);
-		}
-	}
-
-	if (config.cellphone) {
-		const cellphone = document.getElementById("billing_cellphone") as HTMLInputElement | null;
-		if (cellphone?.value) {
-			cellphone.value = formatCellphone(cellphone.value);
+			if (input instanceof HTMLInputElement && input.value && mask) {
+				applyFieldMask(input, mask, config.alphanumeric_cnpj, setPlainValue);
+			}
 		}
 	}
 };
+
+const lookUpAddress = config.lookup ? createAddressLookup(config.lookup) : null;
+
+const lookUp = (type: "billing" | "shipping", postcode: HTMLInputElement): void =>
+	lookUpAddress?.(type, {
+		postcode,
+		isBrazil: () => countryIsBrazil(type),
+		field: (name) =>
+			document.getElementById(`${type}_${name}`) as
+				| HTMLInputElement
+				| HTMLSelectElement
+				| null,
+		setValue: (field, value) => {
+			field.value = value;
+			// WooCommerce and its state selector only listen through jQuery.
+			jQuery(field).trigger("change");
+		},
+	});
 
 const init = (): void => {
 	applyVisibility();
@@ -270,23 +273,14 @@ document.addEventListener("input", (event) => {
 		return;
 	}
 
-	if (config.document && target.id === "billing_cpf") {
-		applyMask(target, formatCpf, false);
-		return;
+	const mask = maskFor(target.id);
+
+	if (mask) {
+		applyFieldMask(target, mask, config.alphanumeric_cnpj, setPlainValue);
 	}
 
-	if (config.document && target.id === "billing_cnpj") {
-		applyMask(
-			target,
-			(value) => formatCnpj(value, config.alphanumeric_cnpj),
-			config.alphanumeric_cnpj,
-		);
-		return;
-	}
-
-	if (config.cellphone && target.id === "billing_cellphone") {
-		applyMask(target, formatCellphone, false);
-		return;
+	if (target.id === "billing_postcode" || target.id === "shipping_postcode") {
+		lookUp(target.id === "billing_postcode" ? "billing" : "shipping", target);
 	}
 
 	if (["billing_number", "shipping_number"].includes(target.id)) {

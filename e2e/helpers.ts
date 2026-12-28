@@ -242,6 +242,8 @@ export const setCheckoutFields = (settings?: {
 	person_types?: "both" | "individual" | "company";
 	company_field?: "person_type" | "optional" | "required";
 	number_shortcut?: boolean;
+	postcode_lookup?: boolean;
+	masks?: Record<string, boolean>;
 	groups?: Record<string, { enabled?: boolean; required?: boolean }>;
 	labels?: Record<string, string>;
 }) =>

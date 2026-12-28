@@ -1,7 +1,7 @@
 /**
  * Input masks for the PagBank additional checkout fields in the Blocks checkout.
  *
- * Mirrors the classic checkout masks (CPF, CNPJ and cellphone). The Blocks
+ * Mirrors the classic checkout masks and its address lookup. The Blocks
  * inputs are React-controlled, so the value is written through the native
  * HTMLInputElement value setter and an `input` event is dispatched — this is
  * the standard way to update a controlled input from outside React (setting
@@ -12,18 +12,16 @@
  * so the masks survive React re-renders.
  */
 
-import {
-	caretPositionForCount,
-	countSignificantChars,
-	formatCellphone,
-	formatCnpj,
-	formatCpf,
-	maskDocumentForDisplay,
-} from "@/shared/masks";
+import { createAddressLookup, type LookupConfig } from "@/shared/address-lookup";
+import { applyFieldMask, type Mask, maskDocumentForDisplay } from "@/shared/masks";
 import { syncNoNumber } from "@/shared/no-number";
 
 interface BlocksCheckoutFieldsConfig {
 	alphanumeric_cnpj: boolean;
+	/** The fields formatted while the customer types. */
+	masks: Mask[];
+	/** How to look an address up by postal code, or null when the store does not. */
+	lookup: LookupConfig | null;
 	/** Label of the checkbox of an address without number, or empty without it. */
 	no_number: string;
 }
@@ -56,6 +54,8 @@ declare global {
 // optimizer plugin.
 const config: BlocksCheckoutFieldsConfig = window.PagBankBlocksCheckoutFieldsConfig ?? {
 	alphanumeric_cnpj: true,
+	masks: ["cpf", "cnpj", "cellphone"],
+	lookup: null,
 	no_number: "",
 };
 
@@ -76,26 +76,36 @@ const setReactInputValue = (input: HTMLInputElement, value: string): void => {
 	input.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
-const applyMask = (
-	input: HTMLInputElement,
-	format: (value: string) => string,
-	isAlphanumeric: boolean,
-): void => {
-	const caret = input.selectionStart ?? input.value.length;
-	const significantBefore = countSignificantChars(input.value, caret, isAlphanumeric);
-	const formatted = format(input.value);
+const MASK_CLASSES: Record<Mask, string> = {
+	cpf: "pagbank-cpf",
+	cnpj: "pagbank-cnpj",
+	cellphone: "pagbank-cellphone",
+	postcode: "postcode",
+	phone: "phone",
+};
 
-	// Also breaks the loop for the synthetic event dispatched below: by then
-	// the value is already formatted, so this returns before dispatching again.
-	if (formatted === input.value) {
+const addressField = (type: string, name: string): HTMLInputElement | HTMLSelectElement | null =>
+	document.querySelector(`#${type}-pagbank-${name}, #${type}-${name}`);
+
+/** The address of an input: its id starts with "billing-" or "shipping-". */
+const addressType = (input: HTMLInputElement): string => input.id.split("-")[0];
+
+const isBrazil = (type: string): boolean => (addressField(type, "country")?.value ?? "BR") === "BR";
+
+/**
+ * Write a value into a React-controlled field of any kind.
+ */
+const setFieldValue = (field: HTMLInputElement | HTMLSelectElement, value: string): void => {
+	if (field instanceof HTMLInputElement) {
+		setReactInputValue(field, value);
 		return;
 	}
 
-	setReactInputValue(input, formatted);
-
-	const newCaret = caretPositionForCount(formatted, significantBefore, isAlphanumeric);
-	input.setSelectionRange(newCaret, newCaret);
+	Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(field, value);
+	field.dispatchEvent(new Event("change", { bubbles: true }));
 };
+
+const lookUpAddress = config.lookup ? createAddressLookup(config.lookup) : null;
 
 document.addEventListener("input", (event) => {
 	const target = event.target;
@@ -104,22 +114,22 @@ document.addEventListener("input", (event) => {
 		return;
 	}
 
-	if (target.closest(".wc-block-components-address-form__pagbank-cpf")) {
-		applyMask(target, formatCpf, false);
-		return;
+	const type = addressType(target);
+	const mask = config.masks.find((candidate) =>
+		target.closest(`.wc-block-components-address-form__${MASK_CLASSES[candidate]}`),
+	);
+
+	if (mask && isBrazil(type)) {
+		applyFieldMask(target, mask, config.alphanumeric_cnpj, setReactInputValue);
 	}
 
-	if (target.closest(".wc-block-components-address-form__pagbank-cnpj")) {
-		applyMask(
-			target,
-			(value) => formatCnpj(value, config.alphanumeric_cnpj),
-			config.alphanumeric_cnpj,
-		);
-		return;
-	}
-
-	if (target.closest(".wc-block-components-address-form__pagbank-cellphone")) {
-		applyMask(target, formatCellphone, false);
+	if (target.closest(".wc-block-components-address-form__postcode")) {
+		lookUpAddress?.(type, {
+			postcode: target,
+			isBrazil: () => isBrazil(type),
+			field: (name) => addressField(type, name === "number" ? "address-number" : name),
+			setValue: setFieldValue,
+		});
 	}
 });
 

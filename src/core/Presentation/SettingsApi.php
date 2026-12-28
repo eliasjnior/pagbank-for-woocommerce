@@ -111,6 +111,15 @@ class SettingsApi {
 							'required' => true,
 							'type'     => 'boolean',
 						),
+						'postcode_lookup' => array(
+							'required' => true,
+							'type'     => 'boolean',
+						),
+						'masks'           => array(
+							'required'             => true,
+							'type'                 => 'object',
+							'additionalProperties' => array( 'type' => 'boolean' ),
+						),
 						'groups'          => array(
 							'required'             => true,
 							'type'                 => 'object',
@@ -143,6 +152,12 @@ class SettingsApi {
 		// With everything turned on, what is not ours belongs to another plugin.
 		$state             = LegacyCheckoutFields::plugin_state();
 		$state['settings'] = array( 'groups' => array_fill_keys( array_keys( CheckoutFieldsSettings::GROUPS ), array( 'enabled' => true ) ) );
+
+		$state['settings'] += array(
+			'postcode_lookup' => true,
+			'masks'           => array_fill_keys( array_keys( CheckoutFieldsSettings::MASKS ), true ),
+		);
+
 		$classic           = LegacyCheckoutFields::resolve_providers( $state );
 		$blocks            = LegacyCheckoutFields::resolve_blocks_providers( $state );
 		$groups            = array();
@@ -177,7 +192,14 @@ class SettingsApi {
 				'person_types'    => $settings['person_types'],
 				'company_field'   => $settings['company_field'],
 				'number_shortcut' => $settings['number_shortcut'],
+				'postcode_lookup' => $settings['postcode_lookup'],
+				'masks'           => $settings['masks'],
 				'groups'          => $groups,
+				'lookup_provider' => LegacyCheckoutFields::resolve_lookup_provider( $state ),
+				'mask_providers'  => array(
+					'classic' => LegacyCheckoutFields::resolve_mask_providers( $state ),
+					'blocks'  => LegacyCheckoutFields::resolve_blocks_mask_providers( $state ),
+				),
 			),
 			200
 		);
@@ -194,6 +216,8 @@ class SettingsApi {
 				'person_types'    => $request->get_param( 'person_types' ),
 				'company_field'   => $request->get_param( 'company_field' ),
 				'number_shortcut' => $request->get_param( 'number_shortcut' ),
+				'postcode_lookup' => $request->get_param( 'postcode_lookup' ),
+				'masks'           => $request->get_param( 'masks' ),
 				'groups'          => $request->get_param( 'groups' ),
 				'labels'          => $request->get_param( 'labels' ),
 			)

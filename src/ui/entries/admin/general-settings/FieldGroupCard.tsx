@@ -15,7 +15,7 @@ import type {
 	Provider,
 } from "./useCheckoutSettings";
 
-const PLUGIN_NAMES: Record<Exclude<Provider, "pagbank" | "unavailable">, string> = {
+export const PLUGIN_NAMES: Record<Exclude<Provider, "pagbank" | "unavailable">, string> = {
 	brazilian_market: "Brazilian Market on WooCommerce",
 	linknacional: "Campos Checkout Brasileiro (LinkNacional)",
 };

@@ -9,12 +9,14 @@ import { checkoutRoutes } from "./routes/checkouts.ts";
 import { controlRoutes } from "./routes/control.ts";
 import { oauthRoutes } from "./routes/oauth.ts";
 import { orderRoutes } from "./routes/orders.ts";
+import { postcodeRoutes } from "./routes/postcodes.ts";
 import { threedsRoutes } from "./routes/threeds.ts";
 import type { Order, Store } from "./store.ts";
 import { type WebhookOptions, Webhooks } from "./webhooks.ts";
 
-/** Paths PagBank serves; the rest are the mock's own pages. */
-const API_PATHS = /^\/(orders|charges|checkouts|splits|public-keys|oauth2|checkout-sdk)(\/|$)/;
+/** Paths PagBank and the postal code services serve; the rest are the mock's own pages. */
+const API_PATHS =
+	/^\/(orders|charges|checkouts|splits|public-keys|oauth2|checkout-sdk|viacep|brasilapi)(\/|$)/;
 
 /** PagBank's firewall answers 403 to what looks like an attack, product names included. */
 const API_REFUSED =
@@ -151,6 +153,7 @@ export function createApp(store: Store, config: Config, webhookOptions: WebhookO
 	app.route("/", checkoutRoutes(services));
 	app.route("/", oauthRoutes(services));
 	app.route("/", threedsRoutes(services));
+	app.route("/", postcodeRoutes());
 
 	return app;
 }

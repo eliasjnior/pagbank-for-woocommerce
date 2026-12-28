@@ -19,6 +19,7 @@ use PagBank_WooCommerce\Presentation\CheckoutFieldsSettings;
 use PagBank_WooCommerce\Presentation\ExtraCheckoutFields;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
+use PagBank_WooCommerce\Presentation\PostcodeLookup;
 use WC_Customer;
 use WC_Order;
 use WP_Error;
@@ -132,15 +133,17 @@ class CheckoutBlocksFields {
 
 		wp_enqueue_style( 'pagbank-checkout-blocks-fields' );
 
-		// Input masks and the "no number" checkbox of the pagbank/* fields on the
-		// Blocks checkout, pointless when none of those fields is ours.
+		// Input masks, address lookup, "no number" checkbox and address card.
 		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
 			return;
 		}
 
 		$no_number = self::is_ours( 'number' ) ? LegacyCheckoutFields::no_number_label() : '';
 
-		if ( ! self::is_ours( 'document' ) && ! self::is_ours( 'cellphone' ) && '' === $no_number ) {
+		$masks     = array_keys( LegacyCheckoutFields::resolve_blocks_mask_providers( LegacyCheckoutFields::plugin_state() ), LegacyCheckoutFields::PROVIDED_BY_PAGBANK, true );
+		$lookup    = PostcodeLookup::script_config();
+
+		if ( ! self::is_ours( 'document' ) && ! self::is_ours( 'cellphone' ) && ! $masks && ! $lookup && '' === $no_number ) {
 			return;
 		}
 
@@ -159,6 +162,8 @@ class CheckoutBlocksFields {
 
 		$config = array(
 			'alphanumeric_cnpj' => (bool) Helpers::get_constant_value( 'PAGBANK_FEATURE_FLAG_ALPHANUMERIC_CNPJ_ENABLED', false ),
+			'masks'             => $masks,
+			'lookup'            => $lookup,
 			'no_number'         => $no_number,
 		);
 

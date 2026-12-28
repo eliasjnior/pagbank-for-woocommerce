@@ -172,6 +172,7 @@ src/
 │   │   ├── CheckoutFieldsSettings.php
 │   │   ├── ExtraCheckoutFields.php # Optional fields: IE, IM, RG, date of birth, gender
 │   │   ├── LegacyCheckoutFields.php
+│   │   ├── PostcodeLookup.php     # Address by postal code: ViaCEP, then BrasilAPI
 │   │   └── Blocks/                # Checkout Blocks payment methods and fields
 │   ├── Validators/                # CPF, CNPJ, alphanumeric CNPJ and state registration (IE)
 │   └── Marketplace/               # PagBank split for Dokan and WCFM
@@ -363,6 +364,8 @@ Interop meta contract (shared with third-party plugins): order meta `_billing_pe
 `ExtraCheckoutFields` defines the optional fields once for both checkouts, My Account and the order screen: who sees each one, its validation and the conversion between the field and the interop value. They are off by default.
 
 The merchant chooses per group whether it is shown and required, and the name of each field, in **WooCommerce > Settings > PagBank** (`GeneralSettings`, a React screen in `src/ui/entries/admin/general-settings` saved through `pagbank/v1/settings/checkout`). `CheckoutFieldsSettings` holds the option, its defaults (today's behaviour) and `normalize()`, which keeps the document and the number on because PagBank refuses an order without them. Its `person_types` (`both`, `individual`, `company`) removes the selector: read the type through `fixed_person_type()`, and orders still record `_billing_persontype`. The fields are hidden, optional and cleared from the order when the country is not Brazil. Read labels through it, never hardcode one. Decisions are in `docs/checkout-fields.md`: keep it in sync.
+
+`PostcodeLookup` asks the postal code services from the server, never from the browser, and only exists while `postcode_lookup` is on. `resolve_lookup_provider()` and `resolve_mask_providers()` / `resolve_blocks_mask_providers()` say who looks the address up and who formats each field (`CheckoutFieldsSettings::MASKS`); both checkout scripts only act on the fields listed there. A new external service must be described in `readme.txt` and diverted in `dev/mu-plugins/pagbank-mock.php`.
 
 Who shows a group is resolved **per field group**, never per plugin: `LegacyCheckoutFields::resolve_providers()` is a pure function mapping the detected plugin state and those settings to `pagbank`, `brazilian_market`, `linknacional` or `nobody` for each group, `resolve_provides()` reduces it to "leave it out", and `plugin_state()` reads the state from the options. The Blocks checkout uses `resolve_blocks_providers()`/`resolve_blocks_provides()`, the same map without Brazilian Market, which only adds fields to the classic checkout. Deferring on a whole plugin would leave the checkout without the groups that plugin does not actually add, which is how an address could reach PagBank with no number.
 

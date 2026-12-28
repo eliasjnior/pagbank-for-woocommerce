@@ -431,8 +431,15 @@ if ( ! function_exists( 'get_option' ) ) {
 	}
 }
 
-if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
-	define( 'MINUTE_IN_SECONDS', 60 );
+foreach ( array(
+	'KB_IN_BYTES'       => 1024,
+	'MINUTE_IN_SECONDS' => 60,
+	'HOUR_IN_SECONDS'   => 3600,
+	'DAY_IN_SECONDS'    => 86400,
+) as $pagbank_test_name => $pagbank_test_value ) {
+	if ( ! defined( $pagbank_test_name ) ) {
+		define( $pagbank_test_name, $pagbank_test_value );
+	}
 }
 
 if ( ! function_exists( 'get_transient' ) ) {
@@ -556,6 +563,19 @@ if ( ! function_exists( 'wp_remote_request' ) ) {
 
 	function wp_remote_retrieve_body( $response ) {
 		return $response['body'] ?? '';
+	}
+}
+
+if ( ! function_exists( 'wp_remote_get' ) ) {
+	// Answers with the next of $GLOBALS['pagbank_test_http'], array( status, body ) or null for a timeout.
+	function wp_remote_get( $url, $args = array() ) {
+		$GLOBALS['pagbank_test_http_urls'][] = $url;
+		$response                            = array_shift( $GLOBALS['pagbank_test_http'] );
+
+		return null === $response ? new WP_Error( 'http_request_failed', 'Timeout' ) : array(
+			'response' => array( 'code' => $response[0] ),
+			'body'     => $response[1],
+		);
 	}
 }
 

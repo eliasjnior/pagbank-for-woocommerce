@@ -48,6 +48,18 @@ class CheckoutFieldsSettings {
 	public const COMPANY_FIELD = array( 'person_type', 'optional', 'required' );
 
 	/**
+	 * The fields formatted while the customer types, with the defaults: the ones
+	 * formatted before there was a setting for it.
+	 */
+	public const MASKS = array(
+		'cpf'       => true,
+		'cnpj'      => true,
+		'cellphone' => true,
+		'postcode'  => false,
+		'phone'     => false,
+	);
+
+	/**
 	 * The field groups, with the defaults of a store that never saved the
 	 * settings. PagBank refuses an order without the locked ones, so they can
 	 * only be renamed. The ones with a `person_type` are for that person type alone.
@@ -117,7 +129,7 @@ class CheckoutFieldsSettings {
 	/**
 	 * The settings of this store.
 	 *
-	 * @return array{person_types:string,company_field:string,number_shortcut:bool,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
+	 * @return array{person_types:string,company_field:string,number_shortcut:bool,postcode_lookup:bool,masks:array<string,bool>,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
 	 */
 	public static function get(): array {
 		return self::normalize( get_option( self::OPTION ) );
@@ -137,7 +149,7 @@ class CheckoutFieldsSettings {
 	 *
 	 * @param mixed $settings The saved or submitted settings.
 	 *
-	 * @return array{person_types:string,company_field:string,number_shortcut:bool,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
+	 * @return array{person_types:string,company_field:string,number_shortcut:bool,postcode_lookup:bool,masks:array<string,bool>,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
 	 */
 	public static function normalize( $settings ): array {
 		$settings   = is_array( $settings ) ? $settings : array();
@@ -149,9 +161,15 @@ class CheckoutFieldsSettings {
 			'person_types'    => is_string( $types ) && isset( self::PERSON_TYPES[ $types ] ) ? $types : 'both',
 			'company_field'   => in_array( $company, self::COMPANY_FIELD, true ) ? $company : 'person_type',
 			'number_shortcut' => ! empty( $settings['number_shortcut'] ),
+			'postcode_lookup' => ! empty( $settings['postcode_lookup'] ),
+			'masks'           => array(),
 			'groups'          => array(),
 			'labels'          => array(),
 		);
+
+		foreach ( self::MASKS as $mask => $default ) {
+			$normalized['masks'][ $mask ] = (bool) ( $settings['masks'][ $mask ] ?? $default );
+		}
 
 		foreach ( self::GROUPS as $group => $defaults ) {
 			$saved = ! $defaults['locked'] && is_array( $groups[ $group ] ?? null ) ? $groups[ $group ] : array();

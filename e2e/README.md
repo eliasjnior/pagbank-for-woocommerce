@@ -84,6 +84,20 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 | my account edits the fields and the Blocks checkout offers them | An invalid IE, an exempt company saved as `ISENTO`, and the same values on the next Blocks checkout |
 | order screen edits the fields | On an order of each checkout |
 
+### Address lookup and formatting (`checkout-address.spec.ts`)
+
+The mock answers for ViaCEP and BrasilAPI; nothing reaches them.
+
+| Test | What it checks |
+| --- | --- |
+| checkout fills in the address, from the second service if needed | On both checkouts: the four fields and the focus on the number, the fallback when ViaCEP fails or does not know the CEP, an answer without a street, and one request per CEP |
+| checkout keeps what the customer types and sells without the services | On both checkouts: a street typed while the answer was on its way, and an order paid with both services down |
+| blocks checkout fills in the shipping address on its own | The shipping form |
+| my account fills in and formats both addresses | Billing and shipping, and what is saved |
+| checkout formats what is typed, pasted and edited, only for Brazil | On both checkouts: CPF, CNPJ with letters, cellphone, CEP and phone, with the caret in place, and nothing for another country |
+| checkout leaves everything alone when it is turned off | On both checkouts: no formatting and no lookup |
+| turns the lookup and each format on, and names the services | The settings screen and its defaults |
+
 ### Third-party checkout fields (`checkout-fields.spec.ts`)
 
 Each test pays a boleto, which carries the address, after typing a document, a number and a neighborhood that the customer did not have saved. The optional fields of both plugins and ours are on, and each must show up once.
@@ -111,7 +125,8 @@ Each test pays a boleto, which carries the address, after typing a document, a n
 - **Refunds** of anything but a credit card.
 - **Expiration** of a Pix or boleto that is never paid.
 - **Customers**: guest checkout, account creation, addresses in My Account and saving a card there.
-- **Third-party checkout fields**: only with every field turned on. Partial settings (only the document, only the number, LinkNacional's phone modes) are covered by unit tests alone, and My Account and the order screen are not covered with these plugins active.
+- **Third-party checkout fields**: only with every field turned on. Partial settings (only the document, only the number, LinkNacional's phone modes) are covered by unit tests alone, and My Account and the order screen are not covered with these plugins active, nor are their own address lookup and formatting: unit tests check that ours step aside.
+- **Address lookup**: the real ViaCEP and BrasilAPI, the limit of lookups per minute, and the autofill of the browser, which the formatting test imitates by writing the whole value at once.
 - **E-mails**, the settings screens of the gateways, and the notices about a lost connection or a refused order.
 - **Environments**: only Chromium on a desktop screen, and only the latest WordPress and WooCommerce. Older versions only get the smoke test in CI.
 - **The real webhook path**: the mock calls WordPress directly, not through the public tunnel.
