@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Portuguese (Brazil)\n"
 "Last-Translator: PagBank\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-28T04:29:13+00:00\n"
+"PO-Revision-Date: 2026-12-28T04:39:40+00:00\n"
 "POT-Creation-Date: 2026-12-28T03:50:58+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "Project-Id-Version: PagBank for WooCommerce 2.1.0\n"
@@ -1254,6 +1254,20 @@ msgstr "%1$s com final %2$s (%3$s) - expira em %4$s/%5$s"
 msgid "You are not allowed to access this resource."
 msgstr "Você não tem permissão para acessar este recurso."
 
+#. translators: 1: charge status from API, 2: charge ID.
+#: src/core/Presentation/WebhookHandler.php
+#, php-format
+msgid "PagBank webhook received. Status verified via API: %1$s. Charge: %2$s."
+msgstr "Webhook PagBank recebido. Status verificado via API: %1$s. Cobrança: %2$s."
+
+#: src/core/Presentation/WebhookHandler.php
+msgid "PagBank reported the charge as cancelled after the order was refunded. The order status was not changed."
+msgstr "O PagBank informou a cobrança como cancelada após o reembolso do pedido. O status do pedido não foi alterado."
+
+#: src/core/Presentation/WebhookHandler.php
+msgid "The payment was cancelled."
+msgstr "O pagamento foi cancelado."
+
 #: src/core/Presentation/WebhookHandler.php
 msgid "Invalid order."
 msgstr "Pedido inválido."
@@ -1269,16 +1283,6 @@ msgstr "Cobrança divergente."
 #: src/core/Presentation/WebhookHandler.php
 msgid "Failed to verify the charge with the PagBank API. Please try again later."
 msgstr "Falha ao verificar a cobrança na API do PagBank. Tente novamente mais tarde."
-
-#. translators: 1: charge status from API, 2: charge ID.
-#: src/core/Presentation/WebhookHandler.php
-#, php-format
-msgid "PagBank webhook received. Status verified via API: %1$s. Charge: %2$s."
-msgstr "Webhook PagBank recebido. Status verificado via API: %1$s. Cobrança: %2$s."
-
-#: src/core/Presentation/WebhookHandler.php
-msgid "The payment was cancelled."
-msgstr "O pagamento foi cancelado."
 
 #: src/templates/checkout/legacy/checkout-installments-fields-no-interest.php
 #: src/templates/checkout/legacy/checkout-installments-fields-transfer-of-interest.php

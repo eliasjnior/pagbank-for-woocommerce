@@ -29,7 +29,7 @@ class Helpers {
 	 * @param float $value Value.
 	 */
 	public static function format_money_cents( float $value ): int {
-		return (int) ( $value * 100 );
+		return (int) round( $value * 100 );
 	}
 
 	/**

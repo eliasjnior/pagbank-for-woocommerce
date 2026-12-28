@@ -170,4 +170,27 @@ class HelpersTest extends TestCase {
 
 		$this->assertSame( array(), $GLOBALS['pagbank_test_notices'] );
 	}
+
+	/**
+	 * Floats such as 19.99 * 100 land just below the integer, so the cast alone dropped a cent.
+	 *
+	 * @dataProvider money_cents_provider
+	 */
+	public function test_format_money_cents_rounds_to_nearest_cent( float $value, int $expected ): void {
+		$this->assertSame( $expected, Helpers::format_money_cents( $value ) );
+	}
+
+	public function money_cents_provider(): array {
+		return array(
+			'19.99'    => array( 19.99, 1999 ),
+			'9.95'     => array( 9.95, 995 ),
+			'4.35'     => array( 4.35, 435 ),
+			'1.15'     => array( 1.15, 115 ),
+			'0.57'     => array( 0.57, 57 ),
+			'39.90'    => array( 39.90, 3990 ),
+			'129.90'   => array( 129.90, 12990 ),
+			'zero'     => array( 0.0, 0 ),
+			'negative' => array( -19.99, -1999 ),
+		);
+	}
 }

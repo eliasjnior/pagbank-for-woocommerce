@@ -39,7 +39,7 @@ wp core update-db
 # Development mode: report everything, log it to logs/debug.log and load unminified scripts
 wp config set WP_ENVIRONMENT_TYPE development
 wp config set WP_DEBUG true --raw
-wp config set WP_DEBUG_LOG /var/log/debug.log
+wp config set WP_DEBUG_LOG /var/log/wordpress/debug.log
 wp config set WP_DEBUG_DISPLAY true --raw
 wp config set SCRIPT_DEBUG true --raw
 

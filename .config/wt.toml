@@ -8,9 +8,10 @@ copy = "wt step copy-ignored"
 [[pre-start]]
 env = "pnpm worktree:env"
 
-# The worktree's wp/ folder goes with it, so its database volume would only be left orphaned.
+# Stops the stack, drops its database volume and deletes wp/ and logs/, including what an older
+# stack left owned by www-data or root.
 [pre-remove]
-docker = "docker compose down --volumes --remove-orphans || true"
+docker = "./scripts/worktree-remove.sh"
 
 # `pnpm worktree:env` records each worktree's URL as a Worktrunk var on its branch; the main
 # checkout records none and runs on the default URL.

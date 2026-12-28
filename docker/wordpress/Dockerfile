@@ -9,6 +9,7 @@ RUN apt-get update \
 	&& rm -rf /var/lib/apt/lists/* \
 	&& curl -fsSL -o /usr/local/bin/wp "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar" \
 	&& chmod +x /usr/local/bin/wp \
+	&& ln -s wordpress/debug.log /var/log/debug.log \
 	&& a2enmod ssl \
 	&& a2dissite 000-default \
 	&& openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \

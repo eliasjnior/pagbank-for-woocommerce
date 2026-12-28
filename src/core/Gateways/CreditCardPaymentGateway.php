@@ -781,10 +781,10 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		$cart_contains_subscriptions = $this->cart_contains_subscription();
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 		$payment_token = isset( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ) : null;
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 		$cvc = $cart_contains_subscriptions && isset( $_POST[ $this->card_field_prefix . '-card-cvc' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-cvc' ] ) ) : null;
 
 		$is_new_card = null === $payment_token || 'new' === $payment_token;
@@ -799,28 +799,28 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		// Validation for new cards.
 		if ( $is_new_card ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_holder = isset( $_POST[ $this->card_field_prefix . '-card-holder' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-card-holder' ] );
 			if ( ! $has_holder ) {
 				wc_add_notice( __( 'The cardholder is required.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_encrypted_card = isset( $_POST[ $this->card_field_prefix . '-encrypted-card' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-encrypted-card' ] );
 			if ( ! $has_encrypted_card ) {
 				wc_add_notice( __( 'The encrypted card could not be identified. Please contact support.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_card_bin = isset( $_POST[ $this->card_field_prefix . '-card-bin' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-card-bin' ] );
 			if ( ! $has_card_bin ) {
 				wc_add_notice( __( 'The card BIN could not be identified. Please contact support.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$card_bin          = sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-bin' ] ) );
 			$is_valid_card_bin = strlen( $card_bin ) === 6;
 			if ( ! $is_valid_card_bin ) {
@@ -842,14 +842,14 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		// Validation for installments.
 		if ( $this->installments_enabled ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_installments = isset( $_POST[ $this->card_field_prefix . '-installments' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-installments' ] );
 			if ( ! $has_installments ) {
 				wc_add_notice( __( 'Please select the number of installments.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$installments = (int) sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-installments' ] ) );
 			if ( $installments > $this->maximum_installments || $installments < 1 ) {
 				wc_add_notice( __( 'The number of installments is invalid.', 'pagbank-for-woocommerce' ), 'error' );
@@ -859,7 +859,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		// Validation for 3DS.
 		if ( $this->threeds_enabled && $is_new_card ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce is verified by WooCommerce checkout process.
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_3ds_id = isset( $_POST[ $this->card_field_prefix . '-threeds-id' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-threeds-id' ] );
 
 			if ( ! $has_3ds_id ) {
@@ -965,17 +965,17 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$order                       = wc_get_order( $order_id );
 			$order_contains_subscription = $this->order_contains_subscription( $order );
 
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$payment_token = isset( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ) : null;
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$encrypted_card = isset( $_POST[ $this->card_field_prefix . '-encrypted-card' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-encrypted-card' ] ) ) : null;
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$card_holder = isset( $_POST[ $this->card_field_prefix . '-card-holder' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-holder' ] ) ) : null;
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$card_bin = isset( $_POST[ $this->card_field_prefix . '-card-bin' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-bin' ] ) ) : null;
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$save_card_field = 'wc-' . $this->id . '-new-payment-method';
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$save_card_value = isset( $_POST[ $save_card_field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $save_card_field ] ) ) : '';
 			$is_new_card     = $payment_token === null || $payment_token === 'new';
 			$save_card       = $is_new_card && ( $save_card_value === 'true' || $save_card_value === '1' );
@@ -984,15 +984,15 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				$installments = 1;
 			} else {
 				$installments_field = $this->card_field_prefix . '-installments';
-				// phpcs:ignore WordPress.Security.NonceVerification.Missing
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 				$installments_post = isset( $_POST[ $installments_field ] ) ? (int) sanitize_text_field( wp_unslash( $_POST[ $installments_field ] ) ) : 1;
 				$installments      = $order_contains_subscription ? 1 : $installments_post;
 			}
 			$cvc_field = $this->card_field_prefix . '-card-cvc';
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$cvc_post = isset( $_POST[ $cvc_field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $cvc_field ] ) ) : null;
 			$cvc      = $order_contains_subscription ? $cvc_post : null;
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$threeds_id = isset( $_POST[ $this->card_field_prefix . '-threeds-id' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-threeds-id' ] ) ) : null;
 
 			$transfer_of_interest_fee = null;
@@ -1098,6 +1098,10 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$charge = $response['charges'][0];
 
 			if ( $is_empty_order_with_subscription ) {
+				// Saved before the refund so the webhooks it triggers already find the charge marked.
+				$order->update_meta_data( '_pagbank_card_check_charge_id', $charge['id'] );
+				$order->save_meta_data();
+
 				$refund_amount   = Helpers::format_money_from_cents( $charge['amount']['value'] );
 				$refund_response = $this->api->refund(
 					$charge['id'],

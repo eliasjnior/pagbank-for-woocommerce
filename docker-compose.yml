@@ -22,7 +22,8 @@ services:
       - ./docker/wordpress/php.ini:/usr/local/etc/php/conf.d/zz-pagbank.ini:ro
       - ./docker/wordpress/apache.conf:/etc/apache2/sites-enabled/pagbank.conf:ro
       - ./docker/wordpress/apache-ports.conf:/etc/apache2/ports.conf:ro
-      - ./logs:/var/log
+      # Only what PHP writes; Apache keeps logging to stdout (`docker compose logs wordpress`).
+      - ./logs:/var/log/wordpress
       - ./certs:/etc/ssl/custom-certs:ro
       # Shared by every worktree, so WordPress, WooCommerce and themes download once.
       - ${HOME}/.wp-cli/cache:/var/www/.wp-cli/cache
@@ -102,12 +103,16 @@ services:
     restart: unless-stopped
 
   webhook-url:
-    image: wordpress:cli
+    # The wordpress image, whose entrypoint runs this as the www-data that owns wp-config.php.
+    build: docker/wordpress
+    pull_policy: build
     deploy:
       replicas: ${PAGBANK_WEBHOOK_TUNNEL:-1}
-    # The owner of wp-config.php in the wordpress image, which this one names 82.
-    user: '33:33'
-    entrypoint: /usr/local/bin/sync-url
+    # wp/ only belongs to the host user once the wordpress entrypoint has handed it over.
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    command: sync-url
     volumes:
       - ./wp:/var/www/html
       - ./docker/webhook-tunnel/sync-url.sh:/usr/local/bin/sync-url:ro

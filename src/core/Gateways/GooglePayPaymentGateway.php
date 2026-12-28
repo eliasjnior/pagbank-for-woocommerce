@@ -159,7 +159,7 @@ class GooglePayPaymentGateway extends WC_Payment_Gateway {
 			$order = wc_get_order( $order_id );
 
 			// Get Google Pay token from POST data.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$google_pay_token = isset( $_POST['pagbank_google_pay-token'] ) ? sanitize_text_field( wp_unslash( $_POST['pagbank_google_pay-token'] ) ) : null;
 
 			if ( empty( $google_pay_token ) ) {
