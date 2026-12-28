@@ -258,12 +258,14 @@ class DeclineReasons {
 	 *
 	 * @param WC_Order $order  Order.
 	 * @param array    $charge Decoded PagBank charge.
+	 *
+	 * @return bool Whether the note was added now.
 	 */
-	public static function add_order_note( WC_Order $order, array $charge ): void {
+	public static function add_order_note( WC_Order $order, array $charge ): bool {
 		$charge_id = self::to_string( $charge['id'] ?? '' );
 
 		if ( '' !== $charge_id && $order->get_meta( self::NOTE_META_KEY ) === $charge_id ) {
-			return;
+			return false;
 		}
 
 		$order->add_order_note( self::get_admin_note( $charge ) );
@@ -272,6 +274,8 @@ class DeclineReasons {
 			$order->update_meta_data( self::NOTE_META_KEY, $charge_id );
 			$order->save_meta_data();
 		}
+
+		return true;
 	}
 
 	/**

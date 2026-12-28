@@ -409,6 +409,17 @@ class WebhookHandler {
 	}
 
 	/**
+	 * PagBank environment the order was created in.
+	 *
+	 * @param \WC_Order $order WC order.
+	 */
+	private static function get_order_environment( \WC_Order $order ): string {
+		$environment = $order->get_meta( '_pagbank_environment' );
+
+		return is_string( $environment ) && '' !== $environment ? $environment : 'production';
+	}
+
+	/**
 	 * Apply a verified charge status to the WC order.
 	 *
 	 * @param \WC_Order $order     WC order resolved from the webhook.
@@ -448,7 +459,7 @@ class WebhookHandler {
 
 				return 'on-hold';
 			case 'failed':
-				DeclineReasons::add_order_note( $order, $charge );
+				OrderErrorAlerts::handle_declined_charge( self::get_order_environment( $order ), $order, $charge );
 				$order->update_status( 'failed', __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
 
 				do_action( 'pagbank_order_failed', $order );
@@ -626,10 +637,7 @@ class WebhookHandler {
 			}
 
 			$charge_id   = '' !== $stored_charge_id ? $stored_charge_id : $webhook_charge_id;
-			$environment = $order->get_meta( '_pagbank_environment' );
-			if ( ! is_string( $environment ) || '' === $environment ) {
-				$environment = 'production';
-			}
+			$environment = self::get_order_environment( $order );
 
 			// Same source as this handler's own entries, so a failed verification
 			// shows the HTTP status and body next to it.
