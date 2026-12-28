@@ -416,6 +416,34 @@
 		word-break: break-word;
 	}
 
+	&__scopes {
+		margin: 0;
+		max-width: 400px;
+		background: $color-white;
+		border: 1px solid $border-color;
+		border-radius: $border-radius-sm;
+
+		li {
+			display: flex;
+			align-items: center;
+			gap: $spacing-sm;
+			margin: 0;
+			padding: $spacing-xs $spacing-sm;
+
+			& + li {
+				border-top: 1px solid $border-color;
+			}
+		}
+
+		.dashicons-yes {
+			color: $color-success;
+		}
+
+		.dashicons-no-alt {
+			color: $color-error;
+		}
+	}
+
 	&__error {
 		margin: 0;
 	}

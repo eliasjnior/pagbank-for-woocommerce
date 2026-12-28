@@ -11,6 +11,7 @@ import { useCallback, useState } from "react";
 import { useConnectStatusQuery } from "../../hooks/useConnectStatusQuery";
 import type { Environment } from "../../schemas/settings";
 import { ConnectModal } from "./ConnectModal";
+import { getScopePermissions } from "./scope-labels";
 
 interface PagBankConnectProps {
 	environment: Environment;
@@ -223,11 +224,34 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 								)}
 								<div className="pagbank-connect__account-details">
 									<span className="pagbank-connect__account-details-label">
-										{__("Scopes:", "pagbank-for-woocommerce")}
+										{__("Permissions:", "pagbank-for-woocommerce")}
 									</span>
-									<span className="pagbank-connect__account-details-value">
-										{scopes.join(", ")}
-									</span>
+									<div className="pagbank-connect__account-details-value">
+										<ul className="pagbank-connect__scopes">
+											{getScopePermissions(scopes, missing_scopes).map(
+												({ scope, label, granted }) => (
+													<li key={scope} title={scope}>
+														<span
+															className={`dashicons ${granted ? "dashicons-yes" : "dashicons-no-alt"}`}
+															aria-hidden="true"
+														/>
+														<span>{label}</span>
+														<span className="screen-reader-text">
+															{granted
+																? __(
+																		"Granted",
+																		"pagbank-for-woocommerce",
+																	)
+																: __(
+																		"Missing",
+																		"pagbank-for-woocommerce",
+																	)}
+														</span>
+													</li>
+												),
+											)}
+										</ul>
+									</div>
 								</div>
 							</div>
 						</Notice>
