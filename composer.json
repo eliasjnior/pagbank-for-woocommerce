@@ -31,7 +31,7 @@
         "php-stubs/woocommerce-stubs": "^11.0"
     },
     "require": {
-        "php": "<=8.6",
+        "php": ">=7.4 <=8.3",
         "jakeasmith/http_build_url": "^1.0.1",
         "giggsey/libphonenumber-for-php": "^8.13.55",
         "nesbot/carbon": "^2.73.0",

@@ -8,14 +8,7 @@ declare namespace google.payments.api {
 	type Environment = "TEST" | "PRODUCTION";
 
 	type CardNetwork =
-		| "AMEX"
-		| "DISCOVER"
-		| "INTERAC"
-		| "JCB"
-		| "MASTERCARD"
-		| "VISA"
-		| "ELO"
-		| "ELO_DEBIT";
+		"AMEX" | "DISCOVER" | "INTERAC" | "JCB" | "MASTERCARD" | "VISA" | "ELO" | "ELO_DEBIT";
 
 	type CardAuthMethod = "PAN_ONLY" | "CRYPTOGRAM_3DS";
 
@@ -23,14 +16,7 @@ declare namespace google.payments.api {
 
 	type ButtonColor = "default" | "black" | "white";
 	type ButtonType =
-		| "book"
-		| "buy"
-		| "checkout"
-		| "donate"
-		| "order"
-		| "pay"
-		| "plain"
-		| "subscribe";
+		"book" | "buy" | "checkout" | "donate" | "order" | "pay" | "plain" | "subscribe";
 	type ButtonSizeMode = "static" | "fill";
 
 	interface CardParameters {
