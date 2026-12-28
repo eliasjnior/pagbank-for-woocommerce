@@ -55,7 +55,7 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 		$this->id                 = 'pagbank_apple_pay';
 		$this->icon               = plugins_url( 'dist/images/icons/apple-pay.png', PAGBANK_WOOCOMMERCE_FILE_PATH );
 		$this->method_title       = __( 'PagBank Apple Pay', 'pagbank-for-woocommerce' );
-		$this->method_description = __( 'Aceite pagamentos via Apple Pay através do PagBank.', 'pagbank-for-woocommerce' );
+		$this->method_description = __( 'Accept Apple Pay payments through PagBank.', 'pagbank-for-woocommerce' );
 		$this->description        = $this->get_option( 'description' );
 		$this->has_fields         = true;
 		$this->supports           = array(
@@ -83,46 +83,46 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 	public function init_form_fields(): void {
 		$this->form_fields = array(
 			'enabled'         => array(
-				'title'   => __( 'Habilitar/Desabilitar', 'pagbank-for-woocommerce' ),
+				'title'   => __( 'Enable/Disable', 'pagbank-for-woocommerce' ),
 				'type'    => 'checkbox',
-				'label'   => __( 'Habilitar Apple Pay', 'pagbank-for-woocommerce' ),
+				'label'   => __( 'Enable Apple Pay', 'pagbank-for-woocommerce' ),
 				'default' => 'no',
 			),
 			'environment'     => array(
-				'title'       => __( 'Ambiente', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Environment', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
-				'description' => __( 'Isso irá definir o ambiente de testes ou produção.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This sets the sandbox or production environment.', 'pagbank-for-woocommerce' ),
 				'default'     => 'sandbox',
 				'options'     => array(
-					'sandbox'    => __( 'Ambiente de testes', 'pagbank-for-woocommerce' ),
-					'production' => __( 'Produção', 'pagbank-for-woocommerce' ),
+					'sandbox'    => __( 'Sandbox (testing)', 'pagbank-for-woocommerce' ),
+					'production' => __( 'Production', 'pagbank-for-woocommerce' ),
 				),
 				'desc_tip'    => true,
 			),
 			'pagbank_connect' => array(
-				'title'       => __( 'Conta PagBank', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'PagBank account', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
-				'description' => __( 'Conecte a sua conta PagBank para aceitar pagamentos.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'Connect your PagBank account to accept payments.', 'pagbank-for-woocommerce' ),
 			),
 			'title'           => array(
-				'title'       => __( 'Título', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Title', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
-				'description' => __( 'Isso irá controlar o título que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This controls the title the customer sees during checkout.', 'pagbank-for-woocommerce' ),
 				'default'     => __( 'Apple Pay', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'description'     => array(
-				'title'       => __( 'Descrição', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Description', 'pagbank-for-woocommerce' ),
 				'type'        => 'textarea',
-				'description' => __( 'Isso irá controlar a descrição que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
-				'default'     => __( 'Pague de forma rápida e segura com o Apple Pay.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This controls the description the customer sees during checkout.', 'pagbank-for-woocommerce' ),
+				'default'     => __( 'Pay quickly and securely with Apple Pay.', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'logs_enabled'    => array(
-				'title'       => __( 'Logs para depuração', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Debug logs', 'pagbank-for-woocommerce' ),
 				'type'        => 'checkbox',
-				'label'       => __( 'Ativar logs', 'pagbank-for-woocommerce' ),
-				'description' => __( 'Isso irá ativar os logs para depuração para auxiliar em caso de suporte.', 'pagbank-for-woocommerce' ),
+				'label'       => __( 'Enable logs', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This enables debug logs to help with support requests.', 'pagbank-for-woocommerce' ),
 				'default'     => 'yes',
 				'desc_tip'    => true,
 			),
@@ -163,18 +163,18 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 			$apple_pay_token = isset( $_POST['pagbank_apple_pay-token'] ) ? sanitize_text_field( wp_unslash( $_POST['pagbank_apple_pay-token'] ) ) : null;
 
 			if ( empty( $apple_pay_token ) ) {
-				throw new Exception( __( 'O token do Apple Pay não foi encontrado. Por favor, tente novamente.', 'pagbank-for-woocommerce' ) );
+				throw new Exception( __( 'The Apple Pay token was not found. Please try again.', 'pagbank-for-woocommerce' ) );
 			}
 
 			$data     = ApiHelpers::get_apple_pay_payment_api_data( $this, $order, $apple_pay_token );
 			$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $order->get_id(), ApiHelpers::get_request_submission_id() ) );
 
 			if ( is_wp_error( $response ) ) {
-				Helpers::add_payment_error_notice( __( 'Houve um erro ao processar o pagamento. Tente novamente.', 'pagbank-for-woocommerce' ) );
+				Helpers::add_payment_error_notice( __( 'There was an error processing the payment. Please try again.', 'pagbank-for-woocommerce' ) );
 
 				return array(
 					'result'  => 'failure',
-					'message' => __( 'Houve um erro ao processar o pagamento. Tente novamente.', 'pagbank-for-woocommerce' ),
+					'message' => __( 'There was an error processing the payment. Please try again.', 'pagbank-for-woocommerce' ),
 				);
 			}
 
@@ -189,10 +189,10 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 					$order->payment_complete( $charge['id'] );
 					break;
 				case 'IN_ANALYSIS':
-					$order->update_status( 'on-hold', __( 'Pagamento em análise pelo PagBank.', 'pagbank-for-woocommerce' ) );
+					$order->update_status( 'on-hold', __( 'Payment under review by PagBank.', 'pagbank-for-woocommerce' ) );
 					break;
 				case 'DECLINED':
-					$decline_message = $charge['payment_response']['message'] ?? __( 'Pagamento recusado.', 'pagbank-for-woocommerce' );
+					$decline_message = $charge['payment_response']['message'] ?? __( 'Payment declined.', 'pagbank-for-woocommerce' );
 					throw new Exception( $decline_message );
 			}
 
@@ -231,7 +231,7 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 			return ApiHelpers::process_order_refund( $this->api, $order, $amount, $reason );
 		}
 
-		return new WP_Error( 'error', __( 'Houve um erro desconhecido ao tentar realizar o reembolso.', 'pagbank-for-woocommerce' ) );
+		return new WP_Error( 'error', __( 'An unknown error occurred while trying to process the refund.', 'pagbank-for-woocommerce' ) );
 	}
 
 	/**
@@ -308,23 +308,23 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 		$errors = array();
 
 		if ( ! $is_enabled ) {
-			$errors[] = __( '- O método de pagamento está desabilitado.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'The payment method is disabled.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_connected ) {
-			$errors[] = __( '- A sua conta PagBank não está conectada.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'Your PagBank account is not connected.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_brazilian_currency ) {
-			$errors[] = __( '- A moeda da loja não é BRL.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'The store currency is not BRL.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! is_ssl() ) {
-			$errors[] = __( '- A loja precisa usar HTTPS (SSL) para aceitar pagamentos via Apple Pay.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'The store must use HTTPS (SSL) to accept Apple Pay payments.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( $errors ) {
-			array_unshift( $errors, __( 'Alguns errors podem estar impedindo o método de pagamento de ser exibido durante o checkout:', 'pagbank-for-woocommerce' ) );
+			array_unshift( $errors, __( 'Some errors may be preventing the payment method from being displayed during checkout:', 'pagbank-for-woocommerce' ) );
 
 			$this->add_error( implode( '<br />', $errors ) );
 		}

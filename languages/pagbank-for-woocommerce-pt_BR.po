@@ -1,0 +1,1875 @@
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+"Language-Team: Portuguese (Brazil)\n"
+"Last-Translator: PagBank\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: 2026-12-28T04:41:08+00:00\n"
+"POT-Creation-Date: 2026-12-28T03:50:58+00:00\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"Project-Id-Version: PagBank for WooCommerce 2.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/pagbank-for-woocommerce\n"
+"X-Domain: pagbank-for-woocommerce\n"
+"X-Generator: WP-CLI 2.12.0\n"
+
+#. Plugin Name of the plugin
+#: pagbank-for-woocommerce.php
+msgid "PagBank for WooCommerce"
+msgstr "PagBank for WooCommerce"
+
+#. Plugin URI of the plugin
+#: pagbank-for-woocommerce.php
+msgid "https://github.com/pagseguro/pagbank-for-woocommerce"
+msgstr "https://github.com/pagseguro/pagbank-for-woocommerce"
+
+#. Description of the plugin
+#: pagbank-for-woocommerce.php
+msgid "Accept credit card, boleto and Pix payments in the WooCommerce checkout through PagBank."
+msgstr "Aceite pagamentos via cartão de crédito, boleto e Pix no checkout do WooCommerce através do PagBank."
+
+#. Author of the plugin
+#: pagbank-for-woocommerce.php
+#: src/core/Marketplace/WcfmIntegration.php
+#: src/core/Presentation/ApiHelpers.php
+msgid "PagBank"
+msgstr "PagBank"
+
+#. Author URI of the plugin
+#: pagbank-for-woocommerce.php
+msgid "https://pagseguro.uol.com.br/"
+msgstr "https://pagseguro.uol.com.br/"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+msgid "PagBank Apple Pay"
+msgstr "PagBank Apple Pay"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+msgid "Accept Apple Pay payments through PagBank."
+msgstr "Aceite pagamentos via Apple Pay através do PagBank."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "Enable/Disable"
+msgstr "Habilitar/Desabilitar"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+msgid "Enable Apple Pay"
+msgstr "Habilitar Apple Pay"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Environment"
+msgstr "Ambiente"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "This sets the sandbox or production environment."
+msgstr "Isso irá definir o ambiente de testes ou produção."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Sandbox (testing)"
+msgstr "Sandbox (testes)"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Production"
+msgstr "Produção"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "PagBank account"
+msgstr "Conta PagBank"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "Connect your PagBank account to accept payments."
+msgstr "Conecte a sua conta PagBank para aceitar pagamentos."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Title"
+msgstr "Título"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "This controls the title the customer sees during checkout."
+msgstr "Isso irá controlar o título que o cliente verá durante o checkout."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
+#: dist/admin/gateway-settings.js
+msgid "Apple Pay"
+msgstr "Apple Pay"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Description"
+msgstr "Descrição"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "This controls the description the customer sees during checkout."
+msgstr "Isso irá controlar a descrição que o cliente verá durante o checkout."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+msgid "Pay quickly and securely with Apple Pay."
+msgstr "Pague de forma rápida e segura com o Apple Pay."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "Debug logs"
+msgstr "Logs para depuração"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "Enable logs"
+msgstr "Ativar logs"
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "This enables debug logs to help with support requests."
+msgstr "Isso irá ativar os logs para depuração para auxiliar em caso de suporte."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+msgid "The Apple Pay token was not found. Please try again."
+msgstr "O token do Apple Pay não foi encontrado. Por favor, tente novamente."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+#: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
+#: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
+msgid "There was an error processing the payment. Please try again."
+msgstr "Houve um erro ao processar o pagamento. Tente novamente."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+msgid "Payment under review by PagBank."
+msgstr "Pagamento em análise pelo PagBank."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+msgid "Payment declined."
+msgstr "Pagamento recusado."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "An unknown error occurred while trying to process the refund."
+msgstr "Houve um erro desconhecido ao tentar realizar o reembolso."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "The payment method is disabled."
+msgstr "O método de pagamento está desabilitado."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "Your PagBank account is not connected."
+msgstr "A sua conta PagBank não está conectada."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "The store currency is not BRL."
+msgstr "A moeda da loja não é BRL."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+msgid "The store must use HTTPS (SSL) to accept Apple Pay payments."
+msgstr "A loja precisa usar HTTPS (SSL) para aceitar pagamentos via Apple Pay."
+
+#: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "Some errors may be preventing the payment method from being displayed during checkout:"
+msgstr "Alguns errors podem estar impedindo o método de pagamento de ser exibido durante o checkout:"
+
+#: src/core/Gateways/BoletoPaymentGateway.php
+msgid "PagBank Boleto"
+msgstr "PagBank Boleto"
+
+#: src/core/Gateways/BoletoPaymentGateway.php
+msgid "Accept boleto payments with a configurable due date. The boleto and its scannable barcode are available on the order page and in the customer email. Includes automatic confirmation via webhook and full or partial online refunds."
+msgstr "Aceite pagamentos via boleto bancário com vencimento configurável. O boleto e o código de barras escaneável ficam disponíveis na página do pedido e no e-mail do cliente. Inclui confirmação automática via webhook e reembolso online total ou parcial."
+
+#: src/core/Gateways/BoletoPaymentGateway.php
+msgid "Enable boleto"
+msgstr "Habilitar boleto"
+
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Presentation/Blocks/BoletoBlocksSupport.php
+#: dist/admin/gateway-settings.js
+msgid "Boleto"
+msgstr "Boleto"
+
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Presentation/Blocks/BoletoBlocksSupport.php
+msgid "The boleto will be generated as soon as you place the order."
+msgstr "O boleto será gerado assim que você finalizar o pedido."
+
+#: src/core/Gateways/BoletoPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Days until due"
+msgstr "Dias para vencimento"
+
+#: src/core/Gateways/BoletoPaymentGateway.php
+msgid "This controls how many days after being generated the boleto will be due."
+msgstr "Isso irá controlar quantos dias após gerar o boleto ele irá vencer."
+
+#: src/core/Gateways/BoletoPaymentGateway.php
+msgid "Awaiting boleto payment."
+msgstr "Aguardando pagamento do boleto."
+
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Presentation/Blocks/CheckoutBlocksSupport.php
+#: dist/admin/gateway-settings.js
+msgid "Checkout PagBank"
+msgstr "Checkout PagBank"
+
+#: src/core/Gateways/CheckoutPaymentGateway.php
+msgid "\"All-in-one\" option: the customer is redirected to a single PagBank payment page that accepts credit card, Pix, boleto and PagBank balance. Configurable expiration time, automatic confirmation via webhook and full or partial online refunds."
+msgstr "Opção \"tudo em um\": o cliente é redirecionado para uma página única de pagamento do PagBank que aceita cartão de crédito, Pix, boleto e saldo PagBank. Tempo de expiração configurável, confirmação automática via webhook e reembolso online total ou parcial."
+
+#: src/core/Gateways/CheckoutPaymentGateway.php
+msgid "Enable Checkout PagBank"
+msgstr "Habilitar Checkout PagBank"
+
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Presentation/Blocks/CheckoutBlocksSupport.php
+msgid "You will be redirected to PagBank to complete the payment."
+msgstr "Você será redirecionado para o PagBank para finalizar o pagamento."
+
+#: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "Expiration time (minutes)"
+msgstr "Tempo de expiração (minutos)"
+
+#: src/core/Gateways/CheckoutPaymentGateway.php
+msgid "Time in minutes for the checkout to expire. Default: 120 (2 hours)."
+msgstr "Tempo em minutos para o checkout expirar. Padrão: 120 (2 horas)."
+
+#: src/core/Gateways/CheckoutPaymentGateway.php
+msgid "Awaiting payment via Checkout PagBank."
+msgstr "Aguardando pagamento via Checkout PagBank."
+
+#: src/core/Gateways/CheckoutPaymentGateway.php
+msgid "Unable to get the checkout URL. Please try again."
+msgstr "Não foi possível obter a URL de checkout. Tente novamente."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "PagBank Credit Card"
+msgstr "PagBank Cartão de Crédito"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Accept credit card payments in a transparent checkout, with up to 18 installments (subject to approval), 3D Secure authentication, tokenization for future purchases and full or partial online refunds."
+msgstr "Aceite pagamentos via cartão de crédito em checkout transparente, com parcelamento em até 18x (mediante aprovação), autenticação 3D Secure, tokenização para compras futuras e reembolso online total ou parcial."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Enable credit card"
+msgstr "Habilitar cartão de crédito"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Hooks.php
+#: dist/admin/gateway-settings.js
+#: dist/public/blocks/checkout-credit-card.js
+msgid "Credit card"
+msgstr "Cartão de crédito"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Fill in your credit card details in the form below:"
+msgstr "Preencha os dados do seu cartão de crédito no formulário abaixo:"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Installment payments"
+msgstr "Parcelamento"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Enable installments"
+msgstr "Ativar parcelamento"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "This enables installments during checkout."
+msgstr "Isso irá habilitar o parcelamento durante o checkout."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Maximum installments"
+msgstr "Máximo de parcelas"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "This sets the maximum number of installments during checkout."
+msgstr "Isso irá definir o número máximo de parcelas durante o checkout."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Interest pass-through"
+msgstr "Repasse de juros"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Enable interest pass-through"
+msgstr "Ativar repasse de juros"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "This passes the installment interest on to the customer during checkout. By default, installments are interest-free. This unlocks the option to set the number of interest-free installments."
+msgstr "Isso irá ativar o repasse de juros durante o checkout. Por padrão as parcelas serão sem juros. Isso irá liberar a opção de definir a quantidade de parcelas sem juros."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Maximum interest-free installments"
+msgstr "Máximo de parcelas sem juros"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "This sets the number of installments that will be interest-free."
+msgstr "Isso irá definir a quantidade de parcelas que serão sem juros."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "3DS authentication"
+msgstr "Autenticação 3DS"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Enable 3DS authentication"
+msgstr "Habilitar autenticação 3DS"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Adds an extra layer of security and shifts fraud liability to the issuing bank on authenticated transactions."
+msgstr "Adiciona uma camada extra de segurança e transfere a responsabilidade de fraude para o banco emissor em transações autenticadas."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Fields not found."
+msgstr "Campos não encontrados."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "Invalid public key."
+msgstr "Chave pública inválida."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "Invalid cardholder name."
+msgstr "Nome do titular do cartão inválido."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "Invalid card number."
+msgstr "Número do cartão inválido."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "Invalid card expiry date."
+msgstr "Data de expiração do cartão inválida."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "Invalid security code."
+msgstr "Código de segurança do cartão inválido."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "Encrypted card not found."
+msgstr "O cartão criptografado não foi encontrado."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "Card BIN not found."
+msgstr "O bin do cartão não foi encontrado."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "Unable to start card validation. Please try again."
+msgstr "Não foi possível iniciar a validação do cartão. Tente novamente."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "Unable to validate your card. Please try again or use a different card."
+msgstr "Não foi possível validar seu cartão. Tente novamente ou utilize outro cartão."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "This card cannot be used. Please use a different payment method."
+msgstr "Este cartão não pode ser utilizado. Use outro método de pagamento."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "The cellphone number is not valid."
+msgstr "O celular informado não é válido."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "The card cannot be authenticated. Please use a different payment method."
+msgstr "O cartão não pode ser autenticado. Use outro método de pagamento."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Unable to calculate the installments. Please try again."
+msgstr "Não foi possível calcular as parcelas. Tente novamente."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "The payment method does not support installments."
+msgstr "O método de pagamento não suporta parcelamento."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Invalid nonce."
+msgstr "Nonce inválido."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Installments are not enabled."
+msgstr "O parcelamento não está ativado."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Interest pass-through is not enabled."
+msgstr "O repasse de juros não está ativado."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Either \"card_bin\" or \"payment_token\" is required."
+msgstr "O \"card_bin\" ou \"payment_token\" é obrigatório."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "You cannot send \"card_bin\" and \"payment_token\" at the same time."
+msgstr "Você não pode enviar o \"card_bin\" e o \"payment_token\" ao mesmo tempo."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Invalid payment token."
+msgstr "Token de pagamento inválido."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Oops, there was an error with the payment token."
+msgstr "Ops, houve um erro com o token de pagamento."
+
+#. translators: %1$d: number of installments, %2$s: installment value.
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/ApiHelpers.php
+#: dist/public/blocks/checkout-credit-card.js
+#, js-format,php-format
+msgid "%1$dx of %2$s interest-free"
+msgstr "%1$dx de %2$s sem juros"
+
+#. translators: 1: installments, 2: installment value, 3: installment total.
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "%1$dx of %2$s with interest (%3$s)"
+msgstr "%1$dx de %2$s com juros (%3$s)"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "You can only add a card during checkout."
+msgstr "Você só pode adicionar um cartão durante o checkout."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Security code"
+msgstr "Código de segurança"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "CVV"
+msgstr "CVV"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Cardholder"
+msgstr "Titular do cartão"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "Card number"
+msgstr "Número do cartão"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Expiry date (MM/YY)"
+msgstr "Data de validade (MM/YY)"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "MM / YY"
+msgstr "MM / YY"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Installments apply only to the initial payment. Subsequent charges will not be split into installments."
+msgstr "O parcelamento ocorrerá somente para o pagamento inicial. As cobranças subsequentes não serão parceladas."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "The card security code is required for subscriptions."
+msgstr "O código de segurança do cartão é necessário para assinaturas."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "The cardholder is required."
+msgstr "O titular do cartão é obrigatório."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "The encrypted card could not be identified. Please contact support."
+msgstr "O cartão criptografado não foi identificado. Por favor, contate o suporte."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "The card BIN could not be identified. Please contact support."
+msgstr "O bin do cartão não foi identificado. Por favor, contate o suporte."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Invalid card BIN. Please contact support."
+msgstr "Bin do cartão inválido. Por favor, contate o suporte."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "The payment token is invalid."
+msgstr "O token de pagamento é inválido."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Please select the number of installments."
+msgstr "É necessário selecionar a quantidade de parcelas."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "The number of installments is invalid."
+msgstr "A quantidade de parcelas é inválida."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "3DS authentication is required for new cards."
+msgstr "A autenticação 3DS é obrigatória para novos cartões."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "3DS authentication is not enabled."
+msgstr "A autenticação 3DS não está habilitada."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Error getting the installment plan."
+msgstr "Erro ao obter o plano de parcelamento."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "The installment plan was not found."
+msgstr "O plano de parcelamento não foi encontrado."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "An error occurred during the payment. Please try again."
+msgstr "Houve um erro durante o pagamento. Tente novamente."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "An error occurred while refunding the initial charge. Please contact the administrator."
+msgstr "Houve um erro durante o reembolso da cobrança inicial. Contate o administrador."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/WebhookHandler.php
+msgid "PagBank is reviewing the transaction."
+msgstr "O PagBank está analisando a transação."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
+#: src/core/Presentation/WebhookHandler.php
+msgid "The payment was declined."
+msgstr "O pagamento foi recusado."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "There was an error with the payment. Please contact support."
+msgstr "Houve um erro no pagamento. Por favor, entre em contato com o suporte."
+
+#. translators: 1: charge ID, 2: installments, 3: card brand, 4: card last 4 digits, 5: PagBank charge URL.
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "<b>Charge:</b> %1$s<br><b>Installments:</b> %2$d<br><b>Card brand:</b> %3$s<br><b>Card last 4 digits:</b> %4$s<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">View payment on PagBank</a>"
+msgstr "<b>Cobrança:</b> %1$s<br><b>Parcelas:</b> %2$d<br><b>Bandeira do cartão:</b> %3$s<br><b>Últimos 4 dígitos do cartão:</b> %4$s<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">Visualizar pagamento no PagBank</a>"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Payment token not found."
+msgstr "Token de pagamento não encontrado."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "There was an error with the renewal payment."
+msgstr "Houve um erro no pagamento da renovação."
+
+#. translators: %s: error message.
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "PagBank renewal failed: %s"
+msgstr "Falha na renovação via PagBank: %s"
+
+#: src/core/Gateways/DebitCardPaymentGateway.php
+msgid "PagBank Debit Card"
+msgstr "PagBank Cartão de Débito"
+
+#: src/core/Gateways/DebitCardPaymentGateway.php
+msgid "Accept debit card payments in a transparent checkout. 3D Secure authentication is required and shifts fraud liability to the issuing bank. Includes full or partial online refunds."
+msgstr "Aceite pagamentos via cartão de débito em checkout transparente. A autenticação 3D Secure é obrigatória e transfere a responsabilidade por fraude ao banco emissor. Inclui reembolso online total ou parcial."
+
+#: src/core/Gateways/DebitCardPaymentGateway.php
+msgid "Enable debit card"
+msgstr "Habilitar cartão de débito"
+
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/admin/gateway-settings.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "Debit card"
+msgstr "Cartão de débito"
+
+#: src/core/Gateways/DebitCardPaymentGateway.php
+msgid "Fill in your debit card details in the form below:"
+msgstr "Preencha os dados do seu cartão de débito no formulário abaixo:"
+
+#: src/core/Gateways/DebitCardPaymentGateway.php
+msgid "You can only add a debit card during checkout."
+msgstr "Você só pode adicionar um cartão de débito durante o checkout."
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
+msgid "PagBank Google Pay"
+msgstr "PagBank Google Pay"
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
+msgid "Accept Google Pay payments through PagBank."
+msgstr "Aceite pagamentos via Google Pay através do PagBank."
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
+msgid "Enable Google Pay"
+msgstr "Habilitar Google Pay"
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
+#: dist/admin/gateway-settings.js
+msgid "Google Pay"
+msgstr "Google Pay"
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
+msgid "Pay quickly and securely with Google Pay."
+msgstr "Pague de forma rápida e segura com o Google Pay."
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
+msgid "The Google Pay token was not found. Please try again."
+msgstr "O token do Google Pay não foi encontrado. Por favor, tente novamente."
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
+msgid "The store must use HTTPS (SSL) to accept Google Pay payments."
+msgstr "A loja precisa usar HTTPS (SSL) para aceitar pagamentos via Google Pay."
+
+#: src/core/Gateways/PayWithPagBankGateway.php
+#: src/core/Presentation/Blocks/PayWithPagBankBlocksSupport.php
+#: dist/admin/gateway-settings.js
+msgid "Pay with PagBank"
+msgstr "Pagar com PagBank"
+
+#: src/core/Gateways/PayWithPagBankGateway.php
+msgid "Accept payments through the PagBank digital wallet. The customer is redirected to complete the purchase with their account balance or credit card in the PagBank app, with a mobile-optimized flow. Includes automatic confirmation via webhook and full or partial online refunds."
+msgstr "Aceite pagamentos através da carteira digital PagBank. O cliente é redirecionado para concluir a compra usando saldo da conta ou cartão de crédito pelo app PagBank, com fluxo otimizado para celular. Inclui confirmação automática via webhook e reembolso online total ou parcial."
+
+#: src/core/Gateways/PayWithPagBankGateway.php
+msgid "Enable Pay with PagBank"
+msgstr "Habilitar Pagar com PagBank"
+
+#: src/core/Gateways/PayWithPagBankGateway.php
+msgid "Pay with your PagBank account or credit card in the app."
+msgstr "Pague usando sua conta PagBank ou cartão de crédito pelo app."
+
+#: src/core/Gateways/PayWithPagBankGateway.php
+msgid "Awaiting payment via PagBank."
+msgstr "Aguardando pagamento via PagBank."
+
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "PagBank Pix"
+msgstr "PagBank Pix"
+
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "Accept Pix payments with a QR code and a copy-and-paste code shown on the order page and in the customer email. Configurable expiration time, automatic confirmation via webhook and full or partial online refunds. Requires a Pix key registered in your PagBank account."
+msgstr "Aceite pagamentos via Pix com QR code e código copia e cola exibidos na página do pedido e no e-mail do cliente. Tempo de expiração configurável, confirmação automática via webhook e reembolso online total ou parcial. É necessário ter uma chave Pix cadastrada na sua conta PagBank."
+
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "Enable Pix"
+msgstr "Habilitar Pix"
+
+#: src/core/Gateways/PixPaymentGateway.php
+#: src/core/Presentation/Blocks/PixBlocksSupport.php
+#: dist/admin/gateway-settings.js
+msgid "Pix"
+msgstr "Pix"
+
+#: src/core/Gateways/PixPaymentGateway.php
+#: src/core/Presentation/Blocks/PixBlocksSupport.php
+msgid "The Pix code will be generated as soon as you place the order."
+msgstr "O código Pix será gerado assim que você finalizar o pedido."
+
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "This controls how many minutes the Pix will be valid for."
+msgstr "Isso irá controlar o tempo em minutos que o Pix será válido."
+
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "Unable to generate the Pix. Please try again."
+msgstr "Não foi possível gerar o Pix. Tente novamente."
+
+#: src/core/Gateways/PixPaymentGateway.php
+msgid "Awaiting Pix payment."
+msgstr "Aguardando pagamento do Pix."
+
+#. translators: %1$s: response code, %2$s: response message.
+#: src/core/Gateways/PixPaymentGateway.php
+#, php-format
+msgid "Pix risk analysis: %1$s - %2$s"
+msgstr "Análise de risco do Pix: %1$s - %2$s"
+
+#: src/core/Marketplace/WcfmIntegration.php
+msgid "You cannot refund an order that has vendor commissions."
+msgstr "Você não pode reembolsar um pedido que possui comissões de vendedores."
+
+#. translators: %s: CNPJ number.
+#: src/core/Presentation/AddressFormatting.php
+#, php-format
+msgid "CNPJ: %s"
+msgstr "CNPJ: %s"
+
+#. translators: %s: CPF number.
+#: src/core/Presentation/AddressFormatting.php
+#, php-format
+msgid "CPF: %s"
+msgstr "CPF: %s"
+
+#: src/core/Presentation/AdminOrderFields.php
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgctxt "address number"
+msgid "Number"
+msgstr "Número"
+
+#: src/core/Presentation/AdminOrderFields.php
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Neighborhood"
+msgstr "Bairro"
+
+#: src/core/Presentation/AdminOrderFields.php
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Person type"
+msgstr "Tipo de pessoa"
+
+#: src/core/Presentation/AdminOrderFields.php
+msgctxt "empty select option"
+msgid "Select"
+msgstr "Selecione"
+
+#: src/core/Presentation/AdminOrderFields.php
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgctxt "person type"
+msgid "Individual"
+msgstr "Pessoa física"
+
+#: src/core/Presentation/AdminOrderFields.php
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgctxt "person type"
+msgid "Company"
+msgstr "Pessoa jurídica"
+
+#: src/core/Presentation/AdminOrderFields.php
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "CPF"
+msgstr "CPF"
+
+#: src/core/Presentation/AdminOrderFields.php
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "CNPJ"
+msgstr "CNPJ"
+
+#: src/core/Presentation/AdminOrderFields.php
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Legal name"
+msgstr "Razão Social"
+
+#: src/core/Presentation/AdminOrderFields.php
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Cellphone"
+msgstr "Celular"
+
+#: src/core/Presentation/Api.php
+msgid "The environment is invalid."
+msgstr "O ambiente é inválido."
+
+#: src/core/Presentation/Api.php
+msgid "The verification code is invalid."
+msgstr "O código de verificação é inválido."
+
+#: src/core/Presentation/Api.php
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Invalid application ID."
+msgstr "ID da aplicação inválida."
+
+#: src/core/Presentation/Api.php
+msgid "Invalid HTTP status."
+msgstr "Status HTTP inválido."
+
+#: src/core/Presentation/Api.php
+msgid "The application ID is invalid."
+msgstr "O ID da aplicação é inválido."
+
+#. translators: %1$s: order id, %2$s: blog name.
+#: src/core/Presentation/ApiHelpers.php
+#, php-format
+msgid "Order %1$s - %2$s"
+msgstr "Pedido %1$s - %2$s"
+
+#. translators: %s: blog name.
+#: src/core/Presentation/ApiHelpers.php
+#, php-format
+msgid "Payment to %s"
+msgstr "Pagamento para %s"
+
+#: src/core/Presentation/ApiHelpers.php
+msgid "The encrypted card is invalid. Please contact support."
+msgstr "O cartão criptografado é inválido. Por favor, contate o suporte."
+
+#: src/core/Presentation/ApiHelpers.php
+msgid "The payment token was not found."
+msgstr "O token de pagamento não foi encontrado."
+
+#: src/core/Presentation/ApiHelpers.php
+msgid "Subscription"
+msgstr "Assinatura"
+
+#: src/core/Presentation/ApiHelpers.php
+msgid "The refund amount must be greater than zero."
+msgstr "O valor do reembolso deve ser maior que zero."
+
+#: src/core/Presentation/ApiHelpers.php
+msgid "An error occurred while trying to process the refund."
+msgstr "Houve um erro ao tentar realizar o reembolso."
+
+#. translators: 1: error description from PagBank, 2: PagBank error code
+#: src/core/Presentation/ApiHelpers.php
+#, php-format
+msgid "%1$s (code %2$s)"
+msgstr "%1$s (código %2$s)"
+
+#: src/core/Presentation/ApiHelpers.php
+msgid "PagBank declined the refund because the account does not have enough available balance yet."
+msgstr "O PagBank recusou o reembolso porque a conta ainda não tem saldo disponível suficiente."
+
+#: src/core/Presentation/ApiHelpers.php
+msgid "This usually happens when the sale amount has not been released yet by the account's receiving plan."
+msgstr "Isso costuma acontecer quando o valor da venda ainda não foi liberado pelo plano de recebimento da conta."
+
+#: src/core/Presentation/ApiHelpers.php
+msgid "Try again after the release or refund it from the PagBank dashboard."
+msgstr "Tente novamente após a liberação ou faça o reembolso pelo painel do PagBank."
+
+#. translators: %s: error description and code from PagBank
+#: src/core/Presentation/ApiHelpers.php
+#, php-format
+msgid "Refunds are temporarily unavailable at PagBank. Try again later or refund it from the PagBank dashboard. Details: %s"
+msgstr "O reembolso está temporariamente indisponível no PagBank. Tente novamente mais tarde ou faça o reembolso pelo painel do PagBank. Detalhes: %s"
+
+#. translators: %s: error description and code from PagBank
+#: src/core/Presentation/ApiHelpers.php
+#, php-format
+msgid "PagBank declined the refund: %s"
+msgstr "O PagBank recusou o reembolso: %s"
+
+#: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
+msgid "Apple Pay is not available on this device or browser."
+msgstr "O Apple Pay não está disponível neste dispositivo ou navegador."
+
+#: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
+msgid "Unable to get the Apple Pay payment token."
+msgstr "Não foi possível obter o token de pagamento do Apple Pay."
+
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/Helpers.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Invalid CPF. Please check the digits you entered."
+msgstr "CPF inválido. Verifique os dígitos informados."
+
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/Helpers.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Invalid CNPJ. Please check the digits you entered."
+msgstr "CNPJ inválido. Verifique os dígitos informados."
+
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Invalid cellphone number."
+msgstr "Número de celular inválido."
+
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "Failed to load installments. Please try again."
+msgstr "Erro ao carregar parcelas. Tente novamente."
+
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "This card cannot be authenticated. Please use a different payment method."
+msgstr "Este cartão não pode ser autenticado. Use outro método de pagamento."
+
+#: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
+msgid "Google Pay is not available on this device or browser."
+msgstr "O Google Pay não está disponível neste dispositivo ou navegador."
+
+#: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
+msgid "Unable to get the Google Pay payment token."
+msgstr "Não foi possível obter o token de pagamento do Google Pay."
+
+#: src/core/Presentation/Blocks/PayWithPagBankBlocksSupport.php
+msgid "Pay with your PagBank account: balance, credit in full or in installments."
+msgstr "Pague usando sua conta PagBank: saldo, crédito à vista ou parcelado."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "The request is invalid. Please try again. If the problem persists, contact support."
+msgstr "A requisição é inválida. Por favor, tente novamente. Caso o problema persista, entre em contato com o suporte."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "The application is not authorized. Please contact support."
+msgstr "A aplicação não está autorizada. Por favor, entre em contato com o suporte."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Access denied. You need to authorize access to continue."
+msgstr "Acesso negado. Você precisa autorizar o acesso para continuar."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Unsupported response type. Please contact support."
+msgstr "Tipo de resposta não suportado. Por favor, entre em contato com o suporte."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Invalid scope. Please contact support."
+msgstr "Escopo inválido. Por favor, entre em contato com o suporte."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "PagBank server error. Please try again later."
+msgstr "Erro no servidor do PagBank. Por favor, tente novamente mais tarde."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "The service is temporarily unavailable. Please try again later."
+msgstr "O serviço está temporariamente indisponível. Por favor, tente novamente mais tarde."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "An error occurred during authentication. Please try again."
+msgstr "Ocorreu um erro durante a autenticação. Por favor, tente novamente."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Authorization code not received. Please try again."
+msgstr "Código de autorização não recebido. Por favor, tente novamente."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Error authorizing the application. Please try again."
+msgstr "Erro ao autorizar a aplicação. Por favor, tente novamente."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Error getting the public key. Please try again."
+msgstr "Erro ao obter a chave pública. Por favor, tente novamente."
+
+#: src/core/Presentation/Helpers.php
+msgid "Invalid CPF/CNPJ. Enter 11 digits for a CPF or 14 for a CNPJ."
+msgstr "CPF/CNPJ inválido. Informe 11 dígitos para CPF ou 14 para CNPJ."
+
+#. translators: 1: number of installments, 2: installment value.
+#: src/core/Presentation/Hooks.php
+#, php-format
+msgid "Credit card (%1$dx of %2$s)"
+msgstr "Cartão de crédito (%1$dx de %2$s)"
+
+#: src/core/Presentation/Hooks.php
+msgid "Settings"
+msgstr "Configurações"
+
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "PagBank for WooCommerce:"
+msgstr "PagBank para WooCommerce:"
+
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "The \"Brazilian Market on WooCommerce\" plugin is active, but it is no longer needed and compatibility with it will be discontinued."
+msgstr "O plugin \"Brazilian Market on WooCommerce\" está ativo, mas não é mais necessário e a compatibilidade com ele será descontinuada."
+
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "PagBank already adds the CPF/CNPJ (alphanumeric CNPJ included), number, neighborhood and cellphone fields. We recommend deactivating it."
+msgstr "O PagBank já fornece os campos de CPF/CNPJ (incluindo o novo CNPJ alfanumérico), número, bairro e celular no checkout. Recomendamos desativá-lo."
+
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Manage plugins"
+msgstr "Gerenciar plugins"
+
+#. translators: %s: field label.
+#: src/core/Presentation/LegacyCheckoutFields.php
+#, php-format
+msgid "%s is a required field."
+msgstr "%s é um campo obrigatório."
+
+#: src/core/Presentation/OrderStatusApi.php
+#: src/core/Presentation/WebhookHandler.php
+msgid "Order not found."
+msgstr "Pedido não encontrado."
+
+#: src/core/Presentation/OrderStatusApi.php
+msgid "Invalid order key."
+msgstr "Chave de pedido inválida."
+
+#: src/core/Presentation/OrderStatusApi.php
+msgid "Invalid payment method."
+msgstr "Método de pagamento inválido."
+
+#: src/core/Presentation/PaymentGateways.php
+msgid "Official PagBank"
+msgstr "Oficial PagBank"
+
+#: src/core/Presentation/PaymentToken.php
+msgctxt "card type"
+msgid "Debit"
+msgstr "Débito"
+
+#: src/core/Presentation/PaymentToken.php
+msgctxt "card type"
+msgid "Credit"
+msgstr "Crédito"
+
+#. translators: 1: credit card type 2: last 4 digits 3: card mode (Credit/Debit) 4: expiry month 5: expiry year
+#: src/core/Presentation/PaymentToken.php
+#, php-format
+msgid "%1$s ending in %2$s (%3$s) - expires %4$s/%5$s"
+msgstr "%1$s com final %2$s (%3$s) - expira em %4$s/%5$s"
+
+#: src/core/Presentation/SettingsApi.php
+msgid "You are not allowed to access this resource."
+msgstr "Você não tem permissão para acessar este recurso."
+
+#. translators: 1: charge status from API, 2: charge ID.
+#: src/core/Presentation/WebhookHandler.php
+#, php-format
+msgid "PagBank webhook received. Status verified via API: %1$s. Charge: %2$s."
+msgstr "Webhook PagBank recebido. Status verificado via API: %1$s. Cobrança: %2$s."
+
+#: src/core/Presentation/WebhookHandler.php
+msgid "PagBank reported the charge as cancelled after the order was refunded. The order status was not changed."
+msgstr "O PagBank informou a cobrança como cancelada após o reembolso do pedido. O status do pedido não foi alterado."
+
+#: src/core/Presentation/WebhookHandler.php
+msgid "The payment was cancelled."
+msgstr "O pagamento foi cancelado."
+
+#: src/core/Presentation/WebhookHandler.php
+msgid "Invalid order."
+msgstr "Pedido inválido."
+
+#: src/core/Presentation/WebhookHandler.php
+msgid "Charge not found in the webhook."
+msgstr "Cobrança não encontrada no webhook."
+
+#: src/core/Presentation/WebhookHandler.php
+msgid "Mismatched charge."
+msgstr "Cobrança divergente."
+
+#: src/core/Presentation/WebhookHandler.php
+msgid "Failed to verify the charge with the PagBank API. Please try again later."
+msgstr "Falha ao verificar a cobrança na API do PagBank. Tente novamente mais tarde."
+
+#: src/templates/checkout/legacy/checkout-installments-fields-no-interest.php
+#: src/templates/checkout/legacy/checkout-installments-fields-transfer-of-interest.php
+#: dist/public/blocks/checkout-credit-card.js
+msgid "Installments"
+msgstr "Parcelas"
+
+#: src/templates/emails/email-boleto-instructions.php
+#: src/templates/emails/plain/email-boleto-instructions.php
+msgid "Boleto payment instructions"
+msgstr "Instruções de pagamento do Boleto"
+
+#: src/templates/emails/email-boleto-instructions.php
+#: src/templates/emails/plain/email-boleto-instructions.php
+msgid "Use the barcode below to pay the boleto:"
+msgstr "Use o código de barras abaixo para pagar o boleto:"
+
+#: src/templates/emails/email-boleto-instructions.php
+msgid "Payment options:"
+msgstr "Opções de pagamento:"
+
+#: src/templates/emails/email-boleto-instructions.php
+msgid "With your bank app:"
+msgstr "Pelo aplicativo do banco:"
+
+#: src/templates/emails/email-boleto-instructions.php
+#: src/templates/emails/plain/email-boleto-instructions.php
+msgid "Copy the barcode above and paste it into your bank app under the boleto payment option."
+msgstr "Copie o código de barras acima e cole no aplicativo do seu banco na opção de pagamento de boleto."
+
+#: src/templates/emails/email-boleto-instructions.php
+msgid "Print the boleto:"
+msgstr "Imprimir o boleto:"
+
+#. translators: 1: opening link tag to the boleto PDF, 2: closing link tag.
+#: src/templates/emails/email-boleto-instructions.php
+#, php-format
+msgid "%1$sDownload the boleto PDF%2$s and pay it at any bank or lottery outlet."
+msgstr "%1$sBaixe o PDF do boleto%2$s e pague em qualquer banco ou lotérica."
+
+#: src/templates/emails/email-boleto-instructions.php
+msgid "Internet banking:"
+msgstr "Internet Banking:"
+
+#: src/templates/emails/email-boleto-instructions.php
+#: src/templates/emails/plain/email-boleto-instructions.php
+msgid "You can also pay with your bank's internet banking using the barcode."
+msgstr "Você também pode pagar usando o internet banking do seu banco, usando o código de barras."
+
+#. translators: %s is the expiration date.
+#: src/templates/emails/email-boleto-instructions.php
+#, php-format
+msgid "Attention: This boleto is due on %s."
+msgstr "Atenção: Este boleto vence em %s."
+
+#: src/templates/emails/email-boleto-instructions.php
+#: src/templates/emails/email-pix-instructions.php
+#: src/templates/emails/plain/email-boleto-instructions.php
+#: src/templates/emails/plain/email-pix-instructions.php
+msgid "As soon as the payment is confirmed, you will receive a confirmation email."
+msgstr "Assim que o pagamento for confirmado, você receberá um email de confirmação."
+
+#: src/templates/emails/email-pix-instructions.php
+#: src/templates/emails/plain/email-pix-instructions.php
+msgid "Pix payment instructions"
+msgstr "Instruções de pagamento Pix"
+
+#: src/templates/emails/email-pix-instructions.php
+#: dist/public/order-received/payment-instructions.js
+msgid "Option 1: Scan the Pix QR code"
+msgstr "Opção 1: Escaneie o QR code do Pix"
+
+#: src/templates/emails/email-pix-instructions.php
+#: src/templates/emails/plain/email-pix-instructions.php
+#: dist/public/order-received/payment-instructions.js
+msgid "Open your bank app and select the \"Pay with Pix\" option"
+msgstr "Abra o aplicativo do seu banco e selecione a opção \"Pagar com Pix\""
+
+#: src/templates/emails/email-pix-instructions.php
+#: dist/public/order-received/payment-instructions.js
+msgid "Scan the QR code below and confirm the payment"
+msgstr "Escaneie o QR code abaixo e confirme o pagamento"
+
+#: src/templates/emails/email-pix-instructions.php
+#: dist/public/order-received/payment-instructions.js
+msgid "Pix QR code"
+msgstr "QR Code Pix"
+
+#: src/templates/emails/email-pix-instructions.php
+#: dist/public/order-received/payment-instructions.js
+msgid "Option 2: Use the Pix code"
+msgstr "Opção 2: Use o código do Pix"
+
+#: src/templates/emails/email-pix-instructions.php
+#: src/templates/emails/plain/email-pix-instructions.php
+msgid "Copy the code below and paste it into your bank app:"
+msgstr "Copie o código abaixo e cole no aplicativo do seu banco:"
+
+#: src/templates/emails/email-pix-instructions.php
+#: src/templates/emails/plain/email-pix-instructions.php
+msgid "Steps to pay:"
+msgstr "Passos para pagar:"
+
+#: src/templates/emails/email-pix-instructions.php
+#: src/templates/emails/plain/email-pix-instructions.php
+msgid "Open your bank app or website and select the \"Pay with Pix\" option"
+msgstr "Abra o aplicativo ou site do seu banco e selecione a opção \"Pagar com Pix\""
+
+#: src/templates/emails/email-pix-instructions.php
+#: src/templates/emails/plain/email-pix-instructions.php
+msgid "Paste the code above and complete the payment"
+msgstr "Cole o código acima e conclua o pagamento"
+
+#. translators: %s is the expiration date.
+#: src/templates/emails/email-pix-instructions.php
+#, php-format
+msgid "Attention: This Pix code expires on %s."
+msgstr "Atenção: Este código Pix expira em %s."
+
+#: src/templates/emails/plain/email-boleto-instructions.php
+msgid "PAYMENT OPTIONS:"
+msgstr "OPÇÕES DE PAGAMENTO:"
+
+#: src/templates/emails/plain/email-boleto-instructions.php
+msgid "WITH YOUR BANK APP:"
+msgstr "PELO APLICATIVO DO BANCO:"
+
+#: src/templates/emails/plain/email-boleto-instructions.php
+msgid "PRINT THE BOLETO:"
+msgstr "IMPRIMIR O BOLETO:"
+
+#: src/templates/emails/plain/email-boleto-instructions.php
+msgid "Open the link below to download the boleto PDF:"
+msgstr "Acesse o link abaixo para baixar o PDF do boleto:"
+
+#: src/templates/emails/plain/email-boleto-instructions.php
+msgid "Pay it at any bank or lottery outlet."
+msgstr "Efetue o pagamento em qualquer banco ou lotérica."
+
+#: src/templates/emails/plain/email-boleto-instructions.php
+msgid "INTERNET BANKING:"
+msgstr "INTERNET BANKING:"
+
+#. translators: %s is the expiration date.
+#: src/templates/emails/plain/email-boleto-instructions.php
+#, php-format
+msgid "ATTENTION: This boleto is due on %s."
+msgstr "ATENÇÃO: Este boleto vence em %s."
+
+#: src/templates/emails/plain/email-pix-instructions.php
+msgid "OPTION 1: SCAN THE PIX QR CODE"
+msgstr "OPÇÃO 1: ESCANEIE O QR CODE DO PIX"
+
+#: src/templates/emails/plain/email-pix-instructions.php
+msgid "Scan the QR code (available in the HTML version of this email) and confirm the payment"
+msgstr "Escaneie o QR code (disponível na versão HTML deste email) e confirme o pagamento"
+
+#: src/templates/emails/plain/email-pix-instructions.php
+msgid "OPTION 2: USE THE PIX CODE"
+msgstr "OPÇÃO 2: USE O CÓDIGO DO PIX"
+
+#. translators: %s is the expiration date.
+#: src/templates/emails/plain/email-pix-instructions.php
+#, php-format
+msgid "ATTENTION: This Pix code expires on %s."
+msgstr "ATENÇÃO: Este código Pix expira em %s."
+
+#: src/templates/my-account/legacy/wcfm-payment-settings.php
+msgid "PagBank Marketplace"
+msgstr "PagBank Marketplace"
+
+#: src/templates/my-account/legacy/wcfm-payment-settings.php
+msgid "Account identifier"
+msgstr "Identificador da conta"
+
+#: src/templates/my-account/legacy/wcfm-payment-settings.php
+msgid "Click here to open the Marketplace Identifier page."
+msgstr "Clique aqui para acessar a página do Identificador para Marketplace."
+
+#: dist/admin/gateway-settings.js
+msgid "Get paid in 14 days"
+msgstr "Receba em 14 dias"
+
+#: dist/admin/gateway-settings.js
+msgid "No monthly or setup fee"
+msgstr "Sem mensalidade e taxa de adesão"
+
+#: dist/admin/gateway-settings.js
+msgid "4.39% + R$ 0.40 on credit, in full or in installments"
+msgstr "4,39% + R$ 0,40 no crédito à vista e parcelado"
+
+#: dist/admin/gateway-settings.js
+msgid "0.99% on Pix, received on D0"
+msgstr "0,99% no PIX com recebimento em D0"
+
+#: dist/admin/gateway-settings.js
+msgid "R$ 2.99 on boleto, received on D2"
+msgstr "R$ 2,99 no boleto com recebimento em D2"
+
+#: dist/admin/gateway-settings.js
+msgid "Get paid early whenever you want for +2.99%"
+msgstr "Antecipe o recebimento quando quiser por +2,99%"
+
+#: dist/admin/gateway-settings.js
+msgid "Get paid in 30 days"
+msgstr "Receba em 30 dias"
+
+#: dist/admin/gateway-settings.js
+msgid "3.79% + R$ 0.40 on credit, in full or in installments"
+msgstr "3,79% + R$ 0,40 no crédito à vista e parcelado"
+
+#: dist/admin/gateway-settings.js
+msgid "To connect the payment method, you need a PagBank account."
+msgstr "Para conectar o método de pagamento, é necessário que você possua uma conta PagBank."
+
+#: dist/admin/gateway-settings.js
+msgid "If you don't have an account yet, click here to create one."
+msgstr "Caso ainda não tenha a conta, clique aqui para criar uma nova."
+
+#: dist/admin/gateway-settings.js
+msgid "Choose the receiving plan that best fits your business:"
+msgstr "Escolha o plano de recebimento que mais combina com o seu negócio:"
+
+#: dist/admin/gateway-settings.js
+msgid "Choose this one"
+msgstr "Escolher este"
+
+#: dist/admin/gateway-settings.js
+msgid "I have already negotiated my own commercial terms with PagBank"
+msgstr "Já negociei minha própria condição comercial com o PagBank"
+
+#: dist/admin/gateway-settings.js
+msgid "Connect to PagBank (Sandbox)"
+msgstr "Conectar ao PagBank (Sandbox)"
+
+#: dist/admin/gateway-settings.js
+msgid "Connect to PagBank"
+msgstr "Conectar ao PagBank"
+
+#: dist/admin/gateway-settings.js
+msgid "You are in test mode, so no fees will be charged. Click the button below to continue."
+msgstr "Você está em modo de testes, portanto nenhuma taxa será aplicada. Clique no botão abaixo para continuar."
+
+#: dist/admin/gateway-settings.js
+#: dist/public/blocks/checkout-credit-card.js
+msgid "Loading..."
+msgstr "Carregando..."
+
+#: dist/admin/gateway-settings.js
+msgid "Continue"
+msgstr "Continuar"
+
+#: dist/admin/gateway-settings.js
+msgid "The PagBank connection is not available on localhost. Please use a valid domain."
+msgstr "A conexão com o PagBank não está disponível em localhost. Por favor, use um domínio válido."
+
+#: dist/admin/gateway-settings.js
+msgid "Invalid authorization URL."
+msgstr "URL de autorização inválida."
+
+#: dist/admin/gateway-settings.js
+msgid "Unable to open the authorization window. Make sure the pop-up blocker is disabled."
+msgstr "Não foi possível abrir a janela de autorização. Verifique se o bloqueador de pop-ups está desativado."
+
+#: dist/admin/gateway-settings.js
+msgid "Unknown error."
+msgstr "Erro desconhecido."
+
+#: dist/admin/gateway-settings.js
+msgid "Connect to another PagBank account"
+msgstr "Conectar a outra conta do PagBank"
+
+#: dist/admin/gateway-settings.js
+msgid "Connect to a PagBank account"
+msgstr "Conectar a uma conta do PagBank"
+
+#: dist/admin/gateway-settings.js
+msgid "Checking your PagBank account..."
+msgstr "Verificando a sua conta do PagBank..."
+
+#: dist/admin/gateway-settings.js
+msgid "Account ID:"
+msgstr "ID da conta:"
+
+#: dist/admin/gateway-settings.js
+msgid "Environment:"
+msgstr "Ambiente:"
+
+#: dist/admin/gateway-settings.js
+msgid "Scopes:"
+msgstr "Escopos:"
+
+#: dist/admin/gateway-settings.js
+msgid "We recommend reconnecting to PagBank to get new permissions and features."
+msgstr "Recomendamos reconectar ao PagBank para obter novas permissões e funcionalidades."
+
+#: dist/admin/gateway-settings.js
+msgid "Refresh status"
+msgstr "Atualizar status"
+
+#: dist/admin/gateway-settings.js
+msgid "Decrease"
+msgstr "Diminuir"
+
+#: dist/admin/gateway-settings.js
+msgid "Increase"
+msgstr "Aumentar"
+
+#: dist/admin/gateway-settings.js
+msgid "General settings"
+msgstr "Configurações gerais"
+
+#: dist/admin/gateway-settings.js
+msgid "Enable payment method"
+msgstr "Ativar método de pagamento"
+
+#: dist/admin/gateway-settings.js
+msgid "This payment method is enabled."
+msgstr "Este método de pagamento está ativo."
+
+#: dist/admin/gateway-settings.js
+msgid "This payment method is disabled."
+msgstr "Este método de pagamento está desativado."
+
+#: dist/admin/gateway-settings.js
+msgid "Select the environment used to process payments."
+msgstr "Selecione o ambiente para processar os pagamentos."
+
+#: dist/admin/gateway-settings.js
+msgid "Display settings"
+msgstr "Configurações de exibição"
+
+#: dist/admin/gateway-settings.js
+msgid "Title shown to the customer during checkout."
+msgstr "Título exibido ao cliente durante o checkout."
+
+#: dist/admin/gateway-settings.js
+msgid "Description shown to the customer during checkout."
+msgstr "Descrição exibida ao cliente durante o checkout."
+
+#: dist/admin/gateway-settings.js
+msgid "Advanced settings"
+msgstr "Configurações avançadas"
+
+#: dist/admin/gateway-settings.js
+msgid "Enable logging"
+msgstr "Habilitar logs"
+
+#: dist/admin/gateway-settings.js
+msgid "Records payment gateway events for debugging."
+msgstr "Registra eventos do gateway de pagamento para debug."
+
+#: dist/admin/gateway-settings.js
+msgid "Boleto settings"
+msgstr "Configurações do boleto"
+
+#: dist/admin/gateway-settings.js
+msgid "Number of days until the boleto is due, counted from the issue date."
+msgstr "Número de dias para o vencimento do boleto a partir da data de emissão."
+
+#: dist/admin/gateway-settings.js
+msgid "days"
+msgstr "dias"
+
+#: dist/admin/gateway-settings.js
+msgid "Checkout settings"
+msgstr "Configurações do checkout"
+
+#: dist/admin/gateway-settings.js
+msgid "Expiration time"
+msgstr "Tempo de expiração"
+
+#: dist/admin/gateway-settings.js
+msgid "Time for the checkout to expire. Default: 120 minutes (2 hours). Maximum: 10080 minutes (7 days)."
+msgstr "Tempo para o checkout expirar. Padrão: 120 minutos (2 horas). Máximo: 10080 minutos (7 dias)."
+
+#: dist/admin/gateway-settings.js
+msgid "minutes"
+msgstr "minutos"
+
+#: dist/admin/gateway-settings.js
+msgid "Enable installment payments"
+msgstr "Habilitar parcelamento"
+
+#: dist/admin/gateway-settings.js
+msgid "Allows customers to pay in installments."
+msgstr "Permite que os clientes paguem em parcelas."
+
+#: dist/admin/gateway-settings.js
+msgid "Maximum number of installments allowed."
+msgstr "Número máximo de parcelas permitidas."
+
+#: dist/admin/gateway-settings.js
+msgid "Pass interest on to the buyer"
+msgstr "Repasse de juros ao comprador"
+
+#: dist/admin/gateway-settings.js
+msgid "When enabled, the installment interest is passed on to the buyer."
+msgstr "Quando ativado, os juros do parcelamento serão repassados ao comprador."
+
+#: dist/admin/gateway-settings.js
+msgid "Maximum number of interest-free installments. Installments above this value will have interest."
+msgstr "Número máximo de parcelas sem juros. Parcelas acima deste valor terão juros."
+
+#: dist/admin/gateway-settings.js
+msgid "3DS (3D Secure) adds an extra layer of security to credit card transactions."
+msgstr "3DS (3D Secure) adiciona uma camada extra de segurança nas transações com cartão de crédito."
+
+#: dist/admin/gateway-settings.js
+msgid "Pix settings"
+msgstr "Configurações do Pix"
+
+#: dist/admin/gateway-settings.js
+msgid "Time for the Pix QR code to expire. Minimum: 1 minute."
+msgstr "Tempo para o QR Code do Pix expirar. Mínimo: 1 minuto."
+
+#: dist/admin/gateway-settings.js
+msgid "Title is required."
+msgstr "O título é obrigatório."
+
+#: dist/admin/gateway-settings.js
+msgid "Loading settings..."
+msgstr "Carregando configurações..."
+
+#: dist/admin/gateway-settings.js
+msgid "Unable to load the settings."
+msgstr "Não foi possível carregar as configurações."
+
+#: dist/admin/gateway-settings.js
+msgid "Unsupported gateway."
+msgstr "Gateway não suportado."
+
+#: dist/admin/gateway-settings.js
+msgid "Saving..."
+msgstr "Salvando..."
+
+#: dist/admin/gateway-settings.js
+msgid "Save changes"
+msgstr "Salvar alterações"
+
+#: dist/admin/gateway-settings.js
+msgid "Discard changes"
+msgstr "Descartar alterações"
+
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-google-pay.js
+msgid "Payment cancelled by the user."
+msgstr "Pagamento cancelado pelo usuário."
+
+#: dist/public/blocks/checkout-apple-pay.js
+msgid "When you place the order, you will be redirected to authorize the payment with Apple Pay."
+msgstr "Ao finalizar o pedido, você será redirecionado para autorizar o pagamento com o Apple Pay."
+
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "Cardholder name"
+msgstr "Nome do titular"
+
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "Expiry"
+msgstr "Validade"
+
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "MM/YY"
+msgstr "MM/AA"
+
+#: dist/public/blocks/checkout-google-pay.js
+msgid "When you place the order, you will be redirected to authorize the payment with Google Pay."
+msgstr "Ao finalizar o pedido, você será redirecionado para autorizar o pagamento com o Google Pay."
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Copied!"
+msgstr "Copiado!"
+
+#: dist/public/order-received/payment-instructions.js
+msgctxt "copy to clipboard"
+msgid "Copy"
+msgstr "Copiar"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Payment confirmed!"
+msgstr "Pagamento confirmado!"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Your order payment has been confirmed."
+msgstr "O pagamento do seu pedido foi confirmado com sucesso."
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Option 1: Download the boleto"
+msgstr "Opção 1: Baixe o boleto"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Open your bank app and select the \"Pay boleto\" option"
+msgstr "Abra o aplicativo do seu banco e selecione a opção \"Pagar boleto\""
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Scan the barcode"
+msgstr "Escaneie o código de barras"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Download boleto"
+msgstr "Baixar boleto"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Option 2: Scan or copy the barcode"
+msgstr "Opção 2: Escaneie ou copie o código de barras"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Scan the barcode below or copy the code"
+msgstr "Escaneie o código de barras abaixo ou copie o código"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Once the payment is complete"
+msgstr "Quando o pagamento for concluído"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "When you finish the transaction, you can return to the home screen."
+msgstr "Quando finalizar a transação, você pode retornar à tela inicial."
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Payment instructions - Pay with PagBank"
+msgstr "Instruções de pagamento - Pagar com PagBank"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "This order was started on a mobile device. To complete the payment, open this page on your phone."
+msgstr "Este pedido foi iniciado em um dispositivo móvel. Para concluir o pagamento, abra esta página no seu celular."
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Open the PagBank app"
+msgstr "Abra o app PagBank"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Click the button below to open the PagBank app and complete the payment:"
+msgstr "Clique no botão abaixo para abrir o aplicativo PagBank e completar o pagamento:"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Open PagBank app"
+msgstr "Abrir app PagBank"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Scan the QR code with the PagBank app"
+msgstr "Escaneie o QR Code com o app PagBank"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Open the PagBank app and select the \"Pix/QR Code\" option"
+msgstr "Abra o aplicativo PagBank e selecione a opção \"Pix/QR Code\""
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Select \"Pay with QR Code\" and scan the code below"
+msgstr "Selecione \"Pagar com QR Code\" e escaneie o código abaixo"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Choose whether to pay with your balance, credit in full or in installments"
+msgstr "Escolha se deseja pagar com saldo, crédito à vista ou parcelado"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "PagBank QR code"
+msgstr "QR Code PagBank"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Or copy the QR code"
+msgstr "Ou copie o código do QR Code"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Copy the code below and paste it into the PagBank app:"
+msgstr "Copie o código abaixo e cole no aplicativo PagBank:"
+
+#. translators: %s: expiration date
+#: dist/public/order-received/payment-instructions.js
+#, js-format
+msgid "Valid until: %s"
+msgstr "Válido até: %s"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Payment instructions for Pix"
+msgstr "Instruções de pagamento do Pix"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Copy the code below. Then you will need to:"
+msgstr "Copie o código abaixo. Em seguida, você precisará:"
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Open your bank app or website and choose the \"Pay with Pix\" option"
+msgstr "Abrir o aplicativo ou site do seu banco e selecionar a opção \"Pagar com Pix\""
+
+#: dist/public/order-received/payment-instructions.js
+msgid "Paste the code and complete the payment"
+msgstr "Colar o código e concluir o pagamento"

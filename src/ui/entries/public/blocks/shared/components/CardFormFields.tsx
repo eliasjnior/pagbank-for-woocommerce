@@ -35,7 +35,7 @@ export const CardFormFields = ({
 			{/* Card Holder */}
 			<div className="pagbank-field pagbank-field-holder">
 				<label htmlFor={`${idPrefix}-holder`}>
-					{__("Nome do titular", "pagbank-for-woocommerce")}
+					{__("Cardholder name", "pagbank-for-woocommerce")}
 				</label>
 				<input
 					type="text"
@@ -51,7 +51,7 @@ export const CardFormFields = ({
 			{/* Card Number */}
 			<div className="pagbank-field pagbank-field-number">
 				<label htmlFor={`${idPrefix}-number`}>
-					{__("Número do cartão", "pagbank-for-woocommerce")}
+					{__("Card number", "pagbank-for-woocommerce")}
 				</label>
 				<input
 					type="text"
@@ -71,14 +71,14 @@ export const CardFormFields = ({
 			<div className="pagbank-field-row">
 				<div className="pagbank-field pagbank-field-expiry">
 					<label htmlFor={`${idPrefix}-expiry`}>
-						{__("Validade", "pagbank-for-woocommerce")}
+						{__("Expiry", "pagbank-for-woocommerce")}
 					</label>
 					<input
 						type="text"
 						id={`${idPrefix}-expiry`}
 						value={expiry}
 						onChange={(e) => onExpiryChange(formatExpiry(e.target.value, expiry))}
-						placeholder="MM/AA"
+						placeholder={__("MM/YY", "pagbank-for-woocommerce")}
 						autoComplete="cc-exp"
 						inputMode="numeric"
 						maxLength={5}

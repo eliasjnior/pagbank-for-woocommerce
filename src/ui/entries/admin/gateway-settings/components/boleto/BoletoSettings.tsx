@@ -13,18 +13,18 @@ import { FormNumberStepper } from "../form";
 export const BoletoSettingsForm = () => {
 	return (
 		<BaseGatewaySettings>
-			<SettingsCard title={__("Configurações do Boleto", "pagbank-for-woocommerce")}>
+			<SettingsCard title={__("Boleto settings", "pagbank-for-woocommerce")}>
 				<div className="pagbank-settings-field">
 					<FormNumberStepper
 						name={"expiration_days" as keyof GatewaySettings}
-						label={__("Dias para vencimento", "pagbank-for-woocommerce")}
+						label={__("Days until due", "pagbank-for-woocommerce")}
 						help={__(
-							"Número de dias para o vencimento do boleto a partir da data de emissão.",
+							"Number of days until the boleto is due, counted from the issue date.",
 							"pagbank-for-woocommerce",
 						)}
 						min={1}
 						max={180}
-						suffix={__("dias", "pagbank-for-woocommerce")}
+						suffix={__("days", "pagbank-for-woocommerce")}
 					/>
 				</div>
 			</SettingsCard>

@@ -11,13 +11,13 @@ import { FormToggle } from "../form";
 
 export const ThreeDSSection = () => {
 	return (
-		<SettingsCard title={__("Autenticação 3DS", "pagbank-for-woocommerce")}>
+		<SettingsCard title={__("3DS authentication", "pagbank-for-woocommerce")}>
 			<div className="pagbank-settings-field">
 				<FormToggle
 					name={"threeds_enabled" as keyof GatewaySettings}
-					label={__("Habilitar autenticação 3DS", "pagbank-for-woocommerce")}
+					label={__("Enable 3DS authentication", "pagbank-for-woocommerce")}
 					help={__(
-						"3DS (3D Secure) adiciona uma camada extra de segurança nas transações com cartão de crédito.",
+						"3DS (3D Secure) adds an extra layer of security to credit card transactions.",
 						"pagbank-for-woocommerce",
 					)}
 				/>

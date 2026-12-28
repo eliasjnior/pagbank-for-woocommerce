@@ -170,17 +170,17 @@ class Api {
 		delete_transient( 'pagbank_oauth_environment' );
 
 		if ( ! $environment ) {
-			return new WP_Error( 'pagbank_oauth_invalid_environment', __( 'O ambiente é inválido.', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'pagbank_oauth_invalid_environment', __( 'The environment is invalid.', 'pagbank-for-woocommerce' ) );
 		}
 
 		if ( ! $code_verifier ) {
-			return new WP_Error( 'pagbank_oauth_invalid_code_verifier', __( 'O código de verificação é inválido.', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'pagbank_oauth_invalid_code_verifier', __( 'The verification code is invalid.', 'pagbank-for-woocommerce' ) );
 		}
 
 		$applications = Connect::get_connect_applications( $environment );
 
 		if ( ! $application_id || ! array_key_exists( $application_id, $applications ) ) {
-			return new WP_Error( 'pagbank_oauth_invalid_application_id', __( 'ID da aplicação inválida.', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'pagbank_oauth_invalid_application_id', __( 'Invalid application ID.', 'pagbank-for-woocommerce' ) );
 		}
 
 		$data = array(
@@ -226,7 +226,7 @@ class Api {
 		}
 
 		if ( ! $this->is_success_response_code( $response_code ) ) {
-			return new WP_Error( 'pagbank_request_error', __( 'Status HTTP inválido.', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'pagbank_request_error', __( 'Invalid HTTP status.', 'pagbank-for-woocommerce' ) );
 		}
 
 		return array(
@@ -256,7 +256,7 @@ class Api {
 		$applications = Connect::get_connect_applications( $environment );
 
 		if ( ! $application_id || ! array_key_exists( $application_id, $applications ) ) {
-			return new WP_Error( 'pagbank_oauth_invalid_application_id', __( 'O ID da aplicação é inválido.', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'pagbank_oauth_invalid_application_id', __( 'The application ID is invalid.', 'pagbank-for-woocommerce' ) );
 		}
 
 		$data = array(
@@ -294,7 +294,7 @@ class Api {
 		$this->log_api_response( $response_code, $response_body, 'pagbank_oauth' );
 
 		if ( ! $this->is_success_response_code( $response_code ) ) {
-			return new WP_Error( 'pagbank_request_error', __( 'Status HTTP inválido.', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'pagbank_request_error', __( 'Invalid HTTP status.', 'pagbank-for-woocommerce' ) );
 		}
 
 		return array(

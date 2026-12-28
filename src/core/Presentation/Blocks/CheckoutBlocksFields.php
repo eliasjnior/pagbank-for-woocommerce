@@ -220,21 +220,21 @@ class CheckoutBlocksFields {
 				array(
 					'id'                         => 'pagbank/persontype',
 					'index'                      => 41,
-					'label'                      => __( 'Tipo de pessoa', 'pagbank-for-woocommerce' ),
+					'label'                      => __( 'Person type', 'pagbank-for-woocommerce' ),
 					// The field is only visible when it is effectively required
 					// (Brazil), so never show the "(optional)" suffix.
-					'optionalLabel'              => __( 'Tipo de pessoa', 'pagbank-for-woocommerce' ),
+					'optionalLabel'              => __( 'Person type', 'pagbank-for-woocommerce' ),
 					'location'                   => 'address',
 					'type'                       => 'select',
 					'show_in_order_confirmation' => false,
 					'options'                    => array(
 						array(
 							'value' => '1',
-							'label' => __( 'Pessoa física', 'pagbank-for-woocommerce' ),
+							'label' => _x( 'Individual', 'person type', 'pagbank-for-woocommerce' ),
 						),
 						array(
 							'value' => '2',
-							'label' => __( 'Pessoa jurídica', 'pagbank-for-woocommerce' ),
+							'label' => _x( 'Company', 'person type', 'pagbank-for-woocommerce' ),
 						),
 					),
 					'required'                   => self::rule_country_is_brazil(),
@@ -271,7 +271,7 @@ class CheckoutBlocksFields {
 						$value = (string) $field_value;
 
 						if ( '' !== $value && ! Helpers::is_valid_cpf( $value ) ) {
-							return new WP_Error( 'invalid_cpf', __( 'CPF inválido. Verifique os dígitos informados.', 'pagbank-for-woocommerce' ) );
+							return new WP_Error( 'invalid_cpf', __( 'Invalid CPF. Please check the digits you entered.', 'pagbank-for-woocommerce' ) );
 						}
 					},
 				)
@@ -304,7 +304,7 @@ class CheckoutBlocksFields {
 						$value = (string) $field_value;
 
 						if ( '' !== $value && ! Helpers::is_valid_cnpj( $value ) ) {
-							return new WP_Error( 'invalid_cnpj', __( 'CNPJ inválido. Verifique os dígitos informados.', 'pagbank-for-woocommerce' ) );
+							return new WP_Error( 'invalid_cnpj', __( 'Invalid CNPJ. Please check the digits you entered.', 'pagbank-for-woocommerce' ) );
 						}
 					},
 				)
@@ -318,8 +318,8 @@ class CheckoutBlocksFields {
 					array(
 						'id'                         => 'pagbank/company',
 						'index'                      => 44,
-						'label'                      => __( 'Razão Social', 'pagbank-for-woocommerce' ),
-						'optionalLabel'              => __( 'Razão Social', 'pagbank-for-woocommerce' ),
+						'label'                      => __( 'Legal name', 'pagbank-for-woocommerce' ),
+						'optionalLabel'              => __( 'Legal name', 'pagbank-for-woocommerce' ),
 						'location'                   => 'address',
 						'type'                       => 'text',
 						'show_in_order_confirmation' => false,
@@ -341,7 +341,7 @@ class CheckoutBlocksFields {
 				array(
 					'id'                         => 'pagbank/address-number',
 					'index'                      => 51,
-					'label'                      => __( 'Número', 'pagbank-for-woocommerce' ),
+					'label'                      => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ),
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
@@ -356,7 +356,7 @@ class CheckoutBlocksFields {
 				array(
 					'id'                         => 'pagbank/neighborhood',
 					'index'                      => 52,
-					'label'                      => __( 'Bairro', 'pagbank-for-woocommerce' ),
+					'label'                      => __( 'Neighborhood', 'pagbank-for-woocommerce' ),
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
@@ -371,7 +371,7 @@ class CheckoutBlocksFields {
 				array(
 					'id'                         => 'pagbank/cellphone',
 					'index'                      => 99,
-					'label'                      => __( 'Celular', 'pagbank-for-woocommerce' ),
+					'label'                      => __( 'Cellphone', 'pagbank-for-woocommerce' ),
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
@@ -381,7 +381,7 @@ class CheckoutBlocksFields {
 					},
 					'validate_callback'          => function ( $field_value ) {
 						if ( ! Helpers::is_valid_cellphone( (string) $field_value ) ) {
-							return new WP_Error( 'invalid_cellphone', __( 'Número de celular inválido.', 'pagbank-for-woocommerce' ) );
+							return new WP_Error( 'invalid_cellphone', __( 'Invalid cellphone number.', 'pagbank-for-woocommerce' ) );
 						}
 					},
 				)

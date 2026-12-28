@@ -56,9 +56,9 @@ class PayWithPagBankGateway extends WC_Payment_Gateway {
 	public function __construct() {
 		$this->id           = 'pagbank_pay_with_pagbank';
 		$this->icon         = plugins_url( 'dist/images/icons/pagbank.png', PAGBANK_WOOCOMMERCE_FILE_PATH );
-		$this->method_title = __( 'Pagar com PagBank', 'pagbank-for-woocommerce' );
+		$this->method_title = __( 'Pay with PagBank', 'pagbank-for-woocommerce' );
 		// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
-		$this->method_description = __( 'Aceite pagamentos através da carteira digital PagBank. O cliente é redirecionado para concluir a compra usando saldo da conta ou cartão de crédito pelo app PagBank, com fluxo otimizado para celular. Inclui confirmação automática via webhook e reembolso online total ou parcial.', 'pagbank-for-woocommerce' );
+		$this->method_description = __( 'Accept payments through the PagBank digital wallet. The customer is redirected to complete the purchase with their account balance or credit card in the PagBank app, with a mobile-optimized flow. Includes automatic confirmation via webhook and full or partial online refunds.', 'pagbank-for-woocommerce' );
 		$this->description        = $this->get_option( 'description' );
 		$this->has_fields         = ! empty( $this->description );
 		$this->supports           = array(
@@ -89,46 +89,46 @@ class PayWithPagBankGateway extends WC_Payment_Gateway {
 	public function init_form_fields(): void {
 		$this->form_fields = array(
 			'enabled'         => array(
-				'title'   => __( 'Habilitar/Desabilitar', 'pagbank-for-woocommerce' ),
+				'title'   => __( 'Enable/Disable', 'pagbank-for-woocommerce' ),
 				'type'    => 'checkbox',
-				'label'   => __( 'Habilitar Pagar com PagBank', 'pagbank-for-woocommerce' ),
+				'label'   => __( 'Enable Pay with PagBank', 'pagbank-for-woocommerce' ),
 				'default' => 'no',
 			),
 			'environment'     => array(
-				'title'       => __( 'Ambiente', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Environment', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
-				'description' => __( 'Isso irá definir o ambiente de testes ou produção.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This sets the sandbox or production environment.', 'pagbank-for-woocommerce' ),
 				'default'     => 'sandbox',
 				'options'     => array(
-					'sandbox'    => __( 'Ambiente de testes', 'pagbank-for-woocommerce' ),
-					'production' => __( 'Produção', 'pagbank-for-woocommerce' ),
+					'sandbox'    => __( 'Sandbox (testing)', 'pagbank-for-woocommerce' ),
+					'production' => __( 'Production', 'pagbank-for-woocommerce' ),
 				),
 				'desc_tip'    => true,
 			),
 			'pagbank_connect' => array(
-				'title'       => __( 'Conta PagBank', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'PagBank account', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
-				'description' => __( 'Conecte a sua conta PagBank para aceitar pagamentos.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'Connect your PagBank account to accept payments.', 'pagbank-for-woocommerce' ),
 			),
 			'title'           => array(
-				'title'       => __( 'Título', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Title', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
-				'description' => __( 'Isso irá controlar o título que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
-				'default'     => __( 'Pagar com PagBank', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This controls the title the customer sees during checkout.', 'pagbank-for-woocommerce' ),
+				'default'     => __( 'Pay with PagBank', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'description'     => array(
-				'title'       => __( 'Descrição', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Description', 'pagbank-for-woocommerce' ),
 				'type'        => 'textarea',
-				'description' => __( 'Isso irá controlar a descrição que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
-				'default'     => __( 'Pague usando sua conta PagBank ou cartão de crédito pelo app.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This controls the description the customer sees during checkout.', 'pagbank-for-woocommerce' ),
+				'default'     => __( 'Pay with your PagBank account or credit card in the app.', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'logs_enabled'    => array(
-				'title'       => __( 'Logs para depuração', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Debug logs', 'pagbank-for-woocommerce' ),
 				'type'        => 'checkbox',
-				'label'       => __( 'Ativar logs', 'pagbank-for-woocommerce' ),
-				'description' => __( 'Isso irá ativar os logs para depuração para auxiliar em caso de suporte.', 'pagbank-for-woocommerce' ),
+				'label'       => __( 'Enable logs', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This enables debug logs to help with support requests.', 'pagbank-for-woocommerce' ),
 				'default'     => 'yes',
 				'desc_tip'    => true,
 			),
@@ -177,11 +177,11 @@ class PayWithPagBankGateway extends WC_Payment_Gateway {
 			$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $order->get_id(), ApiHelpers::get_request_submission_id() ) );
 
 			if ( is_wp_error( $response ) ) {
-				Helpers::add_payment_error_notice( __( 'Houve um erro ao processar o pagamento. Tente novamente.', 'pagbank-for-woocommerce' ) );
+				Helpers::add_payment_error_notice( __( 'There was an error processing the payment. Please try again.', 'pagbank-for-woocommerce' ) );
 
 				return array(
 					'result'  => 'failure',
-					'message' => __( 'Houve um erro ao processar o pagamento. Tente novamente.', 'pagbank-for-woocommerce' ),
+					'message' => __( 'There was an error processing the payment. Please try again.', 'pagbank-for-woocommerce' ),
 				);
 			}
 
@@ -189,7 +189,7 @@ class PayWithPagBankGateway extends WC_Payment_Gateway {
 			$this->save_order_meta_data( $order, $response, $data, $is_mobile );
 
 			// Update status to on-hold.
-			$order->update_status( 'on-hold', __( 'Aguardando pagamento via PagBank.', 'pagbank-for-woocommerce' ) );
+			$order->update_status( 'on-hold', __( 'Awaiting payment via PagBank.', 'pagbank-for-woocommerce' ) );
 
 			// Always redirect to order-received page, even for mobile.
 			// Mobile users will see a button to open PagBank app.
@@ -228,7 +228,7 @@ class PayWithPagBankGateway extends WC_Payment_Gateway {
 			return ApiHelpers::process_order_refund( $this->api, $order, $amount, $reason );
 		}
 
-		return new WP_Error( 'error', __( 'Houve um erro desconhecido ao tentar realizar o reembolso.', 'pagbank-for-woocommerce' ) );
+		return new WP_Error( 'error', __( 'An unknown error occurred while trying to process the refund.', 'pagbank-for-woocommerce' ) );
 	}
 
 	/**
@@ -361,19 +361,19 @@ class PayWithPagBankGateway extends WC_Payment_Gateway {
 		$errors = array();
 
 		if ( ! $is_enabled ) {
-			$errors[] = __( '- O método de pagamento está desabilitado.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'The payment method is disabled.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_connected ) {
-			$errors[] = __( '- A sua conta PagBank não está conectada.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'Your PagBank account is not connected.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_brazilian_currency ) {
-			$errors[] = __( '- A moeda da loja não é BRL.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'The store currency is not BRL.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( $errors ) {
-			array_unshift( $errors, __( 'Alguns errors podem estar impedindo o método de pagamento de ser exibido durante o checkout:', 'pagbank-for-woocommerce' ) );
+			array_unshift( $errors, __( 'Some errors may be preventing the payment method from being displayed during checkout:', 'pagbank-for-woocommerce' ) );
 
 			$this->add_error( implode( '<br />', $errors ) );
 		}

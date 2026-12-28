@@ -96,12 +96,13 @@ Keep a worktree's `.env` once WordPress is installed, since its URL is stored in
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Builds the UI in watch mode |
-| `pnpm build` | Type-checks and builds the production assets into `dist/` |
+| `pnpm build` | Type-checks and builds the production assets into `dist/`, and compiles the translations |
 | `pnpm lint` | Runs PHPCS and Biome |
 | `pnpm lint:fix:core` / `pnpm lint:fix:ui` | Fixes PHP / TypeScript style issues |
 | `pnpm analyse` | Runs PHPStan |
 | `pnpm test` | Runs PHPUnit (`pnpm test path/to/Test.php` for one file) |
-| `pnpm make:pot` | Regenerates `languages/pagbank-for-woocommerce.pot` |
+| `pnpm make:pot` | Generates `languages/pagbank-for-woocommerce.pot` (not committed) |
+| `pnpm make:translations` | Merges a fresh `.pot` into the pt_BR `.po`, compiles it and lists what still needs translating |
 | `pnpm bump <major\|minor\|patch\|X.Y.Z>` | Sets the new version everywhere it is declared and opens its changelog entry |
 | `pnpm check:version` | Checks that every version declaration matches `package.json` |
 | `pnpm export` | Builds the production zip into `build/` and verifies its contents |
@@ -118,7 +119,7 @@ src/templates/   PHP templates for checkout, order and e-mails
 src/ui/          TypeScript, React and SCSS sources
 scripts/         Build, export and Docker wrapper scripts
 tests/           PHPUnit tests
-languages/       Translation template
+languages/       pt_BR catalog (.po); the build compiles its .mo and script JSON files
 wordpress_org_assets/  Banners, icons and screenshots for WordPress.org
 ```
 
@@ -129,7 +130,7 @@ Every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). 
 - PHPCS, PHPStan, and PHPUnit on PHP 8.1 to 8.3
 - Biome and TypeScript
 - Conventional Commits on every commit and on the PR title (the squash commit on `main`)
-- A package build that checks version consistency, fails when the `.pot` is outdated, and verifies that the zip has every asset the PHP enqueues and nothing from development
+- A package build that checks version consistency, fails when the pt_BR catalog misses a string of the current code, and verifies that the zip has every asset the PHP enqueues and nothing from development
 - [Plugin Check](https://wordpress.org/plugins/plugin-check/), the WordPress.org review tool, on the built zip: errors fail the job, warnings are annotated
 - A smoke test that installs the zip with WooCommerce on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and on the latest one, then checks that every gateway registers, the storefront and the gateway settings screens render, and the plugin logs no PHP errors. `scripts/smoke-test.sh` runs the same checks against any local wp-env site (on `WP_ENV_PORT`, 8888 by default, or `BASE_URL`)
 
@@ -137,8 +138,8 @@ The zip built for each PR is attached to the workflow run, so it can be installe
 
 ## Releasing
 
-1. Create the `vX.Y.Z` release branch from `main`, and from it a branch such as `chore/bump-X.Y.Z`. There, run `pnpm bump patch` (or `minor`, `major`, an exact `X.Y.Z`). It updates `package.json`, `composer.json` and the `composer.lock` hash, the plugin header and `PAGBANK_WOOCOMMERCE_VERSION`, `phpstan-bootstrap.php`, the `Stable tag` in `readme.txt` and the `.pot` header, and adds the `= X.Y.Z - YYYY-MM-DD =` changelog heading.
-2. List the changes under that heading in `readme.txt`, and run `pnpm make:pot` if translatable strings changed.
+1. Create the `vX.Y.Z` release branch from `main`, and from it a branch such as `chore/bump-X.Y.Z`. There, run `pnpm bump patch` (or `minor`, `major`, an exact `X.Y.Z`). It updates `package.json`, `composer.json` and the `composer.lock` hash, the plugin header and `PAGBANK_WOOCOMMERCE_VERSION`, `phpstan-bootstrap.php` and the `Stable tag` in `readme.txt`, and adds the `= X.Y.Z - YYYY-MM-DD =` changelog heading.
+2. List the changes under that heading in `readme.txt`, and run `pnpm make:translations` if translatable strings changed.
 3. Merge that and the release's other pull requests into `vX.Y.Z`, then open a pull request from `vX.Y.Z` to `main` and merge it once CI passes.
 4. Run the **Release** workflow from `main` (Actions → Release → Run workflow).
 

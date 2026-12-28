@@ -338,7 +338,7 @@ class WcfmIntegration {
 		}
 
 		if ( $total_commission > 0 ) {
-			return new WP_Error( 'error', __( 'Você não pode reembolsar um pedido que possui comissões de vendedores.', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'error', __( 'You cannot refund an order that has vendor commissions.', 'pagbank-for-woocommerce' ) );
 		}
 
 		return $should_process_order_refund;

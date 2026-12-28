@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	style="margin-top: 20px;"
 >
 	<label for="<?php echo esc_attr($gateway->id); ?>-installments" class="">
-		<?php esc_html_e('Parcelas', 'pagbank-for-woocommerce'); ?>&nbsp;<abbr class="required" title="required">*</abbr>
+		<?php esc_html_e('Installments', 'pagbank-for-woocommerce'); ?>&nbsp;<abbr class="required" title="required">*</abbr>
 	</label>
 	<span class="woocommerce-input-wrapper">
 		<select

@@ -18,8 +18,8 @@ interface PaymentMethodSettings {
 }
 
 const settings = getSetting<PaymentMethodSettings>("pagbank_pay_with_pagbank_data", {
-	title: "Pagar com PagBank",
-	description: "Pague usando sua conta PagBank: saldo, crédito à vista ou parcelado.",
+	title: "Pay with PagBank",
+	description: "Pay with your PagBank account: balance, credit in full or in installments.",
 	icon: "",
 	supports: [],
 });

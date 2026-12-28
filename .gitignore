@@ -10,3 +10,7 @@ docs/
 logs/
 certs/
 .env
+# Generated: the template by pnpm make:pot, the .mo and script JSON files by the build
+languages/*.pot
+languages/*.mo
+languages/*.json

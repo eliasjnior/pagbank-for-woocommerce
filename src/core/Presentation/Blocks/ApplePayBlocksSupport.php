@@ -127,9 +127,9 @@ final class ApplePayBlocksSupport extends AbstractPaymentMethodType {
 			'gateway_merchant_id' => isset( $connect_data['account_id'] ) ? $connect_data['account_id'] : null,
 			'merchant_name'       => get_bloginfo( 'name' ),
 			'messages'            => array(
-				'apple_pay_not_available' => __( 'O Apple Pay não está disponível neste dispositivo ou navegador.', 'pagbank-for-woocommerce' ),
-				'payment_error'           => __( 'Houve um erro ao processar o pagamento. Tente novamente.', 'pagbank-for-woocommerce' ),
-				'token_error'             => __( 'Não foi possível obter o token de pagamento do Apple Pay.', 'pagbank-for-woocommerce' ),
+				'apple_pay_not_available' => __( 'Apple Pay is not available on this device or browser.', 'pagbank-for-woocommerce' ),
+				'payment_error'           => __( 'There was an error processing the payment. Please try again.', 'pagbank-for-woocommerce' ),
+				'token_error'             => __( 'Unable to get the Apple Pay payment token.', 'pagbank-for-woocommerce' ),
 			),
 		);
 	}

@@ -87,9 +87,15 @@ class Hooks {
 	}
 
 	/**
-	 * Load text domain.
+	 * Load the bundled translations.
+	 *
+	 * WordPress still prefers a language pack from WP_LANG_DIR; the bundled files are the fallback,
+	 * for PHP strings and, through the same registry, for the script JSON files.
 	 */
 	public function load_text_domain(): void {
+		// TODO: Drop once the pt_BR language pack is approved on translate.wordpress.org;
+		// until then this is what registers languages/ for PHP and script translations.
+		// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound
 		load_plugin_textdomain( 'pagbank-for-woocommerce', false, dirname( plugin_basename( PAGBANK_WOOCOMMERCE_FILE_PATH ) ) . '/languages' );
 	}
 
@@ -117,7 +123,7 @@ class Hooks {
 	 * @return array        Filtered payment method types.
 	 */
 	public function filter_payment_method_types( array $types ): array {
-		$types['pagbank_cc'] = __( 'Cartão de crédito', 'pagbank-for-woocommerce' );
+		$types['pagbank_cc'] = __( 'Credit card', 'pagbank-for-woocommerce' );
 
 		return $types;
 	}
@@ -136,7 +142,7 @@ class Hooks {
 
 		$card_type               = $payment_token->get_card_type();
 		$item['method']['last4'] = $payment_token->get_last4();
-		$item['method']['brand'] = ( ! empty( $card_type ) ? ucfirst( $card_type ) : esc_html__( 'Cartão de crédito', 'pagbank-for-woocommerce' ) );
+		$item['method']['brand'] = ( ! empty( $card_type ) ? ucfirst( $card_type ) : esc_html__( 'Credit card', 'pagbank-for-woocommerce' ) );
 		$item['expires']         = $payment_token->get_expiry_month() . '/' . substr( $payment_token->get_expiry_year(), -2 );
 
 		return $item;
@@ -193,8 +199,8 @@ class Hooks {
 			$installment_value           = $order->get_total() / $installments;
 			$installment_value_formatted = Helpers::format_money( $installment_value );
 
-			// translators: %d is the number of installments.
-			$total_rows['payment_method']['value'] = sprintf( __( 'Cartão de crédito (%1$dx de %2$s)', 'pagbank-for-woocommerce' ), $installments, $installment_value_formatted );
+			// translators: 1: number of installments, 2: installment value.
+			$total_rows['payment_method']['value'] = sprintf( __( 'Credit card (%1$dx of %2$s)', 'pagbank-for-woocommerce' ), $installments, $installment_value_formatted );
 		}
 
 		return $total_rows;
@@ -207,7 +213,7 @@ class Hooks {
 	 */
 	public function plugin_action_links( array $links ): array {
 		$plugin_links = array(
-			'<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout&filter=pagbank' ) ) . '">' . __( 'Configurações', 'pagbank-for-woocommerce' ) . '</a>',
+			'<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout&filter=pagbank' ) ) . '">' . __( 'Settings', 'pagbank-for-woocommerce' ) . '</a>',
 		);
 
 		return array_merge( $plugin_links, $links );

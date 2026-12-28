@@ -101,9 +101,9 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$this->icon              = plugins_url( 'dist/images/icons/card.png', PAGBANK_WOOCOMMERCE_FILE_PATH );
 		$this->card_type         = 'CREDIT_CARD';
 		$this->card_field_prefix = 'pagbank_credit_card';
-		$this->method_title      = __( 'PagBank Cartão de Crédito', 'pagbank-for-woocommerce' );
+		$this->method_title      = __( 'PagBank Credit Card', 'pagbank-for-woocommerce' );
 		// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
-		$this->method_description = __( 'Aceite pagamentos via cartão de crédito em checkout transparente, com parcelamento em até 18x (mediante aprovação), autenticação 3D Secure, tokenização para compras futuras e reembolso online total ou parcial.', 'pagbank-for-woocommerce' );
+		$this->method_description = __( 'Accept credit card payments in a transparent checkout, with up to 18 installments (subject to approval), 3D Secure authentication, tokenization for future purchases and full or partial online refunds.', 'pagbank-for-woocommerce' );
 		$this->has_fields         = true;
 		$this->supports           = array(
 			'products',
@@ -185,46 +185,46 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	public function init_form_fields(): void {
 		$this->form_fields = array(
 			'enabled'                            => array(
-				'title'   => __( 'Habilitar/Desabilitar', 'pagbank-for-woocommerce' ),
+				'title'   => __( 'Enable/Disable', 'pagbank-for-woocommerce' ),
 				'type'    => 'checkbox',
-				'label'   => __( 'Habilitar cartão de crédito', 'pagbank-for-woocommerce' ),
+				'label'   => __( 'Enable credit card', 'pagbank-for-woocommerce' ),
 				'default' => 'no',
 			),
 			'environment'                        => array(
-				'title'       => __( 'Ambiente', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Environment', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
-				'description' => __( 'Isso irá definir o ambiente de testes ou produção.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This sets the sandbox or production environment.', 'pagbank-for-woocommerce' ),
 				'default'     => 'sandbox',
 				'options'     => array(
-					'sandbox'    => __( 'Ambiente de testes', 'pagbank-for-woocommerce' ),
-					'production' => __( 'Produção', 'pagbank-for-woocommerce' ),
+					'sandbox'    => __( 'Sandbox (testing)', 'pagbank-for-woocommerce' ),
+					'production' => __( 'Production', 'pagbank-for-woocommerce' ),
 				),
 				'desc_tip'    => true,
 			),
 			'pagbank_connect'                    => array(
-				'title'       => __( 'Conta PagBank', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'PagBank account', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
-				'description' => __( 'Conecte a sua conta PagBank para aceitar pagamentos.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'Connect your PagBank account to accept payments.', 'pagbank-for-woocommerce' ),
 			),
 			'title'                              => array(
-				'title'       => __( 'Título', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Title', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
-				'description' => __( 'Isso irá controlar o título que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
-				'default'     => __( 'Cartão de crédito', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This controls the title the customer sees during checkout.', 'pagbank-for-woocommerce' ),
+				'default'     => __( 'Credit card', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'description'                        => array(
-				'title'       => __( 'Descrição', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Description', 'pagbank-for-woocommerce' ),
 				'type'        => 'textarea',
-				'description' => __( 'Isso irá controlar a descrição que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
-				'default'     => 'Preencha os dados do seu cartão de crédito no formulário abaixo:',
+				'description' => __( 'This controls the description the customer sees during checkout.', 'pagbank-for-woocommerce' ),
+				'default'     => __( 'Fill in your credit card details in the form below:', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'installments_enabled'               => array(
-				'title'             => __( 'Parcelamento', 'pagbank-for-woocommerce' ),
+				'title'             => __( 'Installment payments', 'pagbank-for-woocommerce' ),
 				'type'              => 'checkbox',
-				'label'             => __( 'Ativar parcelamento', 'pagbank-for-woocommerce' ),
-				'description'       => __( 'Isso irá habilitar o parcelamento durante o checkout.', 'pagbank-for-woocommerce' ),
+				'label'             => __( 'Enable installments', 'pagbank-for-woocommerce' ),
+				'description'       => __( 'This enables installments during checkout.', 'pagbank-for-woocommerce' ),
 				'default'           => 'no',
 				'desc_tip'          => true,
 				'custom_attributes' => array(
@@ -238,19 +238,19 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				),
 			),
 			'maximum_installments'               => array(
-				'title'       => __( 'Máximo de parcelas', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Maximum installments', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
-				'description' => __( 'Isso irá definir o número máximo de parcelas durante o checkout.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This sets the maximum number of installments during checkout.', 'pagbank-for-woocommerce' ),
 				'default'     => '12',
 				'options'     => $this->get_installment_options(),
 				'desc_tip'    => true,
 			),
 			'transfer_of_interest_enabled'       => array(
-				'title'             => __( 'Repasse de juros', 'pagbank-for-woocommerce' ),
+				'title'             => __( 'Interest pass-through', 'pagbank-for-woocommerce' ),
 				'type'              => 'checkbox',
-				'label'             => __( 'Ativar repasse de juros', 'pagbank-for-woocommerce' ),
+				'label'             => __( 'Enable interest pass-through', 'pagbank-for-woocommerce' ),
 				// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
-				'description'       => __( 'Isso irá ativar o repasse de juros durante o checkout. Por padrão as parcelas serão sem juros. Isso irá liberar a opção de definir a quantidade de parcelas sem juros.', 'pagbank-for-woocommerce' ),
+				'description'       => __( 'This passes the installment interest on to the customer during checkout. By default, installments are interest-free. This unlocks the option to set the number of interest-free installments.', 'pagbank-for-woocommerce' ),
 				'default'           => 'no',
 				'desc_tip'          => true,
 				'custom_attributes' => array(
@@ -263,26 +263,26 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				),
 			),
 			'maximum_installments_interest_free' => array(
-				'title'       => __( 'Máximo de parcelas sem juros', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Maximum interest-free installments', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
-				'description' => __( 'Isso irá definir a quantidade de parcelas que serão sem juros.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This sets the number of installments that will be interest-free.', 'pagbank-for-woocommerce' ),
 				'default'     => '0',
 				'options'     => $this->get_installment_options( true ),
 				'desc_tip'    => true,
 			),
 			'threeds_enabled'                    => array(
-				'title'       => __( 'Autenticação 3DS', 'pagbank-for-woocommerce' ),
+				'title'       => __( '3DS authentication', 'pagbank-for-woocommerce' ),
 				'type'        => 'checkbox',
-				'label'       => __( 'Habilitar autenticação 3DS', 'pagbank-for-woocommerce' ),
-				'description' => __( 'Adiciona uma camada extra de segurança e transfere a responsabilidade de fraude para o banco emissor em transações autenticadas.', 'pagbank-for-woocommerce' ),
+				'label'       => __( 'Enable 3DS authentication', 'pagbank-for-woocommerce' ),
+				'description' => __( 'Adds an extra layer of security and shifts fraud liability to the issuing bank on authenticated transactions.', 'pagbank-for-woocommerce' ),
 				'default'     => 'no',
 				'desc_tip'    => true,
 			),
 			'logs_enabled'                       => array(
-				'title'       => __( 'Logs para depuração', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Debug logs', 'pagbank-for-woocommerce' ),
 				'type'        => 'checkbox',
-				'label'       => __( 'Ativar logs', 'pagbank-for-woocommerce' ),
-				'description' => __( 'Isso irá ativar os logs para depuração para auxiliar em caso de suporte.', 'pagbank-for-woocommerce' ),
+				'label'       => __( 'Enable logs', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This enables debug logs to help with support requests.', 'pagbank-for-woocommerce' ),
 				'default'     => 'yes',
 				'desc_tip'    => true,
 			),
@@ -330,20 +330,21 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			'card_field_prefix' => $this->card_field_prefix,
 			'card_type'         => $this->card_type,
 			'messages'          => array(
-				'inputs_not_found'              => __( 'Campos não encontrados.', 'pagbank-for-woocommerce' ),
-				'invalid_public_key'            => __( 'Chave pública inválida.', 'pagbank-for-woocommerce' ),
-				'invalid_holder_name'           => __( 'Nome do titular do cartão inválido.', 'pagbank-for-woocommerce' ),
-				'invalid_card_number'           => __( 'Número do cartão inválido.', 'pagbank-for-woocommerce' ),
-				'invalid_card_expiry_date'      => __( 'Data de expiração do cartão inválida.', 'pagbank-for-woocommerce' ),
-				'invalid_security_code'         => __( 'Código de segurança do cartão inválido.', 'pagbank-for-woocommerce' ),
-				'invalid_encrypted_card'        => __( 'O cartão criptografado não foi encontrado.', 'pagbank-for-woocommerce' ),
-				'invalid_card_bin'              => __( 'O bin do cartão não foi encontrado.', 'pagbank-for-woocommerce' ),
+				'inputs_not_found'              => __( 'Fields not found.', 'pagbank-for-woocommerce' ),
+				'invalid_public_key'            => __( 'Invalid public key.', 'pagbank-for-woocommerce' ),
+				'invalid_holder_name'           => __( 'Invalid cardholder name.', 'pagbank-for-woocommerce' ),
+				'invalid_card_number'           => __( 'Invalid card number.', 'pagbank-for-woocommerce' ),
+				'invalid_card_expiry_date'      => __( 'Invalid card expiry date.', 'pagbank-for-woocommerce' ),
+				'invalid_security_code'         => __( 'Invalid security code.', 'pagbank-for-woocommerce' ),
+				'invalid_encrypted_card'        => __( 'Encrypted card not found.', 'pagbank-for-woocommerce' ),
+				'invalid_card_bin'              => __( 'Card BIN not found.', 'pagbank-for-woocommerce' ),
 				// 3DS messages.
-				'threeds_session_error'         => __( 'Não foi possível iniciar a validação do cartão. Tente novamente.', 'pagbank-for-woocommerce' ),
-				'threeds_auth_error'            => __( 'Não foi possível validar seu cartão. Tente novamente ou utilize outro cartão.', 'pagbank-for-woocommerce' ),
-				'threeds_change_payment_method' => __( 'Este cartão não pode ser utilizado. Use outro método de pagamento.', 'pagbank-for-woocommerce' ),
-				'invalid_cellphone'             => __( 'O celular informado não é válido.', 'pagbank-for-woocommerce' ),
-				'threeds_not_supported'         => __( 'O cartão não pode ser autenticado. Use outro método de pagamento.', 'pagbank-for-woocommerce' ),
+				'threeds_session_error'         => __( 'Unable to start card validation. Please try again.', 'pagbank-for-woocommerce' ),
+				'threeds_auth_error'            => __( 'Unable to validate your card. Please try again or use a different card.', 'pagbank-for-woocommerce' ),
+				'threeds_change_payment_method' => __( 'This card cannot be used. Please use a different payment method.', 'pagbank-for-woocommerce' ),
+				'invalid_cellphone'             => __( 'The cellphone number is not valid.', 'pagbank-for-woocommerce' ),
+				'threeds_not_supported'         => __( 'The card cannot be authenticated. Please use a different payment method.', 'pagbank-for-woocommerce' ),
+				'installments_error'            => __( 'Unable to calculate the installments. Please try again.', 'pagbank-for-woocommerce' ),
 			),
 			'settings'          => array(
 				'installments_enabled'               => $this->installments_enabled,
@@ -381,7 +382,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	public function get_installments(): void {
 		if ( $this->card_type !== 'CREDIT_CARD' ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal exception message.
-			throw new Exception( __( 'O método de pagamento não suporta parcelamento.', 'pagbank-for-woocommerce' ) );
+			throw new Exception( __( 'The payment method does not support installments.', 'pagbank-for-woocommerce' ) );
 		}
 
 		$nonce                              = isset( $_GET['nonce'] ) ? sanitize_text_field( wp_unslash( $_GET['nonce'] ) ) : null;
@@ -395,7 +396,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		if ( ! wp_verify_nonce( $nonce, 'pagbank_get_installments' ) ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'Nonce inválido.', 'pagbank-for-woocommerce' ),
+					'message' => __( 'Invalid nonce.', 'pagbank-for-woocommerce' ),
 				),
 				400
 			);
@@ -405,7 +406,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		if ( false === $this->installments_enabled ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'O parcelamento não está ativado.', 'pagbank-for-woocommerce' ),
+					'message' => __( 'Installments are not enabled.', 'pagbank-for-woocommerce' ),
 				),
 				400
 			);
@@ -415,7 +416,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		if ( false === $this->transfer_of_interest_enabled ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'O repasse de juros não está ativado.', 'pagbank-for-woocommerce' ),
+					'message' => __( 'Interest pass-through is not enabled.', 'pagbank-for-woocommerce' ),
 				),
 				400
 			);
@@ -425,7 +426,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		if ( empty( $card_bin ) && empty( $payment_token ) ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'O "card_bin" ou "payment_token" é obrigatório.', 'pagbank-for-woocommerce' ),
+					'message' => __( 'Either "card_bin" or "payment_token" is required.', 'pagbank-for-woocommerce' ),
 				),
 				400
 			);
@@ -433,7 +434,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		} elseif ( $card_bin && $payment_token ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'Você não pode enviar o "card_bin" e o "payment_token" ao mesmo tempo.', 'pagbank-for-woocommerce' ),
+					'message' => __( 'You cannot send "card_bin" and "payment_token" at the same time.', 'pagbank-for-woocommerce' ),
 				),
 				400
 			);
@@ -452,7 +453,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			if ( null === $token || get_current_user_id() !== $token->get_user_id() ) {
 				wp_send_json_error(
 					array(
-						'message' => __( 'Token de pagamento inválido.', 'pagbank-for-woocommerce' ),
+						'message' => __( 'Invalid payment token.', 'pagbank-for-woocommerce' ),
 					),
 					400
 				);
@@ -463,7 +464,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			if ( $token->get_type() !== 'PagBank_CC' ) {
 				wp_send_json_error(
 					array(
-						'message' => __( 'Ops, houve um erro com o token de pagamento.', 'pagbank-for-woocommerce' ),
+						'message' => __( 'Oops, there was an error with the payment token.', 'pagbank-for-woocommerce' ),
 					),
 					400
 				);
@@ -495,11 +496,11 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 				if ( $plan['interest_free'] ) {
 					// translators: %1$d: number of installments, %2$s: installment value.
-					$title = sprintf( __( '%1$dx de %2$s sem juros', 'pagbank-for-woocommerce' ), $plan['installments'], $installment_value );
+					$title = sprintf( __( '%1$dx of %2$s interest-free', 'pagbank-for-woocommerce' ), $plan['installments'], $installment_value );
 				} else {
 					$total = Helpers::format_money( $plan['amount']['value'] / 100 );
 					// translators: 1: installments, 2: installment value, 3: installment total.
-					$title = sprintf( __( '%1$dx de %2$s com juros (%3$s)', 'pagbank-for-woocommerce' ), $plan['installments'], $installment_value, $total );
+					$title = sprintf( __( '%1$dx of %2$s with interest (%3$s)', 'pagbank-for-woocommerce' ), $plan['installments'], $installment_value, $total );
 				}
 
 				return array(
@@ -565,7 +566,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	public function payment_fields(): void {
 		if ( ! is_checkout() ) {
-			echo '<p>' . esc_html( __( 'Você só pode adicionar um cartão durante o checkout.', 'pagbank-for-woocommerce' ) ) . '</p>';
+			echo '<p>' . esc_html( __( 'You can only add a card during checkout.', 'pagbank-for-woocommerce' ) ) . '</p>';
 			return;
 		}
 
@@ -666,21 +667,21 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		// phpcs:disable Generic.Files.LineLength -- HTML form fields cannot be reasonably split.
 		$cvc_field = '<p class="form-row form-row-wide">
-			<label for="' . esc_attr( $this->id ) . '-card-cvc">' . esc_html__( 'Código de segurança', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
-			<input id="' . esc_attr( $this->id ) . '-card-cvc" class="input-text wc-credit-card-form-card-cvc" inputmode="numeric" autocomplete="off" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" maxlength="4" placeholder="' . esc_attr__( 'CVC', 'pagbank-for-woocommerce' ) . '" name="' . esc_attr( $this->id . '-card-cvc' ) . '" />
+			<label for="' . esc_attr( $this->id ) . '-card-cvc">' . esc_html__( 'Security code', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
+			<input id="' . esc_attr( $this->id ) . '-card-cvc" class="input-text wc-credit-card-form-card-cvc" inputmode="numeric" autocomplete="off" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" maxlength="4" placeholder="' . esc_attr__( 'CVV', 'pagbank-for-woocommerce' ) . '" name="' . esc_attr( $this->id . '-card-cvc' ) . '" />
 		</p>';
 
 		$default_fields = array(
 			'card-holder-field'      => '<p class="form-row form-row-wide">
-				<label for="' . esc_attr( $this->id ) . '-card-holder">' . esc_html__( 'Titular do cartão', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
+				<label for="' . esc_attr( $this->id ) . '-card-holder">' . esc_html__( 'Cardholder', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
 				<input id="' . esc_attr( $this->id ) . '-card-holder" name="' . esc_attr( $this->id ) . '-card-holder" class="input-text wc-credit-card-form-card-holder" autocomplete="cc-name" autocorrect="no" autocapitalize="no" spellcheck="no" type="text" name="' . esc_attr( $this->id . '-card-holder' ) . '" style="font-size: 1.41575em;" />
 			</p>',
 			'card-number-field'      => '<p class="form-row form-row-wide">
-				<label for="' . esc_attr( $this->id ) . '-card-number">' . esc_html__( 'Número do cartão', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
+				<label for="' . esc_attr( $this->id ) . '-card-number">' . esc_html__( 'Card number', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
 				<input id="' . esc_attr( $this->id ) . '-card-number" class="input-text wc-credit-card-form-card-number" inputmode="numeric" autocomplete="cc-number" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull;" />
 			</p>',
 			'card-expiry-field'      => '<p class="form-row form-row-wide">
-				<label for="' . esc_attr( $this->id ) . '-card-expiry">' . esc_html__( 'Data de validade (MM/YY)', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
+				<label for="' . esc_attr( $this->id ) . '-card-expiry">' . esc_html__( 'Expiry date (MM/YY)', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
 				<input id="' . esc_attr( $this->id ) . '-card-expiry" class="input-text wc-credit-card-form-card-expiry" inputmode="numeric" autocomplete="cc-exp" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="' . esc_attr__( 'MM / YY', 'pagbank-for-woocommerce' ) . '" />
 			</p>',
 			'encrypted-card-field'   => '<input id="' . esc_attr( $this->id ) . '-encrypted-card" type="hidden" name="' . esc_attr( $this->id ) . '-encrypted-card" />',
@@ -764,7 +765,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	public function installments_fields_warning(): void {
 		if ( $this->cart_contains_subscription() ) {
-			echo '<small>' . esc_html( 'O parcelamento ocorrerá somente para o pagamento inicial. As cobranças subsquentes não haverá parcelamento.' ) . '</small>';
+			echo '<small>' . esc_html__( 'Installments apply only to the initial payment. Subsequent charges will not be split into installments.', 'pagbank-for-woocommerce' ) . '</small>';
 		}
 	}
 
@@ -774,7 +775,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	public function validate_fields(): bool {
 		// Disable outside checkout.
 		if ( ! is_checkout() ) {
-			wc_add_notice( __( 'Você só pode adicionar um cartão durante o checkout.', 'pagbank-for-woocommerce' ), 'error' );
+			wc_add_notice( __( 'You can only add a card during checkout.', 'pagbank-for-woocommerce' ), 'error' );
 			return false;
 		}
 
@@ -791,7 +792,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		// Validate for subscriptions.
 		if ( $cart_contains_subscriptions ) {
 			if ( ! $cvc ) {
-				wc_add_notice( __( 'O código de segurança do cartão é necessário para assinaturas.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( 'The card security code is required for subscriptions.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 		}
@@ -801,21 +802,21 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_holder = isset( $_POST[ $this->card_field_prefix . '-card-holder' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-card-holder' ] );
 			if ( ! $has_holder ) {
-				wc_add_notice( __( 'O titular do cartão é obrigatório.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( 'The cardholder is required.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_encrypted_card = isset( $_POST[ $this->card_field_prefix . '-encrypted-card' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-encrypted-card' ] );
 			if ( ! $has_encrypted_card ) {
-				wc_add_notice( __( 'O cartão criptografado não foi identificado. Por favor, contate o suporte.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( 'The encrypted card could not be identified. Please contact support.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_card_bin = isset( $_POST[ $this->card_field_prefix . '-card-bin' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-card-bin' ] );
 			if ( ! $has_card_bin ) {
-				wc_add_notice( __( 'O bin do cartão não foi identificado. Por favor, contate o suporte.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( 'The card BIN could not be identified. Please contact support.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
@@ -823,7 +824,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$card_bin          = sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-bin' ] ) );
 			$is_valid_card_bin = strlen( $card_bin ) === 6;
 			if ( ! $is_valid_card_bin ) {
-				wc_add_notice( __( 'Bin do cartão inválido. Por favor, contate o suporte.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( 'Invalid card BIN. Please contact support.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 		}
@@ -834,7 +835,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 			$is_token_from_same_user = $token->get_user_id() === get_current_user_id();
 			if ( ! $is_token_from_same_user ) {
-				wc_add_notice( __( 'O token de pagamento é inválido.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( 'The payment token is invalid.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 		}
@@ -844,14 +845,14 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_installments = isset( $_POST[ $this->card_field_prefix . '-installments' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-installments' ] );
 			if ( ! $has_installments ) {
-				wc_add_notice( __( 'É necessário selecionar a quantidade de parcelas.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( 'Please select the number of installments.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$installments = (int) sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-installments' ] ) );
 			if ( $installments > $this->maximum_installments || $installments < 1 ) {
-				wc_add_notice( __( 'A quantidade de parcelas é inválida.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( 'The number of installments is invalid.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 		}
@@ -862,7 +863,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$has_3ds_id = isset( $_POST[ $this->card_field_prefix . '-threeds-id' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-threeds-id' ] );
 
 			if ( ! $has_3ds_id ) {
-				wc_add_notice( __( 'A autenticação 3DS é obrigatória para novos cartões.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( '3DS authentication is required for new cards.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 		}
@@ -913,7 +914,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		if ( ! wp_verify_nonce( $nonce, 'pagbank_get_3ds_session' ) ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'Nonce inválido.', 'pagbank-for-woocommerce' ),
+					'message' => __( 'Invalid nonce.', 'pagbank-for-woocommerce' ),
 				),
 				400
 			);
@@ -923,7 +924,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		if ( false === $this->threeds_enabled ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'A autenticação 3DS não está habilitada.', 'pagbank-for-woocommerce' ),
+					'message' => __( '3DS authentication is not enabled.', 'pagbank-for-woocommerce' ),
 				),
 				400
 			);
@@ -1009,11 +1010,11 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 					$token = WC_Payment_Tokens::get( $payment_token );
 
 					if ( $token === null ) {
-						Helpers::add_payment_error_notice( __( 'O token de pagamento é inválido.', 'pagbank-for-woocommerce' ) );
+						Helpers::add_payment_error_notice( __( 'The payment token is invalid.', 'pagbank-for-woocommerce' ) );
 
 						return array(
 							'result'  => 'failure',
-							'message' => __( 'O token de pagamento é inválido.', 'pagbank-for-woocommerce' ),
+							'message' => __( 'The payment token is invalid.', 'pagbank-for-woocommerce' ),
 						);
 					}
 
@@ -1024,11 +1025,11 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				$charge_fees = $this->api->charge_fees( $amount_in_cents, $this->maximum_installments, $this->maximum_installments_interest_free, $card_bin );
 
 				if ( is_wp_error( $charge_fees ) ) {
-					Helpers::add_payment_error_notice( __( 'Erro ao obter o plano de parcelamento.', 'pagbank-for-woocommerce' ) );
+					Helpers::add_payment_error_notice( __( 'Error getting the installment plan.', 'pagbank-for-woocommerce' ) );
 
 					return array(
 						'result'  => 'failure',
-						'message' => __( 'Erro ao obter o plano de parcelamento.', 'pagbank-for-woocommerce' ),
+						'message' => __( 'Error getting the installment plan.', 'pagbank-for-woocommerce' ),
 					);
 				}
 
@@ -1044,11 +1045,11 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				}
 
 				if ( $matched_plan === null ) {
-					Helpers::add_payment_error_notice( __( 'O plano de parcelamento não foi encontrado.', 'pagbank-for-woocommerce' ) );
+					Helpers::add_payment_error_notice( __( 'The installment plan was not found.', 'pagbank-for-woocommerce' ) );
 
 					return array(
 						'result'  => 'failure',
-						'message' => __( 'O plano de parcelamento não foi encontrado.', 'pagbank-for-woocommerce' ),
+						'message' => __( 'The installment plan was not found.', 'pagbank-for-woocommerce' ),
 					);
 				}
 
@@ -1086,11 +1087,11 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $order->get_id(), ApiHelpers::get_request_submission_id() ) );
 
 			if ( is_wp_error( $response ) ) {
-				Helpers::add_payment_error_notice( __( 'Houve um erro durante o pagamento. Tente novamente.', 'pagbank-for-woocommerce' ) );
+				Helpers::add_payment_error_notice( __( 'An error occurred during the payment. Please try again.', 'pagbank-for-woocommerce' ) );
 
 				return array(
 					'result'  => 'failure',
-					'message' => __( 'Houve um erro durante o pagamento. Tente novamente.', 'pagbank-for-woocommerce' ),
+					'message' => __( 'An error occurred during the payment. Please try again.', 'pagbank-for-woocommerce' ),
 				);
 			}
 
@@ -1109,30 +1110,30 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				);
 
 				if ( is_wp_error( $refund_response ) ) {
-					Helpers::add_payment_error_notice( __( 'Houve um erro durante o reembolso da cobrança inicial. Contate o administrador.', 'pagbank-for-woocommerce' ) );
+					Helpers::add_payment_error_notice( __( 'An error occurred while refunding the initial charge. Please contact the administrator.', 'pagbank-for-woocommerce' ) );
 
 					return array(
 						'result'  => 'failure',
-						'message' => __( 'Houve um erro durante o reembolso da cobrança inicial. Contate o administrador.', 'pagbank-for-woocommerce' ),
+						'message' => __( 'An error occurred while refunding the initial charge. Please contact the administrator.', 'pagbank-for-woocommerce' ),
 					);
 				}
 			}
 
 			if ( $charge['status'] === 'IN_ANALYSIS' ) {
-				$order->update_status( 'on-hold', __( 'O PagBank está analisando a transação.', 'pagbank-for-woocommerce' ) );
+				$order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
 			} elseif ( $charge['status'] === 'DECLINED' ) {
-				Helpers::add_payment_error_notice( __( 'O pagamento foi recusado.', 'pagbank-for-woocommerce' ) );
+				Helpers::add_payment_error_notice( __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
 
 				return array(
 					'result'  => 'failure',
-					'message' => __( 'O pagamento foi recusado.', 'pagbank-for-woocommerce' ),
+					'message' => __( 'The payment was declined.', 'pagbank-for-woocommerce' ),
 				);
 			} elseif ( $charge['status'] !== 'PAID' ) {
-				Helpers::add_payment_error_notice( __( 'Houve um erro no pagamento. Por favor, entre em contato com o suporte.', 'pagbank-for-woocommerce' ) );
+				Helpers::add_payment_error_notice( __( 'There was an error with the payment. Please contact support.', 'pagbank-for-woocommerce' ) );
 
 				return array(
 					'result'  => 'failure',
-					'message' => __( 'Houve um erro no pagamento. Por favor, entre em contato com o suporte.', 'pagbank-for-woocommerce' ),
+					'message' => __( 'There was an error with the payment. Please contact support.', 'pagbank-for-woocommerce' ),
 				);
 			}
 
@@ -1158,7 +1159,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				$order->add_order_note(
 					sprintf(
 						/* translators: 1: charge ID, 2: installments, 3: card brand, 4: card last 4 digits, 5: PagBank charge URL. */
-						__( '<b>Cobrança:</b> %1$s.<br><b>Parcelas:</b> %2$d.<br><b>Bandeira do cartão:</b> %3$s.<br><b>Últimos 4 dígitos do cartão:</b> %4$s.<br><a href="%5$s" target="_blank" rel="noreferrer">Visualizar pagamento no PagBank</a>', 'pagbank-for-woocommerce' ),
+						__( '<b>Charge:</b> %1$s<br><b>Installments:</b> %2$d<br><b>Card brand:</b> %3$s<br><b>Card last 4 digits:</b> %4$s<br><a href="%5$s" target="_blank" rel="noreferrer">View payment on PagBank</a>', 'pagbank-for-woocommerce' ),
 				// phpcs:enable Generic.Files.LineLength
 						esc_html( $charge['id'] ),
 						(int) $charge['payment_method']['installments'],
@@ -1261,7 +1262,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$interest_fee = new WC_Order_Item_Fee();
 			$amount       = $charge['amount']['fees']['buyer']['interest']['total'] / 100;
 
-			$interest_fee->set_name( __( 'Parcelamento', 'pagbank-for-woocommerce' ) );
+			$interest_fee->set_name( __( 'Installment payments', 'pagbank-for-woocommerce' ) );
 			$interest_fee->set_amount( $amount );
 			$interest_fee->set_tax_class( '' );
 			$interest_fee->set_tax_status( 'none' );
@@ -1294,7 +1295,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			return ApiHelpers::process_order_refund( $this->api, $order, $amount, $reason );
 		}
 
-		return new WP_Error( 'error', __( 'Houve um erro desconhecido ao tentar realizar o reembolso.', 'pagbank-for-woocommerce' ) );
+		return new WP_Error( 'error', __( 'An unknown error occurred while trying to process the refund.', 'pagbank-for-woocommerce' ) );
 	}
 
 	/**
@@ -1341,19 +1342,19 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$errors = array();
 
 		if ( ! $is_enabled ) {
-			$errors[] = __( '- O método de pagamento está desabilitado.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'The payment method is disabled.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_connected ) {
-			$errors[] = __( '- A sua conta PagBank não está conectada.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'Your PagBank account is not connected.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_brazilian_currency ) {
-			$errors[] = __( '- A moeda da loja não é BRL.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'The store currency is not BRL.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( $errors ) {
-			array_unshift( $errors, __( 'Alguns errors podem estar impedindo o método de pagamento de ser exibido durante o checkout:', 'pagbank-for-woocommerce' ) );
+			array_unshift( $errors, __( 'Some errors may be preventing the payment method from being displayed during checkout:', 'pagbank-for-woocommerce' ) );
 
 			$this->add_error( implode( '<br />', $errors ) );
 		}
@@ -1396,7 +1397,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$token         = WC_Payment_Tokens::get( $payment_token );
 
 			if ( ! $payment_token || ! $token ) {
-				throw new Exception( 'Token de pagamento não encontrado.' );
+				throw new Exception( __( 'Payment token not found.', 'pagbank-for-woocommerce' ) );
 			}
 
 			$data = ApiHelpers::get_card_renewal_payment_data(
@@ -1409,17 +1410,17 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $renewal_order->get_id(), null ) );
 
 			if ( is_wp_error( $response ) ) {
-				throw new Exception( 'Houve um erro no pagamento da renovação.' );
+				throw new Exception( __( 'There was an error with the renewal payment.', 'pagbank-for-woocommerce' ) );
 			}
 
 			$charge = $response['charges'][0];
 
 			if ( $charge['status'] === 'IN_ANALYSIS' ) {
-				$renewal_order->update_status( 'on-hold', __( 'O PagBank está analisando a transação.', 'pagbank-for-woocommerce' ) );
+				$renewal_order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
 			} elseif ( $charge['status'] === 'DECLINED' ) {
-				throw new Exception( __( 'O pagamento foi recusado.', 'pagbank-for-woocommerce' ) );
+				throw new Exception( __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
 			} elseif ( $charge['status'] !== 'PAID' ) {
-				throw new Exception( __( 'Houve um erro no pagamento. Por favor, entre em contato com o suporte.', 'pagbank-for-woocommerce' ) );
+				throw new Exception( __( 'There was an error with the payment. Please contact support.', 'pagbank-for-woocommerce' ) );
 			}
 
 			$this->save_order_meta_data( $renewal_order, $response, $data, null );
@@ -1432,7 +1433,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$renewal_order->add_order_note(
 				sprintf(
 					/* translators: %s: error message. */
-					__( 'Falha na renovação via PagBank: %s', 'pagbank-for-woocommerce' ),
+					__( 'PagBank renewal failed: %s', 'pagbank-for-woocommerce' ),
 					$ex->getMessage()
 				)
 			);

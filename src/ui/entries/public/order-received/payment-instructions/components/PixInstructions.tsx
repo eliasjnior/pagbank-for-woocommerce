@@ -32,42 +32,37 @@ export const PixInstructions = ({
 
 	return (
 		<div className="pagbank-pix">
-			<h2>{__("Instruções de pagamento do Pix", "pagbank-for-woocommerce")}</h2>
+			<h2>{__("Payment instructions for Pix", "pagbank-for-woocommerce")}</h2>
 
-			<h3>{__("Opção 1: Escaneie o QR code do Pix", "pagbank-for-woocommerce")}</h3>
+			<h3>{__("Option 1: Scan the Pix QR code", "pagbank-for-woocommerce")}</h3>
 			<ol>
 				<li>
 					{__(
-						'Abra o aplicativo do seu banco e selecione a opção "Pagar com Pix"',
+						'Open your bank app and select the "Pay with Pix" option',
 						"pagbank-for-woocommerce",
 					)}
 				</li>
 				<li>
 					{__(
-						"Escaneie o QR code abaixo e confirme o pagamento",
+						"Scan the QR code below and confirm the payment",
 						"pagbank-for-woocommerce",
 					)}
 				</li>
 			</ol>
-			<QRCodeDisplay src={pixQrCode} alt="QR Code Pix" />
+			<QRCodeDisplay src={pixQrCode} alt={__("Pix QR code", "pagbank-for-woocommerce")} />
 
 			<hr />
 
-			<h3>{__("Opção 2: Use o código do Pix", "pagbank-for-woocommerce")}</h3>
-			<p>
-				{__(
-					"Copie o código abaixo. Em seguida, você precisará:",
-					"pagbank-for-woocommerce",
-				)}
-			</p>
+			<h3>{__("Option 2: Use the Pix code", "pagbank-for-woocommerce")}</h3>
+			<p>{__("Copy the code below. Then you will need to:", "pagbank-for-woocommerce")}</p>
 			<ol>
 				<li>
 					{__(
-						'Abrir o aplicativo ou site do seu banco e selecionar a opção "Pagar com Pix"',
+						'Open your bank app or website and choose the "Pay with Pix" option',
 						"pagbank-for-woocommerce",
 					)}
 				</li>
-				<li>{__("Colar o código e concluir o pagamento", "pagbank-for-woocommerce")}</li>
+				<li>{__("Paste the code and complete the payment", "pagbank-for-woocommerce")}</li>
 			</ol>
 			<div className="pix-copy-and-paste">
 				<CopyButton value={pixText} />
@@ -75,10 +70,10 @@ export const PixInstructions = ({
 
 			<hr />
 
-			<h3>{__("Quando o pagamento for concluído", "pagbank-for-woocommerce")}</h3>
+			<h3>{__("Once the payment is complete", "pagbank-for-woocommerce")}</h3>
 			<p>
 				{__(
-					"Quando finalizar a transação, você pode retornar à tela inicial.",
+					"When you finish the transaction, you can return to the home screen.",
 					"pagbank-for-woocommerce",
 				)}
 			</p>

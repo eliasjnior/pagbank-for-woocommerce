@@ -435,8 +435,8 @@ class ApiHelpersTest extends TestCase {
 			)
 		);
 
-		$this->assertStringContainsString( 'saldo disponível', $message );
-		$this->assertStringContainsString( 'painel do PagBank', $message );
+		$this->assertStringContainsString( 'available balance', $message );
+		$this->assertStringContainsString( 'PagBank dashboard', $message );
 	}
 
 	public function test_get_refund_error_message_keeps_details_of_other_temporary_failures(): void {
@@ -452,8 +452,8 @@ class ApiHelpersTest extends TestCase {
 			)
 		);
 
-		$this->assertStringContainsString( 'temporariamente indisponível', $message );
-		$this->assertStringContainsString( 'Transaction is not found. (código 40008)', $message );
+		$this->assertStringContainsString( 'temporarily unavailable', $message );
+		$this->assertStringContainsString( 'Transaction is not found. (code 40008)', $message );
 	}
 
 	public function test_get_refund_error_message_includes_unknown_error_details(): void {
@@ -469,14 +469,14 @@ class ApiHelpersTest extends TestCase {
 			)
 		);
 
-		$this->assertSame( 'O PagBank recusou o reembolso: invalid amount (código 40002)', $message );
+		$this->assertSame( 'PagBank declined the refund: invalid amount (code 40002)', $message );
 	}
 
 	/**
 	 * @dataProvider refund_error_without_details_provider
 	 */
 	public function test_get_refund_error_message_falls_back_without_details( $body ): void {
-		$this->assertSame( 'Houve um erro ao tentar realizar o reembolso.', ApiHelpers::get_refund_error_message( $body ) );
+		$this->assertSame( 'An error occurred while trying to process the refund.', ApiHelpers::get_refund_error_message( $body ) );
 	}
 
 	public function refund_error_without_details_provider(): array {

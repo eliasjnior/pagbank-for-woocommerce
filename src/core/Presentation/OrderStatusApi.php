@@ -84,12 +84,12 @@ class OrderStatusApi {
 		$order = wc_get_order( $order_id );
 
 		if ( ! $order ) {
-			return new WP_Error( 'invalid_order', __( 'Pedido não encontrado.', 'pagbank-for-woocommerce' ), array( 'status' => 404 ) );
+			return new WP_Error( 'invalid_order', __( 'Order not found.', 'pagbank-for-woocommerce' ), array( 'status' => 404 ) );
 		}
 
 		// Verify order key for security.
 		if ( $order->get_order_key() !== $order_key ) {
-			return new WP_Error( 'invalid_key', __( 'Chave de pedido inválida.', 'pagbank-for-woocommerce' ), array( 'status' => 403 ) );
+			return new WP_Error( 'invalid_key', __( 'Invalid order key.', 'pagbank-for-woocommerce' ), array( 'status' => 403 ) );
 		}
 
 		return true;
@@ -107,7 +107,7 @@ class OrderStatusApi {
 		$order    = wc_get_order( $order_id );
 
 		if ( ! $order ) {
-			return new WP_Error( 'invalid_order', __( 'Pedido não encontrado.', 'pagbank-for-woocommerce' ), array( 'status' => 404 ) );
+			return new WP_Error( 'invalid_order', __( 'Order not found.', 'pagbank-for-woocommerce' ), array( 'status' => 404 ) );
 		}
 
 		$status         = $order->get_status();
@@ -115,7 +115,7 @@ class OrderStatusApi {
 
 		// Check if payment method is PagBank.
 		if ( ! in_array( $payment_method, array( 'pagbank_credit_card', 'pagbank_debit_card', 'pagbank_boleto', 'pagbank_pix', 'pagbank_pay_with_pagbank' ), true ) ) {
-			return new WP_Error( 'invalid_payment_method', __( 'Método de pagamento inválido.', 'pagbank-for-woocommerce' ), array( 'status' => 400 ) );
+			return new WP_Error( 'invalid_payment_method', __( 'Invalid payment method.', 'pagbank-for-woocommerce' ), array( 'status' => 400 ) );
 		}
 
 		$response_data = array(

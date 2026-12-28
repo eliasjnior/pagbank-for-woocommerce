@@ -10,6 +10,7 @@ import type {
 	EventRegistrationProps,
 } from "@woocommerce/types";
 import { decodeEntities } from "@wordpress/html-entities";
+import { __ } from "@wordpress/i18n";
 import { useEffect, useRef, useState } from "react";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
 import { settings } from "../settings";
@@ -158,7 +159,7 @@ export const Content = ({
 				if (errorWithCode.statusCode === "CANCELED") {
 					return {
 						type: emitResponse.responseTypes.ERROR,
-						message: "Pagamento cancelado pelo usuário.",
+						message: __("Payment cancelled by the user.", "pagbank-for-woocommerce"),
 						messageContext: emitResponse.noticeContexts.PAYMENTS,
 					};
 				}
@@ -201,8 +202,10 @@ export const Content = ({
 				</p>
 			)}
 			<p className="pagbank-google-pay-instruction">
-				Ao clicar em "Finalizar compra", você será redirecionado para autorizar o pagamento
-				com o Google Pay.
+				{__(
+					"When you place the order, you will be redirected to authorize the payment with Google Pay.",
+					"pagbank-for-woocommerce",
+				)}
 			</p>
 		</div>
 	);

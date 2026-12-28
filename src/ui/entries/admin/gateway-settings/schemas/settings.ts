@@ -4,6 +4,7 @@
  * @package PagBank_WooCommerce
  */
 
+import { __ } from "@wordpress/i18n";
 import { z } from "zod";
 
 // Base types
@@ -32,7 +33,7 @@ export const baseGatewaySettingsSchema = z
 	.object({
 		enabled: yesNoSchema,
 		environment: environmentSchema,
-		title: z.string().min(1, "Título é obrigatório"),
+		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
 	})
@@ -50,7 +51,7 @@ export const creditCardSettingsSchema = z
 	.object({
 		enabled: yesNoSchema,
 		environment: environmentSchema,
-		title: z.string().min(1, "Título é obrigatório"),
+		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
 		installments_enabled: yesNoSchema,
@@ -88,7 +89,7 @@ export const pixSettingsSchema = z
 	.object({
 		enabled: yesNoSchema,
 		environment: environmentSchema,
-		title: z.string().min(1, "Título é obrigatório"),
+		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
 		expiration_minutes: z.string().min(1).catch("30"),
@@ -100,7 +101,7 @@ export const boletoSettingsSchema = z
 	.object({
 		enabled: yesNoSchema,
 		environment: environmentSchema,
-		title: z.string().min(1, "Título é obrigatório"),
+		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
 		expiration_days: z.string().min(1).catch("3"),
@@ -121,7 +122,7 @@ export const checkoutSettingsSchema = z
 	.object({
 		enabled: yesNoSchema,
 		environment: environmentSchema,
-		title: z.string().min(1, "Título é obrigatório"),
+		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
 		expiration_minutes: z.string().min(1).catch("120"),

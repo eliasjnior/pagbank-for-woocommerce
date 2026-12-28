@@ -18,11 +18,11 @@ export const EnabledToggle = ({ value, onChange, disabled = false }: EnabledTogg
 	return (
 		<ToggleControl
 			__nextHasNoMarginBottom
-			label={__("Ativar método de pagamento", "pagbank-for-woocommerce")}
+			label={__("Enable payment method", "pagbank-for-woocommerce")}
 			help={
 				value === "yes"
-					? __("Este método de pagamento está ativo.", "pagbank-for-woocommerce")
-					: __("Este método de pagamento está desativado.", "pagbank-for-woocommerce")
+					? __("This payment method is enabled.", "pagbank-for-woocommerce")
+					: __("This payment method is disabled.", "pagbank-for-woocommerce")
 			}
 			checked={value === "yes"}
 			onChange={(checked) => onChange(checked ? "yes" : "no")}
@@ -45,17 +45,14 @@ export const EnvironmentSelect = ({
 	return (
 		<SelectControl
 			__nextHasNoMarginBottom
-			label={__("Ambiente", "pagbank-for-woocommerce")}
+			label={__("Environment", "pagbank-for-woocommerce")}
 			value={value}
 			options={[
-				{ label: __("Sandbox (Testes)", "pagbank-for-woocommerce"), value: "sandbox" },
-				{ label: __("Produção", "pagbank-for-woocommerce"), value: "production" },
+				{ label: __("Sandbox (testing)", "pagbank-for-woocommerce"), value: "sandbox" },
+				{ label: __("Production", "pagbank-for-woocommerce"), value: "production" },
 			]}
 			onChange={(newValue) => onChange(newValue as Environment)}
-			help={__(
-				"Selecione o ambiente para processar os pagamentos.",
-				"pagbank-for-woocommerce",
-			)}
+			help={__("Select the environment used to process payments.", "pagbank-for-woocommerce")}
 			disabled={disabled}
 		/>
 	);
@@ -71,10 +68,10 @@ export const TitleInput = ({ value, onChange, disabled = false }: TitleInputProp
 	return (
 		<TextControl
 			__nextHasNoMarginBottom
-			label={__("Título", "pagbank-for-woocommerce")}
+			label={__("Title", "pagbank-for-woocommerce")}
 			value={value}
 			onChange={onChange}
-			help={__("Título exibido ao cliente durante o checkout.", "pagbank-for-woocommerce")}
+			help={__("Title shown to the customer during checkout.", "pagbank-for-woocommerce")}
 			disabled={disabled}
 		/>
 	);
@@ -94,10 +91,13 @@ export const DescriptionTextarea = ({
 	return (
 		<TextareaControl
 			__nextHasNoMarginBottom
-			label={__("Descrição", "pagbank-for-woocommerce")}
+			label={__("Description", "pagbank-for-woocommerce")}
 			value={value}
 			onChange={onChange}
-			help={__("Descrição exibida ao cliente durante o checkout.", "pagbank-for-woocommerce")}
+			help={__(
+				"Description shown to the customer during checkout.",
+				"pagbank-for-woocommerce",
+			)}
 			disabled={disabled}
 		/>
 	);
@@ -113,11 +113,8 @@ export const LogsToggle = ({ value, onChange, disabled = false }: LogsToggleProp
 	return (
 		<ToggleControl
 			__nextHasNoMarginBottom
-			label={__("Habilitar logs", "pagbank-for-woocommerce")}
-			help={__(
-				"Registra eventos do gateway de pagamento para debug.",
-				"pagbank-for-woocommerce",
-			)}
+			label={__("Enable logging", "pagbank-for-woocommerce")}
+			help={__("Records payment gateway events for debugging.", "pagbank-for-woocommerce")}
 			checked={value === "yes"}
 			onChange={(checked) => onChange(checked ? "yes" : "no")}
 			disabled={disabled}

@@ -30,8 +30,8 @@ export const ConnectModal = ({
 
 	const title =
 		environment === "sandbox"
-			? __("Conectar ao PagBank (Sandbox)", "pagbank-for-woocommerce")
-			: __("Conectar ao PagBank", "pagbank-for-woocommerce");
+			? __("Connect to PagBank (Sandbox)", "pagbank-for-woocommerce")
+			: __("Connect to PagBank", "pagbank-for-woocommerce");
 
 	return (
 		<Modal title={title} onRequestClose={onClose} className="pagbank-connect-modal">
@@ -39,7 +39,7 @@ export const ConnectModal = ({
 				<div className="pagbank-connect-modal__sandbox">
 					<p>
 						{__(
-							"Você está em modo de testes, portanto nenhuma taxa será aplicada. Clique no botão abaixo para continuar.",
+							"You are in test mode, so no fees will be charged. Click the button below to continue.",
 							"pagbank-for-woocommerce",
 						)}
 					</p>
@@ -54,10 +54,10 @@ export const ConnectModal = ({
 						{isLoading ? (
 							<>
 								<Spinner />
-								{__("Carregando...", "pagbank-for-woocommerce")}
+								{__("Loading...", "pagbank-for-woocommerce")}
 							</>
 						) : (
-							__("Continuar", "pagbank-for-woocommerce")
+							__("Continue", "pagbank-for-woocommerce")
 						)}
 					</Button>
 				</div>

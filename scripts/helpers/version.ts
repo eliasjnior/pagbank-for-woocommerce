@@ -36,11 +36,6 @@ export const versionDeclarations: Array<{ label: string; file: string; pattern: 
 		pattern: /define\( 'PAGBANK_WOOCOMMERCE_VERSION', '([^']+)' \)/,
 	},
 	{ label: "readme.txt Stable tag", file: "readme.txt", pattern: /^Stable tag: (\S+)$/m },
-	{
-		label: "translation template Project-Id-Version",
-		file: "languages/pagbank-for-woocommerce.pot",
-		pattern: /^"Project-Id-Version: PagBank for WooCommerce (\S+)\\n"$/m,
-	},
 ];
 
 export const currentVersion = (): string => JSON.parse(readFile("package.json")).version;
@@ -54,7 +49,7 @@ export const changelogHeading = (version: string): RegExp =>
  * Mirrors PHP's json_encode() without flags: escaped slashes, \uXXXX for non-ASCII
  * and empty objects as [] (Composer decodes composer.json into arrays).
  */
-const phpJsonEncode = (value: unknown): string => {
+export const phpJsonEncode = (value: unknown): string => {
 	if (Array.isArray(value)) {
 		return `[${value.map(phpJsonEncode).join(",")}]`;
 	}
