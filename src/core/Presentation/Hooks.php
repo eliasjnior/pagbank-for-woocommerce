@@ -217,7 +217,7 @@ class Hooks {
 	 * Filter allowed gateways.
 	 */
 	public function filter_gateways_settings(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin routing.
 		if ( isset( $_GET['page'] ) && isset( $_GET['tab'] ) && $_GET['page'] === 'wc-settings' && $_GET['tab'] === 'checkout' && isset( $_GET['filter'] ) && $_GET['filter'] === 'pagbank' ) {
 			add_filter( 'woocommerce_payment_gateways', array( $this, 'filter_allowed_gateways' ) );
 		}
