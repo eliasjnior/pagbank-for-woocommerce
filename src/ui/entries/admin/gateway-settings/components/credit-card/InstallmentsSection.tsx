@@ -112,15 +112,12 @@ export const InstallmentsSection = () => {
 	}, [maximumInstallments]);
 
 	return (
-		<SettingsCard title={__("Parcelamento", "pagbank-for-woocommerce")}>
+		<SettingsCard title={__("Installment payments", "pagbank-for-woocommerce")}>
 			<div className="pagbank-settings-field">
 				<FormToggle
 					name={"installments_enabled" as keyof GatewaySettings}
-					label={__("Habilitar parcelamento", "pagbank-for-woocommerce")}
-					help={__(
-						"Permite que os clientes paguem em parcelas.",
-						"pagbank-for-woocommerce",
-					)}
+					label={__("Enable installment payments", "pagbank-for-woocommerce")}
+					help={__("Allows customers to pay in installments.", "pagbank-for-woocommerce")}
 				/>
 			</div>
 
@@ -128,10 +125,10 @@ export const InstallmentsSection = () => {
 				<div className="pagbank-settings-field">
 					<FormSelect
 						name={"maximum_installments" as keyof GatewaySettings}
-						label={__("Máximo de parcelas", "pagbank-for-woocommerce")}
+						label={__("Maximum installments", "pagbank-for-woocommerce")}
 						options={INSTALLMENT_OPTIONS}
 						help={__(
-							"Número máximo de parcelas permitidas.",
+							"Maximum number of installments allowed.",
 							"pagbank-for-woocommerce",
 						)}
 						fullWidth={false}
@@ -142,9 +139,9 @@ export const InstallmentsSection = () => {
 					<div className="pagbank-settings-field">
 						<FormToggle
 							name={"transfer_of_interest_enabled" as keyof GatewaySettings}
-							label={__("Repasse de juros ao comprador", "pagbank-for-woocommerce")}
+							label={__("Pass interest on to the buyer", "pagbank-for-woocommerce")}
 							help={__(
-								"Quando ativado, os juros do parcelamento serão repassados ao comprador.",
+								"When enabled, the installment interest is passed on to the buyer.",
 								"pagbank-for-woocommerce",
 							)}
 						/>
@@ -155,10 +152,13 @@ export const InstallmentsSection = () => {
 					<div className="pagbank-settings-field">
 						<FormSelect
 							name={"maximum_installments_interest_free" as keyof GatewaySettings}
-							label={__("Máximo de parcelas sem juros", "pagbank-for-woocommerce")}
+							label={__(
+								"Maximum interest-free installments",
+								"pagbank-for-woocommerce",
+							)}
 							options={interestFreeOptions}
 							help={__(
-								"Número máximo de parcelas sem juros. Parcelas acima deste valor terão juros.",
+								"Maximum number of interest-free installments. Installments above this value will have interest.",
 								"pagbank-for-woocommerce",
 							)}
 							fullWidth={false}

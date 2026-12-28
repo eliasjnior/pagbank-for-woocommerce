@@ -200,7 +200,7 @@ class PaymentGateways {
 
 		// Pass dynamic values via CSS custom properties.
 		$icon_url   = plugins_url( 'dist/images/icons/pagbank.png', PAGBANK_WOOCOMMERCE_FILE_PATH );
-		$badge_text = __( 'Oficial PagBank', 'pagbank-for-woocommerce' );
+		$badge_text = __( 'Official PagBank', 'pagbank-for-woocommerce' );
 
 		wp_add_inline_style(
 			'pagbank-gateway-list',

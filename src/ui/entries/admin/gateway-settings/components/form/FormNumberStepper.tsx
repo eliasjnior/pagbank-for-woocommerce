@@ -114,7 +114,7 @@ export const FormNumberStepper = ({
 									onClick={handleDecrement}
 									disabled={isSaving || currentValue <= min}
 									className="pagbank-number-stepper__button pagbank-number-stepper__button--minus"
-									aria-label={__("Diminuir", "pagbank-for-woocommerce")}
+									aria-label={__("Decrease", "pagbank-for-woocommerce")}
 								>
 									<MinusIcon />
 								</button>
@@ -136,7 +136,7 @@ export const FormNumberStepper = ({
 									onClick={handleIncrement}
 									disabled={isSaving || currentValue >= max}
 									className="pagbank-number-stepper__button pagbank-number-stepper__button--plus"
-									aria-label={__("Aumentar", "pagbank-for-woocommerce")}
+									aria-label={__("Increase", "pagbank-for-woocommerce")}
 								>
 									<PlusIcon />
 								</button>

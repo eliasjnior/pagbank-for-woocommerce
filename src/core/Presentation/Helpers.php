@@ -387,11 +387,11 @@ class Helpers {
 			$length = strlen( $sanitized );
 
 			if ( 11 === $length ) {
-				$error_message = __( 'CPF inválido. Verifique os dígitos informados.', 'pagbank-for-woocommerce' );
+				$error_message = __( 'Invalid CPF. Please check the digits you entered.', 'pagbank-for-woocommerce' );
 			} elseif ( 14 === $length ) {
-				$error_message = __( 'CNPJ inválido. Verifique os dígitos informados.', 'pagbank-for-woocommerce' );
+				$error_message = __( 'Invalid CNPJ. Please check the digits you entered.', 'pagbank-for-woocommerce' );
 			} else {
-				$error_message = __( 'CPF/CNPJ inválido. Informe 11 dígitos para CPF ou 14 para CNPJ.', 'pagbank-for-woocommerce' );
+				$error_message = __( 'Invalid CPF/CNPJ. Enter 11 digits for a CPF or 14 for a CNPJ.', 'pagbank-for-woocommerce' );
 			}
 		}
 

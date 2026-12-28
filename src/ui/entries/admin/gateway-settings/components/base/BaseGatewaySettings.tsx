@@ -17,8 +17,8 @@ interface BaseGatewaySettingsProps {
 }
 
 const ENVIRONMENT_OPTIONS = [
-	{ label: __("Sandbox (Testes)", "pagbank-for-woocommerce"), value: "sandbox" },
-	{ label: __("Produção", "pagbank-for-woocommerce"), value: "production" },
+	{ label: __("Sandbox (Testing)", "pagbank-for-woocommerce"), value: "sandbox" },
+	{ label: __("Production", "pagbank-for-woocommerce"), value: "production" },
 ];
 
 export const BaseGatewaySettings = ({ children }: BaseGatewaySettingsProps) => {
@@ -27,17 +27,17 @@ export const BaseGatewaySettings = ({ children }: BaseGatewaySettingsProps) => {
 
 	return (
 		<>
-			<SettingsCard title={__("Configurações Gerais", "pagbank-for-woocommerce")}>
+			<SettingsCard title={__("General Settings", "pagbank-for-woocommerce")}>
 				<div className="pagbank-settings-field">
 					<FormToggle
 						name="enabled"
-						label={__("Ativar método de pagamento", "pagbank-for-woocommerce")}
+						label={__("Enable payment method", "pagbank-for-woocommerce")}
 						helpChecked={__(
-							"Este método de pagamento está ativo.",
+							"This payment method is enabled.",
 							"pagbank-for-woocommerce",
 						)}
 						helpUnchecked={__(
-							"Este método de pagamento está desativado.",
+							"This payment method is disabled.",
 							"pagbank-for-woocommerce",
 						)}
 					/>
@@ -46,10 +46,10 @@ export const BaseGatewaySettings = ({ children }: BaseGatewaySettingsProps) => {
 				<div className="pagbank-settings-field">
 					<FormSelect
 						name="environment"
-						label={__("Ambiente", "pagbank-for-woocommerce")}
+						label={__("Environment", "pagbank-for-woocommerce")}
 						options={ENVIRONMENT_OPTIONS}
 						help={__(
-							"Selecione o ambiente para processar os pagamentos.",
+							"Select the environment used to process payments.",
 							"pagbank-for-woocommerce",
 						)}
 						fullWidth={false}
@@ -61,13 +61,13 @@ export const BaseGatewaySettings = ({ children }: BaseGatewaySettingsProps) => {
 				</div>
 			</SettingsCard>
 
-			<SettingsCard title={__("Configurações de Exibição", "pagbank-for-woocommerce")}>
+			<SettingsCard title={__("Display Settings", "pagbank-for-woocommerce")}>
 				<div className="pagbank-settings-field">
 					<FormInput
 						name="title"
-						label={__("Título", "pagbank-for-woocommerce")}
+						label={__("Title", "pagbank-for-woocommerce")}
 						help={__(
-							"Título exibido ao cliente durante o checkout.",
+							"Title shown to the customer during checkout.",
 							"pagbank-for-woocommerce",
 						)}
 					/>
@@ -76,9 +76,9 @@ export const BaseGatewaySettings = ({ children }: BaseGatewaySettingsProps) => {
 				<div className="pagbank-settings-field">
 					<FormTextarea
 						name="description"
-						label={__("Descrição", "pagbank-for-woocommerce")}
+						label={__("Description", "pagbank-for-woocommerce")}
 						help={__(
-							"Descrição exibida ao cliente durante o checkout.",
+							"Description shown to the customer during checkout.",
 							"pagbank-for-woocommerce",
 						)}
 					/>
@@ -87,13 +87,13 @@ export const BaseGatewaySettings = ({ children }: BaseGatewaySettingsProps) => {
 
 			{children}
 
-			<SettingsCard title={__("Configurações Avançadas", "pagbank-for-woocommerce")}>
+			<SettingsCard title={__("Advanced Settings", "pagbank-for-woocommerce")}>
 				<div className="pagbank-settings-field">
 					<FormToggle
 						name="logs_enabled"
-						label={__("Habilitar logs", "pagbank-for-woocommerce")}
+						label={__("Enable logging", "pagbank-for-woocommerce")}
 						help={__(
-							"Registra eventos do gateway de pagamento para debug.",
+							"Records payment gateway events for debugging.",
 							"pagbank-for-woocommerce",
 						)}
 					/>

@@ -11,33 +11,33 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 echo "\n\n";
 echo "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n\n";
-echo esc_html( wc_strtoupper( __( 'Instruções de pagamento do Boleto', 'pagbank-for-woocommerce' ) ) ) . "\n\n";
+echo esc_html( wc_strtoupper( __( 'Boleto payment instructions', 'pagbank-for-woocommerce' ) ) ) . "\n\n";
 echo "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n\n";
 
-echo esc_html__( 'Use o código de barras abaixo para pagar o boleto:', 'pagbank-for-woocommerce' ) . "\n\n";
+echo esc_html__( 'Use the barcode below to pay the boleto:', 'pagbank-for-woocommerce' ) . "\n\n";
 
 echo esc_html( $boleto_barcode ) . "\n\n";
 
 echo "---------------------------------------------------------------------\n\n";
 
-echo esc_html__( 'OPÇÕES DE PAGAMENTO:', 'pagbank-for-woocommerce' ) . "\n\n";
+echo esc_html__( 'PAYMENT OPTIONS:', 'pagbank-for-woocommerce' ) . "\n\n";
 
-echo '1. ' . esc_html__( 'PELO APLICATIVO DO BANCO:', 'pagbank-for-woocommerce' ) . "\n";
-echo '   ' . esc_html__( 'Copie o código de barras acima e cole no aplicativo do seu banco na opção de pagamento de boleto.', 'pagbank-for-woocommerce' ) . "\n\n";
+echo '1. ' . esc_html__( 'WITH YOUR BANK APP:', 'pagbank-for-woocommerce' ) . "\n";
+echo '   ' . esc_html__( 'Copy the barcode above and paste it into your bank app under the boleto payment option.', 'pagbank-for-woocommerce' ) . "\n\n";
 
-echo '2. ' . esc_html__( 'IMPRIMIR O BOLETO:', 'pagbank-for-woocommerce' ) . "\n";
-echo '   ' . esc_html__( 'Acesse o link abaixo para baixar o PDF do boleto:', 'pagbank-for-woocommerce' ) . "\n";
+echo '2. ' . esc_html__( 'PRINT THE BOLETO:', 'pagbank-for-woocommerce' ) . "\n";
+echo '   ' . esc_html__( 'Open the link below to download the boleto PDF:', 'pagbank-for-woocommerce' ) . "\n";
 echo '   ' . esc_url_raw( $boleto_link_pdf ) . "\n";
-echo '   ' . esc_html__( 'Efetue o pagamento em qualquer banco ou lotérica.', 'pagbank-for-woocommerce' ) . "\n\n";
+echo '   ' . esc_html__( 'Pay it at any bank or lottery outlet.', 'pagbank-for-woocommerce' ) . "\n\n";
 
 echo '3. ' . esc_html__( 'INTERNET BANKING:', 'pagbank-for-woocommerce' ) . "\n";
-echo '   ' . esc_html__( 'Você também pode pagar usando o internet banking do seu banco, usando o código de barras.', 'pagbank-for-woocommerce' ) . "\n\n";
+echo '   ' . esc_html__( 'You can also pay with your bank\'s internet banking using the barcode.', 'pagbank-for-woocommerce' ) . "\n\n";
 
 if ( ! empty( $boleto_expiration_date ) ) {
 	// translators: %s is the expiration date.
-	echo sprintf( esc_html__( 'ATENÇÃO: Este boleto vence em %s', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ), strtotime( $boleto_expiration_date ) ) ) ) . "\n\n";
+	echo sprintf( esc_html__( 'ATTENTION: This boleto is due on %s', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ), strtotime( $boleto_expiration_date ) ) ) ) . "\n\n";
 }
 
-echo esc_html__( 'Assim que o pagamento for confirmado, você receberá um email de confirmação.', 'pagbank-for-woocommerce' ) . "\n\n";
+echo esc_html__( 'As soon as the payment is confirmed, you will receive a confirmation email.', 'pagbank-for-woocommerce' ) . "\n\n";
 
 echo "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n\n";

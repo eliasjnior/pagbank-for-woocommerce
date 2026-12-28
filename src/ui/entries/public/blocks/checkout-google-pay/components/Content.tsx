@@ -159,7 +159,7 @@ export const Content = ({
 				if (errorWithCode.statusCode === "CANCELED") {
 					return {
 						type: emitResponse.responseTypes.ERROR,
-						message: __("Pagamento cancelado pelo usuário.", "pagbank-for-woocommerce"),
+						message: __("Payment cancelled by the user.", "pagbank-for-woocommerce"),
 						messageContext: emitResponse.noticeContexts.PAYMENTS,
 					};
 				}

@@ -12,7 +12,7 @@
  * The document fields follow the interop contract shared with those plugins:
  * a `billing_persontype` selector ('1' = individual/CPF, '2' = legal
  * person/CNPJ) toggling between the `billing_cpf` and `billing_cnpj` fields,
- * with the core `billing_company` field relabeled as "Razão Social" and
+ * with the core `billing_company` field relabeled as "Legal name" and
  * required for legal persons. WooCommerce persists them automatically as
  * `_billing_persontype`/`_billing_cpf`/`_billing_cnpj` order meta and the
  * same keys without the leading underscore as customer meta.
@@ -270,11 +270,11 @@ class LegacyCheckoutFields {
 
 		printf(
 			'<div class="notice notice-warning is-dismissible pagbank-brazilian-market-notice"><p><strong>%1$s</strong> %2$s %3$s <a href="%4$s">%5$s</a></p></div>',
-			esc_html__( 'PagBank para WooCommerce:', 'pagbank-for-woocommerce' ),
-			esc_html__( 'o plugin "Brazilian Market on WooCommerce" está ativo, mas não é mais necessário e a compatibilidade com ele será descontinuada.', 'pagbank-for-woocommerce' ),
-			esc_html__( 'O PagBank já fornece os campos de CPF/CNPJ (incluindo o novo CNPJ alfanumérico), número, bairro e celular no checkout. Recomendamos desativá-lo.', 'pagbank-for-woocommerce' ),
+			esc_html__( 'PagBank for WooCommerce:', 'pagbank-for-woocommerce' ),
+			esc_html__( 'the "Brazilian Market on WooCommerce" plugin is active, but it is no longer needed and compatibility with it will be discontinued.', 'pagbank-for-woocommerce' ),
+			esc_html__( 'PagBank already adds the CPF/CNPJ (alphanumeric CNPJ included), number, neighborhood and cellphone fields. We recommend deactivating it.', 'pagbank-for-woocommerce' ),
 			esc_url( admin_url( 'plugins.php' ) ),
-			esc_html__( 'Gerenciar plugins', 'pagbank-for-woocommerce' )
+			esc_html__( 'Manage plugins', 'pagbank-for-woocommerce' )
 		);
 
 		// WordPress core adds the dismiss button to `.is-dismissible` notices;
@@ -321,15 +321,15 @@ class LegacyCheckoutFields {
 
 		if ( empty( $provides['document'] ) ) {
 			$new_fields['billing_persontype'] = array(
-				'label'    => __( 'Tipo de pessoa', 'pagbank-for-woocommerce' ),
+				'label'    => __( 'Person type', 'pagbank-for-woocommerce' ),
 				'type'     => 'select',
 				'class'    => array( 'form-row-wide', 'person-type-field' ),
 				'required' => $required,
 				'priority' => 41,
 				'default'  => '1',
 				'options'  => array(
-					'1' => __( 'Pessoa física', 'pagbank-for-woocommerce' ),
-					'2' => __( 'Pessoa jurídica', 'pagbank-for-woocommerce' ),
+					'1' => __( 'Individual', 'pagbank-for-woocommerce' ),
+					'2' => __( 'Company', 'pagbank-for-woocommerce' ),
 				),
 			);
 
@@ -360,7 +360,7 @@ class LegacyCheckoutFields {
 
 		if ( empty( $provides['number'] ) ) {
 			$new_fields['billing_number'] = array(
-				'label'    => __( 'Número', 'pagbank-for-woocommerce' ),
+				'label'    => __( 'Number', 'pagbank-for-woocommerce' ),
 				'type'     => 'text',
 				'class'    => array( 'form-row-first', 'address-field' ),
 				'required' => $required,
@@ -370,7 +370,7 @@ class LegacyCheckoutFields {
 
 		if ( empty( $provides['neighborhood'] ) ) {
 			$new_fields['billing_neighborhood'] = array(
-				'label'    => __( 'Bairro', 'pagbank-for-woocommerce' ),
+				'label'    => __( 'Neighborhood', 'pagbank-for-woocommerce' ),
 				'type'     => 'text',
 				'class'    => array( 'form-row-last', 'address-field' ),
 				'required' => $required,
@@ -380,7 +380,7 @@ class LegacyCheckoutFields {
 
 		if ( empty( $provides['cellphone'] ) ) {
 			$new_fields['billing_cellphone'] = array(
-				'label'    => __( 'Celular', 'pagbank-for-woocommerce' ),
+				'label'    => __( 'Cellphone', 'pagbank-for-woocommerce' ),
 				'type'     => 'tel',
 				'class'    => array( 'form-row-wide' ),
 				'required' => $required,
@@ -405,13 +405,13 @@ class LegacyCheckoutFields {
 		// by validate_checkout_fields().
 		if ( isset( $inserted['billing_persontype'] ) ) {
 			if ( isset( $fields['billing_company'] ) ) {
-				$fields['billing_company']['label']    = __( 'Razão Social', 'pagbank-for-woocommerce' );
+				$fields['billing_company']['label']    = __( 'Legal name', 'pagbank-for-woocommerce' );
 				$fields['billing_company']['class']    = array( 'form-row-wide', 'person-type-field' );
 				$fields['billing_company']['priority'] = 44;
 				$fields['billing_company']['required'] = false;
 			} else {
 				$fields['billing_company'] = array(
-					'label'        => __( 'Razão Social', 'pagbank-for-woocommerce' ),
+					'label'        => __( 'Legal name', 'pagbank-for-woocommerce' ),
 					'type'         => 'text',
 					'class'        => array( 'form-row-wide', 'person-type-field' ),
 					'required'     => false,
@@ -438,7 +438,7 @@ class LegacyCheckoutFields {
 
 		if ( empty( $provides['number'] ) ) {
 			$new_fields['shipping_number'] = array(
-				'label'    => __( 'Número', 'pagbank-for-woocommerce' ),
+				'label'    => __( 'Number', 'pagbank-for-woocommerce' ),
 				'type'     => 'text',
 				'class'    => array( 'form-row-first', 'address-field' ),
 				'required' => $required,
@@ -448,7 +448,7 @@ class LegacyCheckoutFields {
 
 		if ( empty( $provides['neighborhood'] ) ) {
 			$new_fields['shipping_neighborhood'] = array(
-				'label'    => __( 'Bairro', 'pagbank-for-woocommerce' ),
+				'label'    => __( 'Neighborhood', 'pagbank-for-woocommerce' ),
 				'type'     => 'text',
 				'class'    => array( 'form-row-last', 'address-field' ),
 				'required' => $required,
@@ -561,7 +561,7 @@ class LegacyCheckoutFields {
 		$cellphone = (string) $customer->get_meta( 'billing_cellphone' );
 
 		if ( $this->registered_cellphone && '' !== $cellphone && ! Helpers::is_valid_cellphone( $cellphone ) ) {
-			$errors->add( 'billing_cellphone_validation', __( 'Número de celular inválido.', 'pagbank-for-woocommerce' ) );
+			$errors->add( 'billing_cellphone_validation', __( 'Invalid cellphone number.', 'pagbank-for-woocommerce' ) );
 		}
 
 		foreach ( $errors->get_error_messages() as $message ) {
@@ -642,11 +642,11 @@ class LegacyCheckoutFields {
 			if ( '' === $cnpj ) {
 				$errors->add( 'billing_cnpj_validation', self::required_field_message( __( 'CNPJ', 'pagbank-for-woocommerce' ) ) );
 			} elseif ( ! Helpers::is_valid_cnpj( $cnpj ) ) {
-				$errors->add( 'billing_cnpj_validation', __( 'CNPJ inválido. Verifique os dígitos informados.', 'pagbank-for-woocommerce' ) );
+				$errors->add( 'billing_cnpj_validation', __( 'Invalid CNPJ. Please check the digits you entered.', 'pagbank-for-woocommerce' ) );
 			}
 
 			if ( '' === trim( (string) ( $data['billing_company'] ?? '' ) ) ) {
-				$errors->add( 'billing_company_validation', self::required_field_message( __( 'Razão Social', 'pagbank-for-woocommerce' ) ) );
+				$errors->add( 'billing_company_validation', self::required_field_message( __( 'Legal name', 'pagbank-for-woocommerce' ) ) );
 			}
 
 			return;
@@ -658,7 +658,7 @@ class LegacyCheckoutFields {
 		if ( '' === $cpf ) {
 			$errors->add( 'billing_cpf_validation', self::required_field_message( __( 'CPF', 'pagbank-for-woocommerce' ) ) );
 		} elseif ( ! Helpers::is_valid_cpf( $cpf ) ) {
-			$errors->add( 'billing_cpf_validation', __( 'CPF inválido. Verifique os dígitos informados.', 'pagbank-for-woocommerce' ) );
+			$errors->add( 'billing_cpf_validation', __( 'Invalid CPF. Please check the digits you entered.', 'pagbank-for-woocommerce' ) );
 		}
 	}
 
@@ -672,11 +672,11 @@ class LegacyCheckoutFields {
 		$required_fields = array();
 
 		if ( $this->registered_number ) {
-			$required_fields['billing_number'] = __( 'Número', 'pagbank-for-woocommerce' );
+			$required_fields['billing_number'] = __( 'Number', 'pagbank-for-woocommerce' );
 		}
 
 		if ( $this->registered_neighborhood ) {
-			$required_fields['billing_neighborhood'] = __( 'Bairro', 'pagbank-for-woocommerce' );
+			$required_fields['billing_neighborhood'] = __( 'Neighborhood', 'pagbank-for-woocommerce' );
 		}
 
 		foreach ( $required_fields as $key => $label ) {
@@ -697,14 +697,14 @@ class LegacyCheckoutFields {
 
 		if ( '' === $cellphone ) {
 			if ( ! $errors->get_error_message( 'billing_cellphone_required' ) ) {
-				$errors->add( 'billing_cellphone_validation', self::required_field_message( __( 'Celular', 'pagbank-for-woocommerce' ) ) );
+				$errors->add( 'billing_cellphone_validation', self::required_field_message( __( 'Cellphone', 'pagbank-for-woocommerce' ) ) );
 			}
 
 			return;
 		}
 
 		if ( ! Helpers::is_valid_cellphone( $cellphone ) ) {
-			$errors->add( 'billing_cellphone_validation', __( 'Número de celular inválido.', 'pagbank-for-woocommerce' ) );
+			$errors->add( 'billing_cellphone_validation', __( 'Invalid cellphone number.', 'pagbank-for-woocommerce' ) );
 		}
 	}
 
@@ -715,7 +715,7 @@ class LegacyCheckoutFields {
 	 */
 	private static function required_field_message( string $label ): string {
 		// translators: %s: field label.
-		return sprintf( __( '%s é um campo obrigatório.', 'pagbank-for-woocommerce' ), '<strong>' . $label . '</strong>' );
+		return sprintf( __( '%s is a required field.', 'pagbank-for-woocommerce' ), '<strong>' . $label . '</strong>' );
 	}
 
 	/**

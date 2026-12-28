@@ -41,7 +41,7 @@ class AdminOrderFieldsTest extends TestCase {
 			),
 			2            => array(
 				'id'    => '_wc_billing/pagbank/address-number',
-				'label' => 'Número',
+				'label' => 'Number',
 				'value' => '127',
 				'show'  => true,
 			),
@@ -126,7 +126,7 @@ class AdminOrderFieldsTest extends TestCase {
 		$fields = array(
 			'state'  => array( 'label' => 'State' ),
 			'cpf'    => array( 'label' => 'CPF' ),
-			'number' => array( 'label' => 'Número' ),
+			'number' => array( 'label' => 'Number' ),
 		);
 
 		$this->assertSame( 'cpf', AdminOrderFields::find_row_key( $fields, 'pagbank/cpf' ) );
@@ -150,7 +150,7 @@ class AdminOrderFieldsTest extends TestCase {
 			array(
 				'persontype' => array( 'label' => 'Tipo de pessoa' ),
 				'cpf'        => array( 'label' => 'CPF' ),
-				'number'     => array( 'label' => 'Número' ),
+				'number'     => array( 'label' => 'Number' ),
 			)
 		);
 

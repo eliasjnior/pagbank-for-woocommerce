@@ -2,7 +2,7 @@
 /**
  * Plugin Name: PagBank for WooCommerce
  * Plugin URI: https://github.com/pagseguro/pagbank-for-woocommerce
- * Description: Aceite pagamentos via cartão de crédito, boleto e Pix no checkout do WooCommerce através do PagBank.
+ * Description: Accept credit card, boleto and Pix payments in the WooCommerce checkout through PagBank.
  * Version: 2.1.0
  * Author: PagBank
  * Author URI: https://pagseguro.uol.com.br/

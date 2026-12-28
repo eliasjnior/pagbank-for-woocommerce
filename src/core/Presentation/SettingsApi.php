@@ -93,7 +93,7 @@ class SettingsApi {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return new WP_Error(
 				'rest_forbidden',
-				__( 'Você não tem permissão para acessar este recurso.', 'pagbank-for-woocommerce' ),
+				__( 'You are not allowed to access this resource.', 'pagbank-for-woocommerce' ),
 				array( 'status' => 403 )
 			);
 		}

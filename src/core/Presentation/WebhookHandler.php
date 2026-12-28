@@ -414,7 +414,7 @@ class WebhookHandler {
 				);
 				wp_send_json_error(
 					array(
-						'message' => __( 'Pedido não encontrado.', 'pagbank-for-woocommerce' ),
+						'message' => __( 'Order not found.', 'pagbank-for-woocommerce' ),
 					),
 					400
 				);
@@ -431,7 +431,7 @@ class WebhookHandler {
 				);
 				wp_send_json_error(
 					array(
-						'message' => __( 'Pedido não encontrado.', 'pagbank-for-woocommerce' ),
+						'message' => __( 'Order not found.', 'pagbank-for-woocommerce' ),
 					),
 					400
 				);
@@ -449,7 +449,7 @@ class WebhookHandler {
 				);
 				wp_send_json_error(
 					array(
-						'message' => __( 'Pedido inválido', 'pagbank-for-woocommerce' ),
+						'message' => __( 'Invalid order', 'pagbank-for-woocommerce' ),
 					),
 					400
 				);
@@ -467,7 +467,7 @@ class WebhookHandler {
 				);
 				wp_send_json_error(
 					array(
-						'message' => __( 'Cobrança não encontrada no webhook.', 'pagbank-for-woocommerce' ),
+						'message' => __( 'Charge not found in the webhook.', 'pagbank-for-woocommerce' ),
 					),
 					400
 				);
@@ -484,7 +484,7 @@ class WebhookHandler {
 				);
 				wp_send_json_error(
 					array(
-						'message' => __( 'Cobrança divergente.', 'pagbank-for-woocommerce' ),
+						'message' => __( 'Mismatched charge.', 'pagbank-for-woocommerce' ),
 					),
 					400
 				);
@@ -524,7 +524,7 @@ class WebhookHandler {
 				// Fail-closed: 5xx tells PagBank to retry the webhook later.
 				wp_send_json_error(
 					array(
-						'message' => __( 'Falha ao verificar a cobrança na API do PagBank. Tente novamente mais tarde.', 'pagbank-for-woocommerce' ),
+						'message' => __( 'Failed to verify the charge with the PagBank API. Please try again later.', 'pagbank-for-woocommerce' ),
 					),
 					503
 				);
@@ -536,7 +536,7 @@ class WebhookHandler {
 			$order->add_order_note(
 				sprintf(
 					/* translators: 1: charge status from API, 2: charge ID. */
-					__( 'Webhook PagBank recebido. Status verificado via API: %1$s. Cobrança: %2$s.', 'pagbank-for-woocommerce' ),
+					__( 'PagBank webhook received. Status verified via API: %1$s. Charge: %2$s.', 'pagbank-for-woocommerce' ),
 					$canonical_status,
 					$canonical_charge_id
 				)
@@ -544,13 +544,13 @@ class WebhookHandler {
 
 			switch ( self::map_charge_status( $canonical_status ) ) {
 				case 'on-hold':
-					$order->update_status( 'on-hold', __( 'O PagBank está analisando a transação.', 'pagbank-for-woocommerce' ) );
+					$order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
 
 					// phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Default order status.
 					do_action( 'pagbank_order_on-hold', $order );
 					break;
 				case 'failed':
-					$order->update_status( 'failed', __( 'O pagamento foi recusado.', 'pagbank-for-woocommerce' ) );
+					$order->update_status( 'failed', __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
 
 					do_action( 'pagbank_order_failed', $order );
 					break;
@@ -562,7 +562,7 @@ class WebhookHandler {
 					do_action( 'pagbank_order_completed', $order );
 					break;
 				case 'cancelled':
-					$order->update_status( 'cancelled', __( 'O pagamento foi cancelado.', 'pagbank-for-woocommerce' ) );
+					$order->update_status( 'cancelled', __( 'The payment was cancelled.', 'pagbank-for-woocommerce' ) );
 
 					do_action( 'pagbank_order_cancelled', $order );
 					break;

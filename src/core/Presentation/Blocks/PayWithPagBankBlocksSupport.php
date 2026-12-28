@@ -97,8 +97,8 @@ final class PayWithPagBankBlocksSupport extends AbstractPaymentMethodType {
 	 */
 	public function get_payment_method_data(): array {
 		return array(
-			'title'       => $this->get_setting( 'title', __( 'Pagar com PagBank', 'pagbank-for-woocommerce' ) ),
-			'description' => $this->get_setting( 'description', __( 'Pague usando sua conta PagBank: saldo, crédito à vista ou parcelado.', 'pagbank-for-woocommerce' ) ),
+			'title'       => $this->get_setting( 'title', __( 'Pay with PagBank', 'pagbank-for-woocommerce' ) ),
+			'description' => $this->get_setting( 'description', __( 'Pay with your PagBank account: balance, credit in full or in installments.', 'pagbank-for-woocommerce' ) ),
 			'icon'        => $this->gateway ? $this->gateway->icon : '',
 			'supports'    => $this->get_supported_features(),
 		);

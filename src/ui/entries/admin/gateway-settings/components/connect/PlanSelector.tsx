@@ -21,24 +21,24 @@ interface PlanSelectorProps {
 const PLANS: Plan[] = [
 	{
 		id: "31241905-5426-4f88-a140-4416a2cab404",
-		title: __("Receba em 14 dias", "pagbank-for-woocommerce"),
+		title: __("Get paid in 14 days", "pagbank-for-woocommerce"),
 		features: [
-			__("Sem mensalidade e taxa de adesão", "pagbank-for-woocommerce"),
-			__("4,39% + R$ 0,40 no crédito à vista e parcelado", "pagbank-for-woocommerce"),
-			__("0,99% no PIX com recebimento em D0", "pagbank-for-woocommerce"),
-			__("R$ 2,99 no boleto com recebimento em D2", "pagbank-for-woocommerce"),
-			__("Antecipe o recebimento quando quiser por +2,99%", "pagbank-for-woocommerce"),
+			__("No monthly or setup fee", "pagbank-for-woocommerce"),
+			__("4.39% + R$ 0.40 on credit, in full or in installments", "pagbank-for-woocommerce"),
+			__("0.99% on Pix, received on D0", "pagbank-for-woocommerce"),
+			__("R$ 2.99 on boleto, received on D2", "pagbank-for-woocommerce"),
+			__("Get paid early whenever you want for +2.99%", "pagbank-for-woocommerce"),
 		],
 	},
 	{
 		id: "c8672afd-abbb-4c47-a95d-7cf9cd4cee76",
-		title: __("Receba em 30 dias", "pagbank-for-woocommerce"),
+		title: __("Get paid in 30 days", "pagbank-for-woocommerce"),
 		features: [
-			__("Sem mensalidade e taxa de adesão", "pagbank-for-woocommerce"),
-			__("3,79% + R$ 0,40 no crédito à vista e parcelado", "pagbank-for-woocommerce"),
-			__("0,99% no PIX com recebimento em D0", "pagbank-for-woocommerce"),
-			__("R$ 2,99 no boleto com recebimento em D2", "pagbank-for-woocommerce"),
-			__("Antecipe o recebimento quando quiser por +2,99%", "pagbank-for-woocommerce"),
+			__("No monthly or setup fee", "pagbank-for-woocommerce"),
+			__("3.79% + R$ 0.40 on credit, in full or in installments", "pagbank-for-woocommerce"),
+			__("0.99% on Pix, received on D0", "pagbank-for-woocommerce"),
+			__("R$ 2.99 on boleto, received on D2", "pagbank-for-woocommerce"),
+			__("Get paid early whenever you want for +2.99%", "pagbank-for-woocommerce"),
 		],
 	},
 ];
@@ -50,7 +50,7 @@ export const PlanSelector = ({ onSelectPlan, isLoading }: PlanSelectorProps) => 
 		<div className="pagbank-plan-selector">
 			<p className="pagbank-plan-selector__intro">
 				{__(
-					"Para conectar o método de pagamento, é necessário que você possua uma conta PagBank.",
+					"To connect the payment method, you need a PagBank account.",
 					"pagbank-for-woocommerce",
 				)}{" "}
 				<a
@@ -59,7 +59,7 @@ export const PlanSelector = ({ onSelectPlan, isLoading }: PlanSelectorProps) => 
 					rel="noopener noreferrer"
 				>
 					{__(
-						"Caso ainda não tenha a conta, clique aqui para criar uma nova.",
+						"If you don't have an account yet, click here to create one.",
 						"pagbank-for-woocommerce",
 					)}
 				</a>
@@ -67,7 +67,7 @@ export const PlanSelector = ({ onSelectPlan, isLoading }: PlanSelectorProps) => 
 
 			<p className="pagbank-plan-selector__choose">
 				{__(
-					"Escolha o plano de recebimento que mais combina com o seu negócio:",
+					"Choose the receiving plan that best fits your business:",
 					"pagbank-for-woocommerce",
 				)}
 			</p>
@@ -87,7 +87,7 @@ export const PlanSelector = ({ onSelectPlan, isLoading }: PlanSelectorProps) => 
 							disabled={isLoading}
 							isBusy={isLoading}
 						>
-							{__("Escolher este", "pagbank-for-woocommerce")}
+							{__("Choose this one", "pagbank-for-woocommerce")}
 						</Button>
 					</div>
 				))}
@@ -100,7 +100,7 @@ export const PlanSelector = ({ onSelectPlan, isLoading }: PlanSelectorProps) => 
 					disabled={isLoading}
 				>
 					{__(
-						"Já negociei minha própria condição comercial com o PagBank",
+						"I have already negotiated my own commercial terms with PagBank",
 						"pagbank-for-woocommerce",
 					)}
 				</Button>

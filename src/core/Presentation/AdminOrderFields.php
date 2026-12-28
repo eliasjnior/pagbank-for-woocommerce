@@ -204,11 +204,11 @@ class AdminOrderFields {
 		$address_rows = array();
 
 		if ( ! LegacyCheckoutFields::external_provides_number_field() ) {
-			$address_rows['number'] = array( 'label' => __( 'Número', 'pagbank-for-woocommerce' ) );
+			$address_rows['number'] = array( 'label' => __( 'Number', 'pagbank-for-woocommerce' ) );
 		}
 
 		if ( ! LegacyCheckoutFields::external_provides_neighborhood_field() ) {
-			$address_rows['neighborhood'] = array( 'label' => __( 'Bairro', 'pagbank-for-woocommerce' ) );
+			$address_rows['neighborhood'] = array( 'label' => __( 'Neighborhood', 'pagbank-for-woocommerce' ) );
 		}
 
 		if ( $address_rows ) {
@@ -235,12 +235,12 @@ class AdminOrderFields {
 
 		if ( ! $provides_document ) {
 			$rows['persontype'] = array(
-				'label'   => __( 'Tipo de pessoa', 'pagbank-for-woocommerce' ),
+				'label'   => __( 'Person type', 'pagbank-for-woocommerce' ),
 				'type'    => 'select',
 				'options' => array(
-					''  => __( 'Selecionar', 'pagbank-for-woocommerce' ),
-					'1' => __( 'Pessoa física', 'pagbank-for-woocommerce' ),
-					'2' => __( 'Pessoa jurídica', 'pagbank-for-woocommerce' ),
+					''  => __( 'Select', 'pagbank-for-woocommerce' ),
+					'1' => __( 'Individual', 'pagbank-for-woocommerce' ),
+					'2' => __( 'Company', 'pagbank-for-woocommerce' ),
 				),
 			);
 			$rows['cpf']        = array( 'label' => __( 'CPF', 'pagbank-for-woocommerce' ) );
@@ -248,20 +248,20 @@ class AdminOrderFields {
 
 			// On classic orders the Razão Social is the core company field.
 			if ( isset( $fields['company'] ) && is_array( $fields['company'] ) ) {
-				$fields['company']['label'] = __( 'Razão Social', 'pagbank-for-woocommerce' );
+				$fields['company']['label'] = __( 'Legal name', 'pagbank-for-woocommerce' );
 			}
 		}
 
 		if ( ! LegacyCheckoutFields::external_provides_number_field() ) {
-			$rows['number'] = array( 'label' => __( 'Número', 'pagbank-for-woocommerce' ) );
+			$rows['number'] = array( 'label' => __( 'Number', 'pagbank-for-woocommerce' ) );
 		}
 
 		if ( ! LegacyCheckoutFields::external_provides_neighborhood_field() ) {
-			$rows['neighborhood'] = array( 'label' => __( 'Bairro', 'pagbank-for-woocommerce' ) );
+			$rows['neighborhood'] = array( 'label' => __( 'Neighborhood', 'pagbank-for-woocommerce' ) );
 		}
 
 		if ( ! LegacyCheckoutFields::external_provides_cellphone_field() ) {
-			$rows['cellphone'] = array( 'label' => __( 'Celular', 'pagbank-for-woocommerce' ) );
+			$rows['cellphone'] = array( 'label' => __( 'Cellphone', 'pagbank-for-woocommerce' ) );
 		}
 
 		$fields = self::insert_interop_rows( $fields, $rows );

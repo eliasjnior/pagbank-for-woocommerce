@@ -495,7 +495,7 @@ class ApiHelpers {
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $order ),
 					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( __( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => sprintf( __( 'Order %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
 					'amount'         => self::get_order_amount_api_data( $order ),
 					'payment_method' => array(
 						'type' => 'PIX',
@@ -717,7 +717,7 @@ class ApiHelpers {
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $order ),
 					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( __( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => sprintf( __( 'Order %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
 					'amount'         => self::get_order_amount_api_data( $order ),
 					'payment_method' => array(
 						'type'   => 'BOLETO',
@@ -725,7 +725,7 @@ class ApiHelpers {
 							'due_date'          => gmdate( 'Y-m-d', time() + (int) $expiration_in_days * DAY_IN_SECONDS ),
 							'instruction_lines' => array(
 								// translators: %s: blog name.
-								'line_1' => sprintf( __( 'Pagamento para %s', 'pagbank-for-woocommerce' ), get_bloginfo( 'name' ) ),
+								'line_1' => sprintf( __( 'Payment to %s', 'pagbank-for-woocommerce' ), get_bloginfo( 'name' ) ),
 								'line_2' => __( 'PagBank', 'pagbank-for-woocommerce' ),
 							),
 							'holder'            => array(
@@ -765,7 +765,7 @@ class ApiHelpers {
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $order ),
 					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( __( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => sprintf( __( 'Order %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
 					'amount'         => self::get_order_amount_api_data( $order ),
 					'payment_method' => array(
 						'type'         => 'CREDIT_CARD',
@@ -807,7 +807,7 @@ class ApiHelpers {
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $order ),
 					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( __( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => sprintf( __( 'Order %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
 					'amount'         => self::get_order_amount_api_data( $order ),
 					'payment_method' => array(
 						'type'         => 'CREDIT_CARD',
@@ -896,7 +896,7 @@ class ApiHelpers {
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $order ),
 					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( esc_html__( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => sprintf( esc_html__( 'Order %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
 					'amount'         => self::get_order_amount_api_data( $order ),
 					'payment_method' => array(
 						'type'         => $gateway->card_type,
@@ -927,7 +927,7 @@ class ApiHelpers {
 			$is_missing_new_card = null === $encrypted_card || empty( $encrypted_card );
 
 			if ( $is_missing_new_card ) {
-				throw new Exception( esc_html__( 'O cartão criptografado é inválido. Por favor, contate o suporte.', 'pagbank-for-woocommerce' ) );
+				throw new Exception( esc_html__( 'The encrypted card is invalid. Please contact support.', 'pagbank-for-woocommerce' ) );
 			}
 
 			$data['charges'][0]['payment_method']['card'] = array(
@@ -946,7 +946,7 @@ class ApiHelpers {
 			$token = WC_Payment_Tokens::get( $payment_token );
 
 			if ( null === $token || $token->get_user_id() !== get_current_user_id() ) {
-				throw new Exception( esc_html__( 'O token de pagamento não foi encontrado.', 'pagbank-for-woocommerce' ) );
+				throw new Exception( esc_html__( 'The payment token was not found.', 'pagbank-for-woocommerce' ) );
 			}
 
 			$card_id                                      = $token->get_token();
@@ -1022,7 +1022,7 @@ class ApiHelpers {
 
 		$data['items'] = array(
 			array(
-				'name'        => __( 'Assinatura', 'pagbank-for-woocommerce' ),
+				'name'        => __( 'Subscription', 'pagbank-for-woocommerce' ),
 				'unit_amount' => Helpers::format_money_cents( 1 ),
 				'quantity'    => 1,
 			),
@@ -1053,7 +1053,7 @@ class ApiHelpers {
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $renewal_order ),
 					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( __( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $renewal_order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => sprintf( __( 'Order %1$s - %2$s', 'pagbank-for-woocommerce' ), $renewal_order->get_id(), get_bloginfo( 'name' ) ),
 					'amount'         => array(
 						'value'    => Helpers::format_money_cents( $amount ),
 						'currency' => $renewal_order->get_currency(),
@@ -1105,7 +1105,7 @@ class ApiHelpers {
 				'installment_value' => $i_value,
 				'interest_free'     => true,
 				// translators: %1$d: number of installments, %2$s: installment value.
-				'title'             => sprintf( __( '%1$dx de %2$s sem juros', 'pagbank-for-woocommerce' ), $i, Helpers::format_money( $i_value / 100 ) ),
+				'title'             => sprintf( __( '%1$dx of %2$s interest-free', 'pagbank-for-woocommerce' ), $i, Helpers::format_money( $i_value / 100 ) ),
 				'amount'            => $value,
 			);
 		}
@@ -1127,7 +1127,7 @@ class ApiHelpers {
 		$amount = floatval( $amount );
 
 		if ( $amount <= 0 ) {
-			return new WP_Error( 'error', __( 'O valor para reembolso deve ser maior que zero', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'error', __( 'The refund amount must be greater than zero', 'pagbank-for-woocommerce' ) );
 		}
 
 		$pagbank_charge_id = $order->get_meta( '_pagbank_charge_id' );
@@ -1143,9 +1143,9 @@ class ApiHelpers {
 				return true;
 			}
 
-			return new WP_Error( 'error', __( 'Houve um erro ao tentar realizar o reembolso.', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'error', __( 'An error occurred while trying to process the refund.', 'pagbank-for-woocommerce' ) );
 		} catch ( Exception $ex ) {
-			return new WP_Error( 'error', __( 'Houve um erro ao tentar realizar o reembolso.', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'error', __( 'An error occurred while trying to process the refund.', 'pagbank-for-woocommerce' ) );
 		}
 	}
 
@@ -1188,7 +1188,7 @@ class ApiHelpers {
 
 		if ( '' !== $code ) {
 			/* translators: 1: error description from PagBank, 2: PagBank error code */
-			$details = trim( sprintf( __( '%1$s (código %2$s)', 'pagbank-for-woocommerce' ), $details, $code ) );
+			$details = trim( sprintf( __( '%1$s (code %2$s)', 'pagbank-for-woocommerce' ), $details, $code ) );
 		}
 
 		if ( 'refund_temporarily_unavailable' === $reason || '40008' === $code ) {
@@ -1197,25 +1197,25 @@ class ApiHelpers {
 				return implode(
 					' ',
 					array(
-						__( 'O PagBank recusou o reembolso porque a conta ainda não tem saldo disponível suficiente.', 'pagbank-for-woocommerce' ),
-						__( 'Isso costuma acontecer quando o valor da venda ainda não foi liberado pelo plano de recebimento da conta.', 'pagbank-for-woocommerce' ),
-						__( 'Tente novamente após a liberação ou faça o reembolso pelo painel do PagBank.', 'pagbank-for-woocommerce' ),
+						__( 'PagBank declined the refund because the account does not have enough available balance yet.', 'pagbank-for-woocommerce' ),
+						__( 'This usually happens when the sale amount has not been released yet by the account\'s receiving plan.', 'pagbank-for-woocommerce' ),
+						__( 'Try again after the release or refund it from the PagBank dashboard.', 'pagbank-for-woocommerce' ),
 					)
 				);
 			}
 
 			return sprintf(
 				/* translators: %s: error description and code from PagBank */
-				__( 'O reembolso está temporariamente indisponível no PagBank. Tente novamente mais tarde ou faça o reembolso pelo painel do PagBank. Detalhes: %s', 'pagbank-for-woocommerce' ),
+				__( 'Refunds are temporarily unavailable at PagBank. Try again later or refund it from the PagBank dashboard. Details: %s', 'pagbank-for-woocommerce' ),
 				$details
 			);
 		}
 
 		if ( '' === $details ) {
-			return __( 'Houve um erro ao tentar realizar o reembolso.', 'pagbank-for-woocommerce' );
+			return __( 'An error occurred while trying to process the refund.', 'pagbank-for-woocommerce' );
 		}
 
 		/* translators: %s: error description and code from PagBank */
-		return sprintf( __( 'O PagBank recusou o reembolso: %s', 'pagbank-for-woocommerce' ), $details );
+		return sprintf( __( 'PagBank declined the refund: %s', 'pagbank-for-woocommerce' ), $details );
 	}
 }

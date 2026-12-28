@@ -132,7 +132,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 
 		$fields = LegacyCheckoutFields::insert_billing_fields( $existing, $provides, true );
 
-		$this->assertSame( 'Razão Social', $fields['billing_company']['label'] );
+		$this->assertSame( 'Legal name', $fields['billing_company']['label'] );
 		$this->assertSame( 44, $fields['billing_company']['priority'] );
 		$this->assertContains( 'person-type-field', $fields['billing_company']['class'] );
 		$this->assertFalse( $fields['billing_company']['required'] );
@@ -154,7 +154,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 		$fields = LegacyCheckoutFields::insert_billing_fields( array(), $provides, true );
 
 		$this->assertArrayHasKey( 'billing_company', $fields );
-		$this->assertSame( 'Razão Social', $fields['billing_company']['label'] );
+		$this->assertSame( 'Legal name', $fields['billing_company']['label'] );
 		$this->assertSame( 44, $fields['billing_company']['priority'] );
 		$this->assertContains( 'person-type-field', $fields['billing_company']['class'] );
 		$this->assertFalse( $fields['billing_company']['required'] );

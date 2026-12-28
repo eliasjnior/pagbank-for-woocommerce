@@ -186,7 +186,7 @@ export const Content = ({
 						resolve({
 							type: emitResponse.responseTypes.ERROR,
 							message: __(
-								"Pagamento cancelado pelo usuário.",
+								"Payment cancelled by the user.",
 								"pagbank-for-woocommerce",
 							),
 							messageContext: emitResponse.noticeContexts.PAYMENTS,

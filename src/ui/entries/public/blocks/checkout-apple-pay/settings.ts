@@ -32,9 +32,9 @@ const defaultSettings: ApplePaySettings = {
 	gateway_merchant_id: null,
 	merchant_name: "",
 	messages: {
-		apple_pay_not_available: "O Apple Pay não está disponível neste dispositivo ou navegador.",
-		payment_error: "Houve um erro ao processar o pagamento. Tente novamente.",
-		token_error: "Não foi possível obter o token de pagamento do Apple Pay.",
+		apple_pay_not_available: "Apple Pay is not available on this device or browser.",
+		payment_error: "There was an error processing the payment. Please try again.",
+		token_error: "Unable to get the Apple Pay payment token.",
 	},
 };
 

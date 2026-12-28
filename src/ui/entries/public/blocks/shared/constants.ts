@@ -42,7 +42,7 @@ export const defaultCardPaymentMethodSettings: Omit<CardPaymentMethodSettings, "
 			"This card cannot be authenticated. Please use a different payment method.",
 			"pagbank-for-woocommerce",
 		),
-		invalid_cellphone: __("The cellphone informed is not valid.", "pagbank-for-woocommerce"),
+		invalid_cellphone: __("The cellphone number is not valid.", "pagbank-for-woocommerce"),
 		threeds_not_supported: __(
 			"The card cannot be authenticated. Please use a different payment method.",
 			"pagbank-for-woocommerce",

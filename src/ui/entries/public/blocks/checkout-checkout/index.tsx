@@ -19,7 +19,7 @@ interface PaymentMethodSettings {
 
 const settings = getSetting<PaymentMethodSettings>("pagbank_checkout_data", {
 	title: "Checkout PagBank",
-	description: "Você será redirecionado para o PagBank para finalizar o pagamento.",
+	description: "You will be redirected to PagBank to complete the payment.",
 	icon: "",
 	supports: [],
 });

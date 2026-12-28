@@ -19,7 +19,7 @@ interface PaymentMethodSettings {
 
 const settings = getSetting<PaymentMethodSettings>("pagbank_boleto_data", {
 	title: "Boleto",
-	description: "O boleto será gerado assim que você finalizar o pedido.",
+	description: "The boleto will be generated as soon as you place the order.",
 	icon: "",
 	supports: [],
 });

@@ -59,7 +59,7 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 		$this->icon         = plugins_url( 'dist/images/icons/pix.png', PAGBANK_WOOCOMMERCE_FILE_PATH );
 		$this->method_title = __( 'PagBank Pix', 'pagbank-for-woocommerce' );
 		// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
-		$this->method_description = __( 'Aceite pagamentos via Pix com QR code e código copia e cola exibidos na página do pedido e no e-mail do cliente. Tempo de expiração configurável, confirmação automática via webhook e reembolso online total ou parcial. É necessário ter uma chave Pix cadastrada na sua conta PagBank.', 'pagbank-for-woocommerce' );
+		$this->method_description = __( 'Accept Pix payments with a QR code and a copy-and-paste code shown on the order page and in the customer email. Configurable expiration time, automatic confirmation via webhook and full or partial online refunds. Requires a Pix key registered in your PagBank account.', 'pagbank-for-woocommerce' );
 		$this->description        = $this->get_option( 'description' );
 		$this->has_fields         = ! empty( $this->description );
 		$this->supports           = array(
@@ -90,45 +90,45 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 	public function init_form_fields(): void {
 		$this->form_fields = array(
 			'enabled'            => array(
-				'title'   => __( 'Habilitar/Desabilitar', 'pagbank-for-woocommerce' ),
+				'title'   => __( 'Enable/Disable', 'pagbank-for-woocommerce' ),
 				'type'    => 'checkbox',
-				'label'   => __( 'Habilitar Pix', 'pagbank-for-woocommerce' ),
+				'label'   => __( 'Enable Pix', 'pagbank-for-woocommerce' ),
 				'default' => 'no',
 			),
 			'environment'        => array(
-				'title'       => __( 'Ambiente', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Environment', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
-				'description' => __( 'Isso irá definir o ambiente de testes ou produção.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This sets the sandbox or production environment.', 'pagbank-for-woocommerce' ),
 				'default'     => 'sandbox',
 				'options'     => array(
-					'sandbox'    => __( 'Ambiente de testes', 'pagbank-for-woocommerce' ),
-					'production' => __( 'Produção', 'pagbank-for-woocommerce' ),
+					'sandbox'    => __( 'Sandbox environment', 'pagbank-for-woocommerce' ),
+					'production' => __( 'Production', 'pagbank-for-woocommerce' ),
 				),
 				'desc_tip'    => true,
 			),
 			'pagbank_connect'    => array(
-				'title'       => __( 'Conta PagBank', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'PagBank account', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
-				'description' => __( 'Conecte a sua conta PagBank para aceitar pagamentos.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'Connect your PagBank account to accept payments.', 'pagbank-for-woocommerce' ),
 			),
 			'title'              => array(
-				'title'       => __( 'Título', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Title', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
-				'description' => __( 'Isso irá controlar o título que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This controls the title the customer sees during checkout.', 'pagbank-for-woocommerce' ),
 				'default'     => __( 'Pix', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'description'        => array(
-				'title'       => __( 'Descrição', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Description', 'pagbank-for-woocommerce' ),
 				'type'        => 'textarea',
-				'description' => __( 'Isso irá controlar a descrição que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
-				'default'     => __( 'O código Pix será gerado assim que você finalizar o pedido.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This controls the description the customer sees during checkout.', 'pagbank-for-woocommerce' ),
+				'default'     => __( 'The Pix code will be generated as soon as you place the order.', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'expiration_minutes' => array(
-				'title'             => __( 'Expiração em minutos', 'pagbank-for-woocommerce' ),
+				'title'             => __( 'Expiration in minutes', 'pagbank-for-woocommerce' ),
 				'type'              => 'number',
-				'description'       => __( 'Isso irá controlar o tempo em minutos que o Pix será válido.', 'pagbank-for-woocommerce' ),
+				'description'       => __( 'This controls how many minutes the Pix will be valid for.', 'pagbank-for-woocommerce' ),
 				'default'           => '15',
 				'desc_tip'          => true,
 				'custom_attributes' => array(
@@ -136,10 +136,10 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 				),
 			),
 			'logs_enabled'       => array(
-				'title'       => __( 'Logs para depuração', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Debug logs', 'pagbank-for-woocommerce' ),
 				'type'        => 'checkbox',
-				'label'       => __( 'Ativar logs', 'pagbank-for-woocommerce' ),
-				'description' => __( 'Isso irá ativar os logs para depuração para auxiliar em caso de suporte.', 'pagbank-for-woocommerce' ),
+				'label'       => __( 'Enable logs', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This enables debug logs to help with support requests.', 'pagbank-for-woocommerce' ),
 				'default'     => 'yes',
 				'desc_tip'    => true,
 			),
@@ -178,7 +178,7 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 			$data                  = ApiHelpers::get_pix_payment_api_data( $this, $order, $expiration_in_minutes );
 			$response              = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $order->get_id(), ApiHelpers::get_request_submission_id() ) );
 
-			$api_error = __( 'Houve um erro ao processar o pagamento. Tente novamente.', 'pagbank-for-woocommerce' );
+			$api_error = __( 'There was an error processing the payment. Please try again.', 'pagbank-for-woocommerce' );
 
 			if ( is_wp_error( $response ) ) {
 				Helpers::add_payment_error_notice( $api_error );
@@ -196,7 +196,7 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 			}
 
 			$charge_status       = isset( $charge['status'] ) ? (string) $charge['status'] : '';
-			$unavailable_message = __( 'Não foi possível gerar o Pix. Tente novamente.', 'pagbank-for-woocommerce' );
+			$unavailable_message = __( 'Unable to generate the Pix. Please try again.', 'pagbank-for-woocommerce' );
 
 			// Reuse the webhook mapping so both paths read charge statuses the same way.
 			switch ( WebhookHandler::map_charge_status( $charge_status ) ) {
@@ -209,7 +209,7 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 
 					$this->save_order_meta_data( $order, $response, $data );
 					$this->save_payment_response_meta_data( $order, $charge );
-					$order->update_status( 'on-hold', __( 'Aguardando pagamento do Pix.', 'pagbank-for-woocommerce' ) );
+					$order->update_status( 'on-hold', __( 'Awaiting Pix payment.', 'pagbank-for-woocommerce' ) );
 					break;
 				case 'completed':
 					// No QR code check here: a paid order must never fail the checkout.
@@ -220,7 +220,7 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 				case 'failed':
 					$this->save_payment_response_meta_data( $order, $charge );
 
-					throw new Exception( __( 'O pagamento foi recusado.', 'pagbank-for-woocommerce' ) );
+					throw new Exception( __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
 				default:
 					$this->save_payment_response_meta_data( $order, $charge );
 
@@ -262,7 +262,7 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 			return ApiHelpers::process_order_refund( $this->api, $order, $amount, $reason );
 		}
 
-		return new WP_Error( 'error', __( 'Houve um erro desconhecido ao tentar realizar o reembolso.', 'pagbank-for-woocommerce' ) );
+		return new WP_Error( 'error', __( 'An unknown error occurred while trying to process the refund.', 'pagbank-for-woocommerce' ) );
 	}
 
 	/**
@@ -331,7 +331,7 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 		$order->add_order_note(
 			sprintf(
 				/* translators: %1$s: response code, %2$s: response message. */
-				__( 'Análise de risco do Pix: %1$s - %2$s', 'pagbank-for-woocommerce' ),
+				__( 'Pix risk analysis: %1$s - %2$s', 'pagbank-for-woocommerce' ),
 				$code,
 				$message
 			)
@@ -429,19 +429,19 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 		$errors = array();
 
 		if ( ! $is_enabled ) {
-			$errors[] = __( '- O método de pagamento está desabilitado.', 'pagbank-for-woocommerce' );
+			$errors[] = __( '- The payment method is disabled.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_connected ) {
-			$errors[] = __( '- A sua conta PagBank não está conectada.', 'pagbank-for-woocommerce' );
+			$errors[] = __( '- Your PagBank account is not connected.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_brazilian_currency ) {
-			$errors[] = __( '- A moeda da loja não é BRL.', 'pagbank-for-woocommerce' );
+			$errors[] = __( '- The store currency is not BRL.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( $errors ) {
-			array_unshift( $errors, __( 'Alguns errors podem estar impedindo o método de pagamento de ser exibido durante o checkout:', 'pagbank-for-woocommerce' ) );
+			array_unshift( $errors, __( 'Some errors may be preventing the payment method from being displayed during checkout:', 'pagbank-for-woocommerce' ) );
 
 			$this->add_error( implode( '<br />', $errors ) );
 		}

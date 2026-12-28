@@ -42,8 +42,8 @@ export const CopyButton = ({ value, label }: CopyButtonProps): JSX.Element => {
 			<input type="text" readOnly value={value} onClick={handleSelectAll} />
 			<button type="button" className="button" onClick={handleCopy}>
 				{copied
-					? __("Copiado!", "pagbank-for-woocommerce")
-					: label || __("Copiar", "pagbank-for-woocommerce")}
+					? __("Copied!", "pagbank-for-woocommerce")
+					: label || __("Copy", "pagbank-for-woocommerce")}
 			</button>
 		</div>
 	);

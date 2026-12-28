@@ -109,7 +109,7 @@ class Hooks {
 	 * @return array        Filtered payment method types.
 	 */
 	public function filter_payment_method_types( array $types ): array {
-		$types['pagbank_cc'] = __( 'Cartão de crédito', 'pagbank-for-woocommerce' );
+		$types['pagbank_cc'] = __( 'Credit card', 'pagbank-for-woocommerce' );
 
 		return $types;
 	}
@@ -128,7 +128,7 @@ class Hooks {
 
 		$card_type               = $payment_token->get_card_type();
 		$item['method']['last4'] = $payment_token->get_last4();
-		$item['method']['brand'] = ( ! empty( $card_type ) ? ucfirst( $card_type ) : esc_html__( 'Cartão de crédito', 'pagbank-for-woocommerce' ) );
+		$item['method']['brand'] = ( ! empty( $card_type ) ? ucfirst( $card_type ) : esc_html__( 'Credit card', 'pagbank-for-woocommerce' ) );
 		$item['expires']         = $payment_token->get_expiry_month() . '/' . substr( $payment_token->get_expiry_year(), -2 );
 
 		return $item;
@@ -186,7 +186,7 @@ class Hooks {
 			$installment_value_formatted = Helpers::format_money( $installment_value );
 
 			// translators: 1: number of installments, 2: installment value.
-			$total_rows['payment_method']['value'] = sprintf( __( 'Cartão de crédito (%1$dx de %2$s)', 'pagbank-for-woocommerce' ), $installments, $installment_value_formatted );
+			$total_rows['payment_method']['value'] = sprintf( __( 'Credit card (%1$dx of %2$s)', 'pagbank-for-woocommerce' ), $installments, $installment_value_formatted );
 		}
 
 		return $total_rows;
@@ -199,7 +199,7 @@ class Hooks {
 	 */
 	public function plugin_action_links( array $links ): array {
 		$plugin_links = array(
-			'<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout&filter=pagbank' ) ) . '">' . __( 'Configurações', 'pagbank-for-woocommerce' ) . '</a>',
+			'<a href="' . esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout&filter=pagbank' ) ) . '">' . __( 'Settings', 'pagbank-for-woocommerce' ) . '</a>',
 		);
 
 		return array_merge( $plugin_links, $links );

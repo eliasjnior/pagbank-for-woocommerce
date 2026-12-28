@@ -28,11 +28,11 @@ interface GatewaySettingsAppProps {
 }
 
 const GATEWAY_TITLES: Record<GatewayId, string> = {
-	pagbank_credit_card: __("Cartão de Crédito", "pagbank-for-woocommerce"),
-	pagbank_debit_card: __("Cartão de Débito", "pagbank-for-woocommerce"),
+	pagbank_credit_card: __("Credit Card", "pagbank-for-woocommerce"),
+	pagbank_debit_card: __("Debit Card", "pagbank-for-woocommerce"),
 	pagbank_pix: __("Pix", "pagbank-for-woocommerce"),
 	pagbank_boleto: __("Boleto", "pagbank-for-woocommerce"),
-	pagbank_pay_with_pagbank: __("Pague com PagBank", "pagbank-for-woocommerce"),
+	pagbank_pay_with_pagbank: __("Pay with PagBank", "pagbank-for-woocommerce"),
 	pagbank_google_pay: __("Google Pay", "pagbank-for-woocommerce"),
 	pagbank_apple_pay: __("Apple Pay", "pagbank-for-woocommerce"),
 	pagbank_checkout: __("Checkout PagBank", "pagbank-for-woocommerce"),
@@ -163,7 +163,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 		return (
 			<div className="pagbank-gateway-settings pagbank-gateway-settings--loading">
 				<Spinner />
-				<span>{__("Carregando configurações...", "pagbank-for-woocommerce")}</span>
+				<span>{__("Loading settings...", "pagbank-for-woocommerce")}</span>
 			</div>
 		);
 	}
@@ -190,7 +190,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 		return (
 			<div className="pagbank-gateway-settings pagbank-gateway-settings--error">
 				<Notice status="error" isDismissible={false}>
-					{__("Não foi possível carregar as configurações.", "pagbank-for-woocommerce")}
+					{__("Unable to load the settings.", "pagbank-for-woocommerce")}
 				</Notice>
 			</div>
 		);
@@ -217,7 +217,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 			default:
 				return (
 					<Notice status="error" isDismissible={false}>
-						{__("Gateway não suportado.", "pagbank-for-woocommerce")}
+						{__("Unsupported gateway.", "pagbank-for-woocommerce")}
 					</Notice>
 				);
 		}
@@ -300,8 +300,8 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 						isBusy={mutation.isPending}
 					>
 						{mutation.isPending
-							? __("Salvando...", "pagbank-for-woocommerce")
-							: __("Salvar alterações", "pagbank-for-woocommerce")}
+							? __("Saving...", "pagbank-for-woocommerce")
+							: __("Save changes", "pagbank-for-woocommerce")}
 					</Button>
 
 					{isDirty && (
@@ -310,7 +310,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 							onClick={handleReset}
 							disabled={mutation.isPending}
 						>
-							{__("Descartar alterações", "pagbank-for-woocommerce")}
+							{__("Discard changes", "pagbank-for-woocommerce")}
 						</Button>
 					)}
 				</div>

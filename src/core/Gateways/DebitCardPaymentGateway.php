@@ -26,9 +26,9 @@ class DebitCardPaymentGateway extends CreditCardPaymentGateway {
 		$this->icon              = plugins_url( 'dist/images/icons/card.png', PAGBANK_WOOCOMMERCE_FILE_PATH );
 		$this->card_type         = 'DEBIT_CARD';
 		$this->card_field_prefix = 'pagbank_debit_card';
-		$this->method_title      = __( 'PagBank Cartão de Débito', 'pagbank-for-woocommerce' );
+		$this->method_title      = __( 'PagBank Debit Card', 'pagbank-for-woocommerce' );
 		// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
-		$this->method_description = __( 'Aceite pagamentos via cartão de débito em checkout transparente. A autenticação 3D Secure é obrigatória e transfere a responsabilidade por fraude ao banco emissor. Inclui reembolso online total ou parcial.', 'pagbank-for-woocommerce' );
+		$this->method_description = __( 'Accept debit card payments in a transparent checkout. 3D Secure authentication is required and shifts fraud liability to the issuing bank. Includes full or partial online refunds.', 'pagbank-for-woocommerce' );
 		$this->has_fields         = true;
 		$this->supports           = array(
 			'products',
@@ -65,46 +65,46 @@ class DebitCardPaymentGateway extends CreditCardPaymentGateway {
 	public function init_form_fields(): void {
 		$this->form_fields = array(
 			'enabled'         => array(
-				'title'   => __( 'Habilitar/Desabilitar', 'pagbank-for-woocommerce' ),
+				'title'   => __( 'Enable/Disable', 'pagbank-for-woocommerce' ),
 				'type'    => 'checkbox',
-				'label'   => __( 'Habilitar cartão de débito', 'pagbank-for-woocommerce' ),
+				'label'   => __( 'Enable debit card', 'pagbank-for-woocommerce' ),
 				'default' => 'no',
 			),
 			'environment'     => array(
-				'title'       => __( 'Ambiente', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Environment', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
-				'description' => __( 'Isso irá definir o ambiente de testes ou produção.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This sets the sandbox or production environment.', 'pagbank-for-woocommerce' ),
 				'default'     => 'sandbox',
 				'options'     => array(
-					'sandbox'    => __( 'Ambiente de testes', 'pagbank-for-woocommerce' ),
-					'production' => __( 'Produção', 'pagbank-for-woocommerce' ),
+					'sandbox'    => __( 'Sandbox environment', 'pagbank-for-woocommerce' ),
+					'production' => __( 'Production', 'pagbank-for-woocommerce' ),
 				),
 				'desc_tip'    => true,
 			),
 			'pagbank_connect' => array(
-				'title'       => __( 'Conta PagBank', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'PagBank account', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
-				'description' => __( 'Conecte a sua conta PagBank para aceitar pagamentos.', 'pagbank-for-woocommerce' ),
+				'description' => __( 'Connect your PagBank account to accept payments.', 'pagbank-for-woocommerce' ),
 			),
 			'title'           => array(
-				'title'       => __( 'Título', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Title', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
-				'description' => __( 'Isso irá controlar o título que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
-				'default'     => __( 'Cartão de débito', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This controls the title the customer sees during checkout.', 'pagbank-for-woocommerce' ),
+				'default'     => __( 'Debit card', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'description'     => array(
-				'title'       => __( 'Descrição', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Description', 'pagbank-for-woocommerce' ),
 				'type'        => 'textarea',
-				'description' => __( 'Isso irá controlar a descrição que o cliente verá durante o checkout.', 'pagbank-for-woocommerce' ),
-				'default'     => __( 'Preencha os dados do seu cartão de débito no formulário abaixo:', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This controls the description the customer sees during checkout.', 'pagbank-for-woocommerce' ),
+				'default'     => __( 'Fill in your debit card details in the form below:', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
 			'logs_enabled'    => array(
-				'title'       => __( 'Logs para depuração', 'pagbank-for-woocommerce' ),
+				'title'       => __( 'Debug logs', 'pagbank-for-woocommerce' ),
 				'type'        => 'checkbox',
-				'label'       => __( 'Ativar logs', 'pagbank-for-woocommerce' ),
-				'description' => __( 'Isso irá ativar os logs para depuração para auxiliar em caso de suporte.', 'pagbank-for-woocommerce' ),
+				'label'       => __( 'Enable logs', 'pagbank-for-woocommerce' ),
+				'description' => __( 'This enables debug logs to help with support requests.', 'pagbank-for-woocommerce' ),
 				'default'     => 'yes',
 				'desc_tip'    => true,
 			),
@@ -116,7 +116,7 @@ class DebitCardPaymentGateway extends CreditCardPaymentGateway {
 	 */
 	public function payment_fields(): void {
 		if ( ! is_checkout() ) {
-			echo '<p>' . esc_html( __( 'Você só pode adicionar um cartão de débito durante o checkout.', 'pagbank-for-woocommerce' ) ) . '</p>';
+			echo '<p>' . esc_html( __( 'You can only add a debit card during checkout.', 'pagbank-for-woocommerce' ) ) . '</p>';
 			return;
 		}
 

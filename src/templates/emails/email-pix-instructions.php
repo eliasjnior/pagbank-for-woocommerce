@@ -10,38 +10,38 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 
-<h2><?php esc_html_e( 'Instruções de pagamento Pix', 'pagbank-for-woocommerce' ); ?></h2>
+<h2><?php esc_html_e( 'Pix payment instructions', 'pagbank-for-woocommerce' ); ?></h2>
 
-<h3><?php esc_html_e( 'Opção 1: Escaneie o QR code do Pix', 'pagbank-for-woocommerce' ); ?></h3>
+<h3><?php esc_html_e( 'Option 1: Scan the Pix QR code', 'pagbank-for-woocommerce' ); ?></h3>
 <ol>
-	<li><?php esc_html_e( 'Abra o aplicativo do seu banco e selecione a opção "Pagar com Pix"', 'pagbank-for-woocommerce' ); ?></li>
-	<li><?php esc_html_e( 'Escaneie o QR code abaixo e confirme o pagamento', 'pagbank-for-woocommerce' ); ?></li>
+	<li><?php esc_html_e( 'Open your bank app and select the "Pay with Pix" option', 'pagbank-for-woocommerce' ); ?></li>
+	<li><?php esc_html_e( 'Scan the QR code below and confirm the payment', 'pagbank-for-woocommerce' ); ?></li>
 </ol>
 
 <p style="text-align: center;">
-	<img src="<?php echo esc_url( $pix_qr_code ); ?>" alt="<?php esc_attr_e( 'QR Code Pix', 'pagbank-for-woocommerce' ); ?>" style="max-width: 300px; height: auto;" />
+	<img src="<?php echo esc_url( $pix_qr_code ); ?>" alt="<?php esc_attr_e( 'Pix QR code', 'pagbank-for-woocommerce' ); ?>" style="max-width: 300px; height: auto;" />
 </p>
 
-<h3><?php esc_html_e( 'Opção 2: Use o código do Pix', 'pagbank-for-woocommerce' ); ?></h3>
-<p><?php esc_html_e( 'Copie o código abaixo e cole no aplicativo do seu banco:', 'pagbank-for-woocommerce' ); ?></p>
+<h3><?php esc_html_e( 'Option 2: Use the Pix code', 'pagbank-for-woocommerce' ); ?></h3>
+<p><?php esc_html_e( 'Copy the code below and paste it into your bank app:', 'pagbank-for-woocommerce' ); ?></p>
 
 <div style="background-color: #f5f5f5; padding: 15px; margin: 15px 0; word-wrap: break-word; font-family: monospace; font-size: 12px; border: 1px solid #ddd;">
 	<?php echo esc_html( $pix_text ); ?>
 </div>
 
-<h4><?php esc_html_e( 'Passos para pagar:', 'pagbank-for-woocommerce' ); ?></h4>
+<h4><?php esc_html_e( 'Steps to pay:', 'pagbank-for-woocommerce' ); ?></h4>
 <ol>
-	<li><?php esc_html_e( 'Abra o aplicativo ou site do seu banco e selecione a opção "Pagar com Pix"', 'pagbank-for-woocommerce' ); ?></li>
-	<li><?php esc_html_e( 'Cole o código acima e conclua o pagamento', 'pagbank-for-woocommerce' ); ?></li>
+	<li><?php esc_html_e( 'Open your bank app or website and select the "Pay with Pix" option', 'pagbank-for-woocommerce' ); ?></li>
+	<li><?php esc_html_e( 'Paste the code above and complete the payment', 'pagbank-for-woocommerce' ); ?></li>
 </ol>
 
 <?php if ( ! empty( $pix_expiration_date ) ) : ?>
 	<p style="color: #d63638; font-weight: bold;">
 		<?php
 		// translators: %s is the expiration date.
-		printf( esc_html__( 'Atenção: Este código Pix expira em %s', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $pix_expiration_date ) ) ) );
+		printf( esc_html__( 'Attention: This Pix code expires on %s', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $pix_expiration_date ) ) ) );
 		?>
 	</p>
 <?php endif; ?>
 
-<p><?php esc_html_e( 'Assim que o pagamento for confirmado, você receberá um email de confirmação.', 'pagbank-for-woocommerce' ); ?></p>
+<p><?php esc_html_e( 'As soon as the payment is confirmed, you will receive a confirmation email.', 'pagbank-for-woocommerce' ); ?></p>

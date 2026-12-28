@@ -147,16 +147,16 @@ class ConnectAjaxApi {
 	 */
 	private function get_oauth_error_message( string $error_code ): string {
 		$error_messages = array(
-			'invalid_request'           => __( 'A requisição é inválida. Por favor, tente novamente. Caso o problema persista, entre em contato com o suporte.', 'pagbank-for-woocommerce' ),
-			'unauthorized_client'       => __( 'A aplicação não está autorizada. Por favor, entre em contato com o suporte.', 'pagbank-for-woocommerce' ),
-			'access_denied'             => __( 'Acesso negado. Você precisa autorizar o acesso para continuar.', 'pagbank-for-woocommerce' ),
-			'unsupported_response_type' => __( 'Tipo de resposta não suportado. Por favor, entre em contato com o suporte.', 'pagbank-for-woocommerce' ),
-			'invalid_scope'             => __( 'Escopo inválido. Por favor, entre em contato com o suporte.', 'pagbank-for-woocommerce' ),
-			'server_error'              => __( 'Erro no servidor do PagBank. Por favor, tente novamente mais tarde.', 'pagbank-for-woocommerce' ),
-			'temporarily_unavailable'   => __( 'O serviço está temporariamente indisponível. Por favor, tente novamente mais tarde.', 'pagbank-for-woocommerce' ),
+			'invalid_request'           => __( 'The request is invalid. Please try again. If the problem persists, contact support.', 'pagbank-for-woocommerce' ),
+			'unauthorized_client'       => __( 'The application is not authorized. Please contact support.', 'pagbank-for-woocommerce' ),
+			'access_denied'             => __( 'Access denied. You need to authorize access to continue.', 'pagbank-for-woocommerce' ),
+			'unsupported_response_type' => __( 'Unsupported response type. Please contact support.', 'pagbank-for-woocommerce' ),
+			'invalid_scope'             => __( 'Invalid scope. Please contact support.', 'pagbank-for-woocommerce' ),
+			'server_error'              => __( 'PagBank server error. Please try again later.', 'pagbank-for-woocommerce' ),
+			'temporarily_unavailable'   => __( 'The service is temporarily unavailable. Please try again later.', 'pagbank-for-woocommerce' ),
 		);
 
-		return $error_messages[ $error_code ] ?? __( 'Ocorreu um erro durante a autenticação. Por favor, tente novamente.', 'pagbank-for-woocommerce' );
+		return $error_messages[ $error_code ] ?? __( 'An error occurred during authentication. Please try again.', 'pagbank-for-woocommerce' );
 	}
 
 	/**
@@ -242,7 +242,7 @@ class ConnectAjaxApi {
 				)
 			);
 
-			$this->output_oauth_close_script( __( 'Código de autorização não recebido. Por favor, tente novamente.', 'pagbank-for-woocommerce' ) );
+			$this->output_oauth_close_script( __( 'Authorization code not received. Please try again.', 'pagbank-for-woocommerce' ) );
 			wp_die();
 		}
 
@@ -265,7 +265,7 @@ class ConnectAjaxApi {
 				)
 			);
 
-			$this->output_oauth_close_script( __( 'Erro ao autorizar a aplicação. Por favor, tente novamente.', 'pagbank-for-woocommerce' ) );
+			$this->output_oauth_close_script( __( 'Error authorizing the application. Please try again.', 'pagbank-for-woocommerce' ) );
 			wp_die();
 		}
 
@@ -281,7 +281,7 @@ class ConnectAjaxApi {
 				)
 			);
 
-			$this->output_oauth_close_script( __( 'Erro ao obter a chave pública. Por favor, tente novamente.', 'pagbank-for-woocommerce' ) );
+			$this->output_oauth_close_script( __( 'Error getting the public key. Please try again.', 'pagbank-for-woocommerce' ) );
 			wp_die();
 		}
 
