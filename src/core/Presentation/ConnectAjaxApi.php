@@ -74,7 +74,7 @@ class ConnectAjaxApi {
 		}
 
 		if ( ! isset( $_GET['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['nonce'] ) ), 'pagbank_woocommerce_oauth' ) ) {
-			wp_die( 'Invalid nonce' );
+			wp_die( esc_html__( 'Invalid nonce.', 'pagbank-for-woocommerce' ), '', array( 'response' => 403 ) );
 		}
 
 		$environment = isset( $_GET['environment'] ) && 'production' === $_GET['environment'] ? 'production' : 'sandbox';
@@ -114,7 +114,7 @@ class ConnectAjaxApi {
 		}
 
 		if ( ! isset( $_GET['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['nonce'] ) ), 'pagbank_woocommerce_oauth' ) ) {
-			wp_die( 'Invalid nonce' );
+			wp_die( esc_html__( 'Invalid nonce.', 'pagbank-for-woocommerce' ), '', array( 'response' => 403 ) );
 		}
 
 		$application_id = isset( $_GET['id'] ) ? sanitize_text_field( wp_unslash( $_GET['id'] ) ) : '';
@@ -122,7 +122,7 @@ class ConnectAjaxApi {
 		$applications   = Connect::get_connect_applications( $environment );
 
 		if ( ! $application_id || ! array_key_exists( $application_id, $applications ) ) {
-			wp_die( 'Invalid application id' );
+			wp_die( esc_html__( 'Invalid application ID.', 'pagbank-for-woocommerce' ), '', array( 'response' => 400 ) );
 		}
 
 		$api   = new Api( $environment );
@@ -212,7 +212,7 @@ class ConnectAjaxApi {
 		}
 
 		if ( ! isset( $_GET['state'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['state'] ) ), 'pagbank_woocommerce_oauth' ) ) {
-			wp_die( 'Invalid nonce' );
+			wp_die( esc_html__( 'Invalid nonce.', 'pagbank-for-woocommerce' ), '', array( 'response' => 403 ) );
 		}
 
 		// Handle OAuth errors from PagBank.
