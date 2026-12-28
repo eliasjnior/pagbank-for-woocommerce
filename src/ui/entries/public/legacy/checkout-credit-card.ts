@@ -3,6 +3,7 @@ import cardValidator from "card-validator";
 import escapeHtml from "escape-html";
 import jQuery from "jquery";
 import parsePhoneNumber from "libphonenumber-js/mobile";
+import { sanitizePagBankName, toPagBankCustomerName } from "@/shared/pagbank-name";
 
 type CardBin = {
 	type: "card_bin";
@@ -171,15 +172,6 @@ interface ThreeDSAuthParams {
 	billingAddress: ThreeDSBillingAddress;
 }
 
-// Mirror of ApiHelpers::sanitize_pagbank_name (PHP). PagBank's API rejects names
-// with special characters, so any name sent to it (order API, 3DS payload) must
-// be stripped to letters/digits/whitespace first.
-const sanitizePagBankName = (name: string): string =>
-	name
-		.replace(/[^\p{L}\p{N}\s]+/gu, " ")
-		.replace(/\s+/g, " ")
-		.trim();
-
 // Mirror of ApiHelpers::sanitize_pagbank_email (PHP). PagBank rejects e-mails
 // with capital letters on some parameters.
 const sanitizePagBankEmail = (email: string): string => email.trim().toLowerCase();
@@ -203,14 +195,13 @@ const authenticate3DS = async (
 		// Awaiting it directly lets that rejection bubble to processEncryptedCard's
 		// try/catch — the previous callback-only wrapper would hang forever in
 		// those cases because onFailure/onError don't fire for SDK-level errors.
-		// Mirror the server-side ApiHelpers::sanitize_pagbank_name so the 3DS
-		// holder/customer names match what the order API will receive.
-		const sanitizedCardHolder = sanitizePagBankName(params.cardHolder);
+		// Same cleaning the order API applies to the holder (ApiHelpers::get_card_holder_name).
+		const sanitizedCardHolder = sanitizePagBankName(params.cardHolder) || params.customer.name;
 
 		const result = await PagSeguro.authenticate3DS({
 			data: {
 				customer: {
-					name: params.customer.name || sanitizedCardHolder,
+					name: params.customer.name,
 					email: sanitizePagBankEmail(params.customer.email),
 					phones: params.customer.phones,
 				},
@@ -339,7 +330,7 @@ const collectThreeDSData = (
 	const firstName = readFieldValue("billing_first_name");
 	const lastName = readFieldValue("billing_last_name");
 	const formName = `${firstName} ${lastName}`.trim();
-	const customerName = sanitizePagBankName(formName || snapshot?.customer.name || cardHolder);
+	const customerName = toPagBankCustomerName(formName, snapshot?.customer.name, cardHolder);
 
 	return {
 		customer: { name: customerName, email, phones },

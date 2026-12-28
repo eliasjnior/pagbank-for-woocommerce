@@ -6,6 +6,7 @@
 
 import apiFetch from "@wordpress/api-fetch";
 import { useCallback, useRef, useState } from "react";
+import { sanitizePagBankName, toPagBankCustomerName } from "@/shared/pagbank-name";
 import type { CardPaymentMethodSettings, CardType } from "../types";
 import { sanitizePagBankEmail } from "../utils";
 
@@ -130,11 +131,19 @@ export const use3DS = ({ settings, cardType }: Use3DSOptions): Use3DSReturn => {
 					env: sessionData.env,
 				});
 
+				// Same names the order API receives (ApiHelpers::get_order_person_name
+				// and get_card_holder_name).
+				const customerName = toPagBankCustomerName(
+					params.customer.name,
+					params.card.holder.name,
+				);
+				const holderName = sanitizePagBankName(params.card.holder.name) || customerName;
+
 				// Build the authentication request
 				const request: PagSeguro3DSAuthenticationRequest = {
 					data: {
 						customer: {
-							name: params.customer.name,
+							name: customerName,
 							email: sanitizePagBankEmail(params.customer.email),
 							phones: params.customer.phones || [],
 						},
@@ -146,7 +155,7 @@ export const use3DS = ({ settings, cardType }: Use3DSOptions): Use3DSReturn => {
 								expMonth: params.card.expMonth,
 								expYear: params.card.expYear,
 								holder: {
-									name: params.card.holder.name,
+									name: holderName,
 								},
 							},
 						},
