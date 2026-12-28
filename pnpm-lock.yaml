@@ -228,8 +228,8 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3
       jquery:
-        specifier: ^3.7.1
-        version: 3.8.0
+        specifier: ^4.0.0
+        version: 4.1.0
       jsbarcode:
         specifier: ^3.12.3
         version: 3.12.3
@@ -262,8 +262,8 @@ importers:
         specifier: ^1.0.4
         version: 1.0.4
       '@types/jquery':
-        specifier: ^3.5.33
-        version: 3.5.34
+        specifier: ^4.0.0
+        version: 4.0.1
       '@types/jquery.blockui':
         specifier: ^0.0.33
         version: 0.0.33
@@ -1208,8 +1208,8 @@ packages:
   '@types/jquery.blockui@0.0.33':
     resolution: {integrity: sha512-OZ5ZjCzw9Z9foTMIpbdDtpAEdwQ7uNOpTUZc1ClCyBhZjRMLtPee43ZmAVkxFHOn6jQdh43XOfaPbc4roH8+Jw==}
 
-  '@types/jquery@3.5.34':
-    resolution: {integrity: sha512-3m3939S3erqmTLJANS/uy0B6V7BorKx7RorcGZVjZ62dF5PAGbKEDZK1CuLtKombJkFA2T1jl8LAIIs7IV6gBQ==}
+  '@types/jquery@4.0.1':
+    resolution: {integrity: sha512-9a59A/tycXgYuPABcp6/3spSShn0NT2UOM4EfHvMumjYi4lJWTsK5SZWjhx3yRm9IHGCeWXdV2YfNsrWrft/CA==}
 
   '@types/mousetrap@1.6.15':
     resolution: {integrity: sha512-qL0hyIMNPow317QWW/63RvL1x5MVMV+Ru3NaY9f/CuEpCqrmb7WeuK2071ZY5hczOnm38qExWM2i2WtkXLSqFw==}
@@ -1230,9 +1230,6 @@ packages:
 
   '@types/react@18.3.33':
     resolution: {integrity: sha512-+Ytb0uX6HEePdv//VP1wwFa2HmJQRJ3avEI6afVUcnpgBDPw25+7nFJMov3sVDqBigSPz+RaPRNrAqYKeAFXDw==}
-
-  '@types/sizzle@2.3.9':
-    resolution: {integrity: sha512-xzLEyKB50yqCUPUJkIsrVvoWNfFUbIZI+RspLWt8u+tIW/BetMBZtgV2LY/2o+tYH8dRvQ+eoPf3NdhQCcLE2w==}
 
   '@typescript/typescript-aix-ppc64@7.1.2':
     resolution: {integrity: sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==}
@@ -2187,8 +2184,8 @@ packages:
     resolution: {integrity: sha512-ekilCSN1jwRvIbgeg/57YFh8qQDNbwDb9xT/qu2DAHbFFZUicIl4ygVaAvzveMhMVr3LnpSKTNnwt8PoOfmKhQ==}
     hasBin: true
 
-  jquery@3.8.0:
-    resolution: {integrity: sha512-AOYt0viqPysMUTq45O8gF9DuOnBT3Il/8WtM/TT8z/2QeGsZ70ImwSJtNFxznn2R71v8yIgaEunOGo82OY/f0g==}
+  jquery@4.1.0:
+    resolution: {integrity: sha512-tnN2N83S+xD3yhmdBP4nnJ1XOO0Fl586rG23FA5h/JAe8XN3W9a1zGwDMltBptn+UpcqEKicnO61+jQ0EiF2fw==}
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
@@ -3513,11 +3510,9 @@ snapshots:
 
   '@types/jquery.blockui@0.0.33':
     dependencies:
-      '@types/jquery': 3.5.34
+      '@types/jquery': 4.0.1
 
-  '@types/jquery@3.5.34':
-    dependencies:
-      '@types/sizzle': 2.3.9
+  '@types/jquery@4.0.1': {}
 
   '@types/mousetrap@1.6.15': {}
 
@@ -3537,8 +3532,6 @@ snapshots:
     dependencies:
       '@types/prop-types': 15.7.15
       csstype: 3.2.3
-
-  '@types/sizzle@2.3.9': {}
 
   '@typescript/typescript-aix-ppc64@7.1.2':
     optional: true
@@ -4559,7 +4552,7 @@ snapshots:
 
   jiti@2.6.1: {}
 
-  jquery@3.8.0: {}
+  jquery@4.1.0: {}
 
   js-tokens@4.0.0: {}
 
