@@ -1,6 +1,6 @@
 # PagBank for WooCommerce
 
-WordPress plugin that adds PagBank payments to WooCommerce: credit card, debit card, Pix, boleto, Pay with PagBank, Checkout PagBank, Google Pay and Apple Pay, on both the classic and the Blocks checkout.
+WordPress plugin that adds PagBank payments to WooCommerce: credit card, debit card, Pix, boleto, Pay with PagBank and Checkout PagBank, on both the classic and the Blocks checkout. Google Pay and Apple Pay are in development behind feature flags, for the Blocks checkout on WooCommerce 10.6 or newer.
 
 This README covers development. The store-facing description, installation guide and changelog live in [`readme.txt`](readme.txt), which is what WordPress.org publishes.
 

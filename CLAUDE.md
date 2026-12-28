@@ -152,7 +152,7 @@ src/
 1. **Payment Gateway Structure**: Each payment method is a class in `src/core/Gateways/` extending `WC_Payment_Gateway_CC` or `WC_Payment_Gateway`, registered in `PaymentGateways::add_gateways()`:
    - `CreditCardPaymentGateway`: Supports tokenization, installments, recurring payments
    - `DebitCardPaymentGateway`: Extends the credit card gateway, with 3DS authentication
-   - `GooglePayPaymentGateway`, `ApplePayPaymentGateway`: Wallet payments
+   - `GooglePayPaymentGateway`, `ApplePayPaymentGateway`: Wallet payments, Blocks checkout only and on WooCommerce 10.6 or newer, which their official button needs (`Wallets`)
    - `PixPaymentGateway`: Generates QR codes for instant payment
    - `BoletoPaymentGateway`: Generates bank slips
    - `PayWithPagBankGateway`, `CheckoutPaymentGateway`: redirect to PagBank
@@ -170,6 +170,10 @@ src/
 5. **Frontend Build**: `scripts/build-ui.ts` builds every entry listed in `scripts/helpers/vite-config.ts` as its own IIFE in `dist/`, with WordPress/WooCommerce packages mapped to their globals (`externals`) instead of bundled
 
 6. **Marketplace Split Payments**: Each vendor must configure their PagBank marketplace identifier in their store settings
+
+7. **Restricted Access**: every gateway has an `access` setting (`everyone`, `admins`, `link`), enforced by `GatewayAccess::filter_available_gateways()` on both checkouts, so a new gateway needs `GatewayAccess::get_form_field()` in its form fields. Access links are independent of the gateways (one link lists several), live in the `woocommerce_pagbank_access_links` option and are managed through `AccessLinksApi`. Opening one stores its token in the `pagbank_access` cookie; links are checked again on every request, so deleting or expiring one revokes it at once. Store managers also pass in `link` mode
+
+8. **Apple Pay Setup**: `ApplePaySetup` stores, per environment, the two Apple certificates and the domain association file (`woocommerce_pagbank_apple_pay_setup_{env}`), and `ApplePayApi` manages them from the settings screen. PagBank creates another key on every `/wallets/apple-pay/csr` call, so the pending CSR is stored and reused until its certificate arrives. The merchant identity key is generated on the server and must never leave it through the REST API. `ApplePaySession` requests the merchant session from Apple with mutual TLS and only accepts the hosts Apple publishes. On the checkout, the session must begin synchronously in the click (Safari), and Apple's button stops the click from bubbling, so it needs a native listener instead of `onClick`
 
 ### PSR-4 Autoloading
 
