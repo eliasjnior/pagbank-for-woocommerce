@@ -132,7 +132,7 @@ To install PagBank for WooCommerce, you need:
 
 The plugin natively adds the CPF/CNPJ, number, neighborhood and cellphone fields to the checkout, with support for the new alphanumeric CNPJ. Brazilian Market on WooCommerce is no longer required. If you use [Brazilian Market on WooCommerce](https://wordpress.org/plugins/woocommerce-extra-checkout-fields-for-brazil/) or [Calculadora de Frete e Campos Checkout para o Brasil](https://wordpress.org/plugins/woo-better-shipping-calculator-for-brazil/), their fields are used automatically, without duplicates.
 
-Under *WooCommerce > Settings > PagBank* you can rename the fields, choose whether the store sells to individuals, companies or both, and see which plugin provides each field. State and municipal registration, RG, date of birth, gender, a "No number" checkbox, the address lookup by postal code, a country selector for the phones and more input formatting are also there, turned off until you need them.
+Under *WooCommerce > Settings > PagBank* you can rename the fields, choose whether the store sells to individuals, companies or both, and see which plugin provides each field. The phones have a country selector, which you can turn off there. State and municipal registration, RG, date of birth, gender, a "No number" checkbox, the address lookup by postal code and more input formatting are also there, turned off until you need them.
 
 = External services =
 

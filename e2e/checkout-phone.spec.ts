@@ -61,8 +61,6 @@ test.describe("customer", () => {
 
 	for (const kind of KINDS) {
 		test(`${kind} checkout takes a phone of another country`, async ({ page }) => {
-			setCheckoutFields({ phone_country: true });
-
 			const checkout = new Checkout(page, kind);
 
 			await checkout.open("test-50");
@@ -141,7 +139,6 @@ test.describe("customer", () => {
 	}
 
 	test("my account edits a phone of another country", async ({ page }) => {
-		setCheckoutFields({ phone_country: true });
 		await page.goto("/my-account/edit-address/billing/");
 
 		const { country, search, options, number } = phoneField(page, "billing_cellphone");
@@ -171,15 +168,21 @@ test.describe("customer", () => {
 test.describe("settings screen", () => {
 	test.use({ storageState: ADMIN_STATE });
 
-	test("turns the selector on", async ({ page }) => {
+	test("turns the selector off", async ({ page }) => {
 		const toggle = page.locator(".pagbank-field-group--phone-country").getByRole("checkbox");
 
 		await page.goto(SETTINGS_URL);
-		await expect(toggle).not.toBeChecked();
-		await toggle.check();
+		await expect(toggle).toBeChecked();
+		await toggle.uncheck();
 		await page.getByRole("button", { name: "Save changes" }).click();
 		await expect(page.getByText("Settings saved.").first()).toBeVisible();
 		await page.reload();
-		await expect(toggle).toBeChecked();
+		await expect(toggle).not.toBeChecked();
+
+		await page.goto("/my-account/edit-address/billing/");
+		// The admin has no address yet, and the field is only for Brazil.
+		await page.locator("#billing_country").selectOption("BR", { force: true });
+		await expect(page.locator("#billing_cellphone")).toBeVisible();
+		await expect(page.locator(".pagbank-phone")).toHaveCount(0);
 	});
 });

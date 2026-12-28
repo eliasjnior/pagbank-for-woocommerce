@@ -201,7 +201,11 @@ test.describe("address lookup", () => {
 	});
 
 	test("my account fills in and formats both addresses", async ({ page }) => {
-		setCheckoutFields({ postcode_lookup: true, masks: { postcode: true, phone: true } });
+		setCheckoutFields({
+			postcode_lookup: true,
+			phone_country: false,
+			masks: { postcode: true, phone: true },
+		});
 
 		await page.goto("/my-account/edit-address/shipping/");
 		await page.locator("#shipping_postcode").fill(RIO_BRANCO.cep);
@@ -243,7 +247,7 @@ test.describe("formatting", () => {
 		test(`${kind} checkout formats what is typed, pasted and edited, only for Brazil`, async ({
 			page,
 		}) => {
-			setCheckoutFields({ masks: ALL_MASKS(true) });
+			setCheckoutFields({ phone_country: false, masks: ALL_MASKS(true) });
 			await new Checkout(page, kind).open("test-50");
 			await editAddress(page, kind);
 
@@ -292,7 +296,7 @@ test.describe("formatting", () => {
 		});
 
 		test(`${kind} checkout leaves everything alone when it is turned off`, async ({ page }) => {
-			setCheckoutFields({ masks: ALL_MASKS(false) });
+			setCheckoutFields({ phone_country: false, masks: ALL_MASKS(false) });
 			await new Checkout(page, kind).open("test-50");
 			await editAddress(page, kind);
 

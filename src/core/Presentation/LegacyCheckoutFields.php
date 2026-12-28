@@ -471,8 +471,8 @@ class LegacyCheckoutFields {
 	}
 
 	/**
-	 * The phone fields that have a country selector: none unless the merchant
-	 * turned it on, and never one that another plugin shows or formats.
+	 * The phone fields that have a country selector: none when the merchant
+	 * turned it off, and never one that another plugin shows or formats.
 	 *
 	 * @param array $state     Detected plugin state and settings, see plugin_state().
 	 * @param bool  $is_blocks Whether it is the Blocks checkout.

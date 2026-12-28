@@ -162,7 +162,7 @@ class CheckoutFieldsSettings {
 			'company_field'   => in_array( $company, self::COMPANY_FIELD, true ) ? $company : 'person_type',
 			'number_shortcut' => ! empty( $settings['number_shortcut'] ),
 			'postcode_lookup' => ! empty( $settings['postcode_lookup'] ),
-			'phone_country'   => ! empty( $settings['phone_country'] ),
+			'phone_country'   => (bool) ( $settings['phone_country'] ?? true ),
 			'masks'           => array(),
 			'groups'          => array(),
 			'labels'          => array(),

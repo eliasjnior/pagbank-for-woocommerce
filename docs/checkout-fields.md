@@ -16,7 +16,7 @@ The Brazilian fields the plugin adds to the checkout, and what a store can chang
 | Date of birth | Date of birth | Yes, off by default | Yes | Yes |
 | Gender | Gender | Yes, off by default | Yes | Yes |
 
-A store that never saved the settings has the first four groups on, required and with the translated default names, and none of the others, which is what it had before the settings existed. An empty name means the default one, so it keeps following the language of the store. A name typed by the merchant is the same in every language.
+A store that never saved the settings has the first four groups on, required and with the translated default names, and none of the others, which is what it had before the settings existed. The only addition is the country selector of the phones. An empty name means the default one, so it keeps following the language of the store. A name typed by the merchant is the same in every language.
 
 **The first four are locked.** The integration does not work without them, so the settings show their switch on and disabled, and `CheckoutFieldsSettings::normalize()` ignores any request that says otherwise:
 
@@ -61,7 +61,7 @@ The plugin that shows a field formats it. The CEP and the phone are WooCommerce'
 
 ## Country of the phone
 
-Off by default. It puts a flag on the left of the cellphone and of WooCommerce's phone, Brazil first, and the customer can look for another country by name or calling code. The field only shows the national number.
+On by default, so a store gets it with the update; the settings turn it off. It puts a flag on the left of the cellphone and of WooCommerce's phone, Brazil first, and the customer can look for another country by name or calling code. The field only shows the national number.
 
 The form still sends a single value, in the field it always had, so nothing that reads the phone changes: a Brazilian number is stored as before, `(11) 98765-4321`, and a foreign one with its code, `+351 912 345 678`. A Brazilian phone in an address abroad also gets its `+55`, because a number without a code belongs to the country of the address. An empty phone starts with the country of the address.
 

@@ -48,7 +48,8 @@ class CheckoutFieldsSettingsTest extends TestCase {
 
 	/**
 	 * A store that never saved the settings keeps the fields it had before they
-	 * existed: all four groups, required, with the default names.
+	 * existed: all four groups, required, with the default names. Only the country
+	 * selector of the phones is new to it.
 	 *
 	 * @dataProvider unsaved_settings_provider
 	 *
@@ -69,7 +70,7 @@ class CheckoutFieldsSettingsTest extends TestCase {
 
 		$this->assertSame( CheckoutFieldsSettings::default_labels(), CheckoutFieldsSettings::labels( $settings ) );
 		$this->assertFalse( $settings['postcode_lookup'] );
-		$this->assertFalse( $settings['phone_country'] );
+		$this->assertTrue( $settings['phone_country'] );
 		$this->assertSame( CheckoutFieldsSettings::MASKS, $settings['masks'] );
 	}
 
@@ -95,7 +96,7 @@ class CheckoutFieldsSettingsTest extends TestCase {
 	 * The country selector is never added to a phone of another plugin.
 	 */
 	public function test_phone_country_fields(): void {
-		$on           = array( 'settings' => array( 'phone_country' => true ) );
+		$off          = array( 'settings' => array( 'phone_country' => false ) );
 		$market       = array(
 			'brazilian_market'          => true,
 			'brazilian_market_settings' => array(
@@ -104,13 +105,14 @@ class CheckoutFieldsSettingsTest extends TestCase {
 			),
 		);
 		$both         = array( 'cellphone', 'phone' );
-		$linknacional = array( 'linknacional' => true ) + $on;
+		$linknacional = array( 'linknacional' => true );
 
-		$this->assertSame( array(), LegacyCheckoutFields::resolve_phone_country_fields( array(), false ) );
-		$this->assertSame( $both, LegacyCheckoutFields::resolve_phone_country_fields( $on, false ) );
-		$this->assertSame( $both, LegacyCheckoutFields::resolve_phone_country_fields( $on, true ) );
-		$this->assertSame( array(), LegacyCheckoutFields::resolve_phone_country_fields( $market + $on, false ) );
-		$this->assertSame( $both, LegacyCheckoutFields::resolve_phone_country_fields( $market + $on, true ) );
+		$this->assertSame( array(), LegacyCheckoutFields::resolve_phone_country_fields( $off, false ) );
+		$this->assertSame( array(), LegacyCheckoutFields::resolve_phone_country_fields( $off, true ) );
+		$this->assertSame( $both, LegacyCheckoutFields::resolve_phone_country_fields( array(), false ) );
+		$this->assertSame( $both, LegacyCheckoutFields::resolve_phone_country_fields( array(), true ) );
+		$this->assertSame( array(), LegacyCheckoutFields::resolve_phone_country_fields( $market, false ) );
+		$this->assertSame( $both, LegacyCheckoutFields::resolve_phone_country_fields( $market, true ) );
 		$this->assertSame( array(), LegacyCheckoutFields::resolve_phone_country_fields( $linknacional, false ) );
 		$this->assertSame( array(), LegacyCheckoutFields::resolve_phone_country_fields( $linknacional, true ) );
 	}

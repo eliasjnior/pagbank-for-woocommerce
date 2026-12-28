@@ -104,7 +104,7 @@ The mock answers for ViaCEP and BrasilAPI; nothing reaches them.
 | --- | --- |
 | checkout takes a phone of another country | On both checkouts: Brazil and its format first, the search by name and by code, what the order and the next purchase keep, a pasted international number and an address abroad |
 | my account edits a phone of another country | An invalid number, a country that does not exist, and what is saved |
-| turns the selector on | The settings screen |
+| turns the selector off | The settings screen, where it starts on, and the plain field in My Account |
 
 ### Third-party checkout fields (`checkout-fields.spec.ts`)
 
