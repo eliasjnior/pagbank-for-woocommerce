@@ -226,4 +226,14 @@ class HelpersTest extends TestCase {
 			'store accepts them, but PagBank denied card' => array( true, true, null, 'CHANGE_PAYMENT_METHOD', false ),
 		);
 	}
+
+	/**
+	 * A foreign cellphone keeps its country code, a Brazilian one never had it.
+	 */
+	public function test_cellphone_of_another_country(): void {
+		$this->assertTrue( Helpers::is_valid_cellphone( '+351 912345678' ) );
+		$this->assertFalse( Helpers::is_valid_cellphone( '+351 12' ) );
+		$this->assertSame( '+351 912 345 678', Helpers::format_cellphone( '+351 912345678' ) );
+		$this->assertSame( '(11) 98765-4321', Helpers::format_cellphone( '+55 11987654321' ) );
+	}
 }

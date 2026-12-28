@@ -69,6 +69,7 @@ class CheckoutFieldsSettingsTest extends TestCase {
 
 		$this->assertSame( CheckoutFieldsSettings::default_labels(), CheckoutFieldsSettings::labels( $settings ) );
 		$this->assertFalse( $settings['postcode_lookup'] );
+		$this->assertFalse( $settings['phone_country'] );
 		$this->assertSame( CheckoutFieldsSettings::MASKS, $settings['masks'] );
 	}
 
@@ -88,6 +89,30 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, LegacyCheckoutFields::resolve_lookup_provider( array( 'linknacional' => true ) + $on ) );
 		// Its options stay in the database after it is deactivated.
 		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, LegacyCheckoutFields::resolve_lookup_provider( array( 'linknacional_lookup' => true ) + $on ) );
+	}
+
+	/**
+	 * The country selector is never added to a phone of another plugin.
+	 */
+	public function test_phone_country_fields(): void {
+		$on           = array( 'settings' => array( 'phone_country' => true ) );
+		$market       = array(
+			'brazilian_market'          => true,
+			'brazilian_market_settings' => array(
+				'cell_phone'  => '1',
+				'maskedinput' => '1',
+			),
+		);
+		$both         = array( 'cellphone', 'phone' );
+		$linknacional = array( 'linknacional' => true ) + $on;
+
+		$this->assertSame( array(), LegacyCheckoutFields::resolve_phone_country_fields( array(), false ) );
+		$this->assertSame( $both, LegacyCheckoutFields::resolve_phone_country_fields( $on, false ) );
+		$this->assertSame( $both, LegacyCheckoutFields::resolve_phone_country_fields( $on, true ) );
+		$this->assertSame( array(), LegacyCheckoutFields::resolve_phone_country_fields( $market + $on, false ) );
+		$this->assertSame( $both, LegacyCheckoutFields::resolve_phone_country_fields( $market + $on, true ) );
+		$this->assertSame( array(), LegacyCheckoutFields::resolve_phone_country_fields( $linknacional, false ) );
+		$this->assertSame( array(), LegacyCheckoutFields::resolve_phone_country_fields( $linknacional, true ) );
 	}
 
 	/**

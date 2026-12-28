@@ -1,4 +1,4 @@
-import { cpSync, globSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, globSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { build } from "vite";
 import {
@@ -32,6 +32,22 @@ async function buildAll() {
 	// Copy images to dist
 	console.log("\nCopying images...");
 	cpSync(resolve(rootDir, "src/images"), resolve(rootDir, "dist/images"), { recursive: true });
+
+	// Only the flags: the package also has them as components
+	cpSync(
+		resolve(rootDir, "node_modules/country-flag-icons/3x2"),
+		resolve(rootDir, "dist/images/flags"),
+		{
+			recursive: true,
+			dereference: true,
+			filter: (source) => source.endsWith("3x2") || /\/[A-Z]{2}\.svg$/.test(source),
+		},
+	);
+
+	copyFileSync(
+		resolve(rootDir, "node_modules/country-flag-icons/LICENSE"),
+		resolve(rootDir, "dist/images/flags/LICENSE.txt"),
+	);
 
 	console.log("\nAll builds completed!");
 }

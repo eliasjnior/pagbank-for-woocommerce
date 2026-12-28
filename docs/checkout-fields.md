@@ -59,6 +59,16 @@ One switch per field, only for addresses in Brazil. CPF, CNPJ and cellphone are 
 
 The plugin that shows a field formats it. The CEP and the phone are WooCommerce's, so `LegacyCheckoutFields::resolve_mask_providers()` leaves them to Brazilian Market when its masks are on (classic checkout only), the phone to LinkNacional while it is active, and the CEP to it while its lookup is on.
 
+## Country of the phone
+
+Off by default. It puts a flag on the left of the cellphone and of WooCommerce's phone, Brazil first, and the customer can look for another country by name or calling code. The field only shows the national number.
+
+The form still sends a single value, in the field it always had, so nothing that reads the phone changes: a Brazilian number is stored as before, `(11) 98765-4321`, and a foreign one with its code, `+351 912 345 678`. A Brazilian phone in an address abroad also gets its `+55`, because a number without a code belongs to the country of the address. An empty phone starts with the country of the address.
+
+It is not added to a phone that another plugin shows or formats. LinkNacional has its own. The names and codes come from WooCommerce and the flags from [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (MIT), inside the plugin: emoji flags do not show on Windows.
+
+**Unconfirmed.** PagBank documents `country`, `area` and `number` in the phones of the 3DS authentication, and the plugin takes the first two digits of a foreign number as the area. It was never tried with a real foreign cellphone.
+
 ## Customers outside Brazil
 
 PagBank only takes customers with a CPF or CNPJ, but a store may sell abroad with another payment method. The fields are hidden and not required when the country of the address is not Brazil, on both checkouts, and an order of a foreign customer carries no person type, CPF or CNPJ, not even the ones saved in the account.
@@ -135,13 +145,13 @@ LinkNacional's Campos Checkout Brasileiro 5.2.6 and Brazilian Market on WooComme
 | Company name for everyone | Yes | No | Yes |
 | Address from the postal code | Yes, from the browser | No | Yes, from the store |
 | Formatting while typing | Yes | Classic checkout | Yes, one switch per field |
+| Country of the phone | Yes | No | Yes |
 | Blocks checkout | Yes | No | Yes |
 
 What LinkNacional has and this plugin does not:
 
 | Feature | Recommendation |
 | --- | --- |
-| Country code in the phone | Leave out: PagBank only takes Brazilian customers |
 | Landline and cellphone modes | Leave out: the cellphone group and WooCommerce's own phone setting cover them |
 | Postal code or phone at the top of the form | Consider the postal code: with the lookup on, asking for it first saves typing. It changes the order of WooCommerce's fields, so it should be a switch of its own |
 | FunnelKit checkout | Wait for a request: it builds its own form |

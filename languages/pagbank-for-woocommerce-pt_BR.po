@@ -3031,6 +3031,19 @@ msgstr "Atualizar status"
 msgid "General settings"
 msgstr "Configurações gerais"
 
+#: src/core/Presentation/LegacyCheckoutFields.php
+#: dist/admin/general-settings.js
+msgid "Country of the phone"
+msgstr "País do telefone"
+
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Search by country or code"
+msgstr "Buscar por país ou código"
+
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "No country found."
+msgstr "Nenhum país encontrado."
+
 #: dist/admin/gateway-settings.js
 msgid "Enable payment method"
 msgstr "Ativar método de pagamento"
@@ -3515,6 +3528,14 @@ msgstr "Preencher o endereço a partir do CEP"
 #: dist/admin/general-settings.js
 msgid "Your store sends the CEP, and nothing else about the customer, to these free services. The second one is only asked when the first one fails or does not know the CEP."
 msgstr "Sua loja envia o CEP, e nenhum outro dado do cliente, a estes serviços gratuitos. O segundo só é consultado quando o primeiro falha ou não conhece o CEP."
+
+#: dist/admin/general-settings.js
+msgid "Shows a flag next to the phone fields, Brazil by default, for the customer to choose another country by its name or code. The order stores the code of a foreign number."
+msgstr "Mostra uma bandeira ao lado dos campos de telefone, por padrão a do Brasil, para o cliente escolher outro país pelo nome ou pelo código. O pedido guarda o código de um número estrangeiro."
+
+#: dist/admin/general-settings.js
+msgid "Let the customer choose the country"
+msgstr "Permitir que o cliente escolha o país"
 
 #: dist/admin/general-settings.js
 msgid "CEP"

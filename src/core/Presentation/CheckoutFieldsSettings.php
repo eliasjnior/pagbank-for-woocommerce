@@ -129,7 +129,7 @@ class CheckoutFieldsSettings {
 	/**
 	 * The settings of this store.
 	 *
-	 * @return array{person_types:string,company_field:string,number_shortcut:bool,postcode_lookup:bool,masks:array<string,bool>,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
+	 * @return array{person_types:string,company_field:string,number_shortcut:bool,postcode_lookup:bool,phone_country:bool,masks:array<string,bool>,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
 	 */
 	public static function get(): array {
 		return self::normalize( get_option( self::OPTION ) );
@@ -149,7 +149,7 @@ class CheckoutFieldsSettings {
 	 *
 	 * @param mixed $settings The saved or submitted settings.
 	 *
-	 * @return array{person_types:string,company_field:string,number_shortcut:bool,postcode_lookup:bool,masks:array<string,bool>,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
+	 * @return array{person_types:string,company_field:string,number_shortcut:bool,postcode_lookup:bool,phone_country:bool,masks:array<string,bool>,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
 	 */
 	public static function normalize( $settings ): array {
 		$settings   = is_array( $settings ) ? $settings : array();
@@ -162,6 +162,7 @@ class CheckoutFieldsSettings {
 			'company_field'   => in_array( $company, self::COMPANY_FIELD, true ) ? $company : 'person_type',
 			'number_shortcut' => ! empty( $settings['number_shortcut'] ),
 			'postcode_lookup' => ! empty( $settings['postcode_lookup'] ),
+			'phone_country'   => ! empty( $settings['phone_country'] ),
 			'masks'           => array(),
 			'groups'          => array(),
 			'labels'          => array(),

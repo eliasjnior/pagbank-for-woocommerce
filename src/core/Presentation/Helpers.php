@@ -183,7 +183,7 @@ class Helpers {
 	}
 
 	/**
-	 * Whether a Brazilian cellphone number is valid.
+	 * Whether a cellphone number is valid, a Brazilian one unless it has a country code.
 	 *
 	 * @param string $cellphone Cellphone number in any accepted notation.
 	 */
@@ -201,7 +201,8 @@ class Helpers {
 	 * Format a cellphone number as (00) 00000-0000.
 	 *
 	 * National, not international: it matches what the checkout masks render, so
-	 * a stored value round-trips instead of its +55 being read back as the DDD.
+	 * a stored value round-trips instead of its +55 being read back as the DDD. A
+	 * number of another country keeps its code.
 	 *
 	 * @param string $cellphone Cellphone number in any accepted notation.
 	 */
@@ -209,7 +210,9 @@ class Helpers {
 		$phone_util = PhoneNumberUtil::getInstance();
 
 		try {
-			return $phone_util->format( $phone_util->parse( $cellphone, 'BR' ), PhoneNumberFormat::NATIONAL );
+			$number = $phone_util->parse( $cellphone, 'BR' );
+
+			return $phone_util->format( $number, 55 === $number->getCountryCode() ? PhoneNumberFormat::NATIONAL : PhoneNumberFormat::INTERNATIONAL );
 		} catch ( NumberParseException $e ) {
 			return $cellphone;
 		}
