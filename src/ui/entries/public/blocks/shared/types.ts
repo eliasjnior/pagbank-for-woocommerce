@@ -18,6 +18,8 @@ export interface CardPaymentMethodSettings {
 	title: string;
 	description: string;
 	icon: string;
+	logo_url?: string;
+	can_guest_checkout?: boolean;
 	supports: string[];
 	card_public_key: string | null;
 	// 3DS settings

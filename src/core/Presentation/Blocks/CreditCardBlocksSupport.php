@@ -10,6 +10,7 @@ namespace PagBank_WooCommerce\Presentation\Blocks;
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
 use PagBank_WooCommerce\Gateways\CreditCardPaymentGateway;
 use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\PaymentGateways;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
@@ -83,6 +84,7 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 				'react-jsx-runtime',
 				'wc-blocks-registry',
 				'wc-settings',
+				'wp-data',
 				'wp-html-entities',
 				'wp-element',
 				'pagbank-sdk',
@@ -99,16 +101,7 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			)
 		);
 
-		// Register styles.
-		wp_register_style(
-			'pagbank-credit-card-blocks',
-			plugins_url( 'dist/styles/blocks/checkout-credit-card.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array(),
-			PAGBANK_WOOCOMMERCE_VERSION,
-			'all'
-		);
-
-		wp_enqueue_style( 'pagbank-credit-card-blocks' );
+		PaymentGateways::enqueue_card_form_styles();
 
 		if ( function_exists( 'wp_set_script_translations' ) ) {
 			wp_set_script_translations( 'pagbank-credit-card-blocks', 'pagbank-for-woocommerce' );
@@ -153,6 +146,8 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			'title'                              => $this->get_setting( 'title', __( 'Credit card', 'pagbank-for-woocommerce' ) ),
 			'description'                        => $this->get_setting( 'description', '' ),
 			'icon'                               => $this->gateway ? $this->gateway->icon : '',
+			'logo_url' => plugins_url( 'dist/images/logos/logo-pagbank.png', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			'can_guest_checkout' => 'yes' === get_option( 'woocommerce_enable_guest_checkout' ),
 			'supports'                           => $this->get_supported_features(),
 			'card_public_key'                    => isset( $connect_data['public_key'] ) ? $connect_data['public_key'] : null,
 			'installments_enabled'               => $installments_enabled,

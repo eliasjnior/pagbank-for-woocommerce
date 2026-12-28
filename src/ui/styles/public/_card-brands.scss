@@ -1,0 +1,21 @@
+/**
+ * Card brand logos, chosen by the `data-brand` attribute.
+ *
+ * @package PagBank_WooCommerce
+ */
+
+// Logos from activemerchant/payment_icons and react-credit-cards-2, both MIT. See brands/LICENSES.md.
+
+.pagbank-card-brand {
+	display: block;
+	flex: none;
+	width: 38px;
+	height: 24px;
+	background: url("./brands/generic.svg") center / contain no-repeat;
+}
+
+@each $brand in visa, mastercard, elo, amex, hipercard, diners {
+	.pagbank-card-brand[data-brand="#{$brand}"] {
+		background-image: url("./brands/#{$brand}.svg");
+	}
+}

@@ -25,7 +25,7 @@ export const InstallmentsSelect = ({
 	disabled = false,
 }: InstallmentsSelectProps): JSX.Element => {
 	return (
-		<div className="pagbank-field pagbank-field-installments">
+		<div className="pagbank-field-installments">
 			<label htmlFor={id}>{__("Installments", "pagbank-for-woocommerce")}</label>
 			<select
 				id={id}

@@ -11,7 +11,7 @@ import type {
 } from "@woocommerce/types";
 import { useEffect, useRef } from "react";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
-import { use3DS } from "../../shared";
+import { SecuritySeal, use3DS } from "../../shared";
 import { useInstallments } from "../hooks/useInstallments";
 import { settings } from "../settings";
 import { authenticatePayment } from "../threeds";
@@ -30,7 +30,7 @@ export const SavedTokenContent = ({
 	eventRegistration,
 	emitResponse,
 	billing,
-}: SavedTokenContentProps): JSX.Element | null => {
+}: SavedTokenContentProps): JSX.Element => {
 	const { authenticate, isAuthenticating } = use3DS({ settings, cardType: "CREDIT_CARD" });
 
 	const { installments, setInstallments, installmentPlans, isLoading } = useInstallments({
@@ -86,19 +86,19 @@ export const SavedTokenContent = ({
 		return unsubscribe;
 	}, [token, authenticate]);
 
-	if (!settings.installments_enabled || settings.cart_has_subscription) {
-		return null;
-	}
-
 	return (
-		<div className="pagbank-credit-card-saved-token">
-			<InstallmentsSelect
-				id={`pagbank-installments-${token}`}
-				value={installments}
-				onChange={setInstallments}
-				plans={installmentPlans}
-				isLoading={isLoading || isAuthenticating}
-			/>
+		<div className="pagbank-card-form">
+			{settings.installments_enabled && !settings.cart_has_subscription && (
+				<InstallmentsSelect
+					id={`pagbank-installments-${token}`}
+					value={installments}
+					onChange={setInstallments}
+					plans={installmentPlans}
+					isLoading={isLoading || isAuthenticating}
+				/>
+			)}
+
+			<SecuritySeal logoUrl={settings.logo_url} />
 		</div>
 	);
 };

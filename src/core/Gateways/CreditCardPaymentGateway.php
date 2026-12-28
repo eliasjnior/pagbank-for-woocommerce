@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use Exception;
+use PagBank_WooCommerce\Gateways\Traits\CardFormTrait;
 use PagBank_WooCommerce\Gateways\Traits\ReactSettingsTrait;
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
@@ -40,6 +41,7 @@ use WP_Error;
 class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 	use ReactSettingsTrait;
+	use CardFormTrait;
 
 	/**
 	 * Api instance.
@@ -736,13 +738,18 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		}
 
 		$this->tokenization_script();
+
+		echo '<div class="pagbank-saved-cards">';
 		$this->saved_payment_methods();
+		$this->open_card_form();
 		$this->form();
-		$this->save_payment_method_checkbox();
 		if ( $this->installments_enabled ) {
 			$this->installments_fields();
 			$this->installments_fields_warning();
 		}
+		$this->save_payment_method_checkbox();
+		$this->close_card_form( __( 'Secure payment with', 'pagbank-for-woocommerce' ) );
+		echo '</div>';
 	}
 
 	/**
@@ -755,6 +762,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		}
 
 		$this->tokenization_script();
+		$this->open_card_form();
 		$this->form();
 
 		$amount = Helpers::format_money( CardCheck::AMOUNT );
@@ -766,6 +774,8 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				/* translators: %s: charge amount. */
 				: sprintf( __( 'To verify the card, we charge %s and refund it right away.', 'pagbank-for-woocommerce' ), $amount )
 		) . '</p>';
+
+		$this->close_card_form( __( 'Card protected by', 'pagbank-for-woocommerce' ) );
 	}
 
 	/**
@@ -859,23 +869,24 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$fields = array();
 
 		// phpcs:disable Generic.Files.LineLength -- HTML form fields cannot be reasonably split.
-		$cvc_field = '<p class="form-row form-row-wide">
-			<label for="' . esc_attr( $this->id ) . '-card-cvc">' . esc_html__( 'Security code', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
-			<input id="' . esc_attr( $this->id ) . '-card-cvc" class="input-text wc-credit-card-form-card-cvc" inputmode="numeric" autocomplete="off" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" maxlength="4" placeholder="' . esc_attr__( 'CVV', 'pagbank-for-woocommerce' ) . '" name="' . esc_attr( $this->id . '-card-cvc' ) . '" />
+		$cvc_field = '<p class="form-row pagbank-card-cell pagbank-card-cell--half">
+			<label for="' . esc_attr( $this->id ) . '-card-cvc">' . esc_html__( 'CVV', 'pagbank-for-woocommerce' ) . '</label>
+			<input id="' . esc_attr( $this->id ) . '-card-cvc" class="input-text wc-credit-card-form-card-cvc" inputmode="numeric" autocomplete="cc-csc" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" maxlength="4" placeholder="123" aria-required="true" name="' . esc_attr( $this->id . '-card-cvc' ) . '" />
 		</p>';
 
 		$default_fields = array(
-			'card-holder-field'      => '<p class="form-row form-row-wide">
-				<label for="' . esc_attr( $this->id ) . '-card-holder">' . esc_html__( 'Cardholder', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
-				<input id="' . esc_attr( $this->id ) . '-card-holder" name="' . esc_attr( $this->id ) . '-card-holder" class="input-text wc-credit-card-form-card-holder" autocomplete="cc-name" autocorrect="no" autocapitalize="no" spellcheck="no" type="text" name="' . esc_attr( $this->id . '-card-holder' ) . '" style="font-size: 1.41575em;" />
+			'card-number-field'      => '<p class="form-row pagbank-card-cell pagbank-card-cell--number">
+				<label for="' . esc_attr( $this->id ) . '-card-number">' . esc_html__( 'Card number', 'pagbank-for-woocommerce' ) . '</label>
+				<input id="' . esc_attr( $this->id ) . '-card-number" class="input-text wc-credit-card-form-card-number" inputmode="numeric" autocomplete="cc-number" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="0000 0000 0000 0000" aria-required="true" />
+				<span class="pagbank-card-brand" aria-hidden="true"></span>
 			</p>',
-			'card-number-field'      => '<p class="form-row form-row-wide">
-				<label for="' . esc_attr( $this->id ) . '-card-number">' . esc_html__( 'Card number', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
-				<input id="' . esc_attr( $this->id ) . '-card-number" class="input-text wc-credit-card-form-card-number" inputmode="numeric" autocomplete="cc-number" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull;" />
+			'card-holder-field'      => '<p class="form-row pagbank-card-cell pagbank-card-cell--holder">
+				<label for="' . esc_attr( $this->id ) . '-card-holder">' . esc_html__( 'Name on card', 'pagbank-for-woocommerce' ) . '</label>
+				<input id="' . esc_attr( $this->id ) . '-card-holder" name="' . esc_attr( $this->id ) . '-card-holder" class="input-text wc-credit-card-form-card-holder" autocomplete="cc-name" autocorrect="no" autocapitalize="no" spellcheck="no" type="text" placeholder="' . esc_attr__( 'As shown on the card', 'pagbank-for-woocommerce' ) . '" aria-required="true" />
 			</p>',
-			'card-expiry-field'      => '<p class="form-row form-row-wide">
-				<label for="' . esc_attr( $this->id ) . '-card-expiry">' . esc_html__( 'Expiry date (MM/YY)', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
-				<input id="' . esc_attr( $this->id ) . '-card-expiry" class="input-text wc-credit-card-form-card-expiry" inputmode="numeric" autocomplete="cc-exp" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="' . esc_attr__( 'MM / YY', 'pagbank-for-woocommerce' ) . '" />
+			'card-expiry-field'      => '<p class="form-row pagbank-card-cell' . ( $cart_contains_subscription ? '' : ' pagbank-card-cell--half' ) . '">
+				<label for="' . esc_attr( $this->id ) . '-card-expiry">' . esc_html__( 'Expiry', 'pagbank-for-woocommerce' ) . '</label>
+				<input id="' . esc_attr( $this->id ) . '-card-expiry" class="input-text wc-credit-card-form-card-expiry" inputmode="numeric" autocomplete="cc-exp" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="' . esc_attr__( 'MM/YY', 'pagbank-for-woocommerce' ) . '" aria-required="true" />
 			</p>',
 			'encrypted-card-field'   => '<input id="' . esc_attr( $this->id ) . '-encrypted-card" type="hidden" name="' . esc_attr( $this->id ) . '-encrypted-card" />',
 			'card-bin-field'         => '<input id="' . esc_attr( $this->id ) . '-card-bin" type="hidden" name="' . esc_attr( $this->id ) . '-card-bin" />',
@@ -898,12 +909,14 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook.
 			do_action( 'woocommerce_credit_card_form_start', $this->id );
 			?>
-			<?php
-			foreach ( $fields as $field ) {
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- XSS ok.
-				echo $field;
-			}
-			?>
+			<div class="pagbank-card-group">
+				<?php
+				foreach ( $fields as $field ) {
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- XSS ok.
+					echo $field;
+				}
+				?>
+			</div>
 			<?php
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook.
 			do_action( 'woocommerce_credit_card_form_end', $this->id );
@@ -914,7 +927,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		if ( $cart_contains_subscription ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $cvc_field is a HTML.
-			echo '<fieldset style="padding: 0;">' . $cvc_field . '</fieldset>';
+			echo '<fieldset class="pagbank-card-group">' . $cvc_field . '</fieldset>';
 		}
 	}
 
@@ -1244,6 +1257,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$save_card_field = 'wc-' . $this->id . '-new-payment-method';
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$save_card_value = isset( $_POST[ $save_card_field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $save_card_field ] ) ) : '';
+			$save_card_value = $this->get_posted_field( $this->card_field_prefix . '-save-card' ) ?? $save_card_value;
 			$is_new_card     = $payment_token === null || $payment_token === 'new';
 			$save_card       = $is_new_card && ( $save_card_value === 'true' || $save_card_value === '1' );
 			// Debit cards have no installments.

@@ -4,6 +4,7 @@ import escapeHtml from "escape-html";
 import jQuery from "jquery";
 import parsePhoneNumber from "libphonenumber-js/mobile";
 import { sanitizePagBankName, toPagBankCustomerName } from "@/shared/pagbank-name";
+import { initCardForm } from "./card-form";
 
 type CardBin = {
 	type: "card_bin";
@@ -920,6 +921,8 @@ const init = (): void => {
 	});
 
 	jQuery(() => {
+		initCardForm();
+
 		const isOrderReview = jQuery(document.body).hasClass("woocommerce-order-pay");
 
 		if (isOrderReview) {
