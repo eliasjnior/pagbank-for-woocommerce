@@ -13,7 +13,8 @@ fi
 
 docker compose down --volumes --remove-orphans || true
 
-# The containers write wp/ as www-data and logs/ as root, which the host user cannot delete.
+# A stack that has not started since its entrypoint began handing wp/ and logs/ to the host user
+# still leaves them owned by www-data (33) and root.
 if ! rm -rf wp logs 2>/dev/null; then
 	docker run --rm -v "$PWD:/worktree" alpine rm -rf /worktree/wp /worktree/logs
 fi
