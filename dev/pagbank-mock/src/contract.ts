@@ -85,6 +85,14 @@ export const CONTRACT: Record<string, Fact> = {
 		source: "sandbox",
 		note: "every path but CHANGE_PAYMENT_METHOD, which no test card gives and is assumed",
 	},
+	"3DS of a stored card": {
+		source: "plugin",
+		note: "by paymentMethod.card.id; tried by hand in the sandbox, never captured",
+	},
+	"Card stored twice": {
+		source: "plugin",
+		note: "keeps its id, which is how the plugin avoids saving a card again",
+	},
 	"OAuth token": { source: "docs", note: "fields; the error body is assumed" },
 	"Idempotent replay": {
 		source: "sandbox",

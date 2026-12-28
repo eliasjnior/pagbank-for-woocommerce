@@ -44,7 +44,7 @@ export function threedsRoutes({ store }: Services) {
 
 	app.post("/3ds/authentications", async (c) => {
 		const body = (await readJson(c)) as {
-			paymentMethod?: { card?: { encrypted?: string } };
+			paymentMethod?: { card?: { encrypted?: string; id?: string } };
 			customer?: { phones?: unknown[] };
 			amount?: { value?: number };
 		};
@@ -57,10 +57,15 @@ export function threedsRoutes({ store }: Services) {
 			throw invalidParameter("amount.value");
 		}
 
-		const { number } = decryptCard(
-			store.state.private_key,
-			body.paymentMethod?.card?.encrypted ?? "",
-		);
+		const { encrypted, id: cardId } = body.paymentMethod?.card ?? {};
+
+		if (cardId && !store.state.cards[cardId]) {
+			throw invalidParameter("paymentMethod.card.id");
+		}
+
+		const { number } = cardId
+			? store.state.cards[cardId]
+			: decryptCard(store.state.private_key, encrypted ?? "");
 		const { threeds } = store.state.settings;
 		const behaviour = threeds === "card" ? findTestCard(number).threeds : threeds;
 		const id = newId("3DS");

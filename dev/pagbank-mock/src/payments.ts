@@ -232,7 +232,11 @@ function chargeCard({ store }: Services, charge: Charge, method: CardMethod) {
 	};
 
 	if (input.id || input.store) {
-		const cardId = input.id ?? newId("CARD");
+		const known = Object.values(store.state.cards).find(
+			({ number, exp_month, exp_year }) =>
+				number === card.number && exp_month === card.expMonth && exp_year === card.expYear,
+		);
+		const cardId = input.id ?? known?.id ?? newId("CARD");
 
 		responseCard.id = cardId;
 		store.state.cards[cardId] ??= {
