@@ -425,6 +425,11 @@ class WebhookHandler {
 			return 'card-check-ignored';
 		}
 
+		// The checkout already cancelled this charge for lacking 3DS authentication and failed the order.
+		if ( ThreeDSAuthentication::is_rejected_charge( (string) $order->get_meta( ThreeDSAuthentication::REJECTED_CHARGE_META ), $canonical_charge_id ) ) {
+			return 'threeds-rejected-ignored';
+		}
+
 		$order->add_order_note(
 			sprintf(
 				/* translators: 1: charge status from API, 2: charge ID. */
@@ -452,6 +457,20 @@ class WebhookHandler {
 				// A partial refund keeps the charge PAID; completing again repeats notes and pagbank_order_completed.
 				if ( $order->is_paid() ) {
 					return 'already-paid';
+				}
+
+				$can_complete = ThreeDSAuthentication::can_complete_from_webhook(
+					(string) $order->get_meta( ThreeDSAuthentication::REQUIRED_META ),
+					(string) $order->get_meta( ThreeDSAuthentication::STATUS_META ),
+					$charge
+				);
+
+				if ( ! $can_complete ) {
+					$order->add_order_note(
+						__( 'The order was not marked as paid: the charge has no 3DS authentication and the store does not accept payments without it.', 'pagbank-for-woocommerce' )
+					);
+
+					return 'threeds-unauthenticated-kept';
 				}
 
 				$order->payment_complete( $canonical_charge_id );

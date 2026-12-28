@@ -36,6 +36,7 @@ use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
 use PagBank_WooCommerce\Presentation\OrderStatusApi;
 use PagBank_WooCommerce\Presentation\PaymentGateways;
 use PagBank_WooCommerce\Presentation\SettingsApi;
+use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
 
 define( 'PAGBANK_WOOCOMMERCE_FILE_PATH', __FILE__ );
@@ -79,6 +80,7 @@ add_action(
 	AddressFormatting::get_instance();
 	AdminOrderFields::get_instance();
 	BlocksPaymentMethods::get_instance();
+	ThreeDSAuthentication::get_instance();
 
 	if ( Helpers::is_wcfm_activated() ) {
 		WcfmIntegration::get_instance();

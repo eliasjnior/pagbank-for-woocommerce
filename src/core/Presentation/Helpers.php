@@ -421,4 +421,28 @@ class Helpers {
 
 		wc_add_notice( $message, 'error' );
 	}
+
+	/**
+	 * Whether a new card payment meets the gateway's 3DS requirement.
+	 *
+	 * AUTH_NOT_SUPPORTED carries no authentication id, so it only passes when the
+	 * store accepts payments without 3DS authentication.
+	 *
+	 * @param bool        $threeds_enabled       Whether 3DS is required.
+	 * @param bool        $allow_unauthenticated Whether payments without 3DS authentication are accepted.
+	 * @param string|null $threeds_id            Authentication id posted by the checkout.
+	 * @param string|null $threeds_status        Authentication status posted by the checkout.
+	 */
+	public static function is_threeds_requirement_met(
+		bool $threeds_enabled,
+		bool $allow_unauthenticated,
+		?string $threeds_id,
+		?string $threeds_status
+	): bool {
+		if ( ! $threeds_enabled || ( null !== $threeds_id && '' !== $threeds_id ) ) {
+			return true;
+		}
+
+		return $allow_unauthenticated && ThreeDSAuthentication::AUTH_NOT_SUPPORTED === $threeds_status;
+	}
 }

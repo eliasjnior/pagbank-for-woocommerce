@@ -340,4 +340,66 @@ class WebhookHandlerTest extends TestCase {
 		$this->assertSame( array( array( 'payment_complete', 'CHAR_1' ) ), $order->calls );
 		$this->assertSame( array( 'pagbank_order_completed' ), $GLOBALS['pagbank_test_actions'] );
 	}
+
+	/**
+	 * The checkout cancelled the charge for lacking 3DS authentication and failed the order; its webhooks leave it failed.
+	 *
+	 * @dataProvider card_check_status_provider
+	 *
+	 * @param string $status Charge status.
+	 */
+	public function test_threeds_rejected_charge_is_ignored( string $status ): void {
+		$order = self::order(
+			'failed',
+			array(
+				'_pagbank_threeds_required'           => 'yes',
+				'_pagbank_threeds_status'             => 'NOT_AUTHENTICATED',
+				'_pagbank_threeds_rejected_charge_id' => 'CHAR_1',
+			)
+		);
+
+		$this->assertSame( 'threeds-rejected-ignored', WebhookHandler::apply_charge_status( $order, self::charge( $status ), 'CHAR_1' ) );
+		$this->assertSame( 'failed', $order->status );
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( array(), $GLOBALS['pagbank_test_actions'] );
+	}
+
+	/**
+	 * A PAID webhook racing the checkout, or after a failed cancel, never completes an order that required 3DS.
+	 */
+	public function test_paid_without_threeds_authentication_is_not_completed(): void {
+		$order  = self::order( 'pending', array( '_pagbank_threeds_required' => 'yes' ) );
+		$charge = self::charge( 'PAID' ) + array(
+			'payment_method' => array( 'authentication_method' => array( 'status' => 'NOT_AUTHENTICATED' ) ),
+		);
+
+		$this->assertSame( 'threeds-unauthenticated-kept', WebhookHandler::apply_charge_status( $order, $charge, 'CHAR_1' ) );
+		$this->assertSame( 'pending', $order->status );
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( array(), $GLOBALS['pagbank_test_actions'] );
+	}
+
+	public function test_paid_with_threeds_authentication_completes(): void {
+		$order  = self::order( 'pending', array( '_pagbank_threeds_required' => 'yes' ) );
+		$charge = self::charge( 'PAID' ) + array(
+			'payment_method' => array( 'authentication_method' => array( 'status' => 'AUTHENTICATED' ) ),
+		);
+
+		$this->assertSame( 'completed', WebhookHandler::apply_charge_status( $order, $charge, 'CHAR_1' ) );
+	}
+
+	/**
+	 * After a failed cancel the order is on hold; a later cancel from the PagBank dashboard still cancels it.
+	 */
+	public function test_canceled_after_failed_threeds_cancel_cancels(): void {
+		$order = self::order(
+			'on-hold',
+			array(
+				'_pagbank_threeds_required' => 'yes',
+				'_pagbank_threeds_status'   => 'NOT_AUTHENTICATED',
+			)
+		);
+
+		$this->assertSame( 'cancelled', WebhookHandler::apply_charge_status( $order, self::charge( 'CANCELED', 5000 ), 'CHAR_1' ) );
+	}
 }

@@ -14,7 +14,8 @@ fi
 WP_URL=${WP_URL:-http://wordpress.localhost}
 
 # The stack boots while the dependencies install and the assets build
-mkdir -p logs
+# Docker would create a missing vendor/ as root, and Composer could not write to it
+mkdir -p logs vendor
 docker compose up -d --wait >logs/docker-up.log 2>&1 &
 docker_up=$!
 ./scripts/composer.sh install
@@ -46,6 +47,8 @@ wp config set SCRIPT_DEBUG true --raw
 wp rewrite structure '/%postname%/'
 
 wp plugin install woocommerce --activate
+# The redirect to WooCommerce's setup wizard would silently end the next `wp plugin` command
+wp transient delete _wc_activation_redirect
 wp plugin activate pagbank-for-woocommerce
 
 # Third-party Brazilian checkout fields, installed but inactive so the plugin's own fields are the
@@ -114,6 +117,9 @@ for gateway in $(wp wc payment_gateway list --user=wordpress --field=id | grep '
 		wp option update "woocommerce_${gateway}_settings" '{"enabled":"yes","environment":"sandbox"}' --format=json
 	fi
 done
+
+# One order per payment outcome, 3DS included; each is created once
+wp eval-file wp-content/plugins/pagbank-for-woocommerce/scripts/seed-orders.php
 
 echo "Setup complete: $WP_URL (wordpress / wordpress)"
 

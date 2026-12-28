@@ -5,11 +5,20 @@
  */
 
 import { __ } from "@wordpress/i18n";
-import type { GatewaySettings } from "../../schemas/settings";
-import { SettingsCard } from "../common";
+import { useWatch } from "react-hook-form";
+import { useFormContext } from "../../context";
+import type { GatewaySettings, YesNo } from "../../schemas/settings";
+import { AnimatedField, SettingsCard } from "../common";
 import { FormToggle } from "../form";
 
 export const ThreeDSSection = () => {
+	const { form } = useFormContext();
+
+	const threedsEnabled = useWatch({
+		control: form.control,
+		name: "threeds_enabled" as keyof GatewaySettings,
+	}) as YesNo;
+
 	return (
 		<SettingsCard title={__("3DS authentication", "pagbank-for-woocommerce")}>
 			<div className="pagbank-settings-field">
@@ -22,6 +31,22 @@ export const ThreeDSSection = () => {
 					)}
 				/>
 			</div>
+
+			<AnimatedField visible={threedsEnabled === "yes"}>
+				<div className="pagbank-settings-field">
+					<FormToggle
+						name={"threeds_allow_unauthenticated" as keyof GatewaySettings}
+						label={__(
+							"Accept payments without 3DS authentication (no liability shift)",
+							"pagbank-for-woocommerce",
+						)}
+						help={__(
+							"Accepts cards that are not eligible for 3DS and charges the issuer did not authenticate. These payments have no liability shift: the store bears fraud chargebacks. When off, they are cancelled immediately and the customer is asked to use another card.",
+							"pagbank-for-woocommerce",
+						)}
+					/>
+				</div>
+			</AnimatedField>
 		</SettingsCard>
 	);
 };
