@@ -471,6 +471,75 @@ class LegacyCheckoutFields {
 	}
 
 	/**
+	 * The phone fields that have a country selector: none when the merchant
+	 * turned it off, and never one that another plugin shows or formats.
+	 *
+	 * @param array $state     Detected plugin state and settings, see plugin_state().
+	 * @param bool  $is_blocks Whether it is the Blocks checkout.
+	 *
+	 * @return string[] 'cellphone' and 'phone'.
+	 */
+	public static function resolve_phone_country_fields( array $state, bool $is_blocks ): array {
+		$state['settings'] = CheckoutFieldsSettings::normalize( $state['settings'] ?? null );
+
+		if ( ! $state['settings']['phone_country'] ) {
+			return array();
+		}
+
+		$state['settings']['masks'] = array_fill_keys( array_keys( CheckoutFieldsSettings::MASKS ), true );
+
+		$providers = $is_blocks ? self::resolve_blocks_mask_providers( $state ) : self::resolve_mask_providers( $state );
+
+		return array_values( array_intersect( array( 'cellphone', 'phone' ), array_keys( $providers, self::PROVIDED_BY_PAGBANK, true ) ) );
+	}
+
+	/**
+	 * What the browser needs to show the country selector, with its style, or null
+	 * when no field has it.
+	 *
+	 * @param bool $is_blocks Whether it is the Blocks checkout.
+	 *
+	 * @return array{fields:string[],countries:array<int,array{string,string,string}>,flags:string,labels:array<string,string>}|null
+	 */
+	public static function enqueue_phone_country( bool $is_blocks ): ?array {
+		$fields = self::resolve_phone_country_fields( self::plugin_state(), $is_blocks );
+
+		if ( ! $fields ) {
+			return null;
+		}
+
+		wp_enqueue_style(
+			'pagbank-phone-country',
+			plugins_url( 'dist/styles/public/phone-country.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			array(),
+			PAGBANK_WOOCOMMERCE_VERSION
+		);
+
+		$names     = array_map( 'html_entity_decode', WC()->countries->get_countries() );
+		$countries = array();
+
+		// The most used one comes first; WooCommerce sorts the others by name.
+		foreach ( array( 'BR' => $names['BR'] ?? 'Brasil' ) + $names as $code => $name ) {
+			$calling_code = Helpers::filter_only_numbers( (string) WC()->countries->get_country_calling_code( $code ) );
+
+			if ( '' !== $calling_code ) {
+				$countries[] = array( (string) $code, (string) $name, $calling_code );
+			}
+		}
+
+		return array(
+			'fields'    => $fields,
+			'countries' => $countries,
+			'flags'     => plugins_url( 'dist/images/flags/', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			'labels'    => array(
+				'country' => __( 'Country of the phone', 'pagbank-for-woocommerce' ),
+				'search'  => __( 'Search by country or code', 'pagbank-for-woocommerce' ),
+				'empty'   => __( 'No country found.', 'pagbank-for-woocommerce' ),
+			),
+		);
+	}
+
+	/**
 	 * Read the third-party plugin state and the store settings from WordPress.
 	 *
 	 * @return array The state consumed by resolve_providers().
@@ -1277,6 +1346,7 @@ class LegacyCheckoutFields {
 		$will_add_document = self::is_ours( 'document' );
 		$masks             = array_keys( self::resolve_mask_providers( self::plugin_state() ), self::PROVIDED_BY_PAGBANK, true );
 		$lookup            = PostcodeLookup::script_config();
+		$phone             = self::enqueue_phone_country( false );
 		$address_fields    = array_values( array_filter( array( 'number', 'neighborhood', 'cellphone' ), array( self::class, 'is_ours' ) ) );
 
 		$extras            = array();
@@ -1290,7 +1360,7 @@ class LegacyCheckoutFields {
 			}
 		}
 
-		if ( ! $will_add_document && ! $address_fields && ! $extras && ! $masks && ! $lookup ) {
+		if ( ! $will_add_document && ! $address_fields && ! $extras && ! $masks && ! $lookup && ! $phone ) {
 			return;
 		}
 
@@ -1314,6 +1384,7 @@ class LegacyCheckoutFields {
 			'document'          => $will_add_document,
 			'masks'             => $masks,
 			'lookup'            => $lookup,
+			'phone'             => $phone,
 			'person_type'       => (string) self::resolve_person_type( self::plugin_state() ),
 			'address_fields'    => $address_fields,
 			'company'           => ! self::company_is_for_everyone(),

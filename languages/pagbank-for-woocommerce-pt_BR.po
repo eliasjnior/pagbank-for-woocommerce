@@ -64,7 +64,6 @@ msgstr "Habilitar/Desabilitar"
 msgid "Enable Apple Pay"
 msgstr "Habilitar Apple Pay"
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Gateways/BoletoPaymentGateway.php
 #: src/core/Gateways/CheckoutPaymentGateway.php
@@ -73,6 +72,7 @@ msgstr "Habilitar Apple Pay"
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Environment"
 msgstr "Ambiente"
 
@@ -87,7 +87,6 @@ msgstr "Ambiente"
 msgid "This sets the sandbox or production environment."
 msgstr "Isso irá definir o ambiente de testes ou produção."
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Gateways/BoletoPaymentGateway.php
 #: src/core/Gateways/CheckoutPaymentGateway.php
@@ -98,10 +97,10 @@ msgstr "Isso irá definir o ambiente de testes ou produção."
 #: src/core/Gateways/PixPaymentGateway.php
 #: src/core/Presentation/ConnectHealth.php
 #: src/core/Presentation/OrderErrorAlerts.php
+#: dist/admin/gateway-settings.js
 msgid "Sandbox (testing)"
 msgstr "Sandbox (testes)"
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Gateways/BoletoPaymentGateway.php
 #: src/core/Gateways/CheckoutPaymentGateway.php
@@ -112,6 +111,7 @@ msgstr "Sandbox (testes)"
 #: src/core/Gateways/PixPaymentGateway.php
 #: src/core/Presentation/ConnectHealth.php
 #: src/core/Presentation/OrderErrorAlerts.php
+#: dist/admin/gateway-settings.js
 msgid "Production"
 msgstr "Produção"
 
@@ -137,7 +137,6 @@ msgstr "Conta PagBank"
 msgid "Connect your PagBank account to accept payments."
 msgstr "Conecte a sua conta PagBank para aceitar pagamentos."
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Gateways/BoletoPaymentGateway.php
 #: src/core/Gateways/CheckoutPaymentGateway.php
@@ -146,6 +145,7 @@ msgstr "Conecte a sua conta PagBank para aceitar pagamentos."
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Title"
 msgstr "Título"
 
@@ -160,14 +160,13 @@ msgstr "Título"
 msgid "This controls the title the customer sees during checkout."
 msgstr "Isso irá controlar o título que o cliente verá durante o checkout."
 
-#: dist/admin/gateway-settings.js
-#: dist/admin/general-settings.js
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
+#: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 msgid "Apple Pay"
 msgstr "Apple Pay"
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Gateways/BoletoPaymentGateway.php
 #: src/core/Gateways/CheckoutPaymentGateway.php
@@ -176,6 +175,7 @@ msgstr "Apple Pay"
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Description"
 msgstr "Descrição"
 
@@ -314,10 +314,10 @@ msgstr "Aceite pagamentos via boleto bancário com vencimento configurável. O b
 msgid "Enable boleto"
 msgstr "Habilitar boleto"
 
-#: dist/admin/gateway-settings.js
-#: dist/admin/general-settings.js
 #: src/core/Gateways/BoletoPaymentGateway.php
 #: src/core/Presentation/Blocks/BoletoBlocksSupport.php
+#: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 msgid "Boleto"
 msgstr "Boleto"
 
@@ -326,8 +326,8 @@ msgstr "Boleto"
 msgid "The boleto will be generated as soon as you place the order."
 msgstr "O boleto será gerado assim que você finalizar o pedido."
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/BoletoPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Days until due"
 msgstr "Dias para vencimento"
 
@@ -339,10 +339,10 @@ msgstr "Isso irá controlar quantos dias após gerar o boleto ele irá vencer."
 msgid "Awaiting boleto payment."
 msgstr "Aguardando pagamento do boleto."
 
-#: dist/admin/gateway-settings.js
-#: dist/admin/general-settings.js
 #: src/core/Gateways/CheckoutPaymentGateway.php
 #: src/core/Presentation/Blocks/CheckoutBlocksSupport.php
+#: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 msgid "Checkout PagBank"
 msgstr "Checkout PagBank"
 
@@ -388,12 +388,12 @@ msgstr "Aceite pagamentos via cartão de crédito em checkout transparente, com 
 msgid "Enable credit card"
 msgstr "Habilitar cartão de crédito"
 
-#: dist/admin/gateway-settings.js
-#: dist/admin/general-settings.js
-#: dist/public/blocks/checkout-credit-card.js
 #: src/core/Gateways/CreditCardPaymentGateway.php
 #: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
 #: src/core/Presentation/Hooks.php
+#: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
+#: dist/public/blocks/checkout-credit-card.js
 msgid "Credit card"
 msgstr "Cartão de crédito"
 
@@ -401,8 +401,8 @@ msgstr "Cartão de crédito"
 msgid "Fill in your credit card details in the form below:"
 msgstr "Preencha os dados do seu cartão de crédito no formulário abaixo:"
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Installment payments"
 msgstr "Parcelamento"
 
@@ -414,8 +414,8 @@ msgstr "Ativar parcelamento"
 msgid "This enables installments during checkout."
 msgstr "Isso irá habilitar o parcelamento durante o checkout."
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Maximum installments"
 msgstr "Máximo de parcelas"
 
@@ -435,8 +435,8 @@ msgstr "Ativar repasse de juros"
 msgid "This passes the installment interest on to the customer during checkout. By default, installments are interest-free. This unlocks the option to set the number of interest-free installments."
 msgstr "Isso irá ativar o repasse de juros durante o checkout. Por padrão as parcelas serão sem juros. Isso irá liberar a opção de definir a quantidade de parcelas sem juros."
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Maximum interest-free installments"
 msgstr "Máximo de parcelas sem juros"
 
@@ -444,13 +444,13 @@ msgstr "Máximo de parcelas sem juros"
 msgid "This sets the number of installments that will be interest-free."
 msgstr "Isso irá definir a quantidade de parcelas que serão sem juros."
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "3DS authentication"
 msgstr "Autenticação 3DS"
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Enable 3DS authentication"
 msgstr "Habilitar autenticação 3DS"
 
@@ -462,13 +462,13 @@ msgstr "Adiciona uma camada extra de segurança e transfere a responsabilidade d
 msgid "Payments without 3DS authentication"
 msgstr "Pagamentos sem autenticação 3DS"
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Accept payments without 3DS authentication (no liability shift)"
 msgstr "Aceitar pagamentos sem autenticação 3DS (sem transferência de responsabilidade)"
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Accepts cards that are not eligible for 3DS and charges the issuer did not authenticate. These payments have no liability shift: the store bears fraud chargebacks. When off, they are cancelled immediately and the customer is asked to use another card."
 msgstr "Aceita cartões não elegíveis ao 3DS e cobranças que o emissor não autenticou. Nesses pagamentos não há transferência de responsabilidade: chargebacks por fraude ficam com a loja. Desativado, esses pagamentos são cancelados na hora e o cliente é orientado a usar outro cartão."
 
@@ -496,6 +496,9 @@ msgstr "Somente uma vez por cartão"
 msgid "Fields not found."
 msgstr "Campos não encontrados."
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
 #: dist/public/blocks/checkout-checkout.js
@@ -504,12 +507,12 @@ msgstr "Campos não encontrados."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "Invalid public key."
 msgstr "Chave pública inválida."
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
 #: dist/public/blocks/checkout-checkout.js
@@ -518,12 +521,12 @@ msgstr "Chave pública inválida."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "Invalid cardholder name."
 msgstr "Nome do titular do cartão inválido."
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
 #: dist/public/blocks/checkout-checkout.js
@@ -532,12 +535,12 @@ msgstr "Nome do titular do cartão inválido."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "Invalid card number."
 msgstr "Número do cartão inválido."
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
 #: dist/public/blocks/checkout-checkout.js
@@ -546,12 +549,12 @@ msgstr "Número do cartão inválido."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "Invalid card expiry date."
 msgstr "Data de expiração do cartão inválida."
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
 #: dist/public/blocks/checkout-checkout.js
@@ -560,12 +563,12 @@ msgstr "Data de expiração do cartão inválida."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "Invalid security code."
 msgstr "Código de segurança do cartão inválido."
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
 #: dist/public/blocks/checkout-checkout.js
@@ -574,12 +577,12 @@ msgstr "Código de segurança do cartão inválido."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "Encrypted card not found."
 msgstr "O cartão criptografado não foi encontrado."
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
 #: dist/public/blocks/checkout-checkout.js
@@ -588,12 +591,12 @@ msgstr "O cartão criptografado não foi encontrado."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "Card BIN not found."
 msgstr "O bin do cartão não foi encontrado."
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
 #: dist/public/blocks/checkout-checkout.js
@@ -602,12 +605,12 @@ msgstr "O bin do cartão não foi encontrado."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "Unable to start card validation. Please try again."
 msgstr "Não foi possível iniciar a validação do cartão. Tente novamente."
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
 #: dist/public/blocks/checkout-checkout.js
@@ -616,9 +619,6 @@ msgstr "Não foi possível iniciar a validação do cartão. Tente novamente."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "Unable to validate your card. Please try again or use a different card."
 msgstr "Não foi possível validar seu cartão. Tente novamente ou utilize outro cartão."
 
@@ -626,6 +626,9 @@ msgstr "Não foi possível validar seu cartão. Tente novamente ou utilize outro
 msgid "This card cannot be used. Please use a different payment method."
 msgstr "Este cartão não pode ser utilizado. Use outro método de pagamento."
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
 #: dist/public/blocks/checkout-checkout.js
@@ -634,12 +637,12 @@ msgstr "Este cartão não pode ser utilizado. Use outro método de pagamento."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "The cellphone number is not valid."
 msgstr "O celular informado não é válido."
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/public/blocks/checkout-apple-pay.js
 #: dist/public/blocks/checkout-boleto.js
 #: dist/public/blocks/checkout-checkout.js
@@ -648,9 +651,6 @@ msgstr "O celular informado não é válido."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "The card cannot be authenticated. Please use a different payment method."
 msgstr "O cartão não pode ser autenticado. Use outro método de pagamento."
 
@@ -693,9 +693,9 @@ msgid "Oops, there was an error with the payment token."
 msgstr "Ops, houve um erro com o token de pagamento."
 
 #. translators: %1$d: number of installments, %2$s: installment value.
-#: dist/public/blocks/checkout-credit-card.js
 #: src/core/Gateways/CreditCardPaymentGateway.php
 #: src/core/Presentation/ApiHelpers.php
+#: dist/public/blocks/checkout-credit-card.js
 #, js-format,php-format
 msgid "%1$dx of %2$s interest-free"
 msgstr "%1$dx de %2$s sem juros"
@@ -745,15 +745,15 @@ msgstr "Para verificar o cartão, cobramos %s e reembolsamos em seguida."
 msgid "Card protected by"
 msgstr "Cartão protegido por"
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
 #: dist/public/blocks/checkout-credit-card.js
 #: dist/public/blocks/checkout-debit-card.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "CVV"
 msgstr "CVV"
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
 #: dist/public/blocks/checkout-credit-card.js
 #: dist/public/blocks/checkout-debit-card.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Card number"
 msgstr "Número do cartão"
 
@@ -770,16 +770,16 @@ msgstr "Nome impresso no cartão"
 msgid "As shown on the card"
 msgstr "Como está no cartão"
 
+#: src/core/Gateways/CreditCardPaymentGateway.php
 #: dist/public/blocks/checkout-credit-card.js
 #: dist/public/blocks/checkout-debit-card.js
-#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Expiry"
 msgstr "Validade"
 
-#: dist/public/blocks/checkout-credit-card.js
-#: dist/public/blocks/checkout-debit-card.js
 #: src/core/Gateways/CreditCardPaymentGateway.php
 #: src/core/Gateways/Traits/CardFormTrait.php
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
 msgid "MM/YY"
 msgstr "MM/AA"
 
@@ -846,13 +846,13 @@ msgid "PagBank has not refunded charge %s yet, used only to validate the card. T
 msgstr "O PagBank ainda não estornou a cobrança %s, usada apenas para validar o cartão. O plugin continuará tentando nas próximas horas."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "There was an error with the payment. Please contact support."
+msgstr "Houve um erro no pagamento. Por favor, entre em contato com o suporte."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
 #: src/core/Presentation/WebhookHandler.php
 msgid "PagBank is reviewing the transaction."
 msgstr "O PagBank está analisando a transação."
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "There was an error with the payment. Please contact support."
-msgstr "Houve um erro no pagamento. Por favor, entre em contato com o suporte."
 
 #. translators: 1: charge ID, 2: installments, 3: card brand, 4: card last 4 digits, 5: PagBank charge URL.
 #: src/core/Gateways/CreditCardPaymentGateway.php
@@ -865,32 +865,6 @@ msgstr "<b>Cobrança:</b> %1$s<br><b>Parcelas:</b> %2$d<br><b>Bandeira do cartã
 #, php-format
 msgid "3DS authentication: %s"
 msgstr "Autenticação 3DS: %s"
-
-#. translators: 1: charge ID, 2: description of the 3DS outcome.
-#: src/core/Presentation/ChargeRefund.php
-#, php-format
-msgid "Payment refused for lacking 3DS authentication, but charge %1$s could not be cancelled at PagBank. Cancel it in the PagBank dashboard or refund this order. %2$s"
-msgstr "Pagamento não aceito por falta de autenticação 3DS, mas não foi possível cancelar a cobrança %1$s no PagBank. Cancele-a pelo painel do PagBank ou reembolse este pedido. %2$s"
-
-#. translators: %s: charge ID.
-#: src/core/Presentation/ChargeRefund.php
-#, php-format
-msgid "Charge %s, used only to validate the card, could not be refunded. Refund it in the PagBank dashboard."
-msgstr "Não foi possível estornar a cobrança %s, usada apenas para validar o cartão. Faça o estorno no painel do PagBank."
-
-#. translators: %s: charge ID.
-#: src/core/Presentation/ChargeRefund.php
-#, php-format
-msgid "Charge %s, used only to validate the card, was refunded."
-msgstr "A cobrança %s, usada apenas para validar o cartão, foi estornada."
-
-#: src/core/Presentation/ChargeRefund.php
-msgid "PagBank did not refund this amount because of an earlier attempt. Nothing was refunded now; try again."
-msgstr "O PagBank não estornou este valor por causa de uma tentativa anterior. Nada foi estornado agora; tente novamente."
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "We could not complete the payment with this card. If the amount shows up on your statement, it will be reversed. Please use another card or payment method."
-msgstr "Não foi possível concluir o pagamento com este cartão. Se o valor aparecer na sua fatura, ele será estornado. Use outro cartão ou outra forma de pagamento."
 
 #. translators: 1: charge ID, 2: description of the 3DS outcome.
 #: src/core/Gateways/CreditCardPaymentGateway.php
@@ -908,6 +882,10 @@ msgstr "O banco emissor não autenticou este cartão e o pagamento não foi acei
 #, php-format
 msgid "Payment refused for lacking 3DS authentication. PagBank has not cancelled charge %1$s yet; the plugin will keep trying for the next hours. %2$s"
 msgstr "Pagamento recusado por falta de autenticação 3DS. O PagBank ainda não cancelou a cobrança %1$s; o plugin continuará tentando nas próximas horas. %2$s"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "We could not complete the payment with this card. If the amount shows up on your statement, it will be reversed. Please use another card or payment method."
+msgstr "Não foi possível concluir o pagamento com este cartão. Se o valor aparecer na sua fatura, ele será estornado. Use outro cartão ou outra forma de pagamento."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Payment token not found."
@@ -941,11 +919,11 @@ msgstr "Aceite pagamentos via cartão de débito em checkout transparente. A aut
 msgid "Enable debit card"
 msgstr "Habilitar cartão de débito"
 
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 #: dist/admin/gateway-settings.js
 #: dist/admin/general-settings.js
 #: dist/public/blocks/checkout-debit-card.js
-#: src/core/Gateways/DebitCardPaymentGateway.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
 msgid "Debit card"
 msgstr "Cartão de débito"
 
@@ -969,10 +947,10 @@ msgstr "Aceite pagamentos via Google Pay através do PagBank."
 msgid "Enable Google Pay"
 msgstr "Habilitar Google Pay"
 
-#: dist/admin/gateway-settings.js
-#: dist/admin/general-settings.js
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
+#: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 msgid "Google Pay"
 msgstr "Google Pay"
 
@@ -980,8 +958,8 @@ msgstr "Google Pay"
 msgid "Pay quickly and securely with Google Pay."
 msgstr "Pague de forma rápida e segura com o Google Pay."
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/GooglePayPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Google merchant ID"
 msgstr "ID do comerciante do Google"
 
@@ -989,13 +967,13 @@ msgstr "ID do comerciante do Google"
 msgid "Merchant ID shown in the Google Pay & Wallet Console. Required in production."
 msgstr "ID do comerciante exibido no Google Pay & Wallet Console. Obrigatório em produção."
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/GooglePayPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Card authentication"
 msgstr "Autenticação do cartão"
 
-#: dist/admin/gateway-settings.js
 #: src/core/Gateways/GooglePayPaymentGateway.php
+#: dist/admin/gateway-settings.js
 msgid "Accept only cards authenticated by the device"
 msgstr "Aceitar somente cartões autenticados pelo aparelho"
 
@@ -1011,10 +989,10 @@ msgstr "O token do Google Pay não foi encontrado. Por favor, tente novamente."
 msgid "The store must use HTTPS (SSL) to accept Google Pay payments."
 msgstr "A loja precisa usar HTTPS (SSL) para aceitar pagamentos via Google Pay."
 
-#: dist/admin/gateway-settings.js
-#: dist/admin/general-settings.js
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Presentation/Blocks/PayWithPagBankBlocksSupport.php
+#: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 msgid "Pay with PagBank"
 msgstr "Pagar com PagBank"
 
@@ -1046,10 +1024,10 @@ msgstr "Aceite pagamentos via Pix com QR code e código copia e cola exibidos na
 msgid "Enable Pix"
 msgstr "Habilitar Pix"
 
-#: dist/admin/gateway-settings.js
-#: dist/admin/general-settings.js
 #: src/core/Gateways/PixPaymentGateway.php
 #: src/core/Presentation/Blocks/PixBlocksSupport.php
+#: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 msgid "Pix"
 msgstr "Pix"
 
@@ -1187,19 +1165,6 @@ msgstr "PagBank: o vendedor %1$d recebeu pelo split %2$s a menos que a comissão
 msgid "Link not found."
 msgstr "Link não encontrado."
 
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgctxt "address number"
-msgid "Number"
-msgstr "Número"
-
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "Neighborhood"
-msgstr "Bairro"
-
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "Person type"
-msgstr "Tipo de pessoa"
-
 #: src/core/Presentation/AdminOrderFields.php
 msgctxt "empty select option"
 msgid "Select"
@@ -1218,52 +1183,6 @@ msgstr "Pessoa física"
 msgctxt "person type"
 msgid "Company"
 msgstr "Pessoa jurídica"
-
-#: dist/admin/general-settings.js
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "CPF"
-msgstr "CPF"
-
-#: dist/admin/general-settings.js
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "CNPJ"
-msgstr "CNPJ"
-
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "Legal name"
-msgstr "Razão Social"
-
-#: dist/admin/general-settings.js
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "Cellphone"
-msgstr "Celular"
-
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "ICMS taxpayer"
-msgstr "Contribuinte de ICMS"
-
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "State registration (IE)"
-msgstr "Inscrição Estadual (IE)"
-
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "Municipal registration (IM)"
-msgstr "Inscrição Municipal (IM)"
-
-#: dist/admin/general-settings.js
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "RG"
-msgstr "RG"
-
-#: dist/admin/general-settings.js
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "Date of birth"
-msgstr "Data de nascimento"
-
-#: dist/admin/general-settings.js
-#: src/core/Presentation/CheckoutFieldsSettings.php
-msgid "Gender"
-msgstr "Gênero"
 
 #: src/core/Presentation/Api.php
 msgid "The environment is invalid."
@@ -1345,6 +1264,625 @@ msgstr "O reembolso de %1$s não foi feito. %2$s"
 #: src/core/Presentation/ApiHelpers.php
 msgid "An error occurred while trying to process the refund."
 msgstr "Houve um erro ao tentar realizar o reembolso."
+
+#. translators: %s: error description and code from PagBank
+#: src/core/Presentation/ApiHelpers.php
+#, php-format
+msgid "PagBank declined the refund: %s"
+msgstr "O PagBank recusou o reembolso: %s"
+
+#. translators: 1: what went wrong and what to do, 2: PagBank error details
+#. translators: 1: what the admin must do, 2: PagBank error details
+#: src/core/Presentation/ApiHelpers.php
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "%1$s PagBank error: %2$s"
+msgstr "%1$s Erro do PagBank: %2$s"
+
+#: src/core/Presentation/ApplePayApi.php
+msgid "You connected another PagBank account after downloading the request file. Download it again and create a new certificate."
+msgstr "Você conectou outra conta PagBank depois de baixar o arquivo de solicitação. Baixe-o novamente e crie um novo certificado."
+
+#: src/core/Presentation/ApplePayApi.php
+msgid "This is not the domain association file. Upload it as downloaded from the Apple Developer portal."
+msgstr "Este não é o arquivo de associação do domínio. Envie-o como foi baixado do portal Apple Developer."
+
+#: src/core/Presentation/ApplePayApi.php
+msgid "the address returns other contents. Save the settings with this environment selected, or remove an old file from the .well-known folder"
+msgstr "o endereço retorna outro conteúdo. Salve as configurações com este ambiente selecionado ou remova um arquivo antigo da pasta .well-known"
+
+#. translators: %s: reason.
+#: src/core/Presentation/ApplePayApi.php
+#, php-format
+msgid "Apple will not be able to verify the domain: %s."
+msgstr "A Apple não conseguirá verificar o domínio: %s."
+
+#. translators: %s: error.
+#: src/core/Presentation/ApplePayApi.php
+#, php-format
+msgid "PagBank refused the request (%s). Try again, and check the payment method logs if it continues."
+msgstr "O PagBank recusou a solicitação (%s). Tente novamente e, se continuar, consulte os logs do método de pagamento."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The server could not generate the certificate request. Ask your hosting provider to check the PHP OpenSSL extension."
+msgstr "O servidor não conseguiu gerar a solicitação do certificado. Peça à sua hospedagem para verificar a extensão OpenSSL do PHP."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "This file is not a valid certificate. Upload the .cer file downloaded from the Apple Developer portal."
+msgstr "Este arquivo não é um certificado válido. Envie o arquivo .cer baixado do portal Apple Developer."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "This certificate does not belong to an Apple Merchant ID. Create it inside the Merchant ID, in the Apple Developer portal."
+msgstr "Este certificado não pertence a um Merchant ID da Apple. Crie-o dentro do Merchant ID, no portal Apple Developer."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "This certificate has expired. Create a new one in the Apple Developer portal."
+msgstr "Este certificado expirou. Crie um novo no portal Apple Developer."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "Download the request file here first, and use it to create the certificate at Apple."
+msgstr "Primeiro baixe aqui o arquivo de solicitação e use-o para criar o certificado na Apple."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The certificates are swapped: this file belongs to the other certificate step."
+msgstr "Os certificados estão trocados: este arquivo pertence à outra etapa de certificado."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "This certificate was not created from the request file downloaded here. Create it again at Apple with that file."
+msgstr "Este certificado não foi criado a partir do arquivo de solicitação baixado aqui. Crie-o novamente na Apple com esse arquivo."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The payment processing certificate is missing."
+msgstr "Falta o certificado de processamento de pagamento."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The payment processing certificate has expired."
+msgstr "O certificado de processamento de pagamento expirou."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The payment processing certificate belongs to another PagBank account. Create one for the connected account."
+msgstr "O certificado de processamento de pagamento pertence a outra conta PagBank. Crie um para a conta conectada."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The merchant identity certificate is missing."
+msgstr "Falta o certificado de identidade do comerciante."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The merchant identity certificate has expired."
+msgstr "O certificado de identidade do comerciante expirou."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The two certificates belong to different Apple Merchant IDs. Create both in the same one."
+msgstr "Os dois certificados pertencem a Merchant IDs diferentes da Apple. Crie ambos no mesmo."
+
+#: src/core/Presentation/ApplePaySetup.php
+#, php-format
+msgid "An Apple Pay certificate expired on %s, and the method is hidden at checkout. Renew it in the settings."
+msgstr "Um certificado do Apple Pay expirou em %s, e o método está oculto no checkout. Renove-o nas configurações."
+
+#: src/core/Presentation/ApplePaySetup.php
+#, php-format
+msgid "An Apple Pay certificate expires on %s. Renew it in the settings, or the method will be hidden at checkout."
+msgstr "Um certificado do Apple Pay expira em %s. Renove-o nas configurações, ou o método ficará oculto no checkout."
+
+#: src/core/Presentation/ApplePaySetup.php
+#: src/core/Presentation/ConnectHealth.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank for WooCommerce:"
+msgstr "PagBank para WooCommerce:"
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "Renew certificate"
+msgstr "Renovar certificado"
+
+#: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
+msgid "Unable to get the Apple Pay payment token."
+msgstr "Não foi possível obter o token de pagamento do Apple Pay."
+
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/Helpers.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Invalid CPF. Please check the digits you entered."
+msgstr "CPF inválido. Verifique os dígitos informados."
+
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/Helpers.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Invalid CNPJ. Please check the digits you entered."
+msgstr "CNPJ inválido. Verifique os dígitos informados."
+
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Invalid cellphone number."
+msgstr "Número de celular inválido."
+
+#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Select an option"
+msgstr "Selecione uma opção"
+
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "Failed to load installments. Please try again."
+msgstr "Erro ao carregar parcelas. Tente novamente."
+
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
+msgid "This card cannot be authenticated. Please use a different payment method."
+msgstr "Este cartão não pode ser autenticado. Use outro método de pagamento."
+
+#: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
+msgid "Google Pay is not available on this device or browser."
+msgstr "O Google Pay não está disponível neste dispositivo ou navegador."
+
+#: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
+msgid "Unable to get the Google Pay payment token."
+msgstr "Não foi possível obter o token de pagamento do Google Pay."
+
+#: src/core/Presentation/Blocks/PayWithPagBankBlocksSupport.php
+msgid "Pay with your PagBank account: balance, credit in full or in installments."
+msgstr "Pague usando sua conta PagBank: saldo, crédito à vista ou parcelado."
+
+#. translators: %s: store name.
+#: src/core/Presentation/CardCheck.php
+#, php-format
+msgid "[%s] Refund a card verification charge in PagBank"
+msgstr "[%s] Reembolse uma cobrança de verificação de cartão no PagBank"
+
+#. translators: 1: charge amount, 2: PagBank charge id.
+#: src/core/Presentation/CardCheck.php
+#, php-format
+msgid "A customer added a card in My Account and the %1$s charge that verifies it could not be refunded automatically. Refund charge %2$s in the PagBank dashboard."
+msgstr "Um cliente adicionou um cartão em Minha conta e a cobrança de %1$s que o verifica não pôde ser reembolsada automaticamente. Reembolse a cobrança %2$s no painel do PagBank."
+
+#: src/core/Presentation/ChargeRefund.php
+msgid "PagBank may have already refunded this amount in an earlier attempt. Check the charge in the PagBank dashboard before refunding again."
+msgstr "O PagBank pode já ter estornado este valor em uma tentativa anterior. Confira a cobrança no painel do PagBank antes de estornar de novo."
+
+#. translators: %s: charge ID.
+#: src/core/Presentation/ChargeRefund.php
+#, php-format
+msgid "The plugin stopped trying to cancel charge %s, because the order was accepted without 3DS authentication."
+msgstr "O plugin parou de tentar cancelar a cobrança %s, porque o pedido foi aceito sem autenticação 3DS."
+
+#. translators: 1: charge ID, 2: description of the 3DS outcome.
+#: src/core/Presentation/ChargeRefund.php
+#, php-format
+msgid "Payment refused for lacking 3DS authentication, but charge %1$s could not be cancelled at PagBank. Cancel it in the PagBank dashboard or refund this order. %2$s"
+msgstr "Pagamento não aceito por falta de autenticação 3DS, mas não foi possível cancelar a cobrança %1$s no PagBank. Cancele-a pelo painel do PagBank ou reembolse este pedido. %2$s"
+
+#. translators: %s: charge ID.
+#: src/core/Presentation/ChargeRefund.php
+#, php-format
+msgid "Charge %s, used only to validate the card, could not be refunded. Refund it in the PagBank dashboard."
+msgstr "Não foi possível estornar a cobrança %s, usada apenas para validar o cartão. Faça o estorno no painel do PagBank."
+
+#. translators: %s: charge ID.
+#: src/core/Presentation/ChargeRefund.php
+#, php-format
+msgid "Charge %s, used only to validate the card, was refunded."
+msgstr "A cobrança %s, usada apenas para validar o cartão, foi estornada."
+
+#: src/core/Presentation/ChargeRefund.php
+msgid "PagBank did not refund this amount because of an earlier attempt. Nothing was refunded now; try again."
+msgstr "O PagBank não estornou este valor por causa de uma tentativa anterior. Nada foi estornado agora; tente novamente."
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+msgid "Person type"
+msgstr "Tipo de pessoa"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+#: dist/admin/general-settings.js
+msgid "CPF"
+msgstr "CPF"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+#: dist/admin/general-settings.js
+msgid "CNPJ"
+msgstr "CNPJ"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+msgid "Legal name"
+msgstr "Razão Social"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+msgctxt "address number"
+msgid "Number"
+msgstr "Número"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+msgid "Neighborhood"
+msgstr "Bairro"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+#: dist/admin/general-settings.js
+msgid "Cellphone"
+msgstr "Celular"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+msgid "ICMS taxpayer"
+msgstr "Contribuinte de ICMS"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+msgid "State registration (IE)"
+msgstr "Inscrição Estadual (IE)"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+msgid "Municipal registration (IM)"
+msgstr "Inscrição Municipal (IM)"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+#: dist/admin/general-settings.js
+msgid "RG"
+msgstr "RG"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+#: dist/admin/general-settings.js
+msgid "Date of birth"
+msgstr "Data de nascimento"
+
+#: src/core/Presentation/CheckoutFieldsSettings.php
+#: dist/admin/general-settings.js
+msgid "Gender"
+msgstr "Gênero"
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "The request is invalid. Please try again. If the problem persists, contact support."
+msgstr "A requisição é inválida. Por favor, tente novamente. Caso o problema persista, entre em contato com o suporte."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "The application is not authorized. Please contact support."
+msgstr "A aplicação não está autorizada. Por favor, entre em contato com o suporte."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Access denied. You need to authorize access to continue."
+msgstr "Acesso negado. Você precisa autorizar o acesso para continuar."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Unsupported response type. Please contact support."
+msgstr "Tipo de resposta não suportado. Por favor, entre em contato com o suporte."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Invalid scope. Please contact support."
+msgstr "Escopo inválido. Por favor, entre em contato com o suporte."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "PagBank server error. Please try again later."
+msgstr "Erro no servidor do PagBank. Por favor, tente novamente mais tarde."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "The service is temporarily unavailable. Please try again later."
+msgstr "O serviço está temporariamente indisponível. Por favor, tente novamente mais tarde."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "An error occurred during authentication. Please try again."
+msgstr "Ocorreu um erro durante a autenticação. Por favor, tente novamente."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Authorization code not received. Please try again."
+msgstr "Código de autorização não recebido. Por favor, tente novamente."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Error authorizing the application. Please try again."
+msgstr "Erro ao autorizar a aplicação. Por favor, tente novamente."
+
+#: src/core/Presentation/ConnectAjaxApi.php
+msgid "Error getting the public key. Please try again."
+msgstr "Erro ao obter a chave pública. Por favor, tente novamente."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "The PagBank connection has expired and could not be renewed."
+msgstr "A conexão com o PagBank expirou e não pôde ser renovada."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "The PagBank payment methods have been disabled at checkout."
+msgstr "Os métodos de pagamento do PagBank foram desativados no checkout."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "Reconnect your account to start receiving payments again."
+msgstr "Reconecte a sua conta para voltar a receber pagamentos."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "PagBank refused to renew the connection to your account."
+msgstr "O PagBank recusou a renovação da conexão da sua conta."
+
+#. translators: %s: date the PagBank connection expires
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "Payments keep working until %s; after that, the PagBank payment methods will be disabled at checkout."
+msgstr "Os pagamentos continuam funcionando até %s; depois disso, os métodos de pagamento do PagBank serão desativados no checkout."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "Reconnect your account to avoid the interruption."
+msgstr "Reconecte a sua conta para evitar a interrupção."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "The PagBank connection could not be renewed. It will be retried automatically."
+msgstr "Não foi possível renovar a conexão com o PagBank. Uma nova tentativa será feita automaticamente."
+
+#. translators: %s: date the PagBank connection expires
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "If the problem persists until %s, the PagBank payment methods will be disabled at checkout."
+msgstr "Se o problema persistir até %s, os métodos de pagamento do PagBank serão desativados no checkout."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "If it keeps failing, reconnect your account."
+msgstr "Se continuar, reconecte a sua conta."
+
+#. translators: 1: environment name, 2: error message
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "Environment: %1$s. Error: %2$s"
+msgstr "Ambiente: %1$s. Erro: %2$s"
+
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "[%s] Action required: reconnect your PagBank account"
+msgstr "[%s] Ação necessária: reconecte a sua conta do PagBank"
+
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "[%s] The PagBank connection could not be renewed"
+msgstr "[%s] Falha ao renovar a conexão com o PagBank"
+
+#. translators: %s: URL of the PagBank settings page
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "To reconnect, go to: %s"
+msgstr "Para reconectar, acesse: %s"
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "The details are in the \"pagbank_oauth\" log under WooCommerce > Status > Logs."
+msgstr "Os detalhes ficam no log \"pagbank_oauth\" em WooCommerce > Status > Logs."
+
+#: src/core/Presentation/ConnectHealth.php
+#: src/core/Presentation/OrderErrorAlerts.php
+#: dist/admin/gateway-settings.js
+msgid "Reconnect to PagBank"
+msgstr "Reconectar ao PagBank"
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The payment was not authorized. Try again with another card or choose another payment method."
+msgstr "O pagamento não foi autorizado. Tente novamente com outro cartão ou escolha outra forma de pagamento."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The payment could not be authorized right now. Try again in a few minutes or use another card."
+msgstr "O pagamento não foi autorizado no momento. Tente novamente em alguns minutos ou use outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The payment could not be completed with this method right now. Choose another payment method."
+msgstr "Não foi possível concluir o pagamento com este método no momento. Escolha outra forma de pagamento."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The card issuer did not authorize the payment. Contact your card's customer service or use another card."
+msgstr "O pagamento não foi autorizado pelo banco emissor do cartão. Entre em contato com a central do seu cartão ou use outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The problem is in the store's PagBank account, not in the customer's card. Contact PagBank support with the code and the charge in this note."
+msgstr "O problema está na conta PagBank da loja, não no cartão do cliente. Entre em contato com o suporte do PagBank informando o código e a cobrança desta nota."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "Declined by PagBank's antifraud. Do not disclose this reason to the customer; ask them to use another card or another payment method. If you know the customer and believe the purchase is legitimate, contact PagBank support."
+msgstr "Recusado pelo antifraude do PagBank. Não revele esse motivo ao cliente; oriente-o a usar outro cartão ou outra forma de pagamento. Se você conhece o cliente e acredita que a compra é legítima, contate o suporte do PagBank."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "This card exceeded the number of allowed attempts. Use another card or choose another payment method."
+msgstr "Este cartão excedeu o número de tentativas permitidas. Use outro cartão ou escolha outra forma de pagamento."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The card exceeded the limit of authorization attempts. Do not charge this card again; ask the customer for another card or another payment method."
+msgstr "O cartão excedeu o limite de tentativas de autorização. Não tente cobrar este cartão novamente; peça ao cliente outro cartão ou outra forma de pagamento."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The issuer declined without a specific reason. The customer can try again later or use another card."
+msgstr "O emissor recusou sem informar um motivo específico. O cliente pode tentar novamente mais tarde ou usar outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The transaction is malformed for the requested processing."
+msgstr "Transação mal formatada para o processamento solicitado."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The transaction is not allowed by the store's configured profile."
+msgstr "Transação não permitida pelo padrão configurado para a loja."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The issuing bank blocked the purchase (for example, suspected fraud, a temporary block or a card restriction). Only the issuer can release it: ask the customer to contact their card's customer service or use another card."
+msgstr "O banco emissor bloqueou a compra (por exemplo, suspeita de fraude, bloqueio temporário ou restrição do cartão). Só o emissor pode liberar: oriente o cliente a falar com a central do cartão ou usar outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The payment was not authorized. Check the card's available balance or limit, or use another card."
+msgstr "O pagamento não foi autorizado. Verifique o saldo ou o limite disponível do cartão, ou use outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "Insufficient balance or limit. Ask the customer to use another card, choose fewer installments or choose another payment method."
+msgstr "Saldo ou limite insuficiente. Oriente o cliente a usar outro cartão, reduzir o número de parcelas ou escolher outra forma de pagamento."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "Check the card details (number, expiry date and security code) and try again, or use another card."
+msgstr "Verifique os dados do cartão (número, validade e código de segurança) e tente novamente, ou use outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "Invalid card details (number, expiry date or security code) or expired card. Ask the customer to check the details or use another card."
+msgstr "Dados do cartão inválidos (número, validade ou código de segurança) ou cartão vencido. Oriente o cliente a conferir os dados ou usar outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The selected installments were not accepted for this card. Choose another number of installments or use another card."
+msgstr "O parcelamento escolhido não foi aceito para este cartão. Escolha outro número de parcelas ou use outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The issuer did not accept the number or the amount of the installments. Do not repeat the same charge; the customer can try fewer installments or another card."
+msgstr "O emissor não aceitou o número ou o valor das parcelas. Não repita a mesma cobrança; o cliente pode tentar com menos parcelas ou outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The purchase amount was not accepted for this card. Use another card or choose another payment method."
+msgstr "O valor da compra não foi aceito para este cartão. Use outro cartão ou escolha outra forma de pagamento."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The issuer did not accept the transaction amount. Do not repeat the same charge; ask the customer to use another card or another payment method."
+msgstr "O emissor não aceitou o valor da transação. Não repita a mesma cobrança; oriente o cliente a usar outro cartão ou outra forma de pagamento."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The issuer or the card brand does not allow this transaction. Do not charge this card again; ask for another card or another payment method. If the same code shows up for several customers, contact PagBank support."
+msgstr "Transação não permitida pelo emissor ou pela bandeira. Não tente cobrar este cartão novamente; peça outro cartão ou outra forma de pagamento. Se o mesmo código aparecer para vários clientes, contate o suporte do PagBank."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The card brand refused the store (invalid merchant or a transaction not allowed for the store's registration)."
+msgstr "A bandeira recusou a loja (comerciante inválido ou transação não permitida para o cadastro da loja)."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The card is reported lost or stolen. Do not charge it again and do not tell the customer this reason; ask for another payment method."
+msgstr "O cartão consta como perdido ou roubado. Não tente cobrá-lo novamente e não informe esse motivo ao cliente; peça outra forma de pagamento."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "Communication failure with the card issuer or the card brand. It is temporary: the customer can try again in a few minutes."
+msgstr "Falha de comunicação com o emissor do cartão ou com a bandeira. É temporário: o cliente pode tentar novamente em alguns minutos."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The card does not allow this type of transaction (for example, a closed account or an issuer restriction). Do not charge this card again; ask for another card or another payment method."
+msgstr "O cartão não permite este tipo de transação (por exemplo, conta encerrada ou restrição do emissor). Não tente cobrar este cartão novamente; peça outro cartão ou outra forma de pagamento."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The card password was not accepted. Try again with the correct password or use another card."
+msgstr "A senha do cartão não foi aceita. Tente novamente com a senha correta ou use outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The card password is invalid, expired or not yet updated at the issuer. The customer should try the correct password or contact their card's customer service."
+msgstr "Senha do cartão inválida, vencida ou ainda não atualizada no emissor. O cliente deve tentar com a senha correta ou falar com a central do cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The card reached an issuer limit (password attempts, amount or number of operations). Ask the customer to contact their card's customer service or use another card."
+msgstr "O cartão atingiu um limite do emissor (tentativas de senha, valor ou quantidade de operações). Oriente o cliente a falar com a central do cartão ou usar outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "PagBank returned a code that should not occur in online purchases (transfer account, withdrawal or pre-authorization)."
+msgstr "O PagBank devolveu um código que não deveria ocorrer em compras online (conta de transferência, saque ou pré-autorização)."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "This card does not accept debit payments. Try again using the credit card option."
+msgstr "Este cartão não aceita pagamento no débito. Tente novamente usando a opção de cartão de crédito."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The card does not have the debit function enabled. Ask the customer to pay by credit card."
+msgstr "O cartão não tem função débito habilitada. Oriente o cliente a pagar com cartão de crédito."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "This card does not accept credit payments. Try again using the debit card option, if available, or use another card."
+msgstr "Este cartão não aceita pagamento no crédito. Tente novamente usando a opção de cartão de débito, se disponível, ou use outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The card does not have the credit function enabled. Ask the customer to pay by debit card or with another card."
+msgstr "O cartão não tem função crédito habilitada. Oriente o cliente a pagar com cartão de débito ou outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "This card could not be processed. Use another card or choose another payment method."
+msgstr "Não foi possível processar este cartão. Use outro cartão ou escolha outra forma de pagamento."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "Error in the card or in the message sent to the issuer (for example, an invalid cryptogram). Do not repeat the same charge; ask for another card. If it happens with several customers, contact PagBank support."
+msgstr "Erro no cartão ou na mensagem enviada ao emissor (por exemplo, criptograma inválido). Não repita a mesma cobrança; peça outro cartão. Se ocorrer com vários clientes, contate o suporte do PagBank."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "Recurring charges were suspended for this card. Use another card."
+msgstr "As cobranças recorrentes foram suspensas para este cartão. Use outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The cardholder asked the issuer to suspend recurring charges on this card. Do not charge it again; ask the customer to add another card."
+msgstr "O titular pediu ao emissor a suspensão das cobranças recorrentes neste cartão. Não tente cobrá-lo novamente; peça ao cliente para cadastrar outro cartão."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The issuer asked for the transaction to be retried later. The customer can try again in a few minutes."
+msgstr "O emissor pediu que a transação seja refeita mais tarde. O cliente pode tentar novamente em alguns minutos."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The issuer requires authentication (3DS) to approve this purchase. The customer can pay with another card or by debit card; consider enabling 3DS authentication for credit cards."
+msgstr "O emissor exige autenticação (3DS) para aprovar esta compra. O cliente pode pagar com outro cartão ou com cartão de débito; considere ativar a autenticação 3DS no cartão de crédito."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "This card has not been unlocked yet. Unlock it with the issuing bank and try again."
+msgstr "Este cartão ainda não foi desbloqueado. Desbloqueie-o com o banco emissor e tente novamente."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "New card not unlocked yet. The customer should unlock it in the bank's app or customer service and try again."
+msgstr "Cartão novo ainda não desbloqueado. O cliente deve desbloqueá-lo no aplicativo ou na central do banco e tentar novamente."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "The acquirer asked the merchant to get in touch."
+msgstr "A credenciadora pediu que o lojista entre em contato."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "Decline code not documented in PagBank's table. Look up the charge in the PagBank dashboard and, if the code repeats, contact support."
+msgstr "Código de recusa não documentado na tabela do PagBank. Consulte a cobrança no painel do PagBank e, se o código se repetir, contate o suporte."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "Payment declined by PagBank."
+msgstr "Pagamento recusado pelo PagBank."
+
+#. translators: %s: charge ID.
+#: src/core/Presentation/DeclineReasons.php
+#, php-format
+msgid "<b>Charge:</b> %s"
+msgstr "<b>Cobrança:</b> %s"
+
+#. translators: 1: decline code, 2: decline message returned by PagBank.
+#: src/core/Presentation/DeclineReasons.php
+#, php-format
+msgid "<b>Code:</b> %1$s (%2$s)"
+msgstr "<b>Código:</b> %1$s (%2$s)"
+
+#. translators: %s: issuer reason code.
+#: src/core/Presentation/DeclineReasons.php
+#, php-format
+msgid "<b>Issuer code (reason_code):</b> %s"
+msgstr "<b>Código do emissor (reason_code):</b> %s"
+
+#. translators: %s: merchant advice code.
+#: src/core/Presentation/DeclineReasons.php
+#, php-format
+msgid "<b>Merchant advice code:</b> %s"
+msgstr "<b>Merchant advice code:</b> %s"
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "<b>Retryable according to PagBank:</b> yes."
+msgstr "<b>Retentável segundo o PagBank:</b> sim."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "<b>Retryable according to PagBank:</b> no."
+msgstr "<b>Retentável segundo o PagBank:</b> não."
+
+#: src/core/Presentation/DeclineReasons.php
+msgid "<b>Store action required:</b> yes."
+msgstr "<b>Ação necessária da loja:</b> sim."
+
+#. translators: %s: explanation of the decline and what to tell the customer.
+#: src/core/Presentation/DeclineReasons.php
+#, php-format
+msgid "<b>What to do:</b> %s"
+msgstr "<b>O que fazer:</b> %s"
+
+#: src/core/Presentation/ErrorExplanations.php
+msgid "PagBank did not answer. It is usually temporary, and the customer can try again. If it keeps happening, ask your hosting provider whether the server can reach api.pagseguro.com."
+msgstr "O PagBank não respondeu. Costuma ser temporário, e o cliente pode tentar de novo. Se continuar acontecendo, pergunte à sua hospedagem se o servidor consegue acessar api.pagseguro.com."
+
+#: src/core/Presentation/ErrorExplanations.php
+msgid "PagBank had an internal error. The customer can try again in a few minutes. If only this order fails, look for a very long product name or address and shorten it."
+msgstr "O PagBank teve um erro interno. O cliente pode tentar de novo em alguns minutos. Se só este pedido falhar, procure um nome de produto ou endereço muito longo e encurte-o."
 
 #: src/core/Presentation/ErrorExplanations.php
 msgid "PagBank declined the refund because the account does not have enough available balance yet."
@@ -1599,538 +2137,8 @@ msgstr "Data de nascimento inválida."
 msgid "Invalid option."
 msgstr "Opção inválida."
 
-#. translators: %s: error description and code from PagBank
-#: src/core/Presentation/ApiHelpers.php
-#, php-format
-msgid "PagBank declined the refund: %s"
-msgstr "O PagBank recusou o reembolso: %s"
-
-#: src/core/Presentation/ApplePayApi.php
-msgid "You connected another PagBank account after downloading the request file. Download it again and create a new certificate."
-msgstr "Você conectou outra conta PagBank depois de baixar o arquivo de solicitação. Baixe-o novamente e crie um novo certificado."
-
-#: src/core/Presentation/ApplePayApi.php
-msgid "This is not the domain association file. Upload it as downloaded from the Apple Developer portal."
-msgstr "Este não é o arquivo de associação do domínio. Envie-o como foi baixado do portal Apple Developer."
-
-#: src/core/Presentation/ApplePayApi.php
-msgid "the address returns other contents. Save the settings with this environment selected, or remove an old file from the .well-known folder"
-msgstr "o endereço retorna outro conteúdo. Salve as configurações com este ambiente selecionado ou remova um arquivo antigo da pasta .well-known"
-
-#. translators: %s: reason.
-#: src/core/Presentation/ApplePayApi.php
-#, php-format
-msgid "Apple will not be able to verify the domain: %s."
-msgstr "A Apple não conseguirá verificar o domínio: %s."
-
-#. translators: %s: error.
-#: src/core/Presentation/ApplePayApi.php
-#, php-format
-msgid "PagBank refused the request (%s). Try again, and check the payment method logs if it continues."
-msgstr "O PagBank recusou a solicitação (%s). Tente novamente e, se continuar, consulte os logs do método de pagamento."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "The server could not generate the certificate request. Ask your hosting provider to check the PHP OpenSSL extension."
-msgstr "O servidor não conseguiu gerar a solicitação do certificado. Peça à sua hospedagem para verificar a extensão OpenSSL do PHP."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "This file is not a valid certificate. Upload the .cer file downloaded from the Apple Developer portal."
-msgstr "Este arquivo não é um certificado válido. Envie o arquivo .cer baixado do portal Apple Developer."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "This certificate does not belong to an Apple Merchant ID. Create it inside the Merchant ID, in the Apple Developer portal."
-msgstr "Este certificado não pertence a um Merchant ID da Apple. Crie-o dentro do Merchant ID, no portal Apple Developer."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "This certificate has expired. Create a new one in the Apple Developer portal."
-msgstr "Este certificado expirou. Crie um novo no portal Apple Developer."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "Download the request file here first, and use it to create the certificate at Apple."
-msgstr "Primeiro baixe aqui o arquivo de solicitação e use-o para criar o certificado na Apple."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "The certificates are swapped: this file belongs to the other certificate step."
-msgstr "Os certificados estão trocados: este arquivo pertence à outra etapa de certificado."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "This certificate was not created from the request file downloaded here. Create it again at Apple with that file."
-msgstr "Este certificado não foi criado a partir do arquivo de solicitação baixado aqui. Crie-o novamente na Apple com esse arquivo."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "The payment processing certificate is missing."
-msgstr "Falta o certificado de processamento de pagamento."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "The payment processing certificate has expired."
-msgstr "O certificado de processamento de pagamento expirou."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "The payment processing certificate belongs to another PagBank account. Create one for the connected account."
-msgstr "O certificado de processamento de pagamento pertence a outra conta PagBank. Crie um para a conta conectada."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "The merchant identity certificate is missing."
-msgstr "Falta o certificado de identidade do comerciante."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "The merchant identity certificate has expired."
-msgstr "O certificado de identidade do comerciante expirou."
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "The two certificates belong to different Apple Merchant IDs. Create both in the same one."
-msgstr "Os dois certificados pertencem a Merchant IDs diferentes da Apple. Crie ambos no mesmo."
-
-#: src/core/Presentation/ApplePaySetup.php
-#, php-format
-msgid "An Apple Pay certificate expired on %s, and the method is hidden at checkout. Renew it in the settings."
-msgstr "Um certificado do Apple Pay expirou em %s, e o método está oculto no checkout. Renove-o nas configurações."
-
-#: src/core/Presentation/ApplePaySetup.php
-#, php-format
-msgid "An Apple Pay certificate expires on %s. Renew it in the settings, or the method will be hidden at checkout."
-msgstr "Um certificado do Apple Pay expira em %s. Renove-o nas configurações, ou o método ficará oculto no checkout."
-
-#: src/core/Presentation/ApplePaySetup.php
-#: src/core/Presentation/ConnectHealth.php
-#: src/core/Presentation/LegacyCheckoutFields.php
-#: src/core/Presentation/OrderErrorAlerts.php
-msgid "PagBank for WooCommerce:"
-msgstr "PagBank para WooCommerce:"
-
-#: src/core/Presentation/ApplePaySetup.php
-msgid "Renew certificate"
-msgstr "Renovar certificado"
-
-#: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
-msgid "Unable to get the Apple Pay payment token."
-msgstr "Não foi possível obter o token de pagamento do Apple Pay."
-
-#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
-#: src/core/Presentation/Helpers.php
-#: src/core/Presentation/LegacyCheckoutFields.php
-msgid "Invalid CPF. Please check the digits you entered."
-msgstr "CPF inválido. Verifique os dígitos informados."
-
-#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
-#: src/core/Presentation/Helpers.php
-#: src/core/Presentation/LegacyCheckoutFields.php
-msgid "Invalid CNPJ. Please check the digits you entered."
-msgstr "CNPJ inválido. Verifique os dígitos informados."
-
-#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
-#: src/core/Presentation/LegacyCheckoutFields.php
-msgid "Invalid cellphone number."
-msgstr "Número de celular inválido."
-
-#: src/core/Presentation/Blocks/CheckoutBlocksFields.php
-#: src/core/Presentation/LegacyCheckoutFields.php
-msgid "Select an option"
-msgstr "Selecione uma opção"
-
-#: dist/public/blocks/checkout-apple-pay.js
-#: dist/public/blocks/checkout-boleto.js
-#: dist/public/blocks/checkout-checkout.js
-#: dist/public/blocks/checkout-credit-card.js
-#: dist/public/blocks/checkout-debit-card.js
-#: dist/public/blocks/checkout-google-pay.js
-#: dist/public/blocks/checkout-pay-with-pagbank.js
-#: dist/public/blocks/checkout-pix.js
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-msgid "Failed to load installments. Please try again."
-msgstr "Erro ao carregar parcelas. Tente novamente."
-
-#: dist/public/blocks/checkout-apple-pay.js
-#: dist/public/blocks/checkout-boleto.js
-#: dist/public/blocks/checkout-checkout.js
-#: dist/public/blocks/checkout-credit-card.js
-#: dist/public/blocks/checkout-debit-card.js
-#: dist/public/blocks/checkout-google-pay.js
-#: dist/public/blocks/checkout-pay-with-pagbank.js
-#: dist/public/blocks/checkout-pix.js
-#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
-#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
-msgid "This card cannot be authenticated. Please use a different payment method."
-msgstr "Este cartão não pode ser autenticado. Use outro método de pagamento."
-
-#: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
-msgid "Google Pay is not available on this device or browser."
-msgstr "O Google Pay não está disponível neste dispositivo ou navegador."
-
-#: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
-msgid "Unable to get the Google Pay payment token."
-msgstr "Não foi possível obter o token de pagamento do Google Pay."
-
-#: src/core/Presentation/Blocks/PayWithPagBankBlocksSupport.php
-msgid "Pay with your PagBank account: balance, credit in full or in installments."
-msgstr "Pague usando sua conta PagBank: saldo, crédito à vista ou parcelado."
-
-#: src/core/Presentation/ChargeRefund.php
-msgid "PagBank may have already refunded this amount in an earlier attempt. Check the charge in the PagBank dashboard before refunding again."
-msgstr "O PagBank pode já ter estornado este valor em uma tentativa anterior. Confira a cobrança no painel do PagBank antes de estornar de novo."
-
-#. translators: %s: charge ID.
-#: src/core/Presentation/ChargeRefund.php
-#, php-format
-msgid "The plugin stopped trying to cancel charge %s, because the order was accepted without 3DS authentication."
-msgstr "O plugin parou de tentar cancelar a cobrança %s, porque o pedido foi aceito sem autenticação 3DS."
-
-#. translators: %s: store name.
-#: src/core/Presentation/CardCheck.php
-#, php-format
-msgid "[%s] Refund a card verification charge in PagBank"
-msgstr "[%s] Reembolse uma cobrança de verificação de cartão no PagBank"
-
-#. translators: 1: charge amount, 2: PagBank charge id.
-#: src/core/Presentation/CardCheck.php
-#, php-format
-msgid "A customer added a card in My Account and the %1$s charge that verifies it could not be refunded automatically. Refund charge %2$s in the PagBank dashboard."
-msgstr "Um cliente adicionou um cartão em Minha conta e a cobrança de %1$s que o verifica não pôde ser reembolsada automaticamente. Reembolse a cobrança %2$s no painel do PagBank."
-
-#: src/core/Presentation/ConnectAjaxApi.php
-msgid "The request is invalid. Please try again. If the problem persists, contact support."
-msgstr "A requisição é inválida. Por favor, tente novamente. Caso o problema persista, entre em contato com o suporte."
-
-#: src/core/Presentation/ConnectAjaxApi.php
-msgid "The application is not authorized. Please contact support."
-msgstr "A aplicação não está autorizada. Por favor, entre em contato com o suporte."
-
-#: src/core/Presentation/ConnectAjaxApi.php
-msgid "Access denied. You need to authorize access to continue."
-msgstr "Acesso negado. Você precisa autorizar o acesso para continuar."
-
-#: src/core/Presentation/ConnectAjaxApi.php
-msgid "Unsupported response type. Please contact support."
-msgstr "Tipo de resposta não suportado. Por favor, entre em contato com o suporte."
-
-#: src/core/Presentation/ConnectAjaxApi.php
-msgid "Invalid scope. Please contact support."
-msgstr "Escopo inválido. Por favor, entre em contato com o suporte."
-
-#: src/core/Presentation/ConnectAjaxApi.php
-msgid "PagBank server error. Please try again later."
-msgstr "Erro no servidor do PagBank. Por favor, tente novamente mais tarde."
-
-#: src/core/Presentation/ConnectAjaxApi.php
-msgid "The service is temporarily unavailable. Please try again later."
-msgstr "O serviço está temporariamente indisponível. Por favor, tente novamente mais tarde."
-
-#: src/core/Presentation/ConnectAjaxApi.php
-msgid "An error occurred during authentication. Please try again."
-msgstr "Ocorreu um erro durante a autenticação. Por favor, tente novamente."
-
-#: src/core/Presentation/ConnectAjaxApi.php
-msgid "Authorization code not received. Please try again."
-msgstr "Código de autorização não recebido. Por favor, tente novamente."
-
-#: src/core/Presentation/ConnectAjaxApi.php
-msgid "Error authorizing the application. Please try again."
-msgstr "Erro ao autorizar a aplicação. Por favor, tente novamente."
-
-#: src/core/Presentation/ConnectAjaxApi.php
-msgid "Error getting the public key. Please try again."
-msgstr "Erro ao obter a chave pública. Por favor, tente novamente."
-
-#: src/core/Presentation/ConnectHealth.php
-msgid "The PagBank connection has expired and could not be renewed."
-msgstr "A conexão com o PagBank expirou e não pôde ser renovada."
-
-#: src/core/Presentation/ConnectHealth.php
-msgid "The PagBank payment methods have been disabled at checkout."
-msgstr "Os métodos de pagamento do PagBank foram desativados no checkout."
-
-#: src/core/Presentation/ConnectHealth.php
-msgid "Reconnect your account to start receiving payments again."
-msgstr "Reconecte a sua conta para voltar a receber pagamentos."
-
-#: src/core/Presentation/ConnectHealth.php
-msgid "PagBank refused to renew the connection to your account."
-msgstr "O PagBank recusou a renovação da conexão da sua conta."
-
-#. translators: %s: date the PagBank connection expires
-#: src/core/Presentation/ConnectHealth.php
-#, php-format
-msgid "Payments keep working until %s; after that, the PagBank payment methods will be disabled at checkout."
-msgstr "Os pagamentos continuam funcionando até %s; depois disso, os métodos de pagamento do PagBank serão desativados no checkout."
-
-#: src/core/Presentation/ConnectHealth.php
-msgid "Reconnect your account to avoid the interruption."
-msgstr "Reconecte a sua conta para evitar a interrupção."
-
-#: src/core/Presentation/ConnectHealth.php
-msgid "The PagBank connection could not be renewed. It will be retried automatically."
-msgstr "Não foi possível renovar a conexão com o PagBank. Uma nova tentativa será feita automaticamente."
-
-#. translators: %s: date the PagBank connection expires
-#: src/core/Presentation/ConnectHealth.php
-#, php-format
-msgid "If the problem persists until %s, the PagBank payment methods will be disabled at checkout."
-msgstr "Se o problema persistir até %s, os métodos de pagamento do PagBank serão desativados no checkout."
-
-#: src/core/Presentation/ConnectHealth.php
-msgid "If it keeps failing, reconnect your account."
-msgstr "Se continuar, reconecte a sua conta."
-
-#. translators: 1: environment name, 2: error message
-#: src/core/Presentation/ConnectHealth.php
-#, php-format
-msgid "Environment: %1$s. Error: %2$s"
-msgstr "Ambiente: %1$s. Erro: %2$s"
-
-#: src/core/Presentation/ConnectHealth.php
-#, php-format
-msgid "[%s] Action required: reconnect your PagBank account"
-msgstr "[%s] Ação necessária: reconecte a sua conta do PagBank"
-
-#: src/core/Presentation/ConnectHealth.php
-#, php-format
-msgid "[%s] The PagBank connection could not be renewed"
-msgstr "[%s] Falha ao renovar a conexão com o PagBank"
-
-#. translators: %s: URL of the PagBank settings page
-#: src/core/Presentation/ConnectHealth.php
-#, php-format
-msgid "To reconnect, go to: %s"
-msgstr "Para reconectar, acesse: %s"
-
-#: src/core/Presentation/ConnectHealth.php
-msgid "The details are in the \"pagbank_oauth\" log under WooCommerce > Status > Logs."
-msgstr "Os detalhes ficam no log \"pagbank_oauth\" em WooCommerce > Status > Logs."
-
-#: dist/admin/gateway-settings.js
-#: src/core/Presentation/ConnectHealth.php
-#: src/core/Presentation/OrderErrorAlerts.php
-msgid "Reconnect to PagBank"
-msgstr "Reconectar ao PagBank"
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The payment was not authorized. Try again with another card or choose another payment method."
-msgstr "O pagamento não foi autorizado. Tente novamente com outro cartão ou escolha outra forma de pagamento."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The payment could not be authorized right now. Try again in a few minutes or use another card."
-msgstr "O pagamento não foi autorizado no momento. Tente novamente em alguns minutos ou use outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The payment could not be completed with this method right now. Choose another payment method."
-msgstr "Não foi possível concluir o pagamento com este método no momento. Escolha outra forma de pagamento."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The card issuer did not authorize the payment. Contact your card's customer service or use another card."
-msgstr "O pagamento não foi autorizado pelo banco emissor do cartão. Entre em contato com a central do seu cartão ou use outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The problem is in the store's PagBank account, not in the customer's card. Contact PagBank support with the code and the charge in this note."
-msgstr "O problema está na conta PagBank da loja, não no cartão do cliente. Entre em contato com o suporte do PagBank informando o código e a cobrança desta nota."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "Declined by PagBank's antifraud. Do not disclose this reason to the customer; ask them to use another card or another payment method. If you know the customer and believe the purchase is legitimate, contact PagBank support."
-msgstr "Recusado pelo antifraude do PagBank. Não revele esse motivo ao cliente; oriente-o a usar outro cartão ou outra forma de pagamento. Se você conhece o cliente e acredita que a compra é legítima, contate o suporte do PagBank."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "This card exceeded the number of allowed attempts. Use another card or choose another payment method."
-msgstr "Este cartão excedeu o número de tentativas permitidas. Use outro cartão ou escolha outra forma de pagamento."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The card exceeded the limit of authorization attempts. Do not charge this card again; ask the customer for another card or another payment method."
-msgstr "O cartão excedeu o limite de tentativas de autorização. Não tente cobrar este cartão novamente; peça ao cliente outro cartão ou outra forma de pagamento."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The issuer declined without a specific reason. The customer can try again later or use another card."
-msgstr "O emissor recusou sem informar um motivo específico. O cliente pode tentar novamente mais tarde ou usar outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The transaction is malformed for the requested processing."
-msgstr "Transação mal formatada para o processamento solicitado."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The transaction is not allowed by the store's configured profile."
-msgstr "Transação não permitida pelo padrão configurado para a loja."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The issuing bank blocked the purchase (for example, suspected fraud, a temporary block or a card restriction). Only the issuer can release it: ask the customer to contact their card's customer service or use another card."
-msgstr "O banco emissor bloqueou a compra (por exemplo, suspeita de fraude, bloqueio temporário ou restrição do cartão). Só o emissor pode liberar: oriente o cliente a falar com a central do cartão ou usar outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The payment was not authorized. Check the card's available balance or limit, or use another card."
-msgstr "O pagamento não foi autorizado. Verifique o saldo ou o limite disponível do cartão, ou use outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "Insufficient balance or limit. Ask the customer to use another card, choose fewer installments or choose another payment method."
-msgstr "Saldo ou limite insuficiente. Oriente o cliente a usar outro cartão, reduzir o número de parcelas ou escolher outra forma de pagamento."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "Check the card details (number, expiry date and security code) and try again, or use another card."
-msgstr "Verifique os dados do cartão (número, validade e código de segurança) e tente novamente, ou use outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "Invalid card details (number, expiry date or security code) or expired card. Ask the customer to check the details or use another card."
-msgstr "Dados do cartão inválidos (número, validade ou código de segurança) ou cartão vencido. Oriente o cliente a conferir os dados ou usar outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The selected installments were not accepted for this card. Choose another number of installments or use another card."
-msgstr "O parcelamento escolhido não foi aceito para este cartão. Escolha outro número de parcelas ou use outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The issuer did not accept the number or the amount of the installments. Do not repeat the same charge; the customer can try fewer installments or another card."
-msgstr "O emissor não aceitou o número ou o valor das parcelas. Não repita a mesma cobrança; o cliente pode tentar com menos parcelas ou outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The purchase amount was not accepted for this card. Use another card or choose another payment method."
-msgstr "O valor da compra não foi aceito para este cartão. Use outro cartão ou escolha outra forma de pagamento."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The issuer did not accept the transaction amount. Do not repeat the same charge; ask the customer to use another card or another payment method."
-msgstr "O emissor não aceitou o valor da transação. Não repita a mesma cobrança; oriente o cliente a usar outro cartão ou outra forma de pagamento."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The issuer or the card brand does not allow this transaction. Do not charge this card again; ask for another card or another payment method. If the same code shows up for several customers, contact PagBank support."
-msgstr "Transação não permitida pelo emissor ou pela bandeira. Não tente cobrar este cartão novamente; peça outro cartão ou outra forma de pagamento. Se o mesmo código aparecer para vários clientes, contate o suporte do PagBank."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The card brand refused the store (invalid merchant or a transaction not allowed for the store's registration)."
-msgstr "A bandeira recusou a loja (comerciante inválido ou transação não permitida para o cadastro da loja)."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The card is reported lost or stolen. Do not charge it again and do not tell the customer this reason; ask for another payment method."
-msgstr "O cartão consta como perdido ou roubado. Não tente cobrá-lo novamente e não informe esse motivo ao cliente; peça outra forma de pagamento."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "Communication failure with the card issuer or the card brand. It is temporary: the customer can try again in a few minutes."
-msgstr "Falha de comunicação com o emissor do cartão ou com a bandeira. É temporário: o cliente pode tentar novamente em alguns minutos."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The card does not allow this type of transaction (for example, a closed account or an issuer restriction). Do not charge this card again; ask for another card or another payment method."
-msgstr "O cartão não permite este tipo de transação (por exemplo, conta encerrada ou restrição do emissor). Não tente cobrar este cartão novamente; peça outro cartão ou outra forma de pagamento."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The card password was not accepted. Try again with the correct password or use another card."
-msgstr "A senha do cartão não foi aceita. Tente novamente com a senha correta ou use outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The card password is invalid, expired or not yet updated at the issuer. The customer should try the correct password or contact their card's customer service."
-msgstr "Senha do cartão inválida, vencida ou ainda não atualizada no emissor. O cliente deve tentar com a senha correta ou falar com a central do cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The card reached an issuer limit (password attempts, amount or number of operations). Ask the customer to contact their card's customer service or use another card."
-msgstr "O cartão atingiu um limite do emissor (tentativas de senha, valor ou quantidade de operações). Oriente o cliente a falar com a central do cartão ou usar outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "PagBank returned a code that should not occur in online purchases (transfer account, withdrawal or pre-authorization)."
-msgstr "O PagBank devolveu um código que não deveria ocorrer em compras online (conta de transferência, saque ou pré-autorização)."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "This card does not accept debit payments. Try again using the credit card option."
-msgstr "Este cartão não aceita pagamento no débito. Tente novamente usando a opção de cartão de crédito."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The card does not have the debit function enabled. Ask the customer to pay by credit card."
-msgstr "O cartão não tem função débito habilitada. Oriente o cliente a pagar com cartão de crédito."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "This card does not accept credit payments. Try again using the debit card option, if available, or use another card."
-msgstr "Este cartão não aceita pagamento no crédito. Tente novamente usando a opção de cartão de débito, se disponível, ou use outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The card does not have the credit function enabled. Ask the customer to pay by debit card or with another card."
-msgstr "O cartão não tem função crédito habilitada. Oriente o cliente a pagar com cartão de débito ou outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "This card could not be processed. Use another card or choose another payment method."
-msgstr "Não foi possível processar este cartão. Use outro cartão ou escolha outra forma de pagamento."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "Error in the card or in the message sent to the issuer (for example, an invalid cryptogram). Do not repeat the same charge; ask for another card. If it happens with several customers, contact PagBank support."
-msgstr "Erro no cartão ou na mensagem enviada ao emissor (por exemplo, criptograma inválido). Não repita a mesma cobrança; peça outro cartão. Se ocorrer com vários clientes, contate o suporte do PagBank."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "Recurring charges were suspended for this card. Use another card."
-msgstr "As cobranças recorrentes foram suspensas para este cartão. Use outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The cardholder asked the issuer to suspend recurring charges on this card. Do not charge it again; ask the customer to add another card."
-msgstr "O titular pediu ao emissor a suspensão das cobranças recorrentes neste cartão. Não tente cobrá-lo novamente; peça ao cliente para cadastrar outro cartão."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The issuer asked for the transaction to be retried later. The customer can try again in a few minutes."
-msgstr "O emissor pediu que a transação seja refeita mais tarde. O cliente pode tentar novamente em alguns minutos."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The issuer requires authentication (3DS) to approve this purchase. The customer can pay with another card or by debit card; consider enabling 3DS authentication for credit cards."
-msgstr "O emissor exige autenticação (3DS) para aprovar esta compra. O cliente pode pagar com outro cartão ou com cartão de débito; considere ativar a autenticação 3DS no cartão de crédito."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "This card has not been unlocked yet. Unlock it with the issuing bank and try again."
-msgstr "Este cartão ainda não foi desbloqueado. Desbloqueie-o com o banco emissor e tente novamente."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "New card not unlocked yet. The customer should unlock it in the bank's app or customer service and try again."
-msgstr "Cartão novo ainda não desbloqueado. O cliente deve desbloqueá-lo no aplicativo ou na central do banco e tentar novamente."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "The acquirer asked the merchant to get in touch."
-msgstr "A credenciadora pediu que o lojista entre em contato."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "Decline code not documented in PagBank's table. Look up the charge in the PagBank dashboard and, if the code repeats, contact support."
-msgstr "Código de recusa não documentado na tabela do PagBank. Consulte a cobrança no painel do PagBank e, se o código se repetir, contate o suporte."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "Payment declined by PagBank."
-msgstr "Pagamento recusado pelo PagBank."
-
-#. translators: %s: charge ID.
-#: src/core/Presentation/DeclineReasons.php
-#, php-format
-msgid "<b>Charge:</b> %s"
-msgstr "<b>Cobrança:</b> %s"
-
-#. translators: 1: decline code, 2: decline message returned by PagBank.
-#: src/core/Presentation/DeclineReasons.php
-#, php-format
-msgid "<b>Code:</b> %1$s (%2$s)"
-msgstr "<b>Código:</b> %1$s (%2$s)"
-
-#. translators: %s: issuer reason code.
-#: src/core/Presentation/DeclineReasons.php
-#, php-format
-msgid "<b>Issuer code (reason_code):</b> %s"
-msgstr "<b>Código do emissor (reason_code):</b> %s"
-
-#. translators: %s: merchant advice code.
-#: src/core/Presentation/DeclineReasons.php
-#, php-format
-msgid "<b>Merchant advice code:</b> %s"
-msgstr "<b>Merchant advice code:</b> %s"
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "<b>Retryable according to PagBank:</b> yes."
-msgstr "<b>Retentável segundo o PagBank:</b> sim."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "<b>Retryable according to PagBank:</b> no."
-msgstr "<b>Retentável segundo o PagBank:</b> não."
-
-#: src/core/Presentation/DeclineReasons.php
-msgid "<b>Store action required:</b> yes."
-msgstr "<b>Ação necessária da loja:</b> sim."
-
-#. translators: %s: explanation of the decline and what to tell the customer.
-#: src/core/Presentation/DeclineReasons.php
-#, php-format
-msgid "<b>What to do:</b> %s"
-msgstr "<b>O que fazer:</b> %s"
-
-#: src/core/Presentation/ErrorExplanations.php
-msgid "PagBank did not answer. It is usually temporary, and the customer can try again. If it keeps happening, ask your hosting provider whether the server can reach api.pagseguro.com."
-msgstr "O PagBank não respondeu. Costuma ser temporário, e o cliente pode tentar de novo. Se continuar acontecendo, pergunte à sua hospedagem se o servidor consegue acessar api.pagseguro.com."
-
-#: src/core/Presentation/ErrorExplanations.php
-msgid "PagBank had an internal error. The customer can try again in a few minutes. If only this order fails, look for a very long product name or address and shorten it."
-msgstr "O PagBank teve um erro interno. O cliente pode tentar de novo em alguns minutos. Se só este pedido falhar, procure um nome de produto ou endereço muito longo e encurte-o."
-
-#: dist/admin/gateway-settings.js
 #: src/core/Presentation/GatewayAccess.php
+#: dist/admin/gateway-settings.js
 msgid "Who can use it"
 msgstr "Quem pode usar"
 
@@ -2138,18 +2146,18 @@ msgstr "Quem pode usar"
 msgid "Who sees this payment method at checkout."
 msgstr "Quem vê este método de pagamento no checkout."
 
-#: dist/admin/gateway-settings.js
 #: src/core/Presentation/GatewayAccess.php
+#: dist/admin/gateway-settings.js
 msgid "Everyone"
 msgstr "Todos"
 
-#: dist/admin/gateway-settings.js
 #: src/core/Presentation/GatewayAccess.php
+#: dist/admin/gateway-settings.js
 msgid "Administrators only (testing)"
 msgstr "Somente administradores (testes)"
 
-#: dist/admin/gateway-settings.js
 #: src/core/Presentation/GatewayAccess.php
+#: dist/admin/gateway-settings.js
 msgid "People with an access link"
 msgstr "Pessoas com um link de acesso"
 
@@ -2178,6 +2186,25 @@ msgstr "Cartão de crédito (%1$dx de %2$s)"
 #: src/core/Presentation/Hooks.php
 msgid "Settings"
 msgstr "Configurações"
+
+#: src/core/Presentation/Hooks.php
+#: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
+msgid "General settings"
+msgstr "Configurações gerais"
+
+#: src/core/Presentation/LegacyCheckoutFields.php
+#: dist/admin/general-settings.js
+msgid "Country of the phone"
+msgstr "País do telefone"
+
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Search by country or code"
+msgstr "Buscar por país ou código"
+
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "No country found."
+msgstr "Nenhum país encontrado."
 
 #: src/core/Presentation/LegacyCheckoutFields.php
 msgid "The \"Brazilian Market on WooCommerce\" plugin is active, but it is no longer needed and compatibility with it will be discontinued."
@@ -2315,14 +2342,6 @@ msgstr "Não foi possível criar o pagamento no PagBank. %1$s Erro do PagBank: %
 msgid "The payment could not be created in PagBank: %s"
 msgstr "Não foi possível criar o pagamento no PagBank: %s"
 
-#. translators: 1: what went wrong and what to do, 2: PagBank error details
-#. translators: 1: what the admin must do, 2: PagBank error details
-#: src/core/Presentation/ApiHelpers.php
-#: src/core/Presentation/OrderErrorAlerts.php
-#, php-format
-msgid "%1$s PagBank error: %2$s"
-msgstr "%1$s Erro do PagBank: %2$s"
-
 #. translators: 1: environment name, 2: PagBank error details
 #: src/core/Presentation/OrderErrorAlerts.php
 #, php-format
@@ -2402,23 +2421,6 @@ msgstr "Crédito"
 msgid "%1$s ending in %2$s (%3$s) - expires %4$s/%5$s"
 msgstr "%1$s com final %2$s (%3$s) - expira em %4$s/%5$s"
 
-#. translators: 1: card brand, 2: last 4 digits.
-#: src/core/Presentation/SavedCards.php
-#, php-format
-msgid "%1$s ending in %2$s"
-msgstr "%1$s final %2$s"
-
-#: src/core/Presentation/SavedCards.php
-msgid "Default"
-msgstr "Padrão"
-
-#. translators: %s: expiry date, such as 10/29.
-#: dist/admin/gateway-settings.js
-#: src/core/Presentation/SavedCards.php
-#, js-format,php-format
-msgid "Valid until %s"
-msgstr "Válido até %s"
-
 #: src/core/Presentation/PostcodeLookup.php
 #: src/core/Presentation/SettingsApi.php
 msgid "You are not allowed to access this resource."
@@ -2435,6 +2437,23 @@ msgstr "Quando você digita um CEP, nosso servidor consulta o ViaCEP e, se neces
 #: src/core/Presentation/PostcodeLookup.php
 msgid "They receive only the postal code, without anything that identifies you."
 msgstr "Eles recebem apenas o CEP, sem nada que identifique você."
+
+#. translators: 1: card brand, 2: last 4 digits.
+#: src/core/Presentation/SavedCards.php
+#, php-format
+msgid "%1$s ending in %2$s"
+msgstr "%1$s final %2$s"
+
+#: src/core/Presentation/SavedCards.php
+msgid "Default"
+msgstr "Padrão"
+
+#. translators: %s: expiry date, such as 10/29.
+#: src/core/Presentation/SavedCards.php
+#: dist/admin/gateway-settings.js
+#, js-format,php-format
+msgid "Valid until %s"
+msgstr "Válido até %s"
 
 #: src/core/Presentation/ThreeDSAuthentication.php
 msgid "Authenticated by the card issuer, which is responsible in case of a fraud chargeback."
@@ -2512,9 +2531,9 @@ msgstr "Cobrança divergente."
 msgid "Failed to verify the charge with the PagBank API. Please try again later."
 msgstr "Falha ao verificar a cobrança na API do PagBank. Tente novamente mais tarde."
 
-#: dist/public/blocks/checkout-credit-card.js
 #: src/templates/checkout/legacy/checkout-installments-fields-no-interest.php
 #: src/templates/checkout/legacy/checkout-installments-fields-transfer-of-interest.php
+#: dist/public/blocks/checkout-credit-card.js
 msgid "Installments"
 msgstr "Parcelas"
 
@@ -2578,29 +2597,29 @@ msgstr "Assim que o pagamento for confirmado, você receberá um email de confir
 msgid "Pix payment instructions"
 msgstr "Instruções de pagamento Pix"
 
-#: dist/public/order-received/payment-instructions.js
 #: src/templates/emails/email-pix-instructions.php
+#: dist/public/order-received/payment-instructions.js
 msgid "Option 1: Scan the Pix QR code"
 msgstr "Opção 1: Escaneie o QR code do Pix"
 
-#: dist/public/order-received/payment-instructions.js
 #: src/templates/emails/email-pix-instructions.php
 #: src/templates/emails/plain/email-pix-instructions.php
+#: dist/public/order-received/payment-instructions.js
 msgid "Open your bank app and select the \"Pay with Pix\" option"
 msgstr "Abra o aplicativo do seu banco e selecione a opção \"Pagar com Pix\""
 
-#: dist/public/order-received/payment-instructions.js
 #: src/templates/emails/email-pix-instructions.php
+#: dist/public/order-received/payment-instructions.js
 msgid "Scan the QR code below and confirm the payment"
 msgstr "Escaneie o QR code abaixo e confirme o pagamento"
 
-#: dist/public/order-received/payment-instructions.js
 #: src/templates/emails/email-pix-instructions.php
+#: dist/public/order-received/payment-instructions.js
 msgid "Pix QR code"
 msgstr "QR Code Pix"
 
-#: dist/public/order-received/payment-instructions.js
 #: src/templates/emails/email-pix-instructions.php
+#: dist/public/order-received/payment-instructions.js
 msgid "Option 2: Use the Pix code"
 msgstr "Opção 2: Use o código do Pix"
 
@@ -3024,12 +3043,6 @@ msgstr "Recomendamos reconectar ao PagBank para obter novas permissões e funcio
 #: dist/admin/gateway-settings.js
 msgid "Refresh status"
 msgstr "Atualizar status"
-
-#: dist/admin/gateway-settings.js
-#: dist/admin/general-settings.js
-#: src/core/Presentation/Hooks.php
-msgid "General settings"
-msgstr "Configurações gerais"
 
 #: dist/admin/gateway-settings.js
 msgid "Enable payment method"
@@ -3517,6 +3530,19 @@ msgid "Your store sends the CEP, and nothing else about the customer, to these f
 msgstr "Sua loja envia o CEP, e nenhum outro dado do cliente, a estes serviços gratuitos. O segundo só é consultado quando o primeiro falha ou não conhece o CEP."
 
 #: dist/admin/general-settings.js
+msgid "Shows a flag next to the phone fields, Brazil by default, for the customer to choose another country by its name or code. The order stores the code of a foreign number."
+msgstr "Mostra uma bandeira ao lado dos campos de telefone, por padrão a do Brasil, para o cliente escolher outro país pelo nome ou pelo código. O pedido guarda o código de um número estrangeiro."
+
+#: dist/admin/general-settings.js
+msgid "Let the customer choose the country"
+msgstr "Permitir que o cliente escolha o país"
+
+#: dist/admin/general-settings.js
+#, js-format
+msgid "%s takes care of this field."
+msgstr "%s cuida deste campo."
+
+#: dist/admin/general-settings.js
 msgid "CEP"
 msgstr "CEP"
 
@@ -3531,11 +3557,6 @@ msgstr "Formatação durante a digitação"
 #: dist/admin/general-settings.js
 msgid "Adds the dots, dashes and parentheses as the customer types, only for addresses in Brazil."
 msgstr "Adiciona os pontos, traços e parênteses enquanto o cliente digita, somente em endereços do Brasil."
-
-#: dist/admin/general-settings.js
-#, js-format
-msgid "%s takes care of this field."
-msgstr "%s cuida deste campo."
 
 #: dist/admin/general-settings.js
 #, js-format

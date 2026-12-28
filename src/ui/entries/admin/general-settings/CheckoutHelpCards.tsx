@@ -83,6 +83,49 @@ export const PostcodeLookupCard = ({
 	);
 };
 
+export const PhoneCountryCard = ({
+	providers: { classic, blocks },
+	settings,
+	disabled,
+	onChange,
+}: CardProps & { providers: CheckoutSettingsResponse["mask_providers"] }) => {
+	const isOurs = [classic.phone, classic.cellphone, blocks.phone, blocks.cellphone].includes(
+		"pagbank",
+	);
+
+	return (
+		<SettingsCard
+			title={__("Country of the phone", "pagbank-for-woocommerce")}
+			className="pagbank-field-group pagbank-field-group--phone-country"
+		>
+			<p className="pagbank-field-group__description">
+				{__(
+					"Shows a flag next to the phone fields, Brazil by default, for the customer to choose another country by its name or code. The order stores the code of a foreign number.",
+					"pagbank-for-woocommerce",
+				)}
+			</p>
+
+			{isOurs ? (
+				<ToggleControl
+					__nextHasNoMarginBottom
+					label={__("Let the customer choose the country", "pagbank-for-woocommerce")}
+					checked={settings.phone_country}
+					onChange={(checked) => onChange({ ...settings, phone_country: checked })}
+					disabled={disabled}
+				/>
+			) : (
+				<Notice status="info" isDismissible={false}>
+					{sprintf(
+						/* translators: %s: name of another plugin. */
+						__("%s takes care of this field.", "pagbank-for-woocommerce"),
+						otherPlugin(blocks.phone),
+					)}
+				</Notice>
+			)}
+		</SettingsCard>
+	);
+};
+
 const MASKS: Array<{ id: Mask; label: string; example: string }> = [
 	{ id: "cpf", label: __("CPF", "pagbank-for-woocommerce"), example: "000.000.000-00" },
 	{ id: "cnpj", label: __("CNPJ", "pagbank-for-woocommerce"), example: "00.000.000/0000-00" },

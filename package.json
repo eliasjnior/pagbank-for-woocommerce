@@ -54,6 +54,7 @@
 		"@types/react": "^18.3.27",
 		"@types/react-dom": "^18.3.7",
 		"concurrently": "^10.0.6",
+		"country-flag-icons": "1.6.20",
 		"hono": "^5.0.6",
 		"husky": "^9.1.7",
 		"jszip": "^3.10.2",

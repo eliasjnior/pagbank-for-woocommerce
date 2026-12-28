@@ -36,6 +36,8 @@ interface GeneralOptions {
 	number_shortcut: boolean;
 	/** Whether the postal code fills in the address. */
 	postcode_lookup: boolean;
+	/** Whether the phones have a country selector. */
+	phone_country: boolean;
 	/** The fields formatted while the customer types. */
 	masks: Record<Mask, boolean>;
 }
@@ -60,6 +62,7 @@ export const toSettings = ({
 	company_field,
 	number_shortcut,
 	postcode_lookup,
+	phone_country,
 	masks,
 	groups,
 }: CheckoutSettingsResponse): CheckoutSettings => ({
@@ -67,6 +70,7 @@ export const toSettings = ({
 	company_field,
 	number_shortcut,
 	postcode_lookup,
+	phone_country,
 	masks,
 	groups: Object.fromEntries(
 		groups.map(({ id, enabled, required }) => [id, { enabled, required }]),

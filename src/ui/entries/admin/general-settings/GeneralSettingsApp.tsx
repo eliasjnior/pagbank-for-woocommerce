@@ -9,7 +9,7 @@ import { __ } from "@wordpress/i18n";
 import { type FormEvent, useMemo, useState } from "react";
 import { SettingsNav } from "../gateway-settings/components/common";
 import { useWooCommerceFormDisable } from "../gateway-settings/hooks/useWooCommerceFormDisable";
-import { MasksCard, PostcodeLookupCard } from "./CheckoutHelpCards";
+import { MasksCard, PhoneCountryCard, PostcodeLookupCard } from "./CheckoutHelpCards";
 import { FieldGroupCard } from "./FieldGroupCard";
 import {
 	type CheckoutSettings,
@@ -115,6 +115,12 @@ export const GeneralSettingsApp = () => {
 					))}
 				<PostcodeLookupCard
 					provider={data.lookup_provider}
+					settings={settings}
+					disabled={mutation.isPending}
+					onChange={setDraft}
+				/>
+				<PhoneCountryCard
+					providers={data.mask_providers}
 					settings={settings}
 					disabled={mutation.isPending}
 					onChange={setDraft}

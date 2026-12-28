@@ -142,8 +142,9 @@ class CheckoutBlocksFields {
 
 		$masks     = array_keys( LegacyCheckoutFields::resolve_blocks_mask_providers( LegacyCheckoutFields::plugin_state() ), LegacyCheckoutFields::PROVIDED_BY_PAGBANK, true );
 		$lookup    = PostcodeLookup::script_config();
+		$phone     = LegacyCheckoutFields::enqueue_phone_country( true );
 
-		if ( ! self::is_ours( 'document' ) && ! self::is_ours( 'cellphone' ) && ! $masks && ! $lookup && '' === $no_number ) {
+		if ( ! self::is_ours( 'document' ) && ! self::is_ours( 'cellphone' ) && ! $masks && ! $lookup && ! $phone && '' === $no_number ) {
 			return;
 		}
 
@@ -164,6 +165,7 @@ class CheckoutBlocksFields {
 			'alphanumeric_cnpj' => (bool) Helpers::get_constant_value( 'PAGBANK_FEATURE_FLAG_ALPHANUMERIC_CNPJ_ENABLED', false ),
 			'masks'             => $masks,
 			'lookup'            => $lookup,
+			'phone'             => $phone,
 			'no_number'         => $no_number,
 		);
 

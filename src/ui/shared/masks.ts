@@ -102,7 +102,7 @@ export const formatPostcode = (value: string): string => {
 export type Mask = "cpf" | "cnpj" | "cellphone" | "postcode" | "phone";
 
 /**
- * WooCommerce's phone, landline or cellphone. A number with another country code
+ * A landline or a cellphone. A number with another country code
  * is left as it is, and +55 only goes away with a whole number after it.
  */
 export const formatPhone = (value: string): string => {
@@ -199,7 +199,7 @@ export const applyFieldMask = (
 	const format = {
 		cpf: formatCpf,
 		cnpj: (value: string) => formatCnpj(value, alphanumericCnpj),
-		cellphone: formatCellphone,
+		cellphone: formatPhone,
 		postcode: formatPostcode,
 		phone: formatPhone,
 	}[mask];

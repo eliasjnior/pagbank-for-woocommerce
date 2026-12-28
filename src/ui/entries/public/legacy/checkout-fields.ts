@@ -21,6 +21,7 @@ import jQuery from "jquery";
 import { createAddressLookup, type LookupConfig } from "@/shared/address-lookup";
 import { applyFieldMask, type Mask } from "@/shared/masks";
 import { syncNoNumber } from "@/shared/no-number";
+import { type PhoneCountryConfig, syncPhoneCountry } from "@/shared/phone-country";
 
 interface CheckoutFieldsConfig {
 	alphanumeric_cnpj: boolean;
@@ -29,6 +30,8 @@ interface CheckoutFieldsConfig {
 	masks: Mask[];
 	/** How to look an address up by postal code, or null when the store does not. */
 	lookup: LookupConfig | null;
+	/** The country selector of the phones, or null without it. */
+	phone: PhoneCountryConfig | null;
 	/** The only person type the store sells to, or empty when the customer chooses. */
 	person_type: "" | "1" | "2";
 	/** Suffixes of the address fields that are ours. */
@@ -55,6 +58,7 @@ const config: CheckoutFieldsConfig = window.PagBankCheckoutFieldsConfig ?? {
 	document: true,
 	masks: ["cpf", "cnpj", "cellphone"],
 	lookup: null,
+	phone: null,
 	person_type: "",
 	address_fields: ["number", "neighborhood", "cellphone"],
 	company: true,
@@ -260,10 +264,32 @@ const lookUp = (type: "billing" | "shipping", postcode: HTMLInputElement): void 
 		},
 	});
 
+const applyPhoneCountry = (): void => {
+	for (const type of ["billing", "shipping"] as const) {
+		for (const field of config.phone?.fields ?? []) {
+			const input = document.getElementById(`${type}_${field}`);
+
+			if (config.phone && input instanceof HTMLInputElement && input.type !== "hidden") {
+				syncPhoneCountry(input, config.phone, {
+					addressCountry: () =>
+						(document.getElementById(`${type}_country`) as HTMLSelectElement | null)
+							?.value || "BR",
+					isFormatted: config.masks.includes(field),
+					setValue: (element, value) => {
+						element.value = value;
+						element.dispatchEvent(new Event("input", { bubbles: true }));
+					},
+				});
+			}
+		}
+	}
+};
+
 const init = (): void => {
 	applyVisibility();
 
 	formatPrefilledValues();
+	applyPhoneCountry();
 };
 
 document.addEventListener("input", (event) => {
@@ -302,6 +328,7 @@ document.addEventListener("change", (event) => {
 
 	if (isWatchedField) {
 		applyVisibility();
+		applyPhoneCountry();
 	}
 });
 

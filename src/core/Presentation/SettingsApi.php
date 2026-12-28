@@ -115,6 +115,10 @@ class SettingsApi {
 							'required' => true,
 							'type'     => 'boolean',
 						),
+						'phone_country'   => array(
+							'required' => true,
+							'type'     => 'boolean',
+						),
 						'masks'           => array(
 							'required'             => true,
 							'type'                 => 'object',
@@ -193,6 +197,7 @@ class SettingsApi {
 				'company_field'   => $settings['company_field'],
 				'number_shortcut' => $settings['number_shortcut'],
 				'postcode_lookup' => $settings['postcode_lookup'],
+				'phone_country'   => $settings['phone_country'],
 				'masks'           => $settings['masks'],
 				'groups'          => $groups,
 				'lookup_provider' => LegacyCheckoutFields::resolve_lookup_provider( $state ),
@@ -217,6 +222,7 @@ class SettingsApi {
 				'company_field'   => $request->get_param( 'company_field' ),
 				'number_shortcut' => $request->get_param( 'number_shortcut' ),
 				'postcode_lookup' => $request->get_param( 'postcode_lookup' ),
+				'phone_country'   => $request->get_param( 'phone_country' ),
 				'masks'           => $request->get_param( 'masks' ),
 				'groups'          => $request->get_param( 'groups' ),
 				'labels'          => $request->get_param( 'labels' ),

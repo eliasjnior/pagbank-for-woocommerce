@@ -98,6 +98,14 @@ The mock answers for ViaCEP and BrasilAPI; nothing reaches them.
 | checkout leaves everything alone when it is turned off | On both checkouts: no formatting and no lookup |
 | turns the lookup and each format on, and names the services | The settings screen and its defaults |
 
+### Country of the phone (`checkout-phone.spec.ts`)
+
+| Test | What it checks |
+| --- | --- |
+| checkout takes a phone of another country | On both checkouts: Brazil and its format first, the search by name and by code, what the order and the next purchase keep, a pasted international number and an address abroad |
+| my account edits a phone of another country | An invalid number, a country that does not exist, and what is saved |
+| turns the selector off | The settings screen, where it starts on, and the plain field in My Account |
+
 ### Third-party checkout fields (`checkout-fields.spec.ts`)
 
 Each test pays a boleto, which carries the address, after typing a document, a number and a neighborhood that the customer did not have saved. The optional fields of both plugins and ours are on, and each must show up once.
@@ -126,6 +134,7 @@ Each test pays a boleto, which carries the address, after typing a document, a n
 - **Expiration** of a Pix or boleto that is never paid.
 - **Customers**: guest checkout, account creation, addresses in My Account and saving a card there.
 - **Third-party checkout fields**: only with every field turned on. Partial settings (only the document, only the number, LinkNacional's phone modes) are covered by unit tests alone, and My Account and the order screen are not covered with these plugins active, nor are their own address lookup and formatting: unit tests check that ours step aside.
+- **Country of the phone**: the 3DS authentication with a foreign cellphone.
 - **Address lookup**: the real ViaCEP and BrasilAPI, the limit of lookups per minute, and the autofill of the browser, which the formatting test imitates by writing the whole value at once.
 - **E-mails**, the settings screens of the gateways, and the notices about a lost connection or a refused order.
 - **Environments**: only Chromium on a desktop screen, and only the latest WordPress and WooCommerce. Older versions only get the smoke test in CI.

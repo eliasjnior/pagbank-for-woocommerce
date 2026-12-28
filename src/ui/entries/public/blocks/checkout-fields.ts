@@ -15,6 +15,7 @@
 import { createAddressLookup, type LookupConfig } from "@/shared/address-lookup";
 import { applyFieldMask, type Mask, maskDocumentForDisplay } from "@/shared/masks";
 import { syncNoNumber } from "@/shared/no-number";
+import { type PhoneCountryConfig, syncPhoneCountry } from "@/shared/phone-country";
 
 interface BlocksCheckoutFieldsConfig {
 	alphanumeric_cnpj: boolean;
@@ -22,6 +23,8 @@ interface BlocksCheckoutFieldsConfig {
 	masks: Mask[];
 	/** How to look an address up by postal code, or null when the store does not. */
 	lookup: LookupConfig | null;
+	/** The country selector of the phones, or null without it. */
+	phone: PhoneCountryConfig | null;
 	/** Label of the checkbox of an address without number, or empty without it. */
 	no_number: string;
 }
@@ -56,6 +59,7 @@ const config: BlocksCheckoutFieldsConfig = window.PagBankBlocksCheckoutFieldsCon
 	alphanumeric_cnpj: true,
 	masks: ["cpf", "cnpj", "cellphone"],
 	lookup: null,
+	phone: null,
 	no_number: "",
 };
 
@@ -326,6 +330,24 @@ const applyNoNumber = (): void => {
 		});
 };
 
+const applyPhoneCountry = (): void => {
+	const { phone } = config;
+
+	for (const type of ["billing", "shipping"]) {
+		for (const field of phone?.fields ?? []) {
+			const input = addressField(type, field);
+
+			if (phone && input instanceof HTMLInputElement) {
+				syncPhoneCountry(input, phone, {
+					addressCountry: () => addressField(type, "country")?.value || "BR",
+					isFormatted: config.masks.includes(field),
+					setValue: setReactInputValue,
+				});
+			}
+		}
+	}
+};
+
 let enhanceScheduled = false;
 
 const scheduleEnhance = (): void => {
@@ -339,6 +361,7 @@ const scheduleEnhance = (): void => {
 		enhanceScheduled = false;
 		enhanceAddressCards();
 		applyNoNumber();
+		applyPhoneCountry();
 	});
 };
 

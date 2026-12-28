@@ -285,6 +285,9 @@ importers:
       concurrently:
         specifier: ^10.0.6
         version: 10.1.0
+      country-flag-icons:
+        specifier: 1.6.20
+        version: 1.6.20
       hono:
         specifier: ^5.0.6
         version: 5.0.6
@@ -1599,6 +1602,9 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
+
+  country-flag-icons@1.6.20:
+    resolution: {integrity: sha512-py8JiEKzjhYw6HPJ0L7SxLgCYim36UPRTZX43/kqGueUCZLSvnrqAiwW8HtQibur7mdkFQUkjOgdK+o/9FBtaw==}
 
   credit-card-type@10.3.1:
     resolution: {integrity: sha512-mmHHMrNofu9WF/U1qlZTuzoEixmT7robK7s26ut8HgrjxXVPRWGlVb1l6K+fDNLJdShc4zv4ml+ZE5KwKHpZMA==}
@@ -3499,6 +3505,8 @@ snapshots:
       parse-json: 5.2.0
     optionalDependencies:
       typescript: 7.1.2
+
+  country-flag-icons@1.6.20: {}
 
   credit-card-type@10.3.1: {}
 
