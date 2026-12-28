@@ -151,26 +151,37 @@ if ( ! class_exists( 'WC_Order' ) ) {
 if ( ! class_exists( 'WP_Error' ) ) {
 	class WP_Error {
 
-		private $code;
-		private $message;
-		private $data;
+		private $errors = array();
+		private $data   = array();
 
 		public function __construct( $code = '', $message = '', $data = '' ) {
-			$this->code    = $code;
-			$this->message = $message;
-			$this->data    = $data;
+			if ( ! empty( $code ) ) {
+				$this->add( $code, $message, $data );
+			}
+		}
+
+		public function add( $code, $message, $data = '' ) {
+			$this->errors[ $code ][] = $message;
+
+			if ( ! empty( $data ) ) {
+				$this->data[ $code ] = $data;
+			}
+		}
+
+		public function get_error_codes() {
+			return array_keys( $this->errors );
 		}
 
 		public function get_error_code() {
-			return $this->code;
+			return $this->get_error_codes()[0] ?? '';
 		}
 
-		public function get_error_message() {
-			return $this->message;
+		public function get_error_message( $code = '' ) {
+			return $this->errors[ $code ? $code : $this->get_error_code() ][0] ?? '';
 		}
 
-		public function get_error_data() {
-			return $this->data;
+		public function get_error_data( $code = '' ) {
+			return $this->data[ $code ? $code : $this->get_error_code() ] ?? null;
 		}
 	}
 }
