@@ -122,7 +122,7 @@ class CheckoutBlocksFields {
 			return;
 		}
 
-		if ( self::blocks_provides_document_fields() && LegacyCheckoutFields::external_provides_cellphone_field() ) {
+		if ( self::external_provides( 'document' ) && self::external_provides( 'cellphone' ) ) {
 			return;
 		}
 
@@ -211,7 +211,7 @@ class CheckoutBlocksFields {
 		// state 80, postcode 90, phone 100), which overrides the raw
 		// defaultFields indexes and is stable regardless of other plugins.
 
-		if ( ! self::blocks_provides_document_fields() ) {
+		if ( ! self::external_provides( 'document' ) ) {
 			// Person type selector - shown only for Brazil. Mirrors the classic
 			// checkout experience: Pessoa física shows the CPF field; Pessoa
 			// jurídica shows the CNPJ and Razão Social fields. Rendered right
@@ -335,7 +335,7 @@ class CheckoutBlocksFields {
 			}
 		}
 
-		if ( ! LegacyCheckoutFields::external_provides_number_field() ) {
+		if ( ! self::external_provides( 'number' ) ) {
 			// Billing number - between address_1 (50) and address_2 (60).
 			woocommerce_register_additional_checkout_field(
 				array(
@@ -350,7 +350,7 @@ class CheckoutBlocksFields {
 			);
 		}
 
-		if ( ! LegacyCheckoutFields::external_provides_neighborhood_field() ) {
+		if ( ! self::external_provides( 'neighborhood' ) ) {
 			// Billing neighborhood.
 			woocommerce_register_additional_checkout_field(
 				array(
@@ -365,7 +365,7 @@ class CheckoutBlocksFields {
 			);
 		}
 
-		if ( ! LegacyCheckoutFields::external_provides_cellphone_field() ) {
+		if ( ! self::external_provides( 'cellphone' ) ) {
 			// Cellphone - required, so it comes before the optional core phone (100).
 			woocommerce_register_additional_checkout_field(
 				array(
@@ -390,15 +390,13 @@ class CheckoutBlocksFields {
 	}
 
 	/**
-	 * Whether a third-party plugin already provides the document fields on Blocks.
+	 * Whether a third-party plugin already provides a field group on Blocks.
 	 *
-	 * Only LinkNacional registers Store API document fields; the Brazilian
-	 * Market plugin is classic-checkout only, so it never gates Blocks.
+	 * @param string $group One of document, number, neighborhood or cellphone.
 	 */
-	private static function blocks_provides_document_fields(): bool {
-		return LegacyCheckoutFields::linknacional_provides_document_fields();
+	private static function external_provides( string $group ): bool {
+		return LegacyCheckoutFields::resolve_blocks_provides( LegacyCheckoutFields::plugin_state() )[ $group ];
 	}
-
 
 	/**
 	 * Default the person type to Pessoa física on the checkout page.
@@ -414,7 +412,7 @@ class CheckoutBlocksFields {
 			return;
 		}
 
-		if ( self::blocks_provides_document_fields() ) {
+		if ( self::external_provides( 'document' ) ) {
 			return;
 		}
 

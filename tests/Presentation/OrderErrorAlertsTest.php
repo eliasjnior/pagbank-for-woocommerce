@@ -80,6 +80,14 @@ class OrderErrorAlertsTest extends TestCase {
 	}
 
 	/**
+	 * The firewall answers only `{"message": "Forbidden"}`, which says nothing about the account.
+	 */
+	public function test_tells_the_firewall_from_a_missing_permission(): void {
+		$this->assertSame( OrderErrorAlerts::KEY_BLOCKED, OrderErrorAlerts::classify( 403, OrderErrorAlerts::parse_errors( array( 'message' => 'Forbidden' ) ) ) );
+		$this->assertStringContainsString( 'security filter', OrderErrorAlerts::get_admin_message( OrderErrorAlerts::KEY_BLOCKED ) );
+	}
+
+	/**
 	 * Customer data errors and transient errors are not admin alerts.
 	 */
 	public function test_leaves_other_errors_alone(): void {

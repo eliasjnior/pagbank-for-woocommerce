@@ -17,6 +17,7 @@ use PagBank_WooCommerce\Gateways\Traits\ReactSettingsTrait;
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\CardCheck;
+use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\DeclineReasons;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
@@ -1304,11 +1305,13 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				$charge_fees = $this->api->charge_fees( $amount_in_cents, $this->maximum_installments, $this->maximum_installments_interest_free, $card_bin );
 
 				if ( is_wp_error( $charge_fees ) ) {
-					Helpers::add_payment_error_notice( __( 'Error getting the installment plan.', 'pagbank-for-woocommerce' ) );
+					$message = OrderErrorAlerts::handle_order_error( $this, $this->environment, $order, $charge_fees, __( 'Error getting the installment plan.', 'pagbank-for-woocommerce' ) );
+
+					Helpers::add_payment_error_notice( $message );
 
 					return array(
 						'result'  => 'failure',
-						'message' => __( 'Error getting the installment plan.', 'pagbank-for-woocommerce' ),
+						'message' => $message,
 					);
 				}
 
@@ -1393,19 +1396,15 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				$order->update_meta_data( '_pagbank_card_check_charge_id', $charge['id'] );
 				$order->save_meta_data();
 
-				$refund_amount   = Helpers::format_money_from_cents( $charge['amount']['value'] );
-				$refund_response = $this->api->refund(
-					$charge['id'],
-					$refund_amount,
-					ApiHelpers::get_refund_idempotency_key( $charge['id'], $refund_amount )
-				);
-
-				if ( is_wp_error( $refund_response ) ) {
-					Helpers::add_payment_error_notice( __( 'An error occurred while refunding the initial charge. Please contact the administrator.', 'pagbank-for-woocommerce' ) );
-
-					return array(
-						'result'  => 'failure',
-						'message' => __( 'An error occurred while refunding the initial charge. Please contact the administrator.', 'pagbank-for-woocommerce' ),
+				if ( ! in_array( $charge['status'], array( 'DECLINED', 'CANCELED' ), true )
+					&& ! ChargeRefund::refund_or_schedule( $this->api, $order, (string) $charge['id'], (int) $charge['amount']['value'], ChargeRefund::REASON_CARD_CHECK, $this->environment )
+				) {
+					$order->add_order_note(
+						sprintf(
+							/* translators: %s: charge ID. */
+							__( 'PagBank has not refunded charge %s yet, used only to validate the card. The plugin will keep trying for the next hours.', 'pagbank-for-woocommerce' ),
+							$charge['id']
+						)
 					);
 				}
 			}
@@ -1421,9 +1420,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				return $this->reject_unauthenticated_payment( $order, $response, $threeds_status );
 			}
 
-			if ( $charge['status'] === 'IN_ANALYSIS' ) {
-				$order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
-			} elseif ( $charge['status'] === 'DECLINED' ) {
+			if ( $charge['status'] === 'DECLINED' ) {
 				OrderErrorAlerts::handle_declined_charge( $this->environment, $order, $charge );
 
 				$decline_message = DeclineReasons::get_customer_message( $charge );
@@ -1434,7 +1431,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 					'result'  => 'failure',
 					'message' => $decline_message,
 				);
-			} elseif ( $charge['status'] !== 'PAID' ) {
+			} elseif ( ! in_array( $charge['status'], array( 'PAID', 'IN_ANALYSIS' ), true ) ) {
 				Helpers::add_payment_error_notice( __( 'There was an error with the payment. Please contact support.', 'pagbank-for-woocommerce' ) );
 
 				return array(
@@ -1461,7 +1458,12 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 			$charge_id = $charge['id'];
 
-			$order->payment_complete( $charge_id );
+			// A free order owes nothing, and the webhooks of its card check are ignored: on hold, it would never leave.
+			if ( $charge['status'] === 'IN_ANALYSIS' && ! $is_empty_order_with_subscription ) {
+				$order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
+			} else {
+				$order->payment_complete( $charge_id );
+			}
 
 			if ( $charge['status'] === 'PAID' ) {
 				do_action( 'pagbank_order_completed', $order );
@@ -1679,47 +1681,30 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	private function reject_unauthenticated_payment( WC_Order $order, array $response, string $status ): array {
 		$charge    = $response['charges'][0];
 		$charge_id = (string) $charge['id'];
-		$amount    = Helpers::format_money_from_cents( (int) $charge['amount']['value'] );
+		$cents     = (int) $charge['amount']['value'];
 
 		$order->update_meta_data( ThreeDSAuthentication::STATUS_META, $status );
 		$order->update_meta_data( '_pagbank_order_id', $response['id'] );
 		$order->update_meta_data( '_pagbank_charge_id', $charge_id );
-		$order->update_meta_data( '_pagbank_charge_amount', (int) $charge['amount']['value'] );
+		$order->update_meta_data( '_pagbank_charge_amount', $cents );
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
+		// Saved before the cancellation, which may take hours, so no webhook of this charge moves the order.
+		$order->update_meta_data( ThreeDSAuthentication::REJECTED_CHARGE_META, $charge_id );
 		$order->save_meta_data();
 
-		$cancel = $this->api->refund( $charge_id, $amount, ApiHelpers::get_refund_idempotency_key( $charge_id, $amount ) );
-
 		// phpcs:disable Generic.Files.LineLength -- Translation strings cannot be split.
-		if ( is_wp_error( $cancel ) || ! ApiHelpers::is_refund_successful( $cancel, $amount ) ) {
-			$order->update_status(
-				'on-hold',
-				sprintf(
-					/* translators: 1: charge ID, 2: description of the 3DS outcome. */
-					__( 'Payment refused for lacking 3DS authentication, but charge %1$s could not be cancelled at PagBank. Cancel it in the PagBank dashboard or refund this order. %2$s', 'pagbank-for-woocommerce' ),
-					$charge_id,
-					ThreeDSAuthentication::describe( $status )
-				)
-			);
-
-			$message = __( 'We could not complete the payment with this card. If the amount shows up on your statement, it will be reversed. Please use another card or payment method.', 'pagbank-for-woocommerce' );
-		} else {
-			$order->update_meta_data( ThreeDSAuthentication::REJECTED_CHARGE_META, $charge_id );
-			$order->save_meta_data();
-
-			$order->update_status(
-				'failed',
-				sprintf(
-					/* translators: 1: charge ID, 2: description of the 3DS outcome. */
-					__( 'Payment refused for lacking 3DS authentication; charge %1$s was cancelled at PagBank. %2$s', 'pagbank-for-woocommerce' ),
-					$charge_id,
-					ThreeDSAuthentication::describe( $status )
-				)
-			);
-
+		if ( ChargeRefund::refund_or_schedule( $this->api, $order, $charge_id, $cents, ChargeRefund::REASON_THREEDS, $this->environment ) ) {
+			/* translators: 1: charge ID, 2: description of the 3DS outcome. */
+			$note    = __( 'Payment refused for lacking 3DS authentication; charge %1$s was cancelled at PagBank. %2$s', 'pagbank-for-woocommerce' );
 			$message = __( 'Your bank did not authenticate this card, so the payment was not accepted and the charge was cancelled. Please use another card or payment method.', 'pagbank-for-woocommerce' );
+		} else {
+			/* translators: 1: charge ID, 2: description of the 3DS outcome. */
+			$note    = __( 'Payment refused for lacking 3DS authentication. PagBank has not cancelled charge %1$s yet; the plugin will keep trying for the next hours. %2$s', 'pagbank-for-woocommerce' );
+			$message = __( 'We could not complete the payment with this card. If the amount shows up on your statement, it will be reversed. Please use another card or payment method.', 'pagbank-for-woocommerce' );
 		}
 		// phpcs:enable Generic.Files.LineLength
+
+		$order->update_status( 'failed', sprintf( $note, $charge_id, ThreeDSAuthentication::describe( $status ) ) );
 
 		Helpers::add_payment_error_notice( $message );
 
@@ -1874,17 +1859,22 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 			OrderErrorAlerts::resolve( $this->environment, $this->id, $charge );
 
-			if ( $charge['status'] === 'IN_ANALYSIS' ) {
-				$renewal_order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
-			} elseif ( $charge['status'] === 'DECLINED' ) {
+			if ( $charge['status'] === 'DECLINED' ) {
 				OrderErrorAlerts::handle_declined_charge( $this->environment, $renewal_order, $charge );
 
 				throw new Exception( __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
-			} elseif ( $charge['status'] !== 'PAID' ) {
+			} elseif ( ! in_array( $charge['status'], array( 'PAID', 'IN_ANALYSIS' ), true ) ) {
 				throw new Exception( __( 'There was an error with the payment. Please contact support.', 'pagbank-for-woocommerce' ) );
 			}
 
 			$this->save_order_meta_data( $renewal_order, $response, $data, null );
+
+			if ( $charge['status'] === 'IN_ANALYSIS' ) {
+				// The webhook settles the order, and WooCommerce Subscriptions then updates the subscription.
+				$renewal_order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
+
+				return;
+			}
 
 			$renewal_order->payment_complete( $charge['id'] );
 

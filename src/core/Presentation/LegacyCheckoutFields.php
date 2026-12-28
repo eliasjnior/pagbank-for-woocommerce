@@ -160,16 +160,6 @@ class LegacyCheckoutFields {
 	}
 
 	/**
-	 * Check if the LinkNacional plugin is active with the CPF/CNPJ fields enabled.
-	 *
-	 * Also used to skip the Blocks additional checkout fields registration,
-	 * since the LinkNacional plugin registers its own Store API fields.
-	 */
-	public static function linknacional_provides_document_fields(): bool {
-		return self::is_linknacional_active() && self::linknacional_document_fields_enabled( (string) get_option( 'woo_better_calc_person_type_select', 'none' ) );
-	}
-
-	/**
 	 * Resolve which field groups a third-party plugin already provides.
 	 *
 	 * Pure transform (no WordPress state) so it can be unit tested. Each group
@@ -202,6 +192,22 @@ class LegacyCheckoutFields {
 			'neighborhood' => $brazilian_market || $ln_neighborhood,
 			'cellphone'    => $bm_cellphone || $linknacional,
 		);
+	}
+
+	/**
+	 * Resolve which field groups a third-party plugin provides on the Blocks checkout.
+	 *
+	 * Brazilian Market only adds fields to the classic checkout, so deferring to
+	 * it on Blocks would leave the address without number and neighborhood.
+	 *
+	 * @param array $state Detected plugin state, see plugin_state().
+	 *
+	 * @return array{document:bool,number:bool,neighborhood:bool,cellphone:bool}
+	 */
+	public static function resolve_blocks_provides( array $state ): array {
+		$state['brazilian_market'] = false;
+
+		return self::resolve_provides( $state );
 	}
 
 	/**

@@ -705,7 +705,7 @@ class Api {
 		$this->log_api_response( $response_code, $response_body );
 
 		if ( 200 !== $response_code ) {
-			return new WP_Error( 'pagbank_charge_calculate_fees_failed', 'PagBank calculate fees failed', $decoded_response_body );
+			return new WP_Error( 'pagbank_charge_calculate_fees_failed', 'PagBank calculate fees failed', $this->get_error_data( $decoded_response_body, $response_code ) );
 		}
 
 		set_transient( 'pagbank_cached_request_' . $url_hash, wp_json_encode( $decoded_response_body ), 15 * MINUTE_IN_SECONDS );

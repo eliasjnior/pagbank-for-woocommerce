@@ -446,6 +446,46 @@ class LegacyCheckoutFieldsTest extends TestCase {
 	}
 
 	/**
+	 * Brazilian Market has no Blocks fields, so there it covers nothing, not even
+	 * next to LinkNacional, which does.
+	 */
+	public function test_resolve_blocks_provides_ignores_brazilian_market(): void {
+		$state = array(
+			'brazilian_market'          => true,
+			'brazilian_market_settings' => array(
+				'person_type' => 1,
+				'cell_phone'  => '1',
+			),
+			'linknacional'              => false,
+			'linknacional_person_type'  => 'both',
+			'linknacional_number'       => 'yes',
+			'linknacional_neighborhood' => 'no',
+		);
+
+		$this->assertSame(
+			array(
+				'document'     => false,
+				'number'       => false,
+				'neighborhood' => false,
+				'cellphone'    => false,
+			),
+			LegacyCheckoutFields::resolve_blocks_provides( $state )
+		);
+
+		$state['linknacional'] = true;
+
+		$this->assertSame(
+			array(
+				'document'     => true,
+				'number'       => true,
+				'neighborhood' => false,
+				'cellphone'    => true,
+			),
+			LegacyCheckoutFields::resolve_blocks_provides( $state )
+		);
+	}
+
+	/**
 	 * Brazilian Market adds the number and neighborhood unconditionally, while
 	 * the document and cellphone groups follow its own settings.
 	 */
