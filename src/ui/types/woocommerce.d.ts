@@ -44,8 +44,7 @@ declare module "@woocommerce/types" {
 	}
 
 	export type CanMakePaymentReturnType =
-		| boolean
-		| Promise<boolean | { error: { message: string } }>;
+		boolean | Promise<boolean | { error: { message: string } }>;
 
 	export type CanMakePaymentCallback = (
 		cartData: CanMakePaymentArgument,
