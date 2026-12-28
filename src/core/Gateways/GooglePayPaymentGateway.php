@@ -16,6 +16,7 @@ use PagBank_WooCommerce\Gateways\Traits\ReactSettingsTrait;
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\DeclineReasons;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use WC_Order;
@@ -198,8 +199,9 @@ class GooglePayPaymentGateway extends WC_Payment_Gateway {
 					$order->update_status( 'on-hold', __( 'Payment under review by PagBank.', 'pagbank-for-woocommerce' ) );
 					break;
 				case 'DECLINED':
-					$decline_message = $charge['payment_response']['message'] ?? __( 'Payment declined.', 'pagbank-for-woocommerce' );
-					throw new Exception( $decline_message );
+					DeclineReasons::add_order_note( $order, $charge );
+
+					throw new Exception( DeclineReasons::get_customer_message( $charge ) );
 			}
 
 			return array(
