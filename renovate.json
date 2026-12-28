@@ -32,6 +32,11 @@
 			"enabled": false
 		},
 		{
+			"description": "slevomat/coding-standard 8.23+ requires PHPCS 4, which WPCS does not support yet.",
+			"matchDepNames": ["slevomat/coding-standard"],
+			"allowedVersions": "<8.23.0"
+		},
+		{
 			"matchManagers": ["github-actions"],
 			"groupName": "GitHub Actions"
 		}
