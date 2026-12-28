@@ -4,7 +4,7 @@
  * @package PagBank_WooCommerce
  */
 
-import { Notice, SelectControl, TextControl, ToggleControl } from "@wordpress/components";
+import { Notice, SelectControl, TextControl, ToggleControl, Tooltip } from "@wordpress/components";
 import { __, sprintf } from "@wordpress/i18n";
 import { SettingsCard } from "../gateway-settings/components/common";
 import type {
@@ -24,28 +24,28 @@ const GROUP_TEXTS: Record<string, { title: string; description: string }> = {
 	document: {
 		title: __("CPF and CNPJ", "pagbank-for-woocommerce"),
 		description: __(
-			"PagBank refuses a payment without the CPF or CNPJ of the customer, so these fields can be renamed but not turned off.",
+			"PagBank refuses a payment without the CPF or CNPJ of the customer.",
 			"pagbank-for-woocommerce",
 		),
 	},
 	number: {
 		title: __("Address number", "pagbank-for-woocommerce"),
 		description: __(
-			"PagBank refuses an address without the number, so this field can be renamed but not turned off.",
+			"PagBank refuses an address without the number.",
 			"pagbank-for-woocommerce",
 		),
 	},
 	neighborhood: {
 		title: __("Address neighborhood", "pagbank-for-woocommerce"),
 		description: __(
-			"An NF-e cannot be issued without the neighborhood of the customer. When it is empty, PagBank receives “N/A” in its place.",
+			"PagBank requires the neighborhood in every address, and so does the NF-e.",
 			"pagbank-for-woocommerce",
 		),
 	},
 	cellphone: {
 		title: __("Customer cellphone", "pagbank-for-woocommerce"),
 		description: __(
-			"For the store to contact the customer. PagBank does not receive it.",
+			"PagBank requires it to authenticate a card with 3DS, which every debit card payment needs.",
 			"pagbank-for-woocommerce",
 		),
 	},
@@ -170,6 +170,27 @@ export const FieldGroupCard = ({ group, settings, disabled, onChange }: FieldGro
 						"pagbank-for-woocommerce",
 					)}
 				</Notice>
+			)}
+
+			{isOurs && group.locked && (
+				<Tooltip
+					text={__(
+						"PagBank needs this field for the integration to work, so it cannot be turned off.",
+						"pagbank-for-woocommerce",
+					)}
+				>
+					{/* A disabled switch gets no focus nor pointer events, so the wrapper shows the tooltip. */}
+					{/* biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard reaches the tooltip */}
+					<div className="pagbank-field-group__locked" tabIndex={0}>
+						<ToggleControl
+							__nextHasNoMarginBottom
+							label={__("Show at checkout", "pagbank-for-woocommerce")}
+							checked
+							disabled
+							onChange={() => undefined}
+						/>
+					</div>
+				</Tooltip>
 			)}
 
 			{isOurs && !group.locked && (

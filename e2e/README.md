@@ -34,7 +34,7 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | checkout charges the plan PagBank calculated | Six installments with interest, on both checkouts |
 | checkout charges nothing when PagBank cannot calculate | The error of the installment calculation reaches the customer and no order is created, on both checkouts |
 | pays again with a saved card | A card saved in one order pays the next one |
-| checkout sends the CNPJ | A company's order carries its CNPJ, on both checkouts |
+| checkout sends the CNPJ and the name of the company | On both checkouts: the customer and the boleto holder of the order, and the 3DS authentication of a debit card |
 
 ### Unusual orders (`unusual-orders.spec.ts`)
 
@@ -68,8 +68,8 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 
 | Test | What it checks |
 | --- | --- |
-| saves what changed and keeps the required fields on | The screen opens from a gateway's settings, saves a name, an optional and a disabled field, and offers no switch for the document and the number |
-| checkout follows the names, the optional and the disabled fields | On both checkouts: the renamed number, no neighborhood and an empty cellphone, and the boleto that PagBank receives |
+| saves what changed and keeps the required fields on | The screen opens from a gateway's settings, saves a name and optional fields, and locks the switch of the fields PagBank needs, with a tooltip |
+| checkout follows the names and keeps the fields PagBank needs | On both checkouts: the renamed number, and the neighborhood and the cellphone even when the saved option turns them off |
 | checkout asks nothing Brazilian from a foreign customer | On both checkouts: no field of ours with another country, and an order paid with another method that carries no document |
 | checkout asks only the cpf / cnpj and marks the order | A store that only sells to individuals or to companies, on both checkouts: no selector, no field of the other type, and the order keeps the person type and reaches PagBank with the right document |
 | blocks checkout offers the company name saved in the account | A company that never bought on Blocks, in a store that hides WooCommerce's company field |

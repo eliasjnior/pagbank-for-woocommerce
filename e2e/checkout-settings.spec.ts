@@ -52,11 +52,20 @@ test.describe("settings screen", () => {
 		await page.getByRole("link", { name: "General settings" }).click();
 		await expect(save).toBeDisabled();
 
-		// PagBank refuses an order without them.
-		for (const name of ["document", "number"]) {
-			await expect(group(name)).toBeVisible();
-			await expect(group(name).getByLabel("Show at checkout")).toHaveCount(0);
+		// The integration does not work without them.
+		for (const name of ["document", "number", "neighborhood", "cellphone"]) {
+			await expect(group(name).getByLabel("Show at checkout")).toBeChecked();
+			await expect(group(name).getByLabel("Show at checkout")).toBeDisabled();
 		}
+
+		// The tooltip waits for a pointer that moves, not for one that appears over it.
+		for (const x of [5, 15, 25]) {
+			await group("cellphone")
+				.getByText("Show at checkout")
+				.hover({ position: { x, y: 5 } });
+		}
+
+		await expect(page.getByRole("tooltip")).toContainText("PagBank needs this field");
 
 		await group("document").getByLabel("Who the store sells to").selectOption("company");
 		await expect(group("document").getByRole("textbox")).toHaveCount(2);
@@ -66,8 +75,8 @@ test.describe("settings screen", () => {
 		// No customer of a store for companies would see it.
 		await expect(group("rg")).toHaveCount(0);
 		await group("number").getByRole("textbox").fill("Número da casa");
-		await group("neighborhood").getByLabel("Show at checkout").uncheck();
-		await group("cellphone").getByLabel("Required").uncheck();
+		await group("im").getByLabel("Show at checkout").check();
+		await group("im").getByLabel("Required").check();
 		await save.click();
 		await expect(page.getByText("Settings saved.").first()).toBeVisible();
 
@@ -77,9 +86,8 @@ test.describe("settings screen", () => {
 		await expect(group("number").getByLabel("No number")).toBeChecked();
 		await expect(group("ie").getByLabel("Show at checkout")).toBeChecked();
 		await expect(group("number").getByRole("textbox")).toHaveValue("Número da casa");
-		await expect(group("neighborhood").getByLabel("Show at checkout")).not.toBeChecked();
-		await expect(group("cellphone").getByLabel("Required")).not.toBeChecked();
-		await expectProviders(page, "neighborhood", {
+		await expect(group("im").getByLabel("Required")).toBeChecked();
+		await expectProviders(page, "gender", {
 			blocks: "turned off",
 			classic: "turned off",
 		});
@@ -90,11 +98,11 @@ test.describe("customer", () => {
 	test.use({ storageState: CUSTOMER_STATE });
 
 	for (const kind of KINDS) {
-		test(`${kind} checkout follows the names, the optional and the disabled fields`, async ({
+		test(`${kind} checkout follows the names and keeps the fields PagBank needs`, async ({
 			page,
 		}) => {
 			setCheckoutFields({
-				groups: { neighborhood: { enabled: false }, cellphone: { required: false } },
+				groups: { neighborhood: { enabled: false }, cellphone: { enabled: false } },
 				labels: { number: "Número da casa" },
 			});
 
@@ -103,11 +111,11 @@ test.describe("customer", () => {
 			await checkout.open("test-50");
 			await editAddress(page, kind);
 			await expect(page.getByLabel("Número da casa").first()).toBeVisible();
-			await expect(billingField(page, "neighborhood")).toHaveCount(0);
+			await expect(billingField(page, "cellphone")).toHaveCount(1);
 
 			await billingField(page, "number").fill("2077");
-			await billingField(page, "cellphone").fill("");
-			await billingField(page, "cellphone").blur();
+			await billingField(page, "neighborhood").fill("Vila Teste");
+			await billingField(page, "neighborhood").blur();
 			await checkout.choose("pagbank_boleto");
 			await checkout.submit();
 
@@ -116,9 +124,8 @@ test.describe("customer", () => {
 				boleto: { holder: { address: { number: string; locality: string } } };
 			};
 
-			expect(boleto.holder.address).toMatchObject({ number: "2077", locality: "N/A" });
+			expect(boleto.holder.address).toMatchObject({ number: "2077", locality: "Vila Teste" });
 			expect(orderMeta(id, "_billing_number")).toBe("2077");
-			expect(orderMeta(id, "_billing_cellphone")).toBe("");
 		});
 
 		test(`${kind} checkout asks nothing Brazilian from a foreign customer`, async ({
