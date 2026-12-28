@@ -8,7 +8,7 @@ PagBank for WooCommerce is a WordPress plugin that integrates PagBank payment ga
 
 ## Technology Stack
 
-- **Backend**: PHP 7.4-8.3 with WordPress/WooCommerce
+- **Backend**: PHP 8.1-8.3 with WordPress/WooCommerce
 - **Frontend**: TypeScript with Vite
 - **Package Management**: pnpm for Node.js, Composer for PHP
 - **Development Environment**: Docker Compose with WordPress, MariaDB, and PHPMyAdmin
@@ -170,7 +170,7 @@ summary plus the tags PHPCS demands.
 - WordPress Coding Standards (WPCS) enforced via PHPCS
 - WooCommerce Coding Standards
 - Configuration in `.phpcs.xml`
-- Target PHP 7.4 compatibility (defined in composer.json platform config)
+- Target PHP 8.1 compatibility (defined in composer.json platform config)
 
 #### Hook callbacks on loosely-typed hooks
 
@@ -238,12 +238,12 @@ that proves the contract is loose.
 
 `.github/workflows/ci.yml` runs on every pull request (and is reused by the release). The `changes` job maps the changed files to the php, ui and plugin areas and pull requests skip the jobs of untouched areas; `CI result` aggregates every job and is the only required check, so a new job must be added to its `needs`, and a new path that affects a job must be added to the `changes` patterns:
 
-- PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on PHP 7.4–8.3, Biome, `tsc`
+- PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on PHP 8.1–8.3, Biome, `tsc`
 - commitlint on every commit and on the PR title, which becomes the squash commit on `main`; commit body lines are limited to 100 characters
 - Branch name: pull requests into a `vX.Y.Z` release branch must come from `<type>/<name>` (Conventional Commits types, lowercase) or `renovate/...`, and pull requests into `main` only from a `vX.Y.Z` branch. Name new branches that way; a layer of a stack must be typed too, since its base is the typed branch below it
 - Package: `check:version`, a production build, the `.pot` compared with a fresh `make-pot` (source references ignored, so only string changes matter), then the zip and its verification
 - Plugin Check on the zip. It also scans `src/templates/`, which `.phpcs.xml` leaves out
-- Smoke test on the oldest supported stack (PHP 7.4, WordPress 6.7, WooCommerce 9.9) and the latest one
+- Smoke test on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and the latest one
 
 What this means when changing code:
 

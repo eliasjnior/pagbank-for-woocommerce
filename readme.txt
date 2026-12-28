@@ -3,7 +3,7 @@ Contributors: eliasjnior
 Tags: woocommerce, pagseguro, pagbank, pagamento, brasil
 Requires at least: 6.7
 Tested up to: 7.2
-Requires PHP: 7.4
+Requires PHP: 8.1
 Stable tag: 2.0.4
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -124,7 +124,7 @@ Para instalar o PagBank for WooCommerce, você precisa:
 
 * WordPress versão 6.7 ou superior (instalado)
 * WooCommerce versão 9.9 ou superior (instalado e ativado)
-* PHP versão 7.4 a 8.3
+* PHP versão 8.1 a 8.3
 * Conta no PagBank ([cadastre-se](https://cadastro.pagseguro.uol.com.br/))
 * Compatível com o checkout clássico (shortcode) e com o WooCommerce Checkout Blocks
 
@@ -309,3 +309,4 @@ Caso o lojista não possua o identificador da conta preenchido, os produtos cada
 * Corrigido atualização do status do pedido pelo webhook quando a consulta da cobrança no PagBank falha.
 * Atualizado dependências com correções de segurança.
 * Atualizado a compatibilidade declarada para WordPress 7.2 e WooCommerce 11.4.
+* Alterado a versão mínima do PHP para 8.1.
