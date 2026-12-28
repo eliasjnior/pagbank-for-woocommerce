@@ -15,11 +15,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFields as WooCheckoutFields;
 use Automattic\WooCommerce\Blocks\Package;
+use PagBank_WooCommerce\Presentation\CheckoutFieldsSettings;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
 use WC_Customer;
 use WC_Order;
 use WP_Error;
+use WP_REST_Request;
 
 /**
  * Class CheckoutBlocksFields.
@@ -75,12 +77,13 @@ class CheckoutBlocksFields {
 		add_action( 'wp', array( $this, 'maybe_set_default_persontype' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
 		add_action( 'woocommerce_set_additional_field_value', array( $this, 'save_field_to_legacy_meta' ), 10, 4 );
+		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'clear_hidden_order_fields' ), 10, 2 );
 		add_action( 'wp', array( $this, 'maybe_deregister_on_my_account' ) );
 		add_filter( 'woocommerce_my_account_edit_address_field_value', array( $this, 'fill_edit_address_value' ), 10, 2 );
 		// Priority 20: after WooCommerce saved the customer and its own additional fields.
 		add_action( 'woocommerce_customer_save_address', array( $this, 'mirror_account_address_to_fields' ), 20, 4 );
 
-		foreach ( array_keys( self::LEGACY_META_SUFFIXES ) as $field_id ) {
+		foreach ( array_merge( array_keys( self::LEGACY_META_SUFFIXES ), array( 'pagbank/company' ) ) as $field_id ) {
 			add_filter( 'woocommerce_get_default_value_for_' . $field_id, array( $this, 'default_from_legacy_meta' ), 10, 3 );
 		}
 	}
@@ -117,12 +120,12 @@ class CheckoutBlocksFields {
 
 		// Input masks for the pagbank/* fields on the Blocks checkout. Only the
 		// document and cellphone fields are masked, so the script is pointless
-		// when a third-party plugin provides both.
+		// when neither is ours.
 		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
 			return;
 		}
 
-		if ( self::external_provides( 'document' ) && self::external_provides( 'cellphone' ) ) {
+		if ( ! self::is_ours( 'document' ) && ! self::is_ours( 'cellphone' ) ) {
 			return;
 		}
 
@@ -190,6 +193,14 @@ class CheckoutBlocksFields {
 			}
 		}
 
+		// The core company field, when the store shows it, holds the Razão Social.
+		// Renamed only on request: individuals see it too on this checkout.
+		$company_label = CheckoutFieldsSettings::get()['labels']['company'];
+
+		if ( '' !== $company_label && self::is_ours( 'document' ) ) {
+			$locale['BR']['company']['label'] = $company_label;
+		}
+
 		return $locale;
 	}
 
@@ -201,6 +212,8 @@ class CheckoutBlocksFields {
 			return;
 		}
 
+		$labels = CheckoutFieldsSettings::labels();
+
 		// Gated per group: LinkNacional covers document, number and neighborhood
 		// behind independent settings, so one of theirs being on must not suppress
 		// the rest of ours.
@@ -211,7 +224,11 @@ class CheckoutBlocksFields {
 		// state 80, postcode 90, phone 100), which overrides the raw
 		// defaultFields indexes and is stable regardless of other plugins.
 
-		if ( ! self::external_provides( 'document' ) ) {
+		$person_type    = CheckoutFieldsSettings::fixed_person_type();
+		$not_individual = '' === $person_type ? array( 'anyOf' => array( self::rule_country_is_not_brazil(), self::rule_persontype_is_legal_person() ) ) : self::rule_country_is_not_brazil();
+		$not_company    = '' === $person_type ? array( 'anyOf' => array( self::rule_country_is_not_brazil(), self::rule_persontype_is_not_legal_person() ) ) : self::rule_country_is_not_brazil();
+
+		if ( self::is_ours( 'document' ) && '' === $person_type ) {
 			// Person type selector - shown only for Brazil. Mirrors the classic
 			// checkout experience: Pessoa física shows the CPF field; Pessoa
 			// jurídica shows the CNPJ and Razão Social fields. Rendered right
@@ -220,10 +237,10 @@ class CheckoutBlocksFields {
 				array(
 					'id'                         => 'pagbank/persontype',
 					'index'                      => 41,
-					'label'                      => __( 'Person type', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['persontype'],
 					// The field is only visible when it is effectively required
 					// (Brazil), so never show the "(optional)" suffix.
-					'optionalLabel'              => __( 'Person type', 'pagbank-for-woocommerce' ),
+					'optionalLabel'              => $labels['persontype'],
 					'location'                   => 'address',
 					'type'                       => 'select',
 					'show_in_order_confirmation' => false,
@@ -241,7 +258,9 @@ class CheckoutBlocksFields {
 					'hidden'                     => self::rule_country_is_not_brazil(),
 				)
 			);
+		}
 
+		if ( self::is_ours( 'document' ) && '2' !== $person_type ) {
 			// CPF - visible for Brazil while the person type is not legal person
 			// (an empty selection defaults to Pessoa física, like the classic
 			// checkout). Hidden fields are never required, so requiring for
@@ -250,18 +269,13 @@ class CheckoutBlocksFields {
 				array(
 					'id'                         => 'pagbank/cpf',
 					'index'                      => 42,
-					'label'                      => __( 'CPF', 'pagbank-for-woocommerce' ),
-					'optionalLabel'              => __( 'CPF', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['cpf'],
+					'optionalLabel'              => $labels['cpf'],
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
 					'required'                   => self::rule_country_is_brazil(),
-					'hidden'                     => array(
-						'anyOf' => array(
-							self::rule_country_is_not_brazil(),
-							self::rule_persontype_is_legal_person(),
-						),
-					),
+					'hidden'                     => $not_individual,
 					'sanitize_callback'          => function ( $field_value ) {
 						$value = (string) $field_value;
 
@@ -276,25 +290,22 @@ class CheckoutBlocksFields {
 					},
 				)
 			);
+		}
 
+		if ( self::is_ours( 'document' ) && '1' !== $person_type ) {
 			// CNPJ - visible only for Brazil legal persons. Accepts the new
 			// alphanumeric format when the feature flag is enabled.
 			woocommerce_register_additional_checkout_field(
 				array(
 					'id'                         => 'pagbank/cnpj',
 					'index'                      => 43,
-					'label'                      => __( 'CNPJ', 'pagbank-for-woocommerce' ),
-					'optionalLabel'              => __( 'CNPJ', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['cnpj'],
+					'optionalLabel'              => $labels['cnpj'],
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
 					'required'                   => self::rule_country_is_brazil(),
-					'hidden'                     => array(
-						'anyOf' => array(
-							self::rule_country_is_not_brazil(),
-							self::rule_persontype_is_not_legal_person(),
-						),
-					),
+					'hidden'                     => $not_company,
 					'sanitize_callback'          => function ( $field_value ) {
 						$value = (string) $field_value;
 
@@ -318,71 +329,73 @@ class CheckoutBlocksFields {
 					array(
 						'id'                         => 'pagbank/company',
 						'index'                      => 44,
-						'label'                      => __( 'Legal name', 'pagbank-for-woocommerce' ),
-						'optionalLabel'              => __( 'Legal name', 'pagbank-for-woocommerce' ),
+						'label'                      => $labels['company'],
+						'optionalLabel'              => $labels['company'],
 						'location'                   => 'address',
 						'type'                       => 'text',
 						'show_in_order_confirmation' => false,
 						'required'                   => self::rule_country_is_brazil(),
-						'hidden'                     => array(
-							'anyOf' => array(
-								self::rule_country_is_not_brazil(),
-								self::rule_persontype_is_not_legal_person(),
-							),
-						),
+						'hidden'                     => $not_company,
 					)
 				);
 			}
 		}
 
-		if ( ! self::external_provides( 'number' ) ) {
+		if ( self::is_ours( 'number' ) ) {
 			// Billing number - between address_1 (50) and address_2 (60).
 			woocommerce_register_additional_checkout_field(
 				array(
 					'id'                         => 'pagbank/address-number',
 					'index'                      => 51,
-					'label'                      => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['number'],
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
-					'required'                   => true,
+					'required'                   => self::rule_country_is_brazil(),
+					'hidden'                     => self::rule_country_is_not_brazil(),
 				)
 			);
 		}
 
-		if ( ! self::external_provides( 'neighborhood' ) ) {
+		if ( self::is_ours( 'neighborhood' ) ) {
 			// Billing neighborhood.
 			woocommerce_register_additional_checkout_field(
 				array(
 					'id'                         => 'pagbank/neighborhood',
 					'index'                      => 52,
-					'label'                      => __( 'Neighborhood', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['neighborhood'],
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
-					'required'                   => true,
+					'required'                   => CheckoutFieldsSettings::is_required( 'neighborhood' ) ? self::rule_country_is_brazil() : false,
+					'hidden'                     => self::rule_country_is_not_brazil(),
 				)
 			);
 		}
 
-		if ( ! self::external_provides( 'cellphone' ) ) {
-			// Cellphone - required, so it comes before the optional core phone (100).
+		if ( self::is_ours( 'cellphone' ) ) {
+			// Cellphone - before the optional core phone (100).
+			$cellphone_required = CheckoutFieldsSettings::is_required( 'cellphone' );
+
 			woocommerce_register_additional_checkout_field(
 				array(
 					'id'                         => 'pagbank/cellphone',
 					'index'                      => 99,
-					'label'                      => __( 'Cellphone', 'pagbank-for-woocommerce' ),
+					'label'                      => $labels['cellphone'],
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,
-					'required'                   => true,
+					'required'                   => $cellphone_required ? self::rule_country_is_brazil() : false,
+					'hidden'                     => self::rule_country_is_not_brazil(),
 					'sanitize_callback'          => function ( $field_value ) {
 						return Helpers::format_cellphone( (string) $field_value );
 					},
 					'validate_callback'          => function ( $field_value ) {
-						if ( ! Helpers::is_valid_cellphone( (string) $field_value ) ) {
+						if ( '' !== (string) $field_value && ! Helpers::is_valid_cellphone( (string) $field_value ) ) {
 							return new WP_Error( 'invalid_cellphone', __( 'Invalid cellphone number.', 'pagbank-for-woocommerce' ) );
 						}
+
+						return null;
 					},
 				)
 			);
@@ -390,12 +403,12 @@ class CheckoutBlocksFields {
 	}
 
 	/**
-	 * Whether a third-party plugin already provides a field group on Blocks.
+	 * Whether this plugin shows a field group on the Blocks checkout.
 	 *
-	 * @param string $group One of document, number, neighborhood or cellphone.
+	 * @param string $group One of the CheckoutFieldsSettings::GROUPS.
 	 */
-	private static function external_provides( string $group ): bool {
-		return LegacyCheckoutFields::resolve_blocks_provides( LegacyCheckoutFields::plugin_state() )[ $group ];
+	private static function is_ours( string $group ): bool {
+		return ! LegacyCheckoutFields::resolve_blocks_provides( LegacyCheckoutFields::plugin_state() )[ $group ];
 	}
 
 	/**
@@ -412,7 +425,7 @@ class CheckoutBlocksFields {
 			return;
 		}
 
-		if ( self::external_provides( 'document' ) ) {
+		if ( ! self::is_ours( 'document' ) || '' !== CheckoutFieldsSettings::fixed_person_type() ) {
 			return;
 		}
 
@@ -581,11 +594,73 @@ class CheckoutBlocksFields {
 
 		$wc_object->update_meta_data( $meta_key, (string) $value );
 
+		// Without the selector, the document is what tells the person type.
+		$person_type = CheckoutFieldsSettings::fixed_person_type();
+
+		if ( '' !== $person_type && '' !== (string) $value && in_array( $key, array( 'pagbank/cpf', 'pagbank/cnpj' ), true ) ) {
+			$wc_object->update_meta_data( self::legacy_meta_key( 'pagbank/persontype', $group, $is_order ), $person_type );
+		}
+
 		// Whoever persists a customer field saves the customer afterwards; saving
 		// here would write a half-updated session customer.
 		if ( $is_order ) {
 			$wc_object->save_meta_data();
 		}
+	}
+
+	/**
+	 * Empty the fields the customer did not see before the order is paid.
+	 *
+	 * WooCommerce saves hidden fields too, so an order could carry the CNPJ of an
+	 * earlier choice next to the CPF, or a document in a foreign address.
+	 *
+	 * @param mixed $order   The order being placed.
+	 * @param mixed $request The checkout request.
+	 */
+	public function clear_hidden_order_fields( $order = null, $request = null ): void {
+		if ( ! $order instanceof WC_Order || ! $request instanceof WP_REST_Request || 'POST' !== $request->get_method() ) {
+			return;
+		}
+
+		try {
+			$checkout_fields = Package::container()->get( WooCheckoutFields::class );
+
+			foreach ( array( 'billing', 'shipping' ) as $group ) {
+				$country     = 'billing' === $group ? $order->get_billing_country() : $order->get_shipping_country();
+				$person_type = (string) $order->get_meta( self::blocks_meta_key( $group, 'pagbank/persontype' ) );
+				$person_type = CheckoutFieldsSettings::fixed_person_type() ? CheckoutFieldsSettings::fixed_person_type() : $person_type;
+
+				foreach ( self::hidden_fields( $country, $person_type ) as $field_id ) {
+					if ( ! $checkout_fields->is_field( $field_id ) || '' === (string) $order->get_meta( self::blocks_meta_key( $group, $field_id ) ) ) {
+						continue;
+					}
+
+					$checkout_fields->persist_field_for_order( $field_id, '', $order, $group, false );
+
+					if ( 'pagbank/persontype' === $field_id ) {
+						$order->update_meta_data( self::legacy_meta_key( $field_id, $group, true ), '' );
+					}
+				}
+			}
+		} catch ( \Throwable $e ) {
+			return;
+		}
+	}
+
+	/**
+	 * The fields hidden from an address.
+	 *
+	 * @param string $country     Country of the address.
+	 * @param string $person_type Person type, '1' or empty (individual) or '2' (company).
+	 *
+	 * @return string[]
+	 */
+	public static function hidden_fields( string $country, string $person_type ): array {
+		if ( 'BR' !== $country ) {
+			return self::FIELD_IDS;
+		}
+
+		return '2' === $person_type ? array( 'pagbank/cpf' ) : array( 'pagbank/cnpj', 'pagbank/company' );
 	}
 
 	/**
@@ -686,6 +761,11 @@ class CheckoutBlocksFields {
 
 		$changed = false;
 
+		if ( 'billing' === $address_type && in_array( 'pagbank/company', $this->account_field_ids, true ) ) {
+			$customer->update_meta_data( self::blocks_meta_key( 'billing', 'pagbank/company' ), $customer->get_billing_company() );
+			$changed = true;
+		}
+
 		foreach ( array_keys( $address ) as $key ) {
 			$field = self::blocks_field_for_legacy_key( (string) $key );
 
@@ -720,6 +800,11 @@ class CheckoutBlocksFields {
 		}
 
 		$field_id = substr( current_filter(), strlen( 'woocommerce_get_default_value_for_' ) );
+
+		if ( 'pagbank/company' === $field_id ) {
+			return self::default_company( $wc_object, (string) $group ) ?? $value;
+		}
+
 		$meta_key = self::legacy_meta_key( $field_id, (string) $group, false );
 
 		if ( '' === $meta_key ) {
@@ -729,6 +814,26 @@ class CheckoutBlocksFields {
 		$legacy = (string) $wc_object->get_meta( $meta_key );
 
 		return '' === $legacy ? $value : $legacy;
+	}
+
+	/**
+	 * The company name saved in the core address field, for a legal person only:
+	 * the order of an individual must not carry it.
+	 *
+	 * @param WC_Customer $customer The customer.
+	 * @param string      $group    The field group (billing|shipping|other).
+	 */
+	private static function default_company( WC_Customer $customer, string $group ): ?string {
+		if ( ! in_array( $group, array( 'billing', 'shipping' ), true ) ) {
+			return null;
+		}
+
+		$persontype = (string) $customer->get_meta( self::blocks_meta_key( $group, 'pagbank/persontype' ) );
+		$persontype = '' === $persontype ? (string) $customer->get_meta( $group . '_persontype' ) : $persontype;
+		$persontype = '' === CheckoutFieldsSettings::fixed_person_type() ? $persontype : CheckoutFieldsSettings::fixed_person_type();
+		$company    = 'billing' === $group ? $customer->get_billing_company() : $customer->get_shipping_company();
+
+		return '2' === $persontype && '' !== $company ? $company : null;
 	}
 
 	/**

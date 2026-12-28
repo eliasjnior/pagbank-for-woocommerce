@@ -39,6 +39,7 @@ use PagBank_WooCommerce\Presentation\ConnectAjaxApi;
 use PagBank_WooCommerce\Presentation\ConnectHealth;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\CardCheck;
+use PagBank_WooCommerce\Presentation\GeneralSettings;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\Hooks;
 use PagBank_WooCommerce\Presentation\SavedCards;
@@ -99,6 +100,7 @@ add_action(
 		ApplePayApi::get_instance();
 		ApplePaySession::get_instance();
 	}
+	GeneralSettings::get_instance();
 	CheckoutBlocksFields::get_instance();
 	LegacyCheckoutFields::get_instance();
 	AddressFormatting::get_instance();

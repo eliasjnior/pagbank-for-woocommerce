@@ -13,7 +13,7 @@ This README covers development. The store-facing description, installation guide
 - Order status kept in sync through PagBank webhooks
 - WooCommerce Subscriptions renewals
 - Split payments for Dokan and WCFM marketplaces
-- Brazilian checkout fields (CPF/CNPJ, number, neighborhood, cellphone) that defer to Brazilian Market on WooCommerce or LinkNacional's Calculadora de Frete when they are active
+- Brazilian checkout fields (CPF/CNPJ, number, neighborhood, cellphone) that defer to Brazilian Market on WooCommerce or LinkNacional's Campos Checkout Brasileiro when they are active, with the person types the store sells to and the names, required and disabled fields chosen in **WooCommerce > Settings > PagBank** (see [`docs/checkout-fields.md`](docs/checkout-fields.md))
 
 ## Requirements
 
@@ -266,6 +266,7 @@ src/ui/          TypeScript, React and SCSS sources
 scripts/         Build, export, seed and Docker wrapper scripts
 tests/           PHPUnit tests
 e2e/             Playwright tests
+docs/            Decisions and references, such as the checkout fields
 dev/             Mocked PagBank API and the must-use plugin that diverts the site to it
 languages/       pt_BR catalog (.po); the build compiles its .mo and script JSON files
 wordpress_org_assets/  Banners, icons and screenshots for WordPress.org

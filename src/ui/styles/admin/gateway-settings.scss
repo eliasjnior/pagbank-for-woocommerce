@@ -139,6 +139,25 @@
 		gap: $admin-card-padding;
 	}
 
+	&__section {
+		margin-bottom: $spacing-base;
+
+		h2 {
+			font-size: $font-size-lg;
+			margin: 0 0 $spacing-xs;
+		}
+
+		p {
+			color: $admin-text-light;
+			margin: 0;
+		}
+	}
+
+	&__save-error,
+	&__saved {
+		margin: $spacing-base 0 0;
+	}
+
 	&__actions {
 		display: flex;
 		gap: $spacing-md;
@@ -177,6 +196,40 @@
 		> div:first-child > p:first-child {
 			margin-top: 0;
 		}
+	}
+}
+
+// =============================================================================
+// Checkout Field Group
+// =============================================================================
+
+.pagbank-field-group {
+	.components-card__body > * {
+		margin: 0;
+
+		& + * {
+			margin-top: $spacing-base;
+		}
+	}
+
+	&__description {
+		color: $admin-text-light;
+	}
+
+	&__providers li:last-child {
+		margin-bottom: 0;
+	}
+
+	&__toggles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: $spacing-md $spacing-xl;
+	}
+
+	&__labels {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+		gap: $spacing-base;
 	}
 }
 

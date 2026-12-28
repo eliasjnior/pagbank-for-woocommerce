@@ -14,4 +14,5 @@ export {
 	TitleInput,
 } from "./FormFields";
 export { SettingsCard } from "./SettingsCard";
+export { SettingsNav } from "./SettingsNav";
 export { WalletRequirementsNotice } from "./WalletRequirementsNotice";

@@ -168,6 +168,8 @@ src/
 │   │   ├── Api.php                # PagBank API client
 │   │   ├── ApiHelpers.php         # Order → API payload builders
 │   │   ├── WebhookHandler.php
+│   │   ├── GeneralSettings.php    # "PagBank" tab of the WooCommerce settings
+│   │   ├── CheckoutFieldsSettings.php
 │   │   ├── LegacyCheckoutFields.php
 │   │   └── Blocks/                # Checkout Blocks payment methods and fields
 │   ├── Validators/                # CPF, CNPJ and alphanumeric CNPJ validation
@@ -357,7 +359,9 @@ The plugin ships its own Brazil-specific checkout fields — no external plugin 
 
 Interop meta contract (shared with third-party plugins): order meta `_billing_persontype` ('1' = CPF, '2' = CNPJ), `_billing_cpf`, `_billing_cnpj`, `_billing_number`, `_billing_neighborhood`, `_billing_cellphone`; customer meta uses the same keys without the leading underscore.
 
-Third-party deference is resolved **per field group**, never per plugin: `LegacyCheckoutFields::resolve_provides()` is a pure function mapping the detected plugin state to `{document, number, neighborhood, cellphone}`, and `plugin_state()` reads that state from the options. The Blocks checkout uses `resolve_blocks_provides()`, the same map without Brazilian Market, which only adds fields to the classic checkout. Deferring on a whole plugin would leave the checkout without the groups that plugin does not actually add, which is how an address could reach PagBank with no number.
+The merchant chooses per group whether it is shown and required, and the name of each field, in **WooCommerce > Settings > PagBank** (`GeneralSettings`, a React screen in `src/ui/entries/admin/general-settings` saved through `pagbank/v1/settings/checkout`). `CheckoutFieldsSettings` holds the option, its defaults (today's behaviour) and `normalize()`, which keeps the document and the number on because PagBank refuses an order without them. Its `person_types` (`both`, `individual`, `company`) removes the selector: read the type through `fixed_person_type()`, and orders still record `_billing_persontype`. The fields are hidden, optional and cleared from the order when the country is not Brazil. Read labels through it, never hardcode one. Decisions are in `docs/checkout-fields.md`: keep it in sync.
+
+Who shows a group is resolved **per field group**, never per plugin: `LegacyCheckoutFields::resolve_providers()` is a pure function mapping the detected plugin state and those settings to `pagbank`, `brazilian_market`, `linknacional` or `nobody` for each group, `resolve_provides()` reduces it to "leave it out", and `plugin_state()` reads the state from the options. The Blocks checkout uses `resolve_blocks_providers()`/`resolve_blocks_provides()`, the same map without Brazilian Market, which only adds fields to the classic checkout. Deferring on a whole plugin would leave the checkout without the groups that plugin does not actually add, which is how an address could reach PagBank with no number.
 
 Per group, per plugin:
 

@@ -2,13 +2,18 @@ import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import {
 	ADMIN_STATE,
+	billingField,
 	Checkout,
 	type CheckoutKind,
 	COMPANY_STATE,
 	CUSTOMER_STATE,
+	editAddress,
+	expectProviders,
 	mock,
 	mockOrder,
 	php,
+	restoreProfiles,
+	saveProfiles,
 	waitForOrder,
 } from "./helpers.ts";
 
@@ -20,44 +25,6 @@ const CNPJ = { typed: "11.444.777/0001-61", sent: "11444777000161" };
 
 const checkoutFields = (name: string) =>
 	execFileSync("./scripts/checkout-fields.sh", [name], { stdio: ["ignore", "pipe", "pipe"] });
-
-/** The orders below also save what was typed in the profiles the other specs use. */
-const PROFILE_KEYS = "/^(_wc_)?(billing|shipping)/";
-let profiles = "";
-
-const saveProfiles = () =>
-	php(
-		`$all = array(); foreach ( array( 'customer', 'company' ) as $login ) { $id = get_user_by( 'login', $login )->ID; foreach ( get_user_meta( $id ) as $key => $values ) { if ( preg_match( '${PROFILE_KEYS}', $key ) ) { $all[ $id ][ $key ] = maybe_unserialize( $values[0] ); } } } echo base64_encode( wp_json_encode( $all ) );`,
-	);
-
-const restoreProfiles = () =>
-	php(
-		`foreach ( json_decode( base64_decode( '${profiles}' ), true ) as $id => $saved ) { foreach ( array_keys( get_user_meta( $id ) ) as $key ) { if ( preg_match( '${PROFILE_KEYS}', $key ) && ! isset( $saved[ $key ] ) ) { delete_user_meta( $id, $key ); } } foreach ( $saved as $key => $value ) { update_user_meta( $id, $key, wp_slash( $value ) ); } }`,
-	);
-
-/** Every visible billing field with this role, whichever plugin added it. */
-const billingField = (page: Page, role: string) =>
-	page.locator(
-		`:is(input, select)[id^="billing"]:is([id$="${role}"], [id$="${role.replace("-", "_")}"]):visible`,
-	);
-
-/** Blocks shows a complete address as a summary: the fields are behind its edit button. */
-async function editAddress(page: Page, kind: CheckoutKind) {
-	if (kind === "classic") {
-		return;
-	}
-
-	const edit = page.locator("#billing-fields .wc-block-components-address-card__edit");
-	const form = page.locator("#billing-first_name");
-
-	await expect(edit).toBeAttached();
-
-	if ((await edit.getAttribute("aria-expanded")) === "false") {
-		await edit.click();
-	}
-
-	await expect(form).toBeVisible();
-}
 
 /** LinkNacional waits for a pause in the typing before it hands its fields to WooCommerce. */
 async function linkNacionalSync(page: Page, values: string[]) {
@@ -86,6 +53,8 @@ async function payBoleto(page: Page, checkout: Checkout) {
 	return { customer: order.customer, holder: boleto.holder };
 }
 
+let profiles = "";
+
 test.beforeAll(() => {
 	profiles = saveProfiles();
 });
@@ -95,7 +64,7 @@ test.beforeEach(async () => {
 });
 
 test.afterEach(() => {
-	restoreProfiles();
+	restoreProfiles(profiles);
 });
 
 test.afterAll(() => {
@@ -157,6 +126,19 @@ test.describe("LinkNacional", () => {
 			}
 		});
 	}
+
+	test.describe("admin", () => {
+		test.use({ storageState: ADMIN_STATE });
+
+		test("the settings show it as the provider on both checkouts", async ({ page }) => {
+			for (const group of ["document", "number", "neighborhood", "cellphone"]) {
+				await expectProviders(page, group, {
+					blocks: "LinkNacional",
+					classic: "LinkNacional",
+				});
+			}
+		});
+	});
 });
 
 test.describe("Brazilian Market", () => {
@@ -210,6 +192,17 @@ test.describe("Brazilian Market", () => {
 
 	test.describe("admin", () => {
 		test.use({ storageState: ADMIN_STATE });
+
+		test("the settings show it as the provider on the classic checkout only", async ({
+			page,
+		}) => {
+			for (const group of ["document", "number", "neighborhood", "cellphone"]) {
+				await expectProviders(page, group, {
+					blocks: "shown by PagBank",
+					classic: "Brazilian Market",
+				});
+			}
+		});
 
 		test("recommends deactivating it, and stays quiet once dismissed", async ({ page }) => {
 			const notice = page.locator(".pagbank-brazilian-market-notice");

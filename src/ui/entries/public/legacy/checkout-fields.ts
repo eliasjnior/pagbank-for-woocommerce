@@ -27,6 +27,10 @@ interface CheckoutFieldsConfig {
 	alphanumeric_cnpj: boolean;
 	document: boolean;
 	cellphone: boolean;
+	/** The only person type the store sells to, or empty when the customer chooses. */
+	person_type: "" | "1" | "2";
+	/** Suffixes of the address fields that are ours. */
+	address_fields: string[];
 }
 
 declare global {
@@ -42,6 +46,8 @@ const config: CheckoutFieldsConfig = window.PagBankCheckoutFieldsConfig ?? {
 	alphanumeric_cnpj: true,
 	document: true,
 	cellphone: true,
+	person_type: "",
+	address_fields: ["number", "neighborhood", "cellphone"],
 };
 
 const applyMask = (
@@ -100,15 +106,15 @@ const toggleFieldVisibility = (wrapperId: string, visible: boolean, required: bo
 };
 
 /**
- * Check if the selected billing country is Brazil.
+ * Check if the selected country of an address is Brazil.
  *
  * When the store sells to a single country, WooCommerce renders
- * `#billing_country` as a hidden input instead of a select. When the field
+ * `#{type}_country` as a hidden input instead of a select. When the field
  * is absent entirely, assume Brazil (fail open — server-side validation only
  * applies to Brazil anyway).
  */
-const billingCountryIsBrazil = (): boolean => {
-	const country = document.getElementById("billing_country") as
+const countryIsBrazil = (type: "billing" | "shipping"): boolean => {
+	const country = document.getElementById(`${type}_country`) as
 		| HTMLSelectElement
 		| HTMLInputElement
 		| null;
@@ -125,13 +131,16 @@ const billingCountryIsBrazil = (): boolean => {
  * Pessoa física shows CPF; Pessoa jurídica shows CNPJ and Razão Social.
  */
 const applyPersonTypeVisibility = (): void => {
-	const select = document.getElementById("billing_persontype") as HTMLSelectElement | null;
+	const select = document.getElementById("billing_persontype") as
+		| HTMLSelectElement
+		| HTMLInputElement
+		| null;
 
 	if (!select) {
 		return;
 	}
 
-	if (!billingCountryIsBrazil()) {
+	if (!countryIsBrazil("billing")) {
 		toggleFieldVisibility("billing_persontype_field", false, false);
 		toggleFieldVisibility("billing_cpf_field", false, false);
 		toggleFieldVisibility("billing_cnpj_field", false, false);
@@ -139,12 +148,35 @@ const applyPersonTypeVisibility = (): void => {
 		return;
 	}
 
-	const isLegalPerson = select.value === "2";
+	const isLegalPerson = (config.person_type || select.value) === "2";
 
 	toggleFieldVisibility("billing_persontype_field", true, true);
 	toggleFieldVisibility("billing_cpf_field", !isLegalPerson, true);
 	toggleFieldVisibility("billing_cnpj_field", isLegalPerson, true);
 	toggleFieldVisibility("billing_company_field", isLegalPerson, true);
+};
+
+/**
+ * Hide the address fields that only exist in Brazil from the other countries.
+ */
+const applyAddressVisibility = (): void => {
+	for (const type of ["billing", "shipping"] as const) {
+		for (const field of config.address_fields) {
+			const wrapper = document.getElementById(`${type}_${field}_field`);
+
+			if (wrapper) {
+				wrapper.style.display = countryIsBrazil(type) ? "" : "none";
+			}
+		}
+	}
+};
+
+const applyVisibility = (): void => {
+	if (config.document) {
+		applyPersonTypeVisibility();
+	}
+
+	applyAddressVisibility();
 };
 
 /**
@@ -172,9 +204,7 @@ const formatPrefilledValues = (): void => {
 };
 
 const init = (): void => {
-	if (config.document) {
-		applyPersonTypeVisibility();
-	}
+	applyVisibility();
 
 	formatPrefilledValues();
 };
@@ -208,16 +238,12 @@ document.addEventListener("input", (event) => {
 document.addEventListener("change", (event) => {
 	const target = event.target;
 
-	if (!config.document) {
-		return;
-	}
-
 	const isWatchedField =
 		(target instanceof HTMLSelectElement || target instanceof HTMLInputElement) &&
-		(target.id === "billing_persontype" || target.id === "billing_country");
+		["billing_persontype", "billing_country", "shipping_country"].includes(target.id);
 
 	if (isWatchedField) {
-		applyPersonTypeVisibility();
+		applyVisibility();
 	}
 });
 
@@ -228,8 +254,4 @@ if (document.readyState === "loading") {
 }
 
 // Re-apply after WooCommerce re-renders checkout fragments or address fields.
-jQuery(document.body).on("updated_checkout country_to_state_changed", () => {
-	if (config.document) {
-		applyPersonTypeVisibility();
-	}
-});
+jQuery(document.body).on("updated_checkout country_to_state_changed", applyVisibility);

@@ -82,6 +82,110 @@ class SettingsApi {
 				),
 			)
 		);
+
+		register_rest_route(
+			'pagbank/v1',
+			'/settings/checkout',
+			array(
+				array(
+					'methods'             => 'GET',
+					'callback'            => array( $this, 'get_checkout_settings' ),
+					'permission_callback' => array( $this, 'admin_permission_check' ),
+				),
+				array(
+					'methods'             => 'POST',
+					'callback'            => array( $this, 'save_checkout_settings' ),
+					'permission_callback' => array( $this, 'admin_permission_check' ),
+					'args'                => array(
+						'person_types' => array(
+							'required' => true,
+							'type'     => 'string',
+							'enum'     => array_keys( CheckoutFieldsSettings::PERSON_TYPES ),
+						),
+						'groups'       => array(
+							'required'             => true,
+							'type'                 => 'object',
+							'additionalProperties' => array(
+								'type'       => 'object',
+								'properties' => array(
+									'enabled'  => array( 'type' => 'boolean' ),
+									'required' => array( 'type' => 'boolean' ),
+								),
+							),
+						),
+						'labels'       => array(
+							'required'             => true,
+							'type'                 => 'object',
+							'additionalProperties' => array( 'type' => 'string' ),
+						),
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Get the checkout fields settings, with who shows each group today.
+	 */
+	public function get_checkout_settings(): WP_REST_Response {
+		$settings = CheckoutFieldsSettings::get();
+		$defaults = CheckoutFieldsSettings::default_labels();
+
+		// With everything turned on, what is not ours belongs to another plugin.
+		$state             = LegacyCheckoutFields::plugin_state();
+		$state['settings'] = array( 'groups' => array_fill_keys( array_keys( CheckoutFieldsSettings::GROUPS ), array( 'enabled' => true ) ) );
+		$classic           = LegacyCheckoutFields::resolve_providers( $state );
+		$blocks            = LegacyCheckoutFields::resolve_blocks_providers( $state );
+		$groups            = array();
+
+		foreach ( CheckoutFieldsSettings::GROUPS as $id => $group ) {
+			$labels = array();
+
+			foreach ( $group['labels'] as $key ) {
+				$labels[] = array(
+					'id'      => $key,
+					'default' => $defaults[ $key ],
+					'value'   => $settings['labels'][ $key ],
+				);
+			}
+
+			$groups[] = array(
+				'id'        => $id,
+				'locked'    => $group['locked'],
+				'enabled'   => $settings['groups'][ $id ]['enabled'],
+				'required'  => $settings['groups'][ $id ]['required'],
+				'labels'    => $labels,
+				'providers' => array(
+					'classic' => $classic[ $id ],
+					'blocks'  => $blocks[ $id ],
+				),
+			);
+		}
+
+		return new WP_REST_Response(
+			array(
+				'person_types' => $settings['person_types'],
+				'groups'       => $groups,
+			),
+			200
+		);
+	}
+
+	/**
+	 * Save the checkout fields settings.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 */
+	public function save_checkout_settings( WP_REST_Request $request ): WP_REST_Response {
+		CheckoutFieldsSettings::save(
+			array(
+				'person_types' => $request->get_param( 'person_types' ),
+				'groups'       => $request->get_param( 'groups' ),
+				'labels'       => $request->get_param( 'labels' ),
+			)
+		);
+
+		return $this->get_checkout_settings();
 	}
 
 	/**
