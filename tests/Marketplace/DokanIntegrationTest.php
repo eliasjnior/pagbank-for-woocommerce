@@ -552,6 +552,7 @@ class DokanIntegrationTest extends TestCase {
 	public function test_dashboard_field_gets_the_vendors_account_id(): void {
 		$GLOBALS['pagbank_test_dokan']['current_user']  = 7;
 		$GLOBALS['pagbank_test_rendered_templates']     = array();
+		$GLOBALS['pagbank_test_enqueued_styles']        = array();
 
 		$this->dokan->render_withdraw_method( array() );
 
@@ -559,6 +560,8 @@ class DokanIntegrationTest extends TestCase {
 
 		$this->assertSame( 'my-account/legacy/dokan-payment-settings.php', $rendered['template'] );
 		$this->assertSame( self::VENDOR_A, $rendered['args']['account_id'] );
+		$this->assertFalse( $rendered['args']['connect_available'] );
+		$this->assertCount( 1, $GLOBALS['pagbank_test_enqueued_styles'], 'the style lays out the field without the card too' );
 	}
 
 	public function test_setup_wizard_shows_a_note_instead_of_the_field(): void {

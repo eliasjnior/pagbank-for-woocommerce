@@ -138,6 +138,20 @@ class VendorConnect {
 	}
 
 	/**
+	 * Enqueue the style of the card, which also lays out Dokan's payment settings when there is no card.
+	 */
+	public function enqueue_style(): void {
+		$style_path = plugin_dir_path( PAGBANK_WOOCOMMERCE_FILE_PATH ) . 'dist/styles/public/vendor-connect.css';
+
+		wp_enqueue_style(
+			self::SCRIPT_HANDLE,
+			plugins_url( 'dist/styles/public/vendor-connect.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			array(),
+			PAGBANK_WOOCOMMERCE_VERSION . ( file_exists( $style_path ) ? '.' . filemtime( $style_path ) : '' )
+		);
+	}
+
+	/**
 	 * Enqueue the card script and style, with its texts, since vendor dashboards are not admin pages.
 	 */
 	public function enqueue_script(): void {
@@ -154,14 +168,7 @@ class VendorConnect {
 
 		wp_scripts()->add_data( self::SCRIPT_HANDLE, 'pagbank_script', true );
 
-		$style_path = plugin_dir_path( PAGBANK_WOOCOMMERCE_FILE_PATH ) . 'dist/styles/public/vendor-connect.css';
-
-		wp_enqueue_style(
-			self::SCRIPT_HANDLE,
-			plugins_url( 'dist/styles/public/vendor-connect.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array(),
-			PAGBANK_WOOCOMMERCE_VERSION . ( file_exists( $style_path ) ? '.' . filemtime( $style_path ) : '' )
-		);
+		$this->enqueue_style();
 
 		$nonce  = wp_create_nonce( self::NONCE_ACTION );
 		$config = array(
