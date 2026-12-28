@@ -16,7 +16,7 @@ import parsePhoneNumber from "libphonenumber-js/mobile";
 import { useEffect, useRef, useState } from "react";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
 import {
-	CardFormFields,
+	CardForm,
 	convertTwoDigitsYearToFourDigits,
 	getCardBin,
 	type ThreeDSAuthenticateParams,
@@ -41,7 +41,7 @@ export const Content = ({
 	const [expiry, setExpiry] = useState("");
 	const [cvc, setCvc] = useState("");
 
-	const { authenticate, isAuthenticating } = use3DS({
+	const { authenticate } = use3DS({
 		settings,
 		cardType: "DEBIT_CARD",
 	});
@@ -292,25 +292,18 @@ export const Content = ({
 				</p>
 			)}
 
-			<div className="pagbank-credit-card-fields">
-				<CardFormFields
-					holder={holder}
-					onHolderChange={setHolder}
-					number={number}
-					onNumberChange={setNumber}
-					expiry={expiry}
-					onExpiryChange={setExpiry}
-					cvc={cvc}
-					onCvcChange={setCvc}
-					idPrefix="pagbank-debit-card"
-				/>
-
-				{isAuthenticating && (
-					<div className="pagbank-debit-card-authenticating">
-						{/* 3DS authentication in progress */}
-					</div>
-				)}
-			</div>
+			<CardForm
+				holder={holder}
+				onHolderChange={setHolder}
+				number={number}
+				onNumberChange={setNumber}
+				expiry={expiry}
+				onExpiryChange={setExpiry}
+				cvc={cvc}
+				onCvcChange={setCvc}
+				logoUrl={settings.logo_url}
+				idPrefix="pagbank-debit-card"
+			/>
 		</div>
 	);
 };

@@ -171,6 +171,8 @@ export function getScssBuildConfig(scssFile: string, options: BuildConfigOptions
 			minify: !isDev,
 			watch: isDev ? {} : null,
 			cssCodeSplit: true,
+			// Only the stylesheet reaches dist/, so its images must be inlined.
+			assetsInlineLimit: 16 * 1024,
 			rolldownOptions: {
 				input: resolve(rootDir, scssFile),
 				output: {

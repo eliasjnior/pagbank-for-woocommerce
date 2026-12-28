@@ -13,30 +13,33 @@ import { decodeEntities } from "@wordpress/html-entities";
 import cardValidator from "card-validator";
 import { useEffect, useRef, useState } from "react";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
-import { CardFormFields, convertTwoDigitsYearToFourDigits, getCardBin, use3DS } from "../../shared";
+import { CardForm, convertTwoDigitsYearToFourDigits, getCardBin, use3DS } from "../../shared";
 import { useInstallments } from "../hooks/useInstallments";
 import { settings } from "../settings";
 import { authenticatePayment } from "../threeds";
 import { InstallmentsSelect } from "./InstallmentsSelect";
+import { SaveCardCheckbox, useCanSaveCard } from "./SaveCardCheckbox";
 
 interface ContentProps {
 	eventRegistration: EventRegistrationProps;
 	emitResponse: EmitResponseProps;
 	billing: BillingDataProps;
-	shouldSavePayment: boolean;
 }
 
 export const Content = ({
 	eventRegistration,
 	emitResponse,
 	billing,
-	shouldSavePayment,
 }: ContentProps): JSX.Element => {
 	// Form state
 	const [holder, setHolder] = useState("");
 	const [number, setNumber] = useState("");
 	const [expiry, setExpiry] = useState("");
 	const [cvc, setCvc] = useState("");
+	const [isSaveChecked, setIsSaveChecked] = useState(false);
+
+	const canSaveCard = useCanSaveCard();
+	const shouldSavePayment = canSaveCard && isSaveChecked;
 
 	const cardBin = getCardBin(number);
 
@@ -228,7 +231,8 @@ export const Content = ({
 							...threedsFields,
 							...(shouldSavePayment && {
 								"wc-pagbank_credit_card-payment-token": "new",
-								"wc-pagbank_credit_card-new-payment-method": "true",
+								// WooCommerce overwrites its own field with the state of its checkbox.
+								"pagbank_credit_card-save-card": "true",
 							}),
 						},
 					},
@@ -256,18 +260,17 @@ export const Content = ({
 				</p>
 			)}
 
-			<div className="pagbank-credit-card-fields">
-				<CardFormFields
-					holder={holder}
-					onHolderChange={setHolder}
-					number={number}
-					onNumberChange={setNumber}
-					expiry={expiry}
-					onExpiryChange={setExpiry}
-					cvc={cvc}
-					onCvcChange={setCvc}
-				/>
-
+			<CardForm
+				holder={holder}
+				onHolderChange={setHolder}
+				number={number}
+				onNumberChange={setNumber}
+				expiry={expiry}
+				onExpiryChange={setExpiry}
+				cvc={cvc}
+				onCvcChange={setCvc}
+				logoUrl={settings.logo_url}
+			>
 				{settings.installments_enabled && !settings.cart_has_subscription && (
 					<InstallmentsSelect
 						id="pagbank-installments"
@@ -278,7 +281,11 @@ export const Content = ({
 						disabled={settings.transfer_of_interest_enabled && cardBin.length < 6}
 					/>
 				)}
-			</div>
+
+				{canSaveCard && (
+					<SaveCardCheckbox checked={isSaveChecked} onChange={setIsSaveChecked} />
+				)}
+			</CardForm>
 		</div>
 	);
 };

@@ -126,6 +126,8 @@ class DebitCardPaymentGateway extends CreditCardPaymentGateway {
 		}
 
 		$this->tokenization_script();
+		$this->open_card_form();
 		$this->form();
+		$this->close_card_form( __( 'Secure payment with', 'pagbank-for-woocommerce' ) );
 	}
 }

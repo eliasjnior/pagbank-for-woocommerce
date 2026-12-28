@@ -721,6 +721,13 @@ msgid "You can only add a card during checkout."
 msgstr "Você só pode adicionar um cartão durante o checkout."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "Secure payment with"
+msgstr "Pagamento seguro com"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
 #, php-format
 msgid "To verify the card, we charge %s and refund it right away. Your bank may ask for a confirmation."
 msgstr "Para verificar o cartão, cobramos %s e reembolsamos em seguida. Seu banco pode pedir uma confirmação."
@@ -731,8 +738,8 @@ msgid "To verify the card, we charge %s and refund it right away."
 msgstr "Para verificar o cartão, cobramos %s e reembolsamos em seguida."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "Security code"
-msgstr "Código de segurança"
+msgid "Card protected by"
+msgstr "Cartão protegido por"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 #: dist/public/blocks/checkout-credit-card.js
@@ -741,22 +748,36 @@ msgid "CVV"
 msgstr "CVV"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "Cardholder"
-msgstr "Titular do cartão"
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
 #: dist/public/blocks/checkout-credit-card.js
 #: dist/public/blocks/checkout-debit-card.js
 msgid "Card number"
 msgstr "Número do cartão"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "Expiry date (MM/YY)"
-msgstr "Data de validade (MM/YY)"
+#: src/core/Gateways/Traits/CardFormTrait.php
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "Name on card"
+msgstr "Nome impresso no cartão"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "MM / YY"
-msgstr "MM / YY"
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "As shown on the card"
+msgstr "Como está no cartão"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "Expiry"
+msgstr "Validade"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/Traits/CardFormTrait.php
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "MM/YY"
+msgstr "MM/AA"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Installments apply only to the initial payment. Subsequent charges will not be split into installments."
@@ -1021,6 +1042,15 @@ msgstr "Aguardando pagamento do Pix."
 #, php-format
 msgid "Pix risk analysis: %1$s - %2$s"
 msgstr "Análise de risco do Pix: %1$s - %2$s"
+
+#: src/core/Gateways/Traits/CardFormTrait.php
+msgid "Use another card"
+msgstr "Usar outro cartão"
+
+#: src/core/Gateways/Traits/CardFormTrait.php
+#: dist/public/blocks/checkout-credit-card.js
+msgid "Save card for future purchases"
+msgstr "Salvar cartão para próximas compras"
 
 #. translators: 1: vendor user id, 2: amount, 3: order number.
 #: src/core/Marketplace/DokanIntegration.php
@@ -2051,6 +2081,23 @@ msgstr "Crédito"
 msgid "%1$s ending in %2$s (%3$s) - expires %4$s/%5$s"
 msgstr "%1$s com final %2$s (%3$s) - expira em %4$s/%5$s"
 
+#. translators: 1: card brand, 2: last 4 digits.
+#: src/core/Presentation/SavedCards.php
+#, php-format
+msgid "%1$s ending in %2$s"
+msgstr "%1$s final %2$s"
+
+#: src/core/Presentation/SavedCards.php
+msgid "Default"
+msgstr "Padrão"
+
+#. translators: %s: expiry date, such as 10/29.
+#: src/core/Presentation/SavedCards.php
+#: dist/admin/gateway-settings.js
+#, js-format,php-format
+msgid "Valid until %s"
+msgstr "Válido até %s"
+
 #: src/core/Presentation/SettingsApi.php
 msgid "You are not allowed to access this resource."
 msgstr "Você não tem permissão para acessar este recurso."
@@ -2354,11 +2401,6 @@ msgstr "Diminuir"
 #: dist/admin/gateway-settings.js
 msgid "Increase"
 msgstr "Aumentar"
-
-#: dist/admin/gateway-settings.js
-#, js-format
-msgid "Valid until %s"
-msgstr "Válido até %s"
 
 #: dist/admin/gateway-settings.js
 msgid "No expiration"
@@ -2961,21 +3003,6 @@ msgstr "Salvar alterações"
 #: dist/admin/gateway-settings.js
 msgid "Discard changes"
 msgstr "Descartar alterações"
-
-#: dist/public/blocks/checkout-credit-card.js
-#: dist/public/blocks/checkout-debit-card.js
-msgid "Cardholder name"
-msgstr "Nome do titular"
-
-#: dist/public/blocks/checkout-credit-card.js
-#: dist/public/blocks/checkout-debit-card.js
-msgid "Expiry"
-msgstr "Validade"
-
-#: dist/public/blocks/checkout-credit-card.js
-#: dist/public/blocks/checkout-debit-card.js
-msgid "MM/YY"
-msgstr "MM/AA"
 
 #: dist/public/order-received/payment-instructions.js
 msgid "Payment confirmed!"
