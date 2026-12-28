@@ -61,6 +61,7 @@ class PaymentGateways {
 		add_filter( 'woocommerce_payment_gateways', array( $this, 'add_gateways' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'admin_enqueue_scripts' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_checkout_submission_script' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_checkout_icon_styles' ) );
 		add_filter( 'woocommerce_rest_prepare_payment_gateway', array( $this, 'add_icon_to_rest_response' ), 10, 2 );
 	}
 
@@ -88,6 +89,22 @@ class PaymentGateways {
 			array( 'jquery' ),
 			PAGBANK_WOOCOMMERCE_VERSION,
 			true
+		);
+	}
+
+	/**
+	 * Enqueue the payment method icon styles on the classic and Blocks checkouts.
+	 */
+	public function enqueue_checkout_icon_styles(): void {
+		if ( ! function_exists( 'is_checkout' ) || ! ( is_checkout() || is_checkout_pay_page() ) ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			'pagbank-checkout-icons',
+			plugins_url( 'dist/styles/public/checkout-icons.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			array(),
+			PAGBANK_WOOCOMMERCE_VERSION
 		);
 	}
 

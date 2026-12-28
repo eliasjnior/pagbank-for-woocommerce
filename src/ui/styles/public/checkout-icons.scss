@@ -1,0 +1,44 @@
+/**
+ * Checkout Payment Method Icons
+ *
+ * Keeps the PagBank gateway icons at a consistent size on the classic and
+ * Blocks checkouts, whatever the theme does to images.
+ *
+ * @package PagBank_WooCommerce
+ */
+
+@use "variables" as *;
+
+$icon-max-height: 24px;
+
+@mixin payment-method-icon {
+	display: inline-block;
+	flex: none;
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	max-height: $icon-max-height;
+	vertical-align: middle;
+
+	& + img {
+		margin-inline-start: $spacing-xs;
+	}
+}
+
+// :is() takes the ID's specificity even when only the class matches, so this beats
+// WooCommerce's and themes' `#payment ... li img` rules on overridden templates too.
+:is(#payment, .woocommerce-checkout-payment)
+	.wc_payment_methods
+	.wc_payment_method[class*="payment_method_pagbank_"]
+	> label
+	img {
+	@include payment-method-icon;
+}
+
+.wc-block-components-radio-control .pagbank-block-label {
+	align-items: center;
+
+	img {
+		@include payment-method-icon;
+	}
+}
