@@ -10,6 +10,7 @@ namespace PagBank_WooCommerce\Marketplace;
 use PagBank_WooCommerce\Gateways\BoletoPaymentGateway;
 use PagBank_WooCommerce\Gateways\CreditCardPaymentGateway;
 use PagBank_WooCommerce\Gateways\PixPaymentGateway;
+use PagBank_WooCommerce\Presentation\Helpers;
 use WC_Order;
 use WC_Product;
 use WP_Error;
@@ -125,9 +126,6 @@ class WcfmIntegration {
 			return null;
 		}
 
-		$receivers_by_account = array();
-		$total_commission     = 0;
-
 		// phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- ignore for $WCFMmp
 		$vendor_wise_gross_sales = $WCFMmp->wcfmmp_commission->wcfmmp_split_pay_vendor_wise_gross_sales( $order );
 
@@ -135,43 +133,63 @@ class WcfmIntegration {
 			return null;
 		}
 
+		$commissions = array();
+
 		foreach ( $vendor_wise_gross_sales as $vendor_id => $gross_sales ) {
 			// phpcs:ignore WordPress.NamingConventions.ValidVariableName.VariableNotSnakeCase -- ignore for $WCFMmp
 			$vendor_comission = $WCFMmp->wcfmmp_commission->wcfmmp_calculate_vendor_order_commission( $vendor_id, $order->get_id(), $order );
 
 			if ( $vendor_comission['commission_amount'] >= 0 ) {
-				$account_id        = get_user_meta( $vendor_id, 'pagbank_account_id', true );
-				$commission_amount = (int) ( $vendor_comission['commission_amount'] * 100 );
-
-				if ( isset( $receivers_by_account[ $account_id ] ) ) {
-					$receivers_by_account[ $account_id ] += $commission_amount;
-				} else {
-					$receivers_by_account[ $account_id ] = $commission_amount;
-				}
-
-				$total_commission += $commission_amount;
+				$commissions[] = array(
+					'account_id' => (string) get_user_meta( $vendor_id, 'pagbank_account_id', true ),
+					'amount'     => (float) $vendor_comission['commission_amount'],
+				);
 			}
 		}
 
-		if ( $total_commission === 0 ) {
+		$connect_data = $gateway->connect->get_data();
+
+		return self::build_splits( $commissions, (float) $order->get_total(), (string) $connect_data['account_id'] );
+	}
+
+	/**
+	 * Build the FIXED split receivers for a charge of the order total.
+	 *
+	 * The main account gets the total minus the rounded commissions, so the receivers always add up to
+	 * the charge amount even when rounding each commission drifts from the rounded total.
+	 *
+	 * @param array<int, array{account_id: string, amount: float}> $commissions     Vendor commissions in reais.
+	 * @param float                                                $order_total     Order total in reais.
+	 * @param string                                               $main_account_id Store owner's PagBank account id.
+	 *
+	 * @return array|null
+	 */
+	public static function build_splits( array $commissions, float $order_total, string $main_account_id ): ?array {
+		$receivers_by_account = array();
+		$total_commission     = 0;
+
+		foreach ( $commissions as $commission ) {
+			$account_id        = $commission['account_id'];
+			$commission_amount = Helpers::format_money_cents( $commission['amount'] );
+
+			$receivers_by_account[ $account_id ] = ( $receivers_by_account[ $account_id ] ?? 0 ) + $commission_amount;
+			$total_commission                   += $commission_amount;
+		}
+
+		if ( 0 === $total_commission ) {
 			return null;
 		}
 
-		$connect_data     = $gateway->connect->get_data();
-		$main_account_id  = $connect_data['account_id'];
-		$main_account_amt = (int) ( $order->get_total() * 100 ) - $total_commission;
+		$main_account_amt = Helpers::format_money_cents( $order_total ) - $total_commission;
+		$main_account_cur = $receivers_by_account[ $main_account_id ] ?? 0;
 
-		if ( isset( $receivers_by_account[ $main_account_id ] ) ) {
-			$receivers_by_account[ $main_account_id ] += $main_account_amt;
-		} else {
-			$receivers_by_account[ $main_account_id ] = $main_account_amt;
-		}
+		$receivers_by_account[ $main_account_id ] = $main_account_cur + $main_account_amt;
 
 		$receivers = array();
 		foreach ( $receivers_by_account as $account_id => $amount ) {
 			$receivers[] = array(
 				'account' => array(
-					'id' => $account_id,
+					'id' => (string) $account_id,
 				),
 				'amount'  => array(
 					'value' => $amount,
@@ -315,7 +333,7 @@ class WcfmIntegration {
 			$vendor_comission = $WCFMmp->wcfmmp_commission->wcfmmp_calculate_vendor_order_commission( $vendor_id, $order->get_id(), $order );
 
 			if ( $vendor_comission['commission_amount'] >= 0 ) {
-				$total_commission += (int) ( $vendor_comission['commission_amount'] * 100 );
+				$total_commission += Helpers::format_money_cents( (float) $vendor_comission['commission_amount'] );
 			}
 		}
 
