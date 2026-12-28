@@ -449,7 +449,7 @@ class WebhookHandler {
 				);
 				wp_send_json_error(
 					array(
-						'message' => __( 'Invalid order', 'pagbank-for-woocommerce' ),
+						'message' => __( 'Invalid order.', 'pagbank-for-woocommerce' ),
 					),
 					400
 				);

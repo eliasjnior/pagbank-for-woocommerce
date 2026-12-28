@@ -27,10 +27,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</li>
 	<li>
 		<strong><?php esc_html_e( 'Print the boleto:', 'pagbank-for-woocommerce' ); ?></strong>
-		<a href="<?php echo esc_url( $boleto_link_pdf ); ?>" target="_blank" style="color: #0073aa; text-decoration: none;">
-			<?php esc_html_e( 'Click here to download the boleto PDF', 'pagbank-for-woocommerce' ); ?>
-		</a>
-		<?php esc_html_e( ' and pay it at any bank or lottery outlet.', 'pagbank-for-woocommerce' ); ?>
+		<?php
+		printf(
+			/* translators: 1: opening link tag to the boleto PDF, 2: closing link tag. */
+			esc_html__( '%1$sDownload the boleto PDF%2$s and pay it at any bank or lottery outlet.', 'pagbank-for-woocommerce' ),
+			'<a href="' . esc_url( $boleto_link_pdf ) . '" target="_blank" style="color: #0073aa; text-decoration: none;">',
+			'</a>'
+		);
+		?>
 	</li>
 	<li>
 		<strong><?php esc_html_e( 'Internet banking:', 'pagbank-for-woocommerce' ); ?></strong>
@@ -42,7 +46,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<p style="color: #d63638; font-weight: bold;">
 		<?php
 		// translators: %s is the expiration date.
-		printf( esc_html__( 'Attention: This boleto is due on %s', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ), strtotime( $boleto_expiration_date ) ) ) );
+		printf( esc_html__( 'Attention: This boleto is due on %s.', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ), strtotime( $boleto_expiration_date ) ) ) );
 		?>
 	</p>
 <?php endif; ?>

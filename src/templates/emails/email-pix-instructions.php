@@ -39,7 +39,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<p style="color: #d63638; font-weight: bold;">
 		<?php
 		// translators: %s is the expiration date.
-		printf( esc_html__( 'Attention: This Pix code expires on %s', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $pix_expiration_date ) ) ) );
+		printf( esc_html__( 'Attention: This Pix code expires on %s.', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $pix_expiration_date ) ) ) );
 		?>
 	</p>
 <?php endif; ?>

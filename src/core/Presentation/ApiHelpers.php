@@ -1127,7 +1127,7 @@ class ApiHelpers {
 		$amount = floatval( $amount );
 
 		if ( $amount <= 0 ) {
-			return new WP_Error( 'error', __( 'The refund amount must be greater than zero', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'error', __( 'The refund amount must be greater than zero.', 'pagbank-for-woocommerce' ) );
 		}
 
 		$pagbank_charge_id = $order->get_meta( '_pagbank_charge_id' );

@@ -28,8 +28,8 @@ interface GatewaySettingsAppProps {
 }
 
 const GATEWAY_TITLES: Record<GatewayId, string> = {
-	pagbank_credit_card: __("Credit Card", "pagbank-for-woocommerce"),
-	pagbank_debit_card: __("Debit Card", "pagbank-for-woocommerce"),
+	pagbank_credit_card: __("Credit card", "pagbank-for-woocommerce"),
+	pagbank_debit_card: __("Debit card", "pagbank-for-woocommerce"),
 	pagbank_pix: __("Pix", "pagbank-for-woocommerce"),
 	pagbank_boleto: __("Boleto", "pagbank-for-woocommerce"),
 	pagbank_pay_with_pagbank: __("Pay with PagBank", "pagbank-for-woocommerce"),

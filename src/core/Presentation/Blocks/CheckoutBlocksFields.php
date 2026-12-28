@@ -230,11 +230,11 @@ class CheckoutBlocksFields {
 					'options'                    => array(
 						array(
 							'value' => '1',
-							'label' => __( 'Individual', 'pagbank-for-woocommerce' ),
+							'label' => _x( 'Individual', 'person type', 'pagbank-for-woocommerce' ),
 						),
 						array(
 							'value' => '2',
-							'label' => __( 'Company', 'pagbank-for-woocommerce' ),
+							'label' => _x( 'Company', 'person type', 'pagbank-for-woocommerce' ),
 						),
 					),
 					'required'                   => self::rule_country_is_brazil(),
@@ -341,7 +341,7 @@ class CheckoutBlocksFields {
 				array(
 					'id'                         => 'pagbank/address-number',
 					'index'                      => 51,
-					'label'                      => __( 'Number', 'pagbank-for-woocommerce' ),
+					'label'                      => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ),
 					'location'                   => 'address',
 					'type'                       => 'text',
 					'show_in_order_confirmation' => false,

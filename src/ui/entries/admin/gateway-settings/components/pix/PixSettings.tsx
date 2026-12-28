@@ -13,7 +13,7 @@ import { FormNumberStepper } from "../form";
 export const PixSettingsForm = () => {
 	return (
 		<BaseGatewaySettings>
-			<SettingsCard title={__("Pix Settings", "pagbank-for-woocommerce")}>
+			<SettingsCard title={__("Pix settings", "pagbank-for-woocommerce")}>
 				<div className="pagbank-settings-field">
 					<FormNumberStepper
 						name={"expiration_minutes" as keyof GatewaySettings}

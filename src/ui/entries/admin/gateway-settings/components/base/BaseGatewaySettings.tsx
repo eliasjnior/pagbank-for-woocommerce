@@ -17,7 +17,7 @@ interface BaseGatewaySettingsProps {
 }
 
 const ENVIRONMENT_OPTIONS = [
-	{ label: __("Sandbox (Testing)", "pagbank-for-woocommerce"), value: "sandbox" },
+	{ label: __("Sandbox (testing)", "pagbank-for-woocommerce"), value: "sandbox" },
 	{ label: __("Production", "pagbank-for-woocommerce"), value: "production" },
 ];
 
@@ -27,7 +27,7 @@ export const BaseGatewaySettings = ({ children }: BaseGatewaySettingsProps) => {
 
 	return (
 		<>
-			<SettingsCard title={__("General Settings", "pagbank-for-woocommerce")}>
+			<SettingsCard title={__("General settings", "pagbank-for-woocommerce")}>
 				<div className="pagbank-settings-field">
 					<FormToggle
 						name="enabled"
@@ -61,7 +61,7 @@ export const BaseGatewaySettings = ({ children }: BaseGatewaySettingsProps) => {
 				</div>
 			</SettingsCard>
 
-			<SettingsCard title={__("Display Settings", "pagbank-for-woocommerce")}>
+			<SettingsCard title={__("Display settings", "pagbank-for-woocommerce")}>
 				<div className="pagbank-settings-field">
 					<FormInput
 						name="title"
@@ -87,7 +87,7 @@ export const BaseGatewaySettings = ({ children }: BaseGatewaySettingsProps) => {
 
 			{children}
 
-			<SettingsCard title={__("Advanced Settings", "pagbank-for-woocommerce")}>
+			<SettingsCard title={__("Advanced settings", "pagbank-for-woocommerce")}>
 				<div className="pagbank-settings-field">
 					<FormToggle
 						name="logs_enabled"

@@ -101,7 +101,7 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 				'description' => __( 'This sets the sandbox or production environment.', 'pagbank-for-woocommerce' ),
 				'default'     => 'sandbox',
 				'options'     => array(
-					'sandbox'    => __( 'Sandbox environment', 'pagbank-for-woocommerce' ),
+					'sandbox'    => __( 'Sandbox (testing)', 'pagbank-for-woocommerce' ),
 					'production' => __( 'Production', 'pagbank-for-woocommerce' ),
 				),
 				'desc_tip'    => true,
@@ -126,7 +126,7 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 				'desc_tip'    => true,
 			),
 			'expiration_minutes' => array(
-				'title'             => __( 'Expiration in minutes', 'pagbank-for-woocommerce' ),
+				'title'             => __( 'Expiration time (minutes)', 'pagbank-for-woocommerce' ),
 				'type'              => 'number',
 				'description'       => __( 'This controls how many minutes the Pix will be valid for.', 'pagbank-for-woocommerce' ),
 				'default'           => '15',
@@ -429,15 +429,15 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 		$errors = array();
 
 		if ( ! $is_enabled ) {
-			$errors[] = __( '- The payment method is disabled.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'The payment method is disabled.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_connected ) {
-			$errors[] = __( '- Your PagBank account is not connected.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'Your PagBank account is not connected.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_brazilian_currency ) {
-			$errors[] = __( '- The store currency is not BRL.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'The store currency is not BRL.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( $errors ) {

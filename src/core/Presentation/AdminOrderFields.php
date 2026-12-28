@@ -204,7 +204,7 @@ class AdminOrderFields {
 		$address_rows = array();
 
 		if ( ! LegacyCheckoutFields::external_provides_number_field() ) {
-			$address_rows['number'] = array( 'label' => __( 'Number', 'pagbank-for-woocommerce' ) );
+			$address_rows['number'] = array( 'label' => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ) );
 		}
 
 		if ( ! LegacyCheckoutFields::external_provides_neighborhood_field() ) {
@@ -238,9 +238,9 @@ class AdminOrderFields {
 				'label'   => __( 'Person type', 'pagbank-for-woocommerce' ),
 				'type'    => 'select',
 				'options' => array(
-					''  => __( 'Select', 'pagbank-for-woocommerce' ),
-					'1' => __( 'Individual', 'pagbank-for-woocommerce' ),
-					'2' => __( 'Company', 'pagbank-for-woocommerce' ),
+					''  => _x( 'Select', 'empty select option', 'pagbank-for-woocommerce' ),
+					'1' => _x( 'Individual', 'person type', 'pagbank-for-woocommerce' ),
+					'2' => _x( 'Company', 'person type', 'pagbank-for-woocommerce' ),
 				),
 			);
 			$rows['cpf']        = array( 'label' => __( 'CPF', 'pagbank-for-woocommerce' ) );
@@ -253,7 +253,7 @@ class AdminOrderFields {
 		}
 
 		if ( ! LegacyCheckoutFields::external_provides_number_field() ) {
-			$rows['number'] = array( 'label' => __( 'Number', 'pagbank-for-woocommerce' ) );
+			$rows['number'] = array( 'label' => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ) );
 		}
 
 		if ( ! LegacyCheckoutFields::external_provides_neighborhood_field() ) {

@@ -35,7 +35,7 @@ echo '   ' . esc_html__( 'You can also pay with your bank\'s internet banking us
 
 if ( ! empty( $boleto_expiration_date ) ) {
 	// translators: %s is the expiration date.
-	echo sprintf( esc_html__( 'ATTENTION: This boleto is due on %s', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ), strtotime( $boleto_expiration_date ) ) ) ) . "\n\n";
+	echo sprintf( esc_html__( 'ATTENTION: This boleto is due on %s.', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ), strtotime( $boleto_expiration_date ) ) ) ) . "\n\n";
 }
 
 echo esc_html__( 'As soon as the payment is confirmed, you will receive a confirmation email.', 'pagbank-for-woocommerce' ) . "\n\n";

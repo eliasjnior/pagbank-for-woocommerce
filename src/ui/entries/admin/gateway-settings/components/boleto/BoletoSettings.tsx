@@ -13,7 +13,7 @@ import { FormNumberStepper } from "../form";
 export const BoletoSettingsForm = () => {
 	return (
 		<BaseGatewaySettings>
-			<SettingsCard title={__("Boleto Settings", "pagbank-for-woocommerce")}>
+			<SettingsCard title={__("Boleto settings", "pagbank-for-woocommerce")}>
 				<div className="pagbank-settings-field">
 					<FormNumberStepper
 						name={"expiration_days" as keyof GatewaySettings}

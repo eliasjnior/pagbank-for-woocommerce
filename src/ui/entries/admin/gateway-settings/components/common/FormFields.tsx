@@ -48,7 +48,7 @@ export const EnvironmentSelect = ({
 			label={__("Environment", "pagbank-for-woocommerce")}
 			value={value}
 			options={[
-				{ label: __("Sandbox (Testing)", "pagbank-for-woocommerce"), value: "sandbox" },
+				{ label: __("Sandbox (testing)", "pagbank-for-woocommerce"), value: "sandbox" },
 				{ label: __("Production", "pagbank-for-woocommerce"), value: "production" },
 			]}
 			onChange={(newValue) => onChange(newValue as Environment)}

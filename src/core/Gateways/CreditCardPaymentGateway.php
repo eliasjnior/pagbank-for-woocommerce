@@ -196,7 +196,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'description' => __( 'This sets the sandbox or production environment.', 'pagbank-for-woocommerce' ),
 				'default'     => 'sandbox',
 				'options'     => array(
-					'sandbox'    => __( 'Sandbox environment', 'pagbank-for-woocommerce' ),
+					'sandbox'    => __( 'Sandbox (testing)', 'pagbank-for-woocommerce' ),
 					'production' => __( 'Production', 'pagbank-for-woocommerce' ),
 				),
 				'desc_tip'    => true,
@@ -668,7 +668,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		// phpcs:disable Generic.Files.LineLength -- HTML form fields cannot be reasonably split.
 		$cvc_field = '<p class="form-row form-row-wide">
 			<label for="' . esc_attr( $this->id ) . '-card-cvc">' . esc_html__( 'Security code', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
-			<input id="' . esc_attr( $this->id ) . '-card-cvc" class="input-text wc-credit-card-form-card-cvc" inputmode="numeric" autocomplete="off" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" maxlength="4" placeholder="' . esc_attr__( 'CVC', 'pagbank-for-woocommerce' ) . '" name="' . esc_attr( $this->id . '-card-cvc' ) . '" />
+			<input id="' . esc_attr( $this->id ) . '-card-cvc" class="input-text wc-credit-card-form-card-cvc" inputmode="numeric" autocomplete="off" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" maxlength="4" placeholder="' . esc_attr__( 'CVV', 'pagbank-for-woocommerce' ) . '" name="' . esc_attr( $this->id . '-card-cvc' ) . '" />
 		</p>';
 
 		$default_fields = array(
@@ -1155,7 +1155,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				$order->add_order_note(
 					sprintf(
 						/* translators: 1: charge ID, 2: installments, 3: card brand, 4: card last 4 digits, 5: PagBank charge URL. */
-						__( '<b>Charge:</b> %1$s.<br><b>Installments:</b> %2$d.<br><b>Card brand:</b> %3$s.<br><b>Card last 4 digits:</b> %4$s.<br><a href="%5$s" target="_blank" rel="noreferrer">View payment on PagBank</a>', 'pagbank-for-woocommerce' ),
+						__( '<b>Charge:</b> %1$s<br><b>Installments:</b> %2$d<br><b>Card brand:</b> %3$s<br><b>Card last 4 digits:</b> %4$s<br><a href="%5$s" target="_blank" rel="noreferrer">View payment on PagBank</a>', 'pagbank-for-woocommerce' ),
 				// phpcs:enable Generic.Files.LineLength
 						esc_html( $charge['id'] ),
 						(int) $charge['payment_method']['installments'],
@@ -1338,15 +1338,15 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$errors = array();
 
 		if ( ! $is_enabled ) {
-			$errors[] = __( '- The payment method is disabled.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'The payment method is disabled.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_connected ) {
-			$errors[] = __( '- Your PagBank account is not connected.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'Your PagBank account is not connected.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( ! $is_brazilian_currency ) {
-			$errors[] = __( '- The store currency is not BRL.', 'pagbank-for-woocommerce' );
+			$errors[] = '- ' . __( 'The store currency is not BRL.', 'pagbank-for-woocommerce' );
 		}
 
 		if ( $errors ) {

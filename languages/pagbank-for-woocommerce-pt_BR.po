@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Portuguese (Brazil)\n"
 "Last-Translator: PagBank\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-28T04:23:13+00:00\n"
+"PO-Revision-Date: 2026-12-28T04:29:13+00:00\n"
 "POT-Creation-Date: 2026-12-28T03:50:58+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "Project-Id-Version: PagBank for WooCommerce 2.1.0\n"
@@ -95,8 +95,9 @@ msgstr "Isso irá definir o ambiente de testes ou produção."
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
-msgid "Sandbox environment"
-msgstr "Ambiente de testes"
+#: dist/admin/gateway-settings.js
+msgid "Sandbox (testing)"
+msgstr "Sandbox (testes)"
 
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Gateways/BoletoPaymentGateway.php
@@ -260,32 +261,35 @@ msgstr "Houve um erro desconhecido ao tentar realizar o reembolso."
 #: src/core/Gateways/BoletoPaymentGateway.php
 #: src/core/Gateways/CheckoutPaymentGateway.php
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
-msgid "- The payment method is disabled."
-msgstr "- O método de pagamento está desabilitado."
+msgid "The payment method is disabled."
+msgstr "O método de pagamento está desabilitado."
 
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Gateways/BoletoPaymentGateway.php
 #: src/core/Gateways/CheckoutPaymentGateway.php
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
-msgid "- Your PagBank account is not connected."
-msgstr "- A sua conta PagBank não está conectada."
+msgid "Your PagBank account is not connected."
+msgstr "A sua conta PagBank não está conectada."
 
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Gateways/BoletoPaymentGateway.php
 #: src/core/Gateways/CheckoutPaymentGateway.php
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
-msgid "- The store currency is not BRL."
-msgstr "- A moeda da loja não é BRL."
+msgid "The store currency is not BRL."
+msgstr "A moeda da loja não é BRL."
 
 #: src/core/Gateways/ApplePayPaymentGateway.php
-msgid "- The store must use HTTPS (SSL) to accept Apple Pay payments."
-msgstr "- A loja precisa usar HTTPS (SSL) para aceitar pagamentos via Apple Pay."
+msgid "The store must use HTTPS (SSL) to accept Apple Pay payments."
+msgstr "A loja precisa usar HTTPS (SSL) para aceitar pagamentos via Apple Pay."
 
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Gateways/BoletoPaymentGateway.php
@@ -330,7 +334,7 @@ msgid "This controls how many days after being generated the boleto will be due.
 msgstr "Isso irá controlar quantos dias após gerar o boleto ele irá vencer."
 
 #: src/core/Gateways/BoletoPaymentGateway.php
-msgid "Waiting Boleto payment."
+msgid "Awaiting boleto payment."
 msgstr "Aguardando pagamento do boleto."
 
 #: src/core/Gateways/CheckoutPaymentGateway.php
@@ -353,6 +357,7 @@ msgid "You will be redirected to PagBank to complete the payment."
 msgstr "Você será redirecionado para o PagBank para finalizar o pagamento."
 
 #: src/core/Gateways/CheckoutPaymentGateway.php
+#: src/core/Gateways/PixPaymentGateway.php
 msgid "Expiration time (minutes)"
 msgstr "Tempo de expiração (minutos)"
 
@@ -383,6 +388,7 @@ msgstr "Habilitar cartão de crédito"
 #: src/core/Gateways/CreditCardPaymentGateway.php
 #: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
 #: src/core/Presentation/Hooks.php
+#: dist/admin/gateway-settings.js
 #: dist/public/blocks/checkout-credit-card.js
 msgid "Credit card"
 msgstr "Cartão de crédito"
@@ -670,8 +676,10 @@ msgid "Security code"
 msgstr "Código de segurança"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "CVC"
-msgstr "CVC"
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "CVV"
+msgstr "CVV"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Cardholder"
@@ -769,8 +777,8 @@ msgstr "Houve um erro no pagamento. Por favor, entre em contato com o suporte."
 #. translators: 1: charge ID, 2: installments, 3: card brand, 4: card last 4 digits, 5: PagBank charge URL.
 #: src/core/Gateways/CreditCardPaymentGateway.php
 #, php-format
-msgid "<b>Charge:</b> %1$s.<br><b>Installments:</b> %2$d.<br><b>Card brand:</b> %3$s.<br><b>Card last 4 digits:</b> %4$s.<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">View payment on PagBank</a>"
-msgstr "<b>Cobrança:</b> %1$s.<br><b>Parcelas:</b> %2$d.<br><b>Bandeira do cartão:</b> %3$s.<br><b>Últimos 4 dígitos do cartão:</b> %4$s.<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">Visualizar pagamento no PagBank</a>"
+msgid "<b>Charge:</b> %1$s<br><b>Installments:</b> %2$d<br><b>Card brand:</b> %3$s<br><b>Card last 4 digits:</b> %4$s<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">View payment on PagBank</a>"
+msgstr "<b>Cobrança:</b> %1$s<br><b>Parcelas:</b> %2$d<br><b>Bandeira do cartão:</b> %3$s<br><b>Últimos 4 dígitos do cartão:</b> %4$s<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">Visualizar pagamento no PagBank</a>"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Payment token not found."
@@ -800,6 +808,7 @@ msgstr "Habilitar cartão de débito"
 
 #: src/core/Gateways/DebitCardPaymentGateway.php
 #: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/admin/gateway-settings.js
 #: dist/public/blocks/checkout-debit-card.js
 msgid "Debit card"
 msgstr "Cartão de débito"
@@ -837,18 +846,6 @@ msgstr "Pague de forma rápida e segura com o Google Pay."
 #: src/core/Gateways/GooglePayPaymentGateway.php
 msgid "The Google Pay token was not found. Please try again."
 msgstr "O token do Google Pay não foi encontrado. Por favor, tente novamente."
-
-#: src/core/Gateways/GooglePayPaymentGateway.php
-msgid "The payment method is disabled."
-msgstr "O método de pagamento está desabilitado."
-
-#: src/core/Gateways/GooglePayPaymentGateway.php
-msgid "Your PagBank account is not connected."
-msgstr "A sua conta PagBank não está conectada."
-
-#: src/core/Gateways/GooglePayPaymentGateway.php
-msgid "The store currency is not BRL."
-msgstr "A moeda da loja não é BRL."
 
 #: src/core/Gateways/GooglePayPaymentGateway.php
 msgid "The store must use HTTPS (SSL) to accept Google Pay payments."
@@ -900,10 +897,6 @@ msgid "The Pix code will be generated as soon as you place the order."
 msgstr "O código Pix será gerado assim que você finalizar o pedido."
 
 #: src/core/Gateways/PixPaymentGateway.php
-msgid "Expiration in minutes"
-msgstr "Expiração em minutos"
-
-#: src/core/Gateways/PixPaymentGateway.php
 msgid "This controls how many minutes the Pix will be valid for."
 msgstr "Isso irá controlar o tempo em minutos que o Pix será válido."
 
@@ -940,6 +933,7 @@ msgstr "CPF: %s"
 #: src/core/Presentation/AdminOrderFields.php
 #: src/core/Presentation/Blocks/CheckoutBlocksFields.php
 #: src/core/Presentation/LegacyCheckoutFields.php
+msgctxt "address number"
 msgid "Number"
 msgstr "Número"
 
@@ -956,18 +950,21 @@ msgid "Person type"
 msgstr "Tipo de pessoa"
 
 #: src/core/Presentation/AdminOrderFields.php
+msgctxt "empty select option"
 msgid "Select"
-msgstr "Selecionar"
+msgstr "Selecione"
 
 #: src/core/Presentation/AdminOrderFields.php
 #: src/core/Presentation/Blocks/CheckoutBlocksFields.php
 #: src/core/Presentation/LegacyCheckoutFields.php
+msgctxt "person type"
 msgid "Individual"
 msgstr "Pessoa física"
 
 #: src/core/Presentation/AdminOrderFields.php
 #: src/core/Presentation/Blocks/CheckoutBlocksFields.php
 #: src/core/Presentation/LegacyCheckoutFields.php
+msgctxt "person type"
 msgid "Company"
 msgstr "Pessoa jurídica"
 
@@ -1041,8 +1038,8 @@ msgid "Subscription"
 msgstr "Assinatura"
 
 #: src/core/Presentation/ApiHelpers.php
-msgid "The refund amount must be greater than zero"
-msgstr "O valor para reembolso deve ser maior que zero"
+msgid "The refund amount must be greater than zero."
+msgstr "O valor do reembolso deve ser maior que zero."
 
 #: src/core/Presentation/ApiHelpers.php
 msgid "An error occurred while trying to process the refund."
@@ -1203,8 +1200,8 @@ msgid "PagBank for WooCommerce:"
 msgstr "PagBank para WooCommerce:"
 
 #: src/core/Presentation/LegacyCheckoutFields.php
-msgid "the \"Brazilian Market on WooCommerce\" plugin is active, but it is no longer needed and compatibility with it will be discontinued."
-msgstr "o plugin \"Brazilian Market on WooCommerce\" está ativo, mas não é mais necessário e a compatibilidade com ele será descontinuada."
+msgid "The \"Brazilian Market on WooCommerce\" plugin is active, but it is no longer needed and compatibility with it will be discontinued."
+msgstr "O plugin \"Brazilian Market on WooCommerce\" está ativo, mas não é mais necessário e a compatibilidade com ele será descontinuada."
 
 #: src/core/Presentation/LegacyCheckoutFields.php
 msgid "PagBank already adds the CPF/CNPJ (alphanumeric CNPJ included), number, neighborhood and cellphone fields. We recommend deactivating it."
@@ -1238,10 +1235,12 @@ msgid "Official PagBank"
 msgstr "Oficial PagBank"
 
 #: src/core/Presentation/PaymentToken.php
+msgctxt "card type"
 msgid "Debit"
 msgstr "Débito"
 
 #: src/core/Presentation/PaymentToken.php
+msgctxt "card type"
 msgid "Credit"
 msgstr "Crédito"
 
@@ -1256,8 +1255,8 @@ msgid "You are not allowed to access this resource."
 msgstr "Você não tem permissão para acessar este recurso."
 
 #: src/core/Presentation/WebhookHandler.php
-msgid "Invalid order"
-msgstr "Pedido inválido"
+msgid "Invalid order."
+msgstr "Pedido inválido."
 
 #: src/core/Presentation/WebhookHandler.php
 msgid "Charge not found in the webhook."
@@ -1314,13 +1313,11 @@ msgstr "Copie o código de barras acima e cole no aplicativo do seu banco na op�
 msgid "Print the boleto:"
 msgstr "Imprimir o boleto:"
 
+#. translators: 1: opening link tag to the boleto PDF, 2: closing link tag.
 #: src/templates/emails/email-boleto-instructions.php
-msgid "Click here to download the boleto PDF"
-msgstr "Clique aqui para baixar o PDF do boleto"
-
-#: src/templates/emails/email-boleto-instructions.php
-msgid " and pay it at any bank or lottery outlet."
-msgstr " e efetue o pagamento em qualquer banco ou lotérica."
+#, php-format
+msgid "%1$sDownload the boleto PDF%2$s and pay it at any bank or lottery outlet."
+msgstr "%1$sBaixe o PDF do boleto%2$s e pague em qualquer banco ou lotérica."
 
 #: src/templates/emails/email-boleto-instructions.php
 msgid "Internet banking:"
@@ -1334,8 +1331,8 @@ msgstr "Você também pode pagar usando o internet banking do seu banco, usando 
 #. translators: %s is the expiration date.
 #: src/templates/emails/email-boleto-instructions.php
 #, php-format
-msgid "Attention: This boleto is due on %s"
-msgstr "Atenção: Este boleto vence em %s"
+msgid "Attention: This boleto is due on %s."
+msgstr "Atenção: Este boleto vence em %s."
 
 #: src/templates/emails/email-boleto-instructions.php
 #: src/templates/emails/email-pix-instructions.php
@@ -1398,8 +1395,8 @@ msgstr "Cole o código acima e conclua o pagamento"
 #. translators: %s is the expiration date.
 #: src/templates/emails/email-pix-instructions.php
 #, php-format
-msgid "Attention: This Pix code expires on %s"
-msgstr "Atenção: Este código Pix expira em %s"
+msgid "Attention: This Pix code expires on %s."
+msgstr "Atenção: Este código Pix expira em %s."
 
 #: src/templates/emails/plain/email-boleto-instructions.php
 msgid "PAYMENT OPTIONS:"
@@ -1428,8 +1425,8 @@ msgstr "INTERNET BANKING:"
 #. translators: %s is the expiration date.
 #: src/templates/emails/plain/email-boleto-instructions.php
 #, php-format
-msgid "ATTENTION: This boleto is due on %s"
-msgstr "ATENÇÃO: Este boleto vence em %s"
+msgid "ATTENTION: This boleto is due on %s."
+msgstr "ATENÇÃO: Este boleto vence em %s."
 
 #: src/templates/emails/plain/email-pix-instructions.php
 msgid "OPTION 1: SCAN THE PIX QR CODE"
@@ -1446,8 +1443,8 @@ msgstr "OPÇÃO 2: USE O CÓDIGO DO PIX"
 #. translators: %s is the expiration date.
 #: src/templates/emails/plain/email-pix-instructions.php
 #, php-format
-msgid "ATTENTION: This Pix code expires on %s"
-msgstr "ATENÇÃO: Este código Pix expira em %s"
+msgid "ATTENTION: This Pix code expires on %s."
+msgstr "ATENÇÃO: Este código Pix expira em %s."
 
 #: src/templates/my-account/legacy/wcfm-payment-settings.php
 msgid "PagBank Marketplace"
@@ -1539,16 +1536,16 @@ msgid "The PagBank connection is not available on localhost. Please use a valid 
 msgstr "A conexão com o PagBank não está disponível em localhost. Por favor, use um domínio válido."
 
 #: dist/admin/gateway-settings.js
-msgid "Invalid authorization URL"
-msgstr "URL de autorização inválida"
+msgid "Invalid authorization URL."
+msgstr "URL de autorização inválida."
 
 #: dist/admin/gateway-settings.js
 msgid "Unable to open the authorization window. Make sure the pop-up blocker is disabled."
 msgstr "Não foi possível abrir a janela de autorização. Verifique se o bloqueador de pop-ups está desativado."
 
 #: dist/admin/gateway-settings.js
-msgid "Unknown error"
-msgstr "Erro desconhecido"
+msgid "Unknown error."
+msgstr "Erro desconhecido."
 
 #: dist/admin/gateway-settings.js
 msgid "Connect to another PagBank account"
@@ -1571,10 +1568,6 @@ msgid "Environment:"
 msgstr "Ambiente:"
 
 #: dist/admin/gateway-settings.js
-msgid "Sandbox (testing)"
-msgstr "Sandbox (testes)"
-
-#: dist/admin/gateway-settings.js
 msgid "Scopes:"
 msgstr "Escopos:"
 
@@ -1595,12 +1588,8 @@ msgid "Increase"
 msgstr "Aumentar"
 
 #: dist/admin/gateway-settings.js
-msgid "Sandbox (Testing)"
-msgstr "Sandbox (Testes)"
-
-#: dist/admin/gateway-settings.js
-msgid "General Settings"
-msgstr "Configurações Gerais"
+msgid "General settings"
+msgstr "Configurações gerais"
 
 #: dist/admin/gateway-settings.js
 msgid "Enable payment method"
@@ -1619,8 +1608,8 @@ msgid "Select the environment used to process payments."
 msgstr "Selecione o ambiente para processar os pagamentos."
 
 #: dist/admin/gateway-settings.js
-msgid "Display Settings"
-msgstr "Configurações de Exibição"
+msgid "Display settings"
+msgstr "Configurações de exibição"
 
 #: dist/admin/gateway-settings.js
 msgid "Title shown to the customer during checkout."
@@ -1631,8 +1620,8 @@ msgid "Description shown to the customer during checkout."
 msgstr "Descrição exibida ao cliente durante o checkout."
 
 #: dist/admin/gateway-settings.js
-msgid "Advanced Settings"
-msgstr "Configurações Avançadas"
+msgid "Advanced settings"
+msgstr "Configurações avançadas"
 
 #: dist/admin/gateway-settings.js
 msgid "Enable logging"
@@ -1643,8 +1632,8 @@ msgid "Records payment gateway events for debugging."
 msgstr "Registra eventos do gateway de pagamento para debug."
 
 #: dist/admin/gateway-settings.js
-msgid "Boleto Settings"
-msgstr "Configurações do Boleto"
+msgid "Boleto settings"
+msgstr "Configurações do boleto"
 
 #: dist/admin/gateway-settings.js
 msgid "Number of days until the boleto is due, counted from the issue date."
@@ -1655,8 +1644,8 @@ msgid "days"
 msgstr "dias"
 
 #: dist/admin/gateway-settings.js
-msgid "Checkout Settings"
-msgstr "Configurações do Checkout"
+msgid "Checkout settings"
+msgstr "Configurações do checkout"
 
 #: dist/admin/gateway-settings.js
 msgid "Expiration time"
@@ -1699,7 +1688,7 @@ msgid "3DS (3D Secure) adds an extra layer of security to credit card transactio
 msgstr "3DS (3D Secure) adiciona uma camada extra de segurança nas transações com cartão de crédito."
 
 #: dist/admin/gateway-settings.js
-msgid "Pix Settings"
+msgid "Pix settings"
 msgstr "Configurações do Pix"
 
 #: dist/admin/gateway-settings.js
@@ -1707,16 +1696,8 @@ msgid "Time for the Pix QR code to expire. Minimum: 1 minute."
 msgstr "Tempo para o QR Code do Pix expirar. Mínimo: 1 minuto."
 
 #: dist/admin/gateway-settings.js
-msgid "Title is required"
-msgstr "Título é obrigatório"
-
-#: dist/admin/gateway-settings.js
-msgid "Credit Card"
-msgstr "Cartão de Crédito"
-
-#: dist/admin/gateway-settings.js
-msgid "Debit Card"
-msgstr "Cartão de Débito"
+msgid "Title is required."
+msgstr "O título é obrigatório."
 
 #: dist/admin/gateway-settings.js
 msgid "Loading settings..."
@@ -1762,16 +1743,12 @@ msgstr "Validade"
 msgid "MM/YY"
 msgstr "MM/AA"
 
-#: dist/public/blocks/checkout-credit-card.js
-#: dist/public/blocks/checkout-debit-card.js
-msgid "CVV"
-msgstr "CVV"
-
 #: dist/public/order-received/payment-instructions.js
 msgid "Copied!"
 msgstr "Copiado!"
 
 #: dist/public/order-received/payment-instructions.js
+msgctxt "copy to clipboard"
 msgid "Copy"
 msgstr "Copiar"
 
@@ -1784,8 +1761,8 @@ msgid "Your order payment has been confirmed."
 msgstr "O pagamento do seu pedido foi confirmado com sucesso."
 
 #: dist/public/order-received/payment-instructions.js
-msgid "Option 1: download the boleto"
-msgstr "Opção 1: faça download do boleto"
+msgid "Option 1: Download the boleto"
+msgstr "Opção 1: Baixe o boleto"
 
 #: dist/public/order-received/payment-instructions.js
 msgid "Open your bank app and select the \"Pay boleto\" option"
@@ -1800,8 +1777,8 @@ msgid "Download boleto"
 msgstr "Baixar boleto"
 
 #: dist/public/order-received/payment-instructions.js
-msgid "Option 2: scan or copy the barcode"
-msgstr "Opção 2: escaneie ou copie o código de barras"
+msgid "Option 2: Scan or copy the barcode"
+msgstr "Opção 2: Escaneie ou copie o código de barras"
 
 #: dist/public/order-received/payment-instructions.js
 msgid "Scan the barcode below or copy the code"

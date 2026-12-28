@@ -74,7 +74,7 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 				});
 
 				if (!data.oauth_url) {
-					throw new Error(__("Invalid authorization URL", "pagbank-for-woocommerce"));
+					throw new Error(__("Invalid authorization URL.", "pagbank-for-woocommerce"));
 				}
 
 				console.info("OAuth URL", data.oauth_url);
@@ -140,7 +140,7 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 				setConnectError(
 					err instanceof Error
 						? err.message
-						: __("Unknown error", "pagbank-for-woocommerce"),
+						: __("Unknown error.", "pagbank-for-woocommerce"),
 				);
 				setIsConnecting(false);
 			}

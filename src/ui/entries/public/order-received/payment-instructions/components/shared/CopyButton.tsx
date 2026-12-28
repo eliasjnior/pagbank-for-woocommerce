@@ -4,7 +4,7 @@
  * @package PagBank_WooCommerce
  */
 
-import { __ } from "@wordpress/i18n";
+import { __, _x } from "@wordpress/i18n";
 import { type MouseEvent, useCallback, useState } from "react";
 
 interface CopyButtonProps {
@@ -43,7 +43,7 @@ export const CopyButton = ({ value, label }: CopyButtonProps): JSX.Element => {
 			<button type="button" className="button" onClick={handleCopy}>
 				{copied
 					? __("Copied!", "pagbank-for-woocommerce")
-					: label || __("Copy", "pagbank-for-woocommerce")}
+					: label || _x("Copy", "copy to clipboard", "pagbank-for-woocommerce")}
 			</button>
 		</div>
 	);

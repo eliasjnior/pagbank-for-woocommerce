@@ -19,7 +19,7 @@ export const BoletoInstructions = ({
 
 	return (
 		<div className="pagbank-boleto">
-			<h3>{__("Option 1: download the boleto", "pagbank-for-woocommerce")}</h3>
+			<h3>{__("Option 1: Download the boleto", "pagbank-for-woocommerce")}</h3>
 			<ol>
 				<li>
 					{__(
@@ -37,7 +37,7 @@ export const BoletoInstructions = ({
 
 			<hr />
 
-			<h3>{__("Option 2: scan or copy the barcode", "pagbank-for-woocommerce")}</h3>
+			<h3>{__("Option 2: Scan or copy the barcode", "pagbank-for-woocommerce")}</h3>
 			<ol>
 				<li>
 					{__(

@@ -31,7 +31,7 @@ echo '2. ' . esc_html__( 'Paste the code above and complete the payment', 'pagba
 
 if ( ! empty( $pix_expiration_date ) ) {
 	// translators: %s is the expiration date.
-	echo sprintf( esc_html__( 'ATTENTION: This Pix code expires on %s', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $pix_expiration_date ) ) ) ) . "\n\n";
+	echo sprintf( esc_html__( 'ATTENTION: This Pix code expires on %s.', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $pix_expiration_date ) ) ) ) . "\n\n";
 }
 
 echo esc_html__( 'As soon as the payment is confirmed, you will receive a confirmation email.', 'pagbank-for-woocommerce' ) . "\n\n";

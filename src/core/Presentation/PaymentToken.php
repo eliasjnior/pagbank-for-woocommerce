@@ -58,8 +58,8 @@ class PaymentToken extends WC_Payment_Token {
 	 */
 	public function get_display_name( $deprecated = '' ): string {
 		$card_mode = $this->get_type() === self::TYPE_DEBIT_CARD
-			? __( 'Debit', 'pagbank-for-woocommerce' )
-			: __( 'Credit', 'pagbank-for-woocommerce' );
+			? _x( 'Debit', 'card type', 'pagbank-for-woocommerce' )
+			: _x( 'Credit', 'card type', 'pagbank-for-woocommerce' );
 
 		$display = sprintf(
 			/* translators: 1: credit card type 2: last 4 digits 3: card mode (Credit/Debit) 4: expiry month 5: expiry year */

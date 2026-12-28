@@ -271,7 +271,7 @@ class LegacyCheckoutFields {
 		printf(
 			'<div class="notice notice-warning is-dismissible pagbank-brazilian-market-notice"><p><strong>%1$s</strong> %2$s %3$s <a href="%4$s">%5$s</a></p></div>',
 			esc_html__( 'PagBank for WooCommerce:', 'pagbank-for-woocommerce' ),
-			esc_html__( 'the "Brazilian Market on WooCommerce" plugin is active, but it is no longer needed and compatibility with it will be discontinued.', 'pagbank-for-woocommerce' ),
+			esc_html__( 'The "Brazilian Market on WooCommerce" plugin is active, but it is no longer needed and compatibility with it will be discontinued.', 'pagbank-for-woocommerce' ),
 			esc_html__( 'PagBank already adds the CPF/CNPJ (alphanumeric CNPJ included), number, neighborhood and cellphone fields. We recommend deactivating it.', 'pagbank-for-woocommerce' ),
 			esc_url( admin_url( 'plugins.php' ) ),
 			esc_html__( 'Manage plugins', 'pagbank-for-woocommerce' )
@@ -328,8 +328,8 @@ class LegacyCheckoutFields {
 				'priority' => 41,
 				'default'  => '1',
 				'options'  => array(
-					'1' => __( 'Individual', 'pagbank-for-woocommerce' ),
-					'2' => __( 'Company', 'pagbank-for-woocommerce' ),
+					'1' => _x( 'Individual', 'person type', 'pagbank-for-woocommerce' ),
+					'2' => _x( 'Company', 'person type', 'pagbank-for-woocommerce' ),
 				),
 			);
 
@@ -360,7 +360,7 @@ class LegacyCheckoutFields {
 
 		if ( empty( $provides['number'] ) ) {
 			$new_fields['billing_number'] = array(
-				'label'    => __( 'Number', 'pagbank-for-woocommerce' ),
+				'label'    => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ),
 				'type'     => 'text',
 				'class'    => array( 'form-row-first', 'address-field' ),
 				'required' => $required,
@@ -438,7 +438,7 @@ class LegacyCheckoutFields {
 
 		if ( empty( $provides['number'] ) ) {
 			$new_fields['shipping_number'] = array(
-				'label'    => __( 'Number', 'pagbank-for-woocommerce' ),
+				'label'    => _x( 'Number', 'address number', 'pagbank-for-woocommerce' ),
 				'type'     => 'text',
 				'class'    => array( 'form-row-first', 'address-field' ),
 				'required' => $required,
@@ -672,7 +672,7 @@ class LegacyCheckoutFields {
 		$required_fields = array();
 
 		if ( $this->registered_number ) {
-			$required_fields['billing_number'] = __( 'Number', 'pagbank-for-woocommerce' );
+			$required_fields['billing_number'] = _x( 'Number', 'address number', 'pagbank-for-woocommerce' );
 		}
 
 		if ( $this->registered_neighborhood ) {
