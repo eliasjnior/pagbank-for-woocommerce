@@ -25,5 +25,5 @@
             "@/*": ["./src/ui/*"]
         }
     },
-    "include": ["src", "scripts"]
+    "include": ["src", "scripts", "dev", "e2e"]
 }

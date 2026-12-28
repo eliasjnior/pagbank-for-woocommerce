@@ -1,0 +1,426 @@
+{
+	"captured_at": "2026-12-28T11:10:22.143Z",
+	"exchanges": [
+		{
+			"step": "invalid CPF",
+			"method": "POST",
+			"path": "/orders",
+			"request": {
+				"reference_id": "capture:2327bb5018764a98b15bcfcd2e5b040c",
+				"customer": {
+					"name": "Cliente Teste",
+					"email": "customer@example.com",
+					"tax_id": "11111111111",
+					"phones": [
+						{
+							"type": "MOBILE",
+							"country": "55",
+							"area": "11",
+							"number": "998765432"
+						}
+					]
+				},
+				"items": [
+					{
+						"name": "Caneca",
+						"quantity": 1,
+						"unit_amount": 5000
+					}
+				],
+				"shipping": {
+					"address": {
+						"street": "Avenida Paulista",
+						"number": "1000",
+						"locality": "Bela Vista",
+						"city": "São Paulo",
+						"region_code": "SP",
+						"country": "BRA",
+						"postal_code": "01310100"
+					}
+				},
+				"notification_urls": [
+					"<redacted>"
+				],
+				"charges": [
+					{
+						"reference_id": "capture",
+						"amount": {
+							"value": 5000,
+							"currency": "BRL"
+						},
+						"payment_method": {
+							"type": "PIX",
+							"pix": {
+								"expiration_date": "2026-12-28T12:10:18.950Z"
+							}
+						}
+					}
+				]
+			},
+			"status": 400,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"code": "40002",
+						"description": "must be a valid CPF or CNPJ",
+						"parameter_name": "customer.tax_id"
+					}
+				]
+			}
+		},
+		{
+			"step": "invalid e-mail",
+			"method": "POST",
+			"path": "/orders",
+			"request": {
+				"reference_id": "capture:e3d75bb8a09f461889395125fb5f68d1",
+				"customer": {
+					"name": "Cliente Teste",
+					"email": "nope",
+					"tax_id": "52998224725",
+					"phones": [
+						{
+							"type": "MOBILE",
+							"country": "55",
+							"area": "11",
+							"number": "998765432"
+						}
+					]
+				},
+				"items": [
+					{
+						"name": "Caneca",
+						"quantity": 1,
+						"unit_amount": 5000
+					}
+				],
+				"shipping": {
+					"address": {
+						"street": "Avenida Paulista",
+						"number": "1000",
+						"locality": "Bela Vista",
+						"city": "São Paulo",
+						"region_code": "SP",
+						"country": "BRA",
+						"postal_code": "01310100"
+					}
+				},
+				"notification_urls": [
+					"<redacted>"
+				],
+				"charges": [
+					{
+						"reference_id": "capture",
+						"amount": {
+							"value": 5000,
+							"currency": "BRL"
+						},
+						"payment_method": {
+							"type": "PIX",
+							"pix": {
+								"expiration_date": "2026-12-28T12:10:19.268Z"
+							}
+						}
+					}
+				]
+			},
+			"status": 400,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"code": "40002",
+						"description": "size must be between 5 and 60",
+						"parameter_name": "customer.email"
+					},
+					{
+						"code": "40002",
+						"description": "must match \"^([a-zA-Z0-9.!#$%&'*+\\\\/=?^_`{|}~-]{1,64}@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?){0,5})?$\"",
+						"parameter_name": "customer.email"
+					}
+				]
+			}
+		},
+		{
+			"step": "missing name",
+			"method": "POST",
+			"path": "/orders",
+			"request": {
+				"reference_id": "capture:da0f2066e12e4e58b03e181dc69966fc",
+				"customer": {
+					"email": "customer@example.com",
+					"tax_id": "52998224725",
+					"phones": [
+						{
+							"type": "MOBILE",
+							"country": "55",
+							"area": "11",
+							"number": "998765432"
+						}
+					]
+				},
+				"items": [
+					{
+						"name": "Caneca",
+						"quantity": 1,
+						"unit_amount": 5000
+					}
+				],
+				"shipping": {
+					"address": {
+						"street": "Avenida Paulista",
+						"number": "1000",
+						"locality": "Bela Vista",
+						"city": "São Paulo",
+						"region_code": "SP",
+						"country": "BRA",
+						"postal_code": "01310100"
+					}
+				},
+				"notification_urls": [
+					"<redacted>"
+				],
+				"charges": [
+					{
+						"reference_id": "capture",
+						"amount": {
+							"value": 5000,
+							"currency": "BRL"
+						},
+						"payment_method": {
+							"type": "PIX",
+							"pix": {
+								"expiration_date": "2026-12-28T12:10:19.593Z"
+							}
+						}
+					}
+				]
+			},
+			"status": 400,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"code": "40001",
+						"description": "must not be null",
+						"parameter_name": "customer.name"
+					}
+				]
+			}
+		},
+		{
+			"step": "no items",
+			"method": "POST",
+			"path": "/orders",
+			"request": {
+				"reference_id": "capture:cc13f9911d2f4271a42a9a8504e2cc63",
+				"customer": {
+					"name": "Cliente Teste",
+					"email": "customer@example.com",
+					"tax_id": "52998224725",
+					"phones": [
+						{
+							"type": "MOBILE",
+							"country": "55",
+							"area": "11",
+							"number": "998765432"
+						}
+					]
+				},
+				"items": [],
+				"shipping": {
+					"address": {
+						"street": "Avenida Paulista",
+						"number": "1000",
+						"locality": "Bela Vista",
+						"city": "São Paulo",
+						"region_code": "SP",
+						"country": "BRA",
+						"postal_code": "01310100"
+					}
+				},
+				"notification_urls": [
+					"<redacted>"
+				],
+				"charges": [
+					{
+						"reference_id": "capture",
+						"amount": {
+							"value": 5000,
+							"currency": "BRL"
+						},
+						"payment_method": {
+							"type": "PIX",
+							"pix": {
+								"expiration_date": "2026-12-28T12:10:19.919Z"
+							}
+						}
+					}
+				]
+			},
+			"status": 400,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"code": "40002",
+						"description": "must have at least 1 element",
+						"parameter_name": "items"
+					}
+				]
+			}
+		},
+		{
+			"step": "card of another key",
+			"method": "POST",
+			"path": "/orders",
+			"request": {
+				"reference_id": "capture:9b7a44e21de244f98033b997c8f43e80",
+				"customer": {
+					"name": "Cliente Teste",
+					"email": "customer@example.com",
+					"tax_id": "52998224725",
+					"phones": [
+						{
+							"type": "MOBILE",
+							"country": "55",
+							"area": "11",
+							"number": "998765432"
+						}
+					]
+				},
+				"items": [
+					{
+						"name": "Caneca",
+						"quantity": 1,
+						"unit_amount": 5000
+					}
+				],
+				"shipping": {
+					"address": {
+						"street": "Avenida Paulista",
+						"number": "1000",
+						"locality": "Bela Vista",
+						"city": "São Paulo",
+						"region_code": "SP",
+						"country": "BRA",
+						"postal_code": "01310100"
+					}
+				},
+				"notification_urls": [
+					"<redacted>"
+				],
+				"charges": [
+					{
+						"reference_id": "capture",
+						"amount": {
+							"value": 5000,
+							"currency": "BRL"
+						},
+						"payment_method": {
+							"type": "CREDIT_CARD",
+							"installments": 1,
+							"capture": true,
+							"card": {
+								"encrypted": "<encrypted>"
+							}
+						}
+					}
+				]
+			},
+			"status": 400,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"code": "40002",
+						"description": "invalid_parameter"
+					}
+				]
+			}
+		},
+		{
+			"step": "invalid token",
+			"method": "POST",
+			"path": "/orders",
+			"request": {
+				"reference_id": "capture:6f7afd9ebe284d0bb46145e241745ec2",
+				"customer": {
+					"name": "Cliente Teste",
+					"email": "customer@example.com",
+					"tax_id": "52998224725",
+					"phones": [
+						{
+							"type": "MOBILE",
+							"country": "55",
+							"area": "11",
+							"number": "998765432"
+						}
+					]
+				},
+				"items": [
+					{
+						"name": "Caneca",
+						"quantity": 1,
+						"unit_amount": 5000
+					}
+				],
+				"shipping": {
+					"address": {
+						"street": "Avenida Paulista",
+						"number": "1000",
+						"locality": "Bela Vista",
+						"city": "São Paulo",
+						"region_code": "SP",
+						"country": "BRA",
+						"postal_code": "01310100"
+					}
+				},
+				"notification_urls": [
+					"<redacted>"
+				],
+				"charges": [
+					{
+						"reference_id": "capture",
+						"amount": {
+							"value": 5000,
+							"currency": "BRL"
+						},
+						"payment_method": {
+							"type": "PIX",
+							"pix": {
+								"expiration_date": "2026-12-28T12:10:21.017Z"
+							}
+						}
+					}
+				]
+			},
+			"status": 401,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"code": "UNAUTHORIZED",
+						"description": "Invalid credential. Review AUTHORIZATION header"
+					}
+				]
+			}
+		},
+		{
+			"step": "unknown order",
+			"method": "GET",
+			"path": "/orders/ORDE_00000000-0000-0000-0000-000000000000",
+			"status": 404,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"code": "NOT_FOUND",
+						"description": "Not Found"
+					}
+				]
+			}
+		}
+	]
+}

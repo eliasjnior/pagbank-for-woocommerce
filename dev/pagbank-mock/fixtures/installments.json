@@ -1,0 +1,500 @@
+{
+	"captured_at": "2026-12-28T13:00:00.000Z",
+	"environment": "production",
+	"exchanges": [
+		{
+			"step": "three without interest",
+			"method": "GET",
+			"path": "/charges/fees/calculate?payment_methods=CREDIT_CARD&value=120000&max_installments=12&max_installments_no_interest=3&credit_card_bin=223786",
+			"status": 200,
+			"content_type": "application/json",
+			"response": {
+				"payment_methods": {
+					"credit_card": {
+						"mastercard": {
+							"installment_plans": [
+								{
+									"installments": 1,
+									"installment_value": 120000,
+									"interest_free": true,
+									"amount": {
+										"value": 120000,
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 2,
+									"installment_value": 60000,
+									"interest_free": true,
+									"amount": {
+										"value": 120000,
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 3,
+									"installment_value": 40000,
+									"interest_free": true,
+									"amount": {
+										"value": 120000,
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 4,
+									"installment_value": 31047,
+									"interest_free": false,
+									"amount": {
+										"value": 124188,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 4188,
+													"installments": 1
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 5,
+									"installment_value": 25262,
+									"interest_free": false,
+									"amount": {
+										"value": 126312,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 6312,
+													"installments": 2
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 6,
+									"installment_value": 21412,
+									"interest_free": false,
+									"amount": {
+										"value": 128472,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 8472,
+													"installments": 3
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 7,
+									"installment_value": 18663,
+									"interest_free": false,
+									"amount": {
+										"value": 130644,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 10644,
+													"installments": 4
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 8,
+									"installment_value": 16607,
+									"interest_free": false,
+									"amount": {
+										"value": 132852,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 12852,
+													"installments": 5
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 9,
+									"installment_value": 15008,
+									"interest_free": false,
+									"amount": {
+										"value": 135072,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 15072,
+													"installments": 6
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 10,
+									"installment_value": 13733,
+									"interest_free": false,
+									"amount": {
+										"value": 137328,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 17328,
+													"installments": 7
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 11,
+									"installment_value": 12691,
+									"interest_free": false,
+									"amount": {
+										"value": 139596,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 19596,
+													"installments": 8
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 12,
+									"installment_value": 11825,
+									"interest_free": false,
+									"amount": {
+										"value": 141900,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 21900,
+													"installments": 9
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"step": "all with interest",
+			"method": "GET",
+			"path": "/charges/fees/calculate?payment_methods=CREDIT_CARD&value=120000&max_installments=12&max_installments_no_interest=0&credit_card_bin=223786",
+			"status": 200,
+			"content_type": "application/json",
+			"response": {
+				"payment_methods": {
+					"credit_card": {
+						"mastercard": {
+							"installment_plans": [
+								{
+									"installments": 1,
+									"installment_value": 120000,
+									"interest_free": true,
+									"amount": {
+										"value": 120000,
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 2,
+									"installment_value": 63156,
+									"interest_free": false,
+									"amount": {
+										"value": 126312,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 6312,
+													"installments": 2
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 3,
+									"installment_value": 42824,
+									"interest_free": false,
+									"amount": {
+										"value": 128472,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 8472,
+													"installments": 3
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 4,
+									"installment_value": 32661,
+									"interest_free": false,
+									"amount": {
+										"value": 130644,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 10644,
+													"installments": 4
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 5,
+									"installment_value": 26570,
+									"interest_free": false,
+									"amount": {
+										"value": 132852,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 12852,
+													"installments": 5
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 6,
+									"installment_value": 22512,
+									"interest_free": false,
+									"amount": {
+										"value": 135072,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 15072,
+													"installments": 6
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 7,
+									"installment_value": 19618,
+									"interest_free": false,
+									"amount": {
+										"value": 137328,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 17328,
+													"installments": 7
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 8,
+									"installment_value": 17450,
+									"interest_free": false,
+									"amount": {
+										"value": 139596,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 19596,
+													"installments": 8
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 9,
+									"installment_value": 15767,
+									"interest_free": false,
+									"amount": {
+										"value": 141900,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 21900,
+													"installments": 9
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 10,
+									"installment_value": 14422,
+									"interest_free": false,
+									"amount": {
+										"value": 144216,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 24216,
+													"installments": 10
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 11,
+									"installment_value": 13323,
+									"interest_free": false,
+									"amount": {
+										"value": 146556,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 26556,
+													"installments": 11
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 12,
+									"installment_value": 12411,
+									"interest_free": false,
+									"amount": {
+										"value": 148932,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 28932,
+													"installments": 12
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"step": "one without interest",
+			"method": "GET",
+			"path": "/charges/fees/calculate?payment_methods=CREDIT_CARD&value=120000&max_installments=12&max_installments_no_interest=1&credit_card_bin=223786",
+			"status": 400,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"error": "max_installments_no_interest_must_not_be_1",
+						"description": "Parameter max_installments_no_interest should be equal 0 or greater than 1.",
+						"parameter_name": "max_installments_no_interest"
+					}
+				]
+			}
+		},
+		{
+			"step": "small amount",
+			"method": "GET",
+			"path": "/charges/fees/calculate?payment_methods=CREDIT_CARD&credit_card_bin=223786&value=1500&max_installments=12&max_installments_no_interest=2",
+			"status": 200,
+			"content_type": "application/json",
+			"response": {
+				"payment_methods": {
+					"credit_card": {
+						"mastercard": {
+							"installment_plans": [
+								{
+									"installments": 1,
+									"installment_value": 1500,
+									"interest_free": true,
+									"amount": {
+										"value": 1500,
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 2,
+									"installment_value": 750,
+									"interest_free": true,
+									"amount": {
+										"value": 1500,
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 3,
+									"installment_value": 517,
+									"interest_free": false,
+									"amount": {
+										"value": 1552,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 52,
+													"installments": 1
+												}
+											}
+										},
+										"currency": "BRL"
+									}
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"step": "too many installments",
+			"method": "GET",
+			"path": "/charges/fees/calculate?payment_methods=CREDIT_CARD&credit_card_bin=223786&value=1000000&max_installments=19&max_installments_no_interest=0",
+			"status": 404,
+			"content_type": "application/json",
+			"response": {
+				"error_messages": [
+					{
+						"error": "fees_not_configured",
+						"description": "User does not have configured fees for these parameters, contact your account manager.",
+						"parameter_name": "payment_methods"
+					}
+				]
+			}
+		}
+	]
+}

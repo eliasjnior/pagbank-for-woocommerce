@@ -52,12 +52,8 @@ wp transient delete _wc_activation_redirect
 wp plugin activate pagbank-for-woocommerce
 
 # Third-party Brazilian checkout fields, installed but inactive so the plugin's own fields are the
-# ones under test; activate one to check the interop
-for plugin in woocommerce-extra-checkout-fields-for-brazil woo-better-shipping-calculator-for-brazil; do
-	if ! wp plugin is-installed "$plugin"; then
-		wp plugin install "$plugin"
-	fi
-done
+# ones under test (`pnpm checkout-fields <linknacional|brazilian-market>` activates one)
+./scripts/checkout-fields.sh install
 wp plugin delete akismet hello 2>/dev/null || true
 
 wp theme install storefront --activate
@@ -104,6 +100,10 @@ if [ -z "$(wp post list --post_type=page --name=legacy-checkout --field=ID)" ]; 
 		--meta_input='{"_wp_page_template":"template-fullwidth.php"}'
 fi
 
+# The real connection below must not land on the mock's options
+pagbank_mode=${PAGBANK_MODE:-$(./scripts/pagbank-mode.sh status)}
+./scripts/pagbank-mode.sh sandbox
+
 # The PagBank connection saved with `pnpm pagbank:save-credentials` spares a new OAuth per worktree
 main_env="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.env"
 for environment in sandbox production; do
@@ -114,8 +114,9 @@ for environment in sandbox production; do
 		value=${value#\'}
 		value=${value%\'}
 		wp option update "woocommerce_pagbank_connect_data_$environment" "$value" --format=json
-	elif [ "$environment" = sandbox ]; then
-		echo "No sandbox PagBank connection in $main_env; connect the plugin once and run pnpm pagbank:save-credentials."
+	elif [ "$environment" = sandbox ] && ! wp option get woocommerce_pagbank_connect_data_sandbox >/dev/null 2>&1; then
+		echo "No sandbox PagBank connection in $main_env, so the site uses the mocked API. To use the real one, connect the plugin once and run pnpm pagbank:save-credentials."
+		pagbank_mode=mock
 	fi
 done
 
@@ -128,10 +129,22 @@ for gateway in $(wp wc payment_gateway list --user=wordpress --field=id | grep '
 done
 
 # One order per payment outcome, 3DS included; each is created once
-wp eval-file wp-content/plugins/pagbank-for-woocommerce/scripts/seed-orders.php
+wp eval-file /repo/scripts/seed-orders.php
+
+# WooCommerce Subscriptions is a paid plugin: PAGBANK_SUBSCRIPTIONS_ZIP in the main checkout's .env
+# points to a copy of it
+subscriptions_zip=${PAGBANK_SUBSCRIPTIONS_ZIP:-$(sed -n "s/^PAGBANK_SUBSCRIPTIONS_ZIP=['\"]\{0,1\}\([^'\"]*\).*/\1/p" "$main_env" 2>/dev/null || true)}
+if [ -n "$subscriptions_zip" ] && [ ! -d wp/wp-content/plugins/woocommerce-subscriptions ]; then
+	unzip -q "$subscriptions_zip" -d wp/wp-content/plugins
+fi
 
 # Dokan and WCFM with the marketplace test data, both left inactive (`pnpm marketplace <dokan|wcfm>`)
 ./scripts/marketplace.sh install
+
+# Company customer, coupon, free shipping and products with test prices
+wp eval-file /repo/scripts/seed-store.php
+
+./scripts/pagbank-mode.sh "$pagbank_mode"
 
 echo "Setup complete: $WP_URL (wordpress / wordpress)"
 

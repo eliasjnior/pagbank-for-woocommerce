@@ -39,6 +39,7 @@ pnpm run setup
 | WordPress | http://wordpress.localhost (user `wordpress`, password `wordpress`) |
 | phpMyAdmin | http://localhost:8081 |
 | Mailpit | http://localhost:8025 (every e-mail the site sends) |
+| PagBank mock | http://localhost:8082 (only used in [mock mode](#mocked-pagbank-api)) |
 
 The repository is mounted as `wp-content/plugins/pagbank-for-woocommerce`, so PHP changes apply on reload. HTTPS is served on port 443 with a self-signed certificate unless you place your own `.crt` and `.key` in `certs/`. The WordPress image is built from `docker/wordpress/`, with WP-CLI inside it and no Xdebug.
 
@@ -60,6 +61,55 @@ pnpm pagbank:save-credentials
 ```
 
 Every setup, in any worktree, loads the sandbox and production connections from there, so no worktree needs a new OAuth. A new site starts with every PagBank gateway enabled on sandbox, even when production is connected too. Run the command again whenever you reconnect.
+
+### Mocked PagBank API
+
+The site can talk to a mock of PagBank instead of the real API: no account, no Internet, and outcomes that are hard to get from the sandbox. The setup uses the mock by itself when there is no saved connection; `PAGBANK_MODE=mock pnpm run setup` forces it.
+
+```bash
+pnpm pagbank mock      # every PagBank request goes to the mock
+pnpm pagbank sandbox   # back to the real API
+pnpm pagbank status    # which one is in use
+```
+
+Each mode keeps its own connection, so the real token never reaches the mock and the mock's never reaches PagBank. While the mock is in use, the admin bar shows a badge that links to its dashboard, at http://localhost:8082 (`PAGBANK_MOCK_PORT` in a worktree's `.env`). There you can pay, decline, cancel or refund an order, resend its webhook, read every request, and choose how the next one fails: declined by the issuer or the antifraud, account without a Pix key, refused token, PagBank down, timeout and so on. The same actions are an HTTP API under `/__mock/`, which the tests use.
+
+How it behaves:
+
+- Cards are encrypted by PagBank's real browser SDK. The mock owns the key, so it reads the number and follows [PagBank's test cards](https://developer.pagbank.com.br/reference/cartoes-de-teste); any other number is approved.
+- 3D Secure, which every debit payment needs, only works with [PagBank's 3DS cards](https://developer.pagbank.com.br/reference/criar-pagar-pedido-com-3ds-validacao-pagbank), on the mock and in the real sandbox: `4000 0000 0000 2701` authenticates silently, `4000 0000 0000 2503` asks for a challenge and `4000 0000 0000 2370` is never authenticated (credit is still approved, debit is declined). Any other card, the ordinary test cards included, answers `AUTH_NOT_SUPPORTED`. The dashboard lists them all and can force one outcome.
+- Pix and boleto stay pending until you pay them. The dashboard can turn on the [simulator by amount](https://developer.pagbank.com.br/reference/simulador) instead; the products `test-50` to `test-350` sit in its ranges.
+- Split payments are checked: sum, repeated receivers and the store's own account.
+
+The mock is a development tool only. It lives in `dev/`, the plugin has no code for it, and `pnpm export` fails if the zip contains or mentions it. The diversion is a must-use plugin (`dev/mu-plugins/pagbank-mock.php`) loaded from `wp/`, which refuses to run unless `WP_ENVIRONMENT_TYPE` is `development`.
+
+#### Checking the mock against the sandbox
+
+`dev/pagbank-mock/fixtures/` holds what the real sandbox answered, and `pnpm test:mock` fails when the mock answers something else. `dev/pagbank-mock/src/contract.ts` records where each answer comes from; `docs` and `assumed` ones were never seen. The sandbox answers an empty 400 to everything under `/charges/`, so the `refund` and `installments` fixtures were captured by hand in production and `--sandbox` never sends those scenarios. PagBank refuses a refund for up to a minute after the payment or another refund, and never accepts the same `x-idempotency-key` twice, not even after a refusal: the dashboard can reproduce the refusals, and the mock always enforces the key. To capture again (`dev/pagbank-mock/capture/scenarios.ts`):
+
+```bash
+pnpm pagbank:capture                      # mock only: nothing leaves your machine
+pnpm pagbank:capture --sandbox            # run every scenario in the real sandbox
+pnpm pagbank:capture --sandbox pix boleto # only these
+```
+
+With `--sandbox`, it uses the connection from `pnpm pagbank:save-credentials`, saves the answers to `dev/pagbank-mock/fixtures/` without tokens or account ids, and lists what the mock answers differently. Read the fixtures before committing them. `--slow` waits for what PagBank settles after five minutes, `--webhook "$(pnpm --silent tunnel:url)"` asks for webhooks, and the `split` scenario needs two seller accounts in `PAGBANK_VENDOR1_ACCOUNT_ID` and `PAGBANK_VENDOR2_ACCOUNT_ID`. It never uses production.
+
+### Test data
+
+Besides WooCommerce's sample products, the setup creates:
+
+| Data | Details |
+| --- | --- |
+| `customer` / `customer` | Person with CPF, address and cellphone filled in |
+| `company` / `company` | Company with CNPJ `11.222.333/0001-81` |
+| `test-50`, `test-150`, `test-250`, `test-350` | Virtual products in the ranges of PagBank's Pix and boleto simulator |
+| `test-1200`, `test-1999` | R$ 1.200,00 for installments and R$ 19,99 for rounding |
+| Coupon `teste10` | 10% off and free shipping |
+| Dokan and WCFM | Installed and seeded, inactive; see [Marketplace testing](#marketplace-testing) |
+| Campos Checkout Brasileiro (LinkNacional) and Brazilian Market | Installed, inactive; `pnpm checkout-fields <linknacional\|brazilian-market>` activates one with its fields on, and `off` goes back to the plugin's own fields |
+
+WooCommerce Subscriptions is a paid plugin: set `PAGBANK_SUBSCRIPTIONS_ZIP` to your copy, in the environment or in the main checkout's `.env`, and the setup unpacks it.
 
 ### PagBank webhooks
 
@@ -97,7 +147,7 @@ Without Orca, run `bash scripts/worktree-setup.sh` in the new worktree and `scri
 
 The WordPress container runs as `www-data` remapped to the UID and GID of the host user who owns the checkout, so `wp/`, `logs/` and the WP-CLI cache stay writable and deletable from the host; on start it also hands over what an older stack left owned by `www-data` (33) or `root`. `scripts/worktree-remove.sh` stops the stack, drops its database volume and deletes both folders, through a throwaway container when a plain `rm` is denied.
 
-Each worktree gets a block of ten ports from 20010 to 20999, starting at a slot derived from its path and moving on when those ports are busy or taken by another worktree: WordPress HTTP and HTTPS at the first two, then phpMyAdmin, Mailpit and Mailpit's SMTP. To pin the block instead, for example when something else on your machine uses that range, set `PAGBANK_PORT_BASE` to its first port (`PAGBANK_PORT_BASE=30000 pnpm worktree:env --force`).
+Each worktree gets a block of ten ports from 20010 to 20999, starting at a slot derived from its path and moving on when those ports are busy or taken by another worktree: WordPress HTTP and HTTPS at the first two, then phpMyAdmin, Mailpit, Mailpit's SMTP and the PagBank mock. To pin the block instead, for example when something else on your machine uses that range, set `PAGBANK_PORT_BASE` to its first port (`PAGBANK_PORT_BASE=30000 pnpm worktree:env --force`).
 
 Keep a worktree's `.env` once WordPress is installed, since its URL is stored in the database; `pnpm worktree:env --force` picks new ports.
 
@@ -111,6 +161,11 @@ Keep a worktree's `.env` once WordPress is installed, since its URL is stored in
 | `pnpm lint:fix:core` / `pnpm lint:fix:ui` | Fixes PHP / TypeScript style issues |
 | `pnpm analyse` | Runs PHPStan |
 | `pnpm test` | Runs PHPUnit (`pnpm test path/to/Test.php` for one file) |
+| `pnpm test:mock` | Tests the PagBank mock and the capture scenarios (no Docker) |
+| `pnpm test:e2e` | Pays with every method in a browser, against the development site in mock mode (see [End-to-end tests](#end-to-end-tests)) |
+| `pnpm test:e2e:package` | The same tests against the zip in `build/` |
+| `pnpm pagbank <mock\|sandbox\|status>` | Chooses between the mocked and the real PagBank |
+| `pnpm pagbank:capture` | Compares the mock with the real sandbox |
 | `pnpm make:pot` | Generates `languages/pagbank-for-woocommerce.pot` (not committed) |
 | `pnpm make:translations` | Merges a fresh `.pot` into the pt_BR `.po`, compiles it and lists what still needs translating |
 | `pnpm bump <major\|minor\|patch\|X.Y.Z>` | Sets the new version everywhere it is declared and opens its changelog entry |
@@ -119,8 +174,22 @@ Keep a worktree's `.env` once WordPress is installed, since its URL is stored in
 | `pnpm wp <command>` | Runs WP-CLI against the development site |
 | `pnpm tunnel:url` | Prints the public URL PagBank sends webhooks to |
 | `pnpm marketplace <dokan\|wcfm\|off>` | Switches the development site to a marketplace and seeds its test data (see [Marketplace testing](#marketplace-testing)) |
+| `pnpm checkout-fields <linknacional\|brazilian-market\|off>` | Switches the development site to a third-party plugin of Brazilian checkout fields |
 
 PHP tooling and Composer run inside Docker, so no local PHP install is needed.
+
+## End-to-end tests
+
+```bash
+pnpm exec playwright install chromium   # once
+pnpm pagbank mock
+pnpm test:e2e                           # everything, in about five minutes
+pnpm test:e2e --grep "classic checkout" # part of it; --ui opens Playwright's own interface
+```
+
+[`e2e/README.md`](e2e/README.md) lists what each test checks and what is not covered yet; update it along with the tests. The tests share one site, so they run one at a time, and they empty the mock's orders and the carts. They refuse to run when the site is not using the mock. Traces and screenshots of failures are in `logs/e2e`.
+
+`pnpm test:e2e:package` runs them against the newest zip in `build/`, which is what CI does.
 
 ## Marketplace testing
 
@@ -194,8 +263,10 @@ WooCommerce Subscriptions is not on WordPress.org. Copy it to `wp/wp-content/plu
 src/core/        PHP code (PSR-4, namespace PagBank_WooCommerce\)
 src/templates/   PHP templates for checkout, order and e-mails
 src/ui/          TypeScript, React and SCSS sources
-scripts/         Build, export and Docker wrapper scripts
+scripts/         Build, export, seed and Docker wrapper scripts
 tests/           PHPUnit tests
+e2e/             Playwright tests
+dev/             Mocked PagBank API and the must-use plugin that diverts the site to it
 languages/       pt_BR catalog (.po); the build compiles its .mo and script JSON files
 wordpress_org_assets/  Banners, icons and screenshots for WordPress.org
 ```
@@ -205,11 +276,12 @@ wordpress_org_assets/  Banners, icons and screenshots for WordPress.org
 Every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). A pull request only runs the jobs its files can affect (a docs or template change skips the PHP, UI and package jobs; a workflow change runs everything), and **CI result**, the one required check, passes when no job failed:
 
 - PHPCS, PHPStan, and PHPUnit on PHP 8.1 to 8.3
-- Biome and TypeScript
+- Biome, TypeScript and the tests of the PagBank mock
 - Conventional Commits on every commit and on the PR title (the squash commit on `main`)
 - A package build that checks version consistency, fails when the pt_BR catalog misses a string of the current code, and verifies that the zip has every asset the PHP enqueues and nothing from development
 - [Plugin Check](https://wordpress.org/plugins/plugin-check/), the WordPress.org review tool, on the built zip: errors fail the job, warnings are annotated
 - A smoke test that installs the zip with WooCommerce on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and on the latest one, then checks that every gateway registers, the storefront and the gateway settings screens render, and the plugin logs no PHP errors. `scripts/smoke-test.sh` runs the same checks against any local wp-env site (on `WP_ENV_PORT`, 8888 by default, or `BASE_URL`)
+- The [end-to-end tests](#end-to-end-tests), with the zip installed and PagBank mocked
 
 The zip built for each PR is attached to the workflow run, so it can be installed on a test store.
 

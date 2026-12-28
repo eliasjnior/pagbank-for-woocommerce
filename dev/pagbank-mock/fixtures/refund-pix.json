@@ -1,0 +1,80 @@
+{
+	"captured_at": "2026-12-28T16:25:37.000Z",
+	"environment": "production",
+	"exchanges": [
+		{
+			"step": "refund a Pix payment",
+			"method": "POST",
+			"path": "/charges/CHAR_<redacted>/cancel",
+			"request": {
+				"amount": {
+					"value": 100
+				}
+			},
+			"status": 201,
+			"content_type": "application/json",
+			"response": {
+				"id": "CHAR_<redacted>",
+				"reference_id": "capture",
+				"status": "CANCELED",
+				"created_at": "2026-12-28T09:54:03.272-03:00",
+				"paid_at": "2026-12-28T10:00:20.923-03:00",
+				"description": "",
+				"amount": {
+					"value": 100,
+					"currency": "BRL",
+					"summary": {
+						"total": 100,
+						"paid": 100,
+						"refunded": 100,
+						"incremented": 0
+					}
+				},
+				"payment_response": {
+					"code": "20000",
+					"message": "SUCESSO"
+				},
+				"payment_method": {
+					"type": "PIX",
+					"pix": {
+						"expiration_date": "2026-12-28T15:54:02.956Z",
+						"holder": {
+							"name": "Cliente Teste",
+							"tax_id": "***982247**"
+						}
+					}
+				},
+				"notification_urls": [
+					"https://order-api.api.pci.aws.pagseguro.uol/orders/notifications"
+				],
+				"metadata": {
+					"ps_order_id": "ORDE_<redacted>"
+				},
+				"links": [
+					{
+						"rel": "SELF",
+						"href": "https://api.pagseguro.com/charges/CHAR_<redacted>",
+						"media": "application/json",
+						"type": "GET"
+					},
+					{
+						"rel": "QRCODE.PNG",
+						"href": "https://api.pagseguro.com/qrcode/QRCO_<redacted>/png",
+						"media": "image/png",
+						"type": "GET"
+					},
+					{
+						"rel": "QRCODE.BASE64",
+						"href": "https://api.pagseguro.com/qrcode/QRCO_<redacted>/base64",
+						"media": "text/plain",
+						"type": "GET"
+					}
+				],
+				"qr_code": {
+					"id": "QRCO_<redacted>",
+					"text": "<redacted>"
+				}
+			}
+		}
+	]
+}

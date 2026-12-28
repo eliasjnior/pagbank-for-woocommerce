@@ -1,0 +1,466 @@
+import { findTestCard } from "./cards.ts";
+import { type Services, takeFault } from "./context.ts";
+import { ApiError, invalidParameter } from "./errors.ts";
+import { type CardData, decryptCard } from "./keys.ts";
+import type { ChargeInput, SplitsInput } from "./schemas.ts";
+import { type Charge, type ChargeStatus, type Link, newId, type Order } from "./store.ts";
+
+const API = "https://sandbox.api.pagseguro.com";
+const SIMULATOR_DELAY_MS = 5 * 60 * 1000;
+
+const PIX_TEXT =
+	"00020101021226580014br.gov.bcb.pix0136mock5204000053039865802BR5909MOCK6009SAO PAULO6304";
+/** Cents. R$ 250,000 was accepted and R$ 1,000,000 refused; the exact maximum is unknown. */
+const BOLETO_LIMITS = [20, 25_000_000];
+const BOLETO_BARCODE = "03399853012970000024227020901016278150000015000";
+
+export const now = () => new Date().toISOString();
+
+export const link = (
+	rel: string,
+	href: string,
+	media = "application/json",
+	type = "GET",
+): Link => ({
+	rel,
+	href,
+	media,
+	type,
+});
+
+export const approvedResponse = () => ({
+	code: "20000",
+	message: "SUCESSO",
+});
+
+/** Only card charges carry the acquirer's data. */
+const cardResponse = (code: string, message: string, reason: string) => {
+	const nsu = String(Date.now());
+
+	return {
+		code,
+		message,
+		reference: nsu,
+		raw_data: { authorization_code: nsu.slice(-6), nsu, reason_code: reason },
+	};
+};
+
+const declinedResponse = (
+	code = "10002",
+	message = "NAO AUTORIZADO PELO EMISSOR DO CARTAO",
+	reason = "70",
+) => cardResponse(code, message, reason);
+
+const summary = (total: number, paid = 0, refunded = 0) => ({ total, paid, refunded });
+
+export function qrCodeLinks({ config }: Services, id: string): Link[] {
+	return [
+		link("QRCODE.PNG", `${config.publicUrl}/images/qrcode/${id}`, "image/png"),
+		link("QRCODE.BASE64", `${config.publicUrl}/images/qrcode/${id}/base64`, "text/plain"),
+	];
+}
+
+export const pixText = (id: string) => `${PIX_TEXT}${id.slice(-4)}`;
+
+/** Reads and idempotent replays differ from the creation: a counter, and no empty description. */
+export function readOrder(order: Order): Order {
+	if (!order.charges) {
+		return order;
+	}
+
+	return {
+		...order,
+		charges: order.charges.map(readCharge),
+	};
+}
+
+export const readCharge = (charge: Charge) => ({
+	...withCounter(charge),
+	description: charge.description || undefined,
+});
+
+const withCounter = (charge: Charge) => ({
+	...charge,
+	amount: { ...charge.amount, summary: { ...charge.amount.summary, incremented: 0 } },
+});
+
+/** What a refund answers: a read that keeps the empty description and drops the ids of a Pix. */
+export const refundedCharge = (charge: Charge) => {
+	const { pix } = charge.payment_method as { pix?: Record<string, unknown> };
+
+	return {
+		...withCounter(charge),
+		...(pix && {
+			payment_method: {
+				...charge.payment_method,
+				pix: { ...pix, txid: undefined, end_to_end_id: undefined },
+			},
+		}),
+	};
+};
+
+/** Creates a charge and everything it depends on: card, 3DS result and split. */
+export function createCharge(
+	services: Services,
+	input: ChargeInput,
+	accountId: string,
+	orderId: string,
+): Charge {
+	const id = newId("CHAR");
+	const method = input.payment_method;
+	const { value } = input.amount;
+	const charge: Charge = {
+		id,
+		reference_id: input.reference_id,
+		status: "WAITING",
+		created_at: now(),
+		description: input.description ?? "",
+		amount: { ...input.amount, summary: summary(value) },
+		payment_method: { type: method.type },
+		metadata: { ps_order_id: orderId },
+		links: [link("SELF", `${API}/charges/${id}`)],
+	};
+
+	// Validated first, so a refused split never leaves a stored card behind.
+	const receivers = input.splits && validateSplits(services, input.splits, value, accountId);
+
+	if (method.type === "BOLETO" && (value < BOLETO_LIMITS[0] || value > BOLETO_LIMITS[1])) {
+		throw new ApiError(400, [
+			{
+				code: "40002",
+				error: "THIS CHARGE DOES NOT COMPLY WITH THE MIN AND MAX AMOUNT VALUE REQUIREMENTS",
+				description: "invalid_parameter",
+				parameter_name: "charges[0].amount.value",
+			},
+		]);
+	}
+
+	if (method.type === "PIX") {
+		charge.payment_method = { type: "PIX", pix: { ...method.pix, txid: `${Date.now()}` } };
+		charge.qr_code = { id: newId("QRCO"), text: pixText(id) };
+		charge.payment_response = approvedResponse();
+		charge.links.unshift(...qrCodeLinks(services, id));
+	} else if (method.type === "BOLETO") {
+		const boletoUrl = `${services.config.publicUrl}/images/boleto/${id}`;
+
+		charge.payment_method = {
+			type: "BOLETO",
+			boleto: {
+				...method.boleto,
+				id: id.replace("CHAR_", ""),
+				barcode: BOLETO_BARCODE,
+				formatted_barcode: "03399.85301 29700.000242 27020.901016 2 78150000015000",
+				bank_number: "0000024270209",
+			},
+		};
+		charge.payment_response = approvedResponse();
+		charge.links.unshift(
+			link("SELF", `${boletoUrl}.pdf`, "application/pdf"),
+			link("SELF", `${boletoUrl}.png`, "image/png"),
+		);
+	} else {
+		chargeCard(services, charge, method);
+	}
+
+	if (input.recurring) {
+		charge.recurring = input.recurring;
+	}
+
+	if (input.splits && receivers) {
+		const splitId = newId("SPLI");
+
+		services.store.state.splits[splitId] = {
+			id: splitId,
+			charge_id: id,
+			method: input.splits.method,
+			receivers,
+		};
+		charge.links.unshift(link("SPLIT", `${API}/splits/${splitId}`));
+	}
+
+	return charge;
+}
+
+type CardMethod = Extract<ChargeInput["payment_method"], { type: "CREDIT_CARD" | "DEBIT_CARD" }>;
+
+function chargeCard({ store }: Services, charge: Charge, method: CardMethod) {
+	const { card: input } = method;
+	let card: CardData;
+
+	if (input.id) {
+		const stored = store.state.cards[input.id];
+
+		if (!stored) {
+			throw invalidParameter("charges[0].payment_method.card.id", "Card not found");
+		}
+
+		card = {
+			number: stored.number,
+			securityCode: "",
+			expMonth: stored.exp_month,
+			expYear: stored.exp_year,
+			holder: stored.holder,
+		};
+	} else {
+		card = decryptCard(store.state.private_key, input.encrypted ?? "");
+	}
+
+	if (method.type === "DEBIT_CARD" && !method.authentication_method) {
+		throw new ApiError(400, [
+			{
+				code: "40002",
+				error: "AUTHENTICATION IS REQUIRED FOR DEBIT CARD TRANSACTION",
+				description: "invalid_parameter",
+				parameter_name: "charges[0].payment_method.authentication_method",
+			},
+		]);
+	}
+
+	const { brand, approved, declinedAmount } = findTestCard(card.number);
+	let authenticationStatus: string | undefined;
+	const holder = method.holder?.name ?? card.holder;
+	const responseCard: Record<string, unknown> = {
+		brand,
+		first_digits: card.number.slice(0, 6),
+		last_digits: card.number.slice(-4),
+		exp_month: card.expMonth,
+		exp_year: card.expYear,
+		holder: { name: holder },
+		issuer: {},
+		country: "BRA",
+		...(input.store ? { store: true } : {}),
+	};
+
+	if (input.id || input.store) {
+		const cardId = input.id ?? newId("CARD");
+
+		responseCard.id = cardId;
+		store.state.cards[cardId] ??= {
+			id: cardId,
+			number: card.number,
+			brand,
+			exp_month: card.expMonth,
+			exp_year: card.expYear,
+			holder,
+		};
+	}
+
+	charge.payment_method = {
+		type: method.type,
+		...(method.type === "CREDIT_CARD"
+			? { installments: method.installments, capture: method.capture }
+			: {}),
+		card: responseCard,
+		soft_descriptor: "PAGBANKMOCK",
+	};
+
+	if (method.authentication_method) {
+		const authentication = store.state.threeds[method.authentication_method.id ?? ""];
+
+		if (!authentication) {
+			throw invalidParameter(
+				"charges[0].payment_method.authentication_method.id",
+				"3DS authentication not found",
+			);
+		}
+
+		charge.payment_method.authentication_method = {
+			type: "THREEDS",
+			status: authentication.status,
+		};
+		authenticationStatus = authentication.status;
+	}
+
+	const forced = takeFault(store, "POST", "/orders", true)?.charge;
+
+	if (forced) {
+		const response =
+			forced.status === "DECLINED"
+				? declinedResponse(forced.code, forced.message, forced.reason_code)
+				: cardResponse(forced.code, "SUCESSO", "00");
+
+		applyStatus(charge, forced.status, response);
+	} else if (method.type === "DEBIT_CARD" && authenticationStatus === "NOT_AUTHENTICATED") {
+		applyStatus(charge, "DECLINED", {
+			code: "20017",
+			message: "TRANSACAO NAO PERMITIDA - NAO TENTE NOVAMENTE",
+		});
+	} else if (approved && !(authenticationStatus && charge.amount.value === declinedAmount)) {
+		applyStatus(
+			charge,
+			method.capture ? "PAID" : "AUTHORIZED",
+			cardResponse("20000", "SUCESSO", "00"),
+		);
+	} else {
+		applyStatus(charge, "DECLINED", declinedResponse());
+	}
+}
+
+export function applyStatus(
+	charge: Charge,
+	status: ChargeStatus,
+	response?: Record<string, unknown>,
+) {
+	const { value } = charge.amount;
+
+	charge.status = status;
+	charge.payment_response = response ?? charge.payment_response;
+
+	if (status === "PAID") {
+		charge.paid_at = now();
+		charge.amount.summary = summary(value, value);
+
+		const { type, pix } = charge.payment_method as { type: string; pix?: object };
+
+		if (type === "PIX") {
+			charge.payment_method.pix = {
+				...pix,
+				end_to_end_id: `E${Date.now()}`,
+				holder: { name: "API-PIX Payer Mock", tax_id: "***931180**" },
+			};
+		}
+	}
+
+	const { boleto } = charge.payment_method as { boleto?: object };
+
+	if (boleto && (status === "PAID" || status === "CANCELED")) {
+		charge.payment_method.boleto = { ...boleto, days_until_expiration: 10 };
+	}
+
+	// A boleto cannot be refunded, and nothing else can before it is paid.
+	const cancel = `${API}/charges/${charge.id}/cancel`;
+
+	charge.links = charge.links.filter(({ rel }) => rel !== "CHARGE.CANCEL");
+
+	if (["PAID", "AUTHORIZED"].includes(status) && charge.payment_method.type !== "BOLETO") {
+		charge.links.push(link("CHARGE.CANCEL", cancel, "application/json", "POST"));
+	}
+}
+
+/** Follows PagBank's simulator table, where the amount decides what happens to a Pix or boleto. */
+export function simulate(services: Services, order: Order, charge: Charge) {
+	const { value } = charge.amount;
+	const isPix = charge.payment_method.type === "PIX";
+	const settle = (status: ChargeStatus, delay: number) =>
+		setTimeout(() => {
+			if (charge.status === "WAITING") {
+				changeStatus(services, order, charge, status);
+			}
+		}, delay).unref();
+
+	if (value <= 10_000) {
+		settle("PAID", 0);
+	} else if (value <= 20_000) {
+		settle("PAID", SIMULATOR_DELAY_MS);
+	} else if (value <= 30_000 && !isPix) {
+		settle("CANCELED", SIMULATOR_DELAY_MS);
+	} else if (value > 30_000 && value <= 40_000) {
+		settle(isPix ? "DECLINED" : "CANCELED", 0);
+	}
+}
+
+export function changeStatus(
+	services: Services,
+	order: Order,
+	charge: Charge,
+	status: ChargeStatus,
+) {
+	const isCard = "card" in charge.payment_method;
+	const approved = isCard ? cardResponse("20000", "SUCESSO", "00") : approvedResponse();
+
+	applyStatus(charge, status, status === "DECLINED" ? declinedResponse() : approved);
+	services.store.save();
+	services.webhooks.schedule(order);
+}
+
+export function refund(charge: Charge, amount: number | undefined) {
+	const { summary: current } = charge.amount;
+	const remaining = current.paid - current.refunded;
+
+	if (charge.status !== "PAID" && charge.status !== "AUTHORIZED") {
+		throw new ApiError(400, [
+			{
+				code: "40007",
+				message: "unable_refund",
+				error: "unable_refund",
+				description: "Invalid transaction status to refund.",
+				parameter_name: `charges/${charge.id.replace("CHAR_", "").toLowerCase()}`,
+			},
+		]);
+	}
+
+	if (charge.status === "AUTHORIZED") {
+		charge.status = "CANCELED";
+		return;
+	}
+
+	const value = amount ?? remaining;
+
+	if (value > remaining) {
+		throw invalidParameter("amount.value", `The refundable amount is ${remaining}`);
+	}
+
+	current.refunded += value;
+
+	if (current.refunded === current.paid) {
+		charge.status = "CANCELED";
+		charge.links = charge.links.filter(({ rel }) => rel !== "CHARGE.CANCEL");
+	}
+}
+
+function validateSplits(
+	{ store }: Services,
+	{ method, receivers }: SplitsInput,
+	total: number,
+	accountId: string,
+) {
+	const fail = (error: string, parameter: string, description: string) =>
+		new ApiError(400, [{ code: "40002", error, description, parameter_name: parameter }]);
+	const field = "charges[0].splits.receivers";
+	const max = store.state.settings.max_split_receivers;
+	const ids = receivers.map(({ account }) => account.id.toUpperCase());
+	const sum = receivers.reduce((carry, { amount }) => carry + amount.value, 0);
+	const expected = method === "FIXED" ? total : 100;
+
+	if (receivers.length < 2) {
+		throw fail("invalid_min_receivers", field, "At least 2 receivers are required");
+	}
+
+	if (max > 0 && receivers.length > max) {
+		throw fail("invalid_max_receivers", field, `At most ${max} receivers are allowed`);
+	}
+
+	if (new Set(ids).size !== ids.length) {
+		throw fail("duplicated_receiver", field, "Receivers must be unique");
+	}
+
+	if (!ids.includes(accountId.toUpperCase())) {
+		throw fail(
+			"invalid_primary_receiver",
+			field,
+			"The charge's own account must be a receiver",
+		);
+	}
+
+	if (sum !== expected) {
+		throw fail(
+			sum > expected ? "amount_too_large" : "amount_too_small",
+			field,
+			`Receivers add up to ${sum}, not ${expected}`,
+		);
+	}
+
+	return receivers.map(({ account, amount, configurations }) => {
+		const custody = (configurations as { custody?: { apply?: boolean } } | undefined)?.custody;
+
+		return {
+			account: { id: account.id },
+			amount: { value: amount.value },
+			type:
+				account.id.toUpperCase() === accountId.toUpperCase()
+					? ("PRIMARY" as const)
+					: ("SECONDARY" as const),
+			custody: custody?.apply ? ("HELD" as const) : ("NONE" as const),
+		};
+	});
+}
