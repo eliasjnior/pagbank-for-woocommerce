@@ -400,6 +400,8 @@ class DokanIntegration extends MarketplaceIntegration {
 		$vendor_id         = $this->get_current_vendor_id();
 		$connect_available = $this->vendor_connect()->is_available( $vendor_id );
 
+		$this->vendor_connect()->enqueue_style();
+
 		if ( $connect_available ) {
 			$this->vendor_connect()->enqueue_script();
 		}

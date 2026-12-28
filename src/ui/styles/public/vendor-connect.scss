@@ -330,7 +330,7 @@ $vc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 }
 
-// Narrow columns (Dokan's settings form): stack and let the button take the whole row.
+// Narrow columns: stack and let the button take the whole row.
 @container (max-width: 420px) {
 	.pagbank-vc__body {
 		flex-basis: 100%;
@@ -355,6 +355,23 @@ $vc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
 	.pagbank-vc[data-state="waiting"] .pagbank-vc__button-text {
 		display: none;
+	}
+}
+
+// Dokan gives every payment method half of the panel; take all that its 25% label leaves.
+// Its own `!important` still makes the column full width on phones.
+.payment-field-pagbank > .dokan-form-group > .dokan-w6 {
+	width: 75%;
+}
+
+// Leaves room for the whole account id on one line, next to the button.
+.payment-field-pagbank .pagbank-vc[data-state] {
+	.pagbank-vc__account-id {
+		font-size: 11px;
+	}
+
+	.pagbank-vc__button {
+		padding: 0 12px;
 	}
 }
 

@@ -437,6 +437,28 @@ if ( ! defined( 'PAGBANK_WOOCOMMERCE_TEMPLATES_PATH' ) ) {
 	define( 'PAGBANK_WOOCOMMERCE_TEMPLATES_PATH', dirname( __DIR__ ) . '/src/templates/' );
 }
 
+if ( ! defined( 'PAGBANK_WOOCOMMERCE_VERSION' ) ) {
+	define( 'PAGBANK_WOOCOMMERCE_VERSION', '0.0.0' );
+}
+
+if ( ! function_exists( 'plugin_dir_path' ) ) {
+	function plugin_dir_path( $file ) {
+		return dirname( $file ) . '/';
+	}
+}
+
+if ( ! function_exists( 'plugins_url' ) ) {
+	function plugins_url( $path = '', $plugin = '' ) {
+		return 'https://shop.test/wp-content/plugins/pagbank-for-woocommerce/' . ltrim( $path, '/' );
+	}
+}
+
+if ( ! function_exists( 'wp_enqueue_style' ) ) {
+	function wp_enqueue_style( $handle ) {
+		$GLOBALS['pagbank_test_enqueued_styles'][] = $handle;
+	}
+}
+
 if ( ! function_exists( 'get_option' ) ) {
 	function get_option( $option, $default_value = false ) {
 		return $GLOBALS['pagbank_test_options'][ $option ] ?? $default_value;

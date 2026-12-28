@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <div class="dokan-form-group">
-	<div class="dokan-w8">
+	<div class="dokan-text-left">
 		<?php
 		if ( ! empty( $connect_available ) ) {
 			wc_get_template(
