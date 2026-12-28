@@ -178,8 +178,8 @@ class DeclineReasonsTest extends TestCase {
 		$order  = new WC_Order();
 		$charge = $this->charge( '20003' );
 
-		DeclineReasons::add_order_note( $order, $charge );
-		DeclineReasons::add_order_note( $order, $charge );
+		$this->assertTrue( DeclineReasons::add_order_note( $order, $charge ) );
+		$this->assertFalse( DeclineReasons::add_order_note( $order, $charge ) );
 
 		$this->assertCount( 1, $order->notes );
 		$this->assertSame( 'CHAR_123', $order->get_meta( DeclineReasons::NOTE_META_KEY ) );

@@ -183,12 +183,12 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 				);
 			}
 
-			OrderErrorAlerts::resolve( $this->environment, $this->id );
+			$charge = $response['charges'][0];
+
+			OrderErrorAlerts::resolve( $this->environment, $this->id, $charge );
 
 			// Add order details.
 			$this->save_order_meta_data( $order, $response, $data );
-
-			$charge = $response['charges'][0];
 
 			// Handle payment status.
 			switch ( $charge['status'] ) {
@@ -199,7 +199,7 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 					$order->update_status( 'on-hold', __( 'Payment under review by PagBank.', 'pagbank-for-woocommerce' ) );
 					break;
 				case 'DECLINED':
-					DeclineReasons::add_order_note( $order, $charge );
+					OrderErrorAlerts::handle_declined_charge( $this->environment, $order, $charge );
 
 					throw new Exception( DeclineReasons::get_customer_message( $charge ) );
 			}

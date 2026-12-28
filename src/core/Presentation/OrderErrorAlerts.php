@@ -24,6 +24,7 @@ class OrderErrorAlerts {
 	public const KEY_UNAUTHORIZED      = 'unauthorized';
 	public const KEY_FORBIDDEN         = 'forbidden';
 	public const KEY_SPLIT             = 'split';
+	public const KEY_MERCHANT_DECLINE  = 'merchant_decline';
 
 	private const OPTION = 'woocommerce_pagbank_order_error_alerts';
 
@@ -52,6 +53,11 @@ class OrderErrorAlerts {
 		'amount_too_small',
 		'amount_too_smal',
 	);
+
+	/**
+	 * Charge statuses that prove the card payments of a gateway work again.
+	 */
+	private const AUTHORIZED_STATUSES = array( 'PAID', 'AUTHORIZED' );
 
 	/**
 	 * Instance.
@@ -225,6 +231,14 @@ class OrderErrorAlerts {
 				);
 			case self::KEY_UNAUTHORIZED:
 				return __( 'PagBank refused the connection credentials of the store. Reconnect your PagBank account in the plugin settings.', 'pagbank-for-woocommerce' );
+			case self::KEY_MERCHANT_DECLINE:
+				return implode(
+					' ',
+					array(
+						__( 'PagBank declined a card payment for a reason on the store\'s side, not the customer\'s card.', 'pagbank-for-woocommerce' ),
+						__( 'Contact PagBank support with the decline code below and the last affected order.', 'pagbank-for-woocommerce' ),
+					)
+				);
 			default:
 				return implode(
 					' ',
@@ -280,6 +294,29 @@ class OrderErrorAlerts {
 	}
 
 	/**
+	 * Describe a decline only the store can solve in one line, or null when the customer's card is the cause.
+	 *
+	 * @param array $charge Decoded PagBank charge.
+	 */
+	public static function describe_merchant_decline( array $charge ): ?string {
+		$reason = DeclineReasons::describe( $charge );
+
+		if ( ! $reason['requires_merchant_action'] ) {
+			return null;
+		}
+
+		$meta = array_filter(
+			array(
+				/* translators: %s: PagBank error code */
+				'' !== $reason['code'] ? sprintf( __( 'code %s', 'pagbank-for-woocommerce' ), $reason['code'] ) : '',
+				'' !== $reason['reason_code'] ? 'reason_code ' . $reason['reason_code'] : '',
+			)
+		);
+
+		return trim( $reason['message'] . ( $meta ? ' (' . implode( ', ', $meta ) . ')' : '' ) );
+	}
+
+	/**
 	 * Add an occurrence to the stored alert, keeping when it started and when the admin was emailed.
 	 *
 	 * @param array|null $previous    Alert stored so far.
@@ -326,20 +363,30 @@ class OrderErrorAlerts {
 	 * Whether a successful order from a gateway proves the alert is solved.
 	 *
 	 * Bad credentials break every gateway, so any success clears them; the rest are tied to the gateway.
+	 * Creating the order is not enough for a decline, which comes back on a created order: it needs an authorized charge.
 	 *
-	 * @param string $alert_id   Stored alert ID.
-	 * @param array  $alert      Stored alert.
-	 * @param string $env        Environment of the successful order.
-	 * @param string $gateway_id Gateway of the successful order.
+	 * @param string     $alert_id   Stored alert ID.
+	 * @param array      $alert      Stored alert.
+	 * @param string     $env        Environment of the successful order.
+	 * @param string     $gateway_id Gateway of the successful order.
+	 * @param array|null $charge     Charge of the order, when it has one.
 	 */
-	public static function is_resolved_by( string $alert_id, array $alert, string $env, string $gateway_id ): bool {
+	public static function is_resolved_by( string $alert_id, array $alert, string $env, string $gateway_id, ?array $charge = null ): bool {
 		list( $alert_env, $key ) = array_pad( explode( ':', $alert_id, 2 ), 2, '' );
 
 		if ( $alert_env !== $env ) {
 			return false;
 		}
 
-		return self::KEY_UNAUTHORIZED === $key || ( $alert['gateway'] ?? '' ) === $gateway_id;
+		if ( self::KEY_UNAUTHORIZED === $key ) {
+			return true;
+		}
+
+		if ( self::KEY_MERCHANT_DECLINE === $key && ! in_array( $charge['status'] ?? '', self::AUTHORIZED_STATUSES, true ) ) {
+			return false;
+		}
+
+		return ( $alert['gateway'] ?? '' ) === $gateway_id;
 	}
 
 	/**
@@ -404,6 +451,26 @@ class OrderErrorAlerts {
 	}
 
 	/**
+	 * Handle a declined charge: explain it on the order and alert the admin when only the store can solve it.
+	 *
+	 * @param string   $environment PagBank environment of the order.
+	 * @param WC_Order $order       The order.
+	 * @param array    $charge      Decoded PagBank charge.
+	 */
+	public static function handle_declined_charge( string $environment, WC_Order $order, array $charge ): void {
+		// The checkout and the webhook both see the same decline; only the first one counts.
+		if ( ! DeclineReasons::add_order_note( $order, $charge ) ) {
+			return;
+		}
+
+		$details = self::describe_merchant_decline( $charge );
+
+		if ( null !== $details ) {
+			self::record( $environment, self::KEY_MERCHANT_DECLINE, (string) $order->get_payment_method(), $details, $order );
+		}
+	}
+
+	/**
 	 * Store an occurrence, log it and email the admin when due.
 	 *
 	 * @param string   $environment PagBank environment.
@@ -442,10 +509,11 @@ class OrderErrorAlerts {
 	/**
 	 * Clear the alerts a successful order creation proves solved.
 	 *
-	 * @param string $environment PagBank environment of the gateway.
-	 * @param string $gateway_id  Gateway that created the order.
+	 * @param string     $environment PagBank environment of the gateway.
+	 * @param string     $gateway_id  Gateway that created the order.
+	 * @param array|null $charge      Charge of the order, when it has one.
 	 */
-	public static function resolve( string $environment, string $gateway_id ): void {
+	public static function resolve( string $environment, string $gateway_id, ?array $charge = null ): void {
 		$alerts = self::get_alerts();
 
 		if ( ! $alerts ) {
@@ -455,7 +523,7 @@ class OrderErrorAlerts {
 		$remaining = array();
 
 		foreach ( $alerts as $alert_id => $alert ) {
-			if ( ! is_array( $alert ) || ! self::is_resolved_by( (string) $alert_id, $alert, $environment, $gateway_id ) ) {
+			if ( ! is_array( $alert ) || ! self::is_resolved_by( (string) $alert_id, $alert, $environment, $gateway_id, $charge ) ) {
 				$remaining[ $alert_id ] = $alert;
 			}
 		}

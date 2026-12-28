@@ -1160,9 +1160,9 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				);
 			}
 
-			OrderErrorAlerts::resolve( $this->environment, $this->id );
-
 			$charge = $response['charges'][0];
+
+			OrderErrorAlerts::resolve( $this->environment, $this->id, $charge );
 
 			if ( $is_empty_order_with_subscription ) {
 				// Saved before the refund so the webhooks it triggers already find the charge marked.
@@ -1200,7 +1200,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			if ( $charge['status'] === 'IN_ANALYSIS' ) {
 				$order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
 			} elseif ( $charge['status'] === 'DECLINED' ) {
-				DeclineReasons::add_order_note( $order, $charge );
+				OrderErrorAlerts::handle_declined_charge( $this->environment, $order, $charge );
 
 				$decline_message = DeclineReasons::get_customer_message( $charge );
 
@@ -1600,14 +1600,14 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				throw new Exception( __( 'There was an error with the renewal payment.', 'pagbank-for-woocommerce' ) );
 			}
 
-			OrderErrorAlerts::resolve( $this->environment, $this->id );
-
 			$charge = $response['charges'][0];
+
+			OrderErrorAlerts::resolve( $this->environment, $this->id, $charge );
 
 			if ( $charge['status'] === 'IN_ANALYSIS' ) {
 				$renewal_order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
 			} elseif ( $charge['status'] === 'DECLINED' ) {
-				DeclineReasons::add_order_note( $renewal_order, $charge );
+				OrderErrorAlerts::handle_declined_charge( $this->environment, $renewal_order, $charge );
 
 				throw new Exception( __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
 			} elseif ( $charge['status'] !== 'PAID' ) {
