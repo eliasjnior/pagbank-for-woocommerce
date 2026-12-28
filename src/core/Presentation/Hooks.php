@@ -93,6 +93,9 @@ class Hooks {
 	 * for PHP strings and, through the same registry, for the script JSON files.
 	 */
 	public function load_text_domain(): void {
+		// TODO: Drop once the pt_BR language pack is approved on translate.wordpress.org;
+		// until then this is what registers languages/ for PHP and script translations.
+		// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound
 		load_plugin_textdomain( 'pagbank-for-woocommerce', false, dirname( plugin_basename( PAGBANK_WOOCOMMERCE_FILE_PATH ) ) . '/languages' );
 	}
 
