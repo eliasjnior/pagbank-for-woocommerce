@@ -42,6 +42,8 @@ Access the development site at http://wordpress.localhost (`wordpress` / `wordpr
 
 A worktree's stack never starts on its own (`wt switch --create` only copies the dependencies and reserves the ports). Start it only when the task needs WordPress: `pnpm run setup` the first time, which ends with `Setup complete: <url>`, and `docker compose up -d --wait` after that. Run `docker compose stop` when you are done, so stacks don't pile up. Unit tests, linting and builds need no stack. PHP notices and errors land in `logs/debug.log`, and e-mails in Mailpit.
 
+The WordPress image's entrypoint remaps `www-data` to the UID/GID of the checkout's owner and hands it whatever an older stack left in `wp/` and `logs/` as `www-data` (33) or `root`, so both stay writable and deletable from the host. Keep it that way: run WP-CLI as `www-data`, mount only `logs/` (never all of `/var/log`, where Apache's root master writes) and don't create host folders from a root container. To delete a worktree, run `scripts/worktree-remove.sh` first (stack down, volume dropped, `wp/` and `logs/` removed); Worktrunk's `pre-remove` and Orca's `archive` hook in `orca.yaml` already do.
+
 ### Build & Development
 ```bash
 # Build production bundle (runs composer install --no-dev first)
@@ -300,7 +302,7 @@ My Account address pages: WooCommerce adds every address-location Blocks field t
 
 ## Development Environment Details
 
-- WordPress runs on PHP 8.3 from the image in `docker/wordpress/` (WP-CLI and msmtp, no Xdebug); `pnpm wp` runs WP-CLI inside it as `www-data`
+- WordPress runs on PHP 8.3 from the image in `docker/wordpress/` (WP-CLI and msmtp, no Xdebug); `pnpm wp` runs WP-CLI inside it as `www-data`, which the entrypoint maps to the host user's UID/GID; Apache logs go to `docker compose logs wordpress`
 - Development mode: `WP_ENVIRONMENT_TYPE=development`, `WP_DEBUG`, `WP_DEBUG_DISPLAY` and `SCRIPT_DEBUG` on, `WP_DEBUG_LOG` at `logs/debug.log`
 - Database: MariaDB; PHPMyAdmin on port 8081 (or `PHPMYADMIN_PORT` in a worktree)
 - Plugin mounted as volume for hot-reload
