@@ -17,6 +17,7 @@ use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\Helpers;
+use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\PaymentToken;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 use WC_Order;
@@ -1147,13 +1148,18 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $order->get_id(), ApiHelpers::get_request_submission_id() ) );
 
 			if ( is_wp_error( $response ) ) {
-				Helpers::add_payment_error_notice( __( 'An error occurred during the payment. Please try again.', 'pagbank-for-woocommerce' ) );
+				$fallback = __( 'An error occurred during the payment. Please try again.', 'pagbank-for-woocommerce' );
+				$message  = OrderErrorAlerts::handle_order_error( $this, $this->environment, $order, $response, $fallback );
+
+				Helpers::add_payment_error_notice( $message );
 
 				return array(
 					'result'  => 'failure',
-					'message' => __( 'An error occurred during the payment. Please try again.', 'pagbank-for-woocommerce' ),
+					'message' => $message,
 				);
 			}
+
+			OrderErrorAlerts::resolve( $this->environment, $this->id );
 
 			$charge = $response['charges'][0];
 
@@ -1584,8 +1590,12 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $renewal_order->get_id(), null ) );
 
 			if ( is_wp_error( $response ) ) {
+				OrderErrorAlerts::handle_order_error( $this, $this->environment, $renewal_order, $response, '' );
+
 				throw new Exception( __( 'There was an error with the renewal payment.', 'pagbank-for-woocommerce' ) );
 			}
+
+			OrderErrorAlerts::resolve( $this->environment, $this->id );
 
 			$charge = $response['charges'][0];
 

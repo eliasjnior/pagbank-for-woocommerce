@@ -17,6 +17,7 @@ use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\Helpers;
+use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use WC_Order;
 use WC_Payment_Gateway;
 use WP_Error;
@@ -177,13 +178,18 @@ class PayWithPagBankGateway extends WC_Payment_Gateway {
 			$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $order->get_id(), ApiHelpers::get_request_submission_id() ) );
 
 			if ( is_wp_error( $response ) ) {
-				Helpers::add_payment_error_notice( __( 'There was an error processing the payment. Please try again.', 'pagbank-for-woocommerce' ) );
+				$fallback = __( 'There was an error processing the payment. Please try again.', 'pagbank-for-woocommerce' );
+				$message  = OrderErrorAlerts::handle_order_error( $this, $this->environment, $order, $response, $fallback );
+
+				Helpers::add_payment_error_notice( $message );
 
 				return array(
 					'result'  => 'failure',
-					'message' => __( 'There was an error processing the payment. Please try again.', 'pagbank-for-woocommerce' ),
+					'message' => $message,
 				);
 			}
+
+			OrderErrorAlerts::resolve( $this->environment, $this->id );
 
 			// Add order details.
 			$this->save_order_meta_data( $order, $response, $data, $is_mobile );

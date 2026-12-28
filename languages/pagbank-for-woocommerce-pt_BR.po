@@ -94,6 +94,7 @@ msgstr "Isso irá definir o ambiente de testes ou produção."
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
 #: src/core/Presentation/ConnectHealth.php
+#: src/core/Presentation/OrderErrorAlerts.php
 #: dist/admin/gateway-settings.js
 msgid "Sandbox (testing)"
 msgstr "Sandbox (testes)"
@@ -107,6 +108,7 @@ msgstr "Sandbox (testes)"
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
 #: src/core/Presentation/ConnectHealth.php
+#: src/core/Presentation/OrderErrorAlerts.php
 #: dist/admin/gateway-settings.js
 msgid "Production"
 msgstr "Produção"
@@ -1299,10 +1301,12 @@ msgstr "Os detalhes ficam no log \"pagbank_oauth\" em WooCommerce > Status > Log
 
 #: src/core/Presentation/ConnectHealth.php
 #: src/core/Presentation/LegacyCheckoutFields.php
+#: src/core/Presentation/OrderErrorAlerts.php
 msgid "PagBank for WooCommerce:"
 msgstr "PagBank para WooCommerce:"
 
 #: src/core/Presentation/ConnectHealth.php
+#: src/core/Presentation/OrderErrorAlerts.php
 #: dist/admin/gateway-settings.js
 msgid "Reconnect to PagBank"
 msgstr "Reconectar ao PagBank"
@@ -1338,6 +1342,148 @@ msgstr "Gerenciar plugins"
 #, php-format
 msgid "%s is a required field."
 msgstr "%s é um campo obrigatório."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank did not accept the CPF/CNPJ provided. Check the document and try again."
+msgstr "O PagBank não aceitou o CPF/CNPJ informado. Confira o documento e tente novamente."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank did not accept the e-mail provided. Check the e-mail and try again."
+msgstr "O PagBank não aceitou o e-mail informado. Confira o e-mail e tente novamente."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank did not accept the phone number provided. Check the number with its area code and try again."
+msgstr "O PagBank não aceitou o telefone informado. Confira o número com DDD e tente novamente."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank did not accept the cardholder name. Check the name and try again."
+msgstr "O PagBank não aceitou o nome do titular do cartão. Confira o nome e tente novamente."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank did not accept the name provided. Check the full name and try again."
+msgstr "O PagBank não aceitou o nome informado. Confira o nome completo e tente novamente."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank did not accept the address provided. Check the postcode, number and neighborhood and try again."
+msgstr "O PagBank não aceitou o endereço informado. Confira o CEP, o número e o bairro e tente novamente."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank found no Pix key in the connected account, so it cannot generate the QR code and Pix payments are failing."
+msgstr "O PagBank não encontrou uma chave Pix na conta conectada, então não consegue gerar o QR Code e os pagamentos via Pix estão falhando."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "Register a Pix key (a random key is enough) in the PagBank app or website, under Pix > My keys, and place a test order."
+msgstr "Cadastre uma chave Pix (a chave aleatória é suficiente) no app ou no site do PagBank, em Pix > Minhas chaves, e faça um pedido de teste."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank refused to split the payment between the marketplace vendors."
+msgstr "O PagBank recusou a divisão do pagamento entre os vendedores do marketplace."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "Check the Marketplace Identifier each vendor has configured."
+msgstr "Confira o Identificador para Marketplace configurado por cada vendedor."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "Also check that their PagBank accounts are active and enabled to receive split payments."
+msgstr "Confira também se as contas PagBank deles estão ativas e habilitadas para receber pagamentos divididos."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank refused the connection credentials of the store. Reconnect your PagBank account in the plugin settings."
+msgstr "O PagBank recusou as credenciais da conexão da loja. Reconecte a sua conta do PagBank nas configurações do plugin."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank reported that the connected account is not allowed to perform this operation."
+msgstr "O PagBank informou que a conta conectada não tem permissão para esta operação."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "Check that the account is active and enabled for this payment method."
+msgstr "Verifique se a conta está ativa e habilitada para este meio de pagamento."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "If it is, contact PagBank support with the error below."
+msgstr "Se estiver, fale com o suporte do PagBank informando o erro abaixo."
+
+#. translators: %s: payment method title
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "Payment via %s is unavailable at the moment. Choose another payment method or contact the store."
+msgstr "O pagamento via %s está indisponível no momento. Escolha outra forma de pagamento ou entre em contato com a loja."
+
+#. translators: %s: PagBank error code
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "code %s"
+msgstr "código %s"
+
+#. translators: %s: request field PagBank rejected
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "field %s"
+msgstr "campo %s"
+
+#. translators: %d: HTTP status code
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "HTTP %d"
+msgstr "HTTP %d"
+
+#. translators: %s: PagBank error details
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "The payment could not be created in PagBank: %s"
+msgstr "Não foi possível criar o pagamento no PagBank: %s"
+
+#. translators: 1: what the admin must do, 2: PagBank error details
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "%1$s PagBank error: %2$s"
+msgstr "%1$s Erro do PagBank: %2$s"
+
+#. translators: 1: environment name, 2: PagBank error details
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "Environment: %1$s. PagBank error: %2$s"
+msgstr "Ambiente: %1$s. Erro do PagBank: %2$s"
+
+#. translators: 1: order number, 2: order edit URL
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "Last affected order: #%1$s (%2$s)"
+msgstr "Último pedido afetado: #%1$s (%2$s)"
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "Until the problem is solved, customers will see a message asking them to choose another payment method."
+msgstr "Enquanto o problema não for resolvido, os clientes verão uma mensagem pedindo que escolham outra forma de pagamento."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "The details are in the \"pagbank_order_errors\" log under WooCommerce > Status > Logs."
+msgstr "Os detalhes ficam no log \"pagbank_order_errors\" em WooCommerce > Status > Logs."
+
+#. translators: %s: site name
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "[%s] Action required: PagBank payments are failing"
+msgstr "[%s] Ação necessária: pagamentos do PagBank estão falhando"
+
+#. translators: 1: environment name, 2: number of failed payments, 3: PagBank error details
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "Environment: %1$s. %2$d payment failed. PagBank error: %3$s"
+msgid_plural "Environment: %1$s. %2$d payments failed. PagBank error: %3$s"
+msgstr[0] "Ambiente: %1$s. %2$d pagamento falhou. Erro do PagBank: %3$s"
+msgstr[1] "Ambiente: %1$s. %2$d pagamentos falharam. Erro do PagBank: %3$s"
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "View last order"
+msgstr "Ver último pedido"
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "Dismiss"
+msgstr "Dispensar"
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "You are not allowed to do this."
+msgstr "Você não tem permissão para fazer isso."
 
 #: src/core/Presentation/OrderStatusApi.php
 #: src/core/Presentation/WebhookHandler.php

@@ -61,7 +61,7 @@ class Api {
 	 * @param string|null $log_id The log ID.
 	 */
 	public function __construct( string $environment, ?string $log_id = null ) {
-		$this->connect    = new Connect( $environment );
+		$this->connect = new Connect( $environment );
 		// Must match Connect: disagreeing sends the sandbox token to production.
 		$this->is_sandbox = 'production' !== $environment;
 		$this->log_id     = $log_id;
@@ -383,10 +383,26 @@ class Api {
 		$this->log_api_response( $response_code, $response_body );
 
 		if ( 201 !== $response_code ) {
-			return new WP_Error( 'pagbank_order_creation_failed', 'PagBank order creation failed', $decoded_response_body );
+			return new WP_Error( 'pagbank_order_creation_failed', 'PagBank order creation failed', $this->get_error_data( $decoded_response_body, $response_code ) );
 		}
 
 		return $decoded_response_body;
+	}
+
+	/**
+	 * Error data for a failed request: the decoded body, as before, plus the HTTP status.
+	 *
+	 * Callers read the body keys (`error_messages`) at the top level, so the status is added beside them.
+	 *
+	 * @param mixed $decoded_response_body Decoded response body.
+	 * @param int   $response_code         HTTP status.
+	 */
+	private function get_error_data( $decoded_response_body, int $response_code ): array {
+		if ( ! is_array( $decoded_response_body ) ) {
+			return array( 'http_status' => $response_code );
+		}
+
+		return $decoded_response_body + array( 'http_status' => $response_code );
 	}
 
 	/**
@@ -435,7 +451,7 @@ class Api {
 		$this->log_api_response( $response_code, $response_body );
 
 		if ( 201 !== $response_code ) {
-			return new WP_Error( 'pagbank_checkout_creation_failed', 'PagBank checkout creation failed', $decoded_response_body );
+			return new WP_Error( 'pagbank_checkout_creation_failed', 'PagBank checkout creation failed', $this->get_error_data( $decoded_response_body, $response_code ) );
 		}
 
 		return $decoded_response_body;

@@ -17,6 +17,7 @@ use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\Helpers;
+use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
 use WC_Order;
 use WC_Payment_Gateway;
@@ -181,13 +182,17 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 			$api_error = __( 'There was an error processing the payment. Please try again.', 'pagbank-for-woocommerce' );
 
 			if ( is_wp_error( $response ) ) {
-				Helpers::add_payment_error_notice( $api_error );
+				$message = OrderErrorAlerts::handle_order_error( $this, $this->environment, $order, $response, $api_error );
+
+				Helpers::add_payment_error_notice( $message );
 
 				return array(
 					'result'  => 'failure',
-					'message' => $api_error,
+					'message' => $message,
 				);
 			}
+
+			OrderErrorAlerts::resolve( $this->environment, $this->id );
 
 			$charge = $response['charges'][0] ?? null;
 

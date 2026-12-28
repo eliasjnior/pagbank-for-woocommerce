@@ -1,0 +1,590 @@
+<?php
+/**
+ * Explains PagBank order creation errors: what the customer can do, and what the store admin must fix.
+ *
+ * @package PagBank_WooCommerce\Presentation
+ */
+
+namespace PagBank_WooCommerce\Presentation;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+use WC_Order;
+use WC_Payment_Gateway;
+use WP_Error;
+
+/**
+ * Class OrderErrorAlerts.
+ */
+class OrderErrorAlerts {
+
+	public const KEY_PIX_KEY_NOT_FOUND = 'pix_key_not_found';
+	public const KEY_UNAUTHORIZED      = 'unauthorized';
+	public const KEY_FORBIDDEN         = 'forbidden';
+	public const KEY_SPLIT             = 'split';
+
+	private const OPTION = 'woocommerce_pagbank_order_error_alerts';
+
+	private const DISMISS_ACTION = 'pagbank_dismiss_order_error_alert';
+
+	/**
+	 * An alert with no new occurrence for this long is considered gone, e.g. the payment method was turned off.
+	 */
+	private const ALERT_TTL = 7 * 86400;
+
+	/**
+	 * While the error keeps happening, the admin is emailed again at most this often.
+	 */
+	private const NOTIFY_INTERVAL = 86400;
+
+	/**
+	 * Split identifiers from the PagBank error table; generic ones like invalid_parameter are matched by parameter.
+	 */
+	private const SPLIT_ERRORS = array(
+		'seller_account_required',
+		'account_inactive',
+		'invalid_receivers_list',
+		'invalid_min_receivers',
+		'invalid_max_receivers',
+		'amount_too_large',
+		'amount_too_small',
+		'amount_too_smal',
+	);
+
+	/**
+	 * Instance.
+	 */
+	private static ?OrderErrorAlerts $instance = null;
+
+	/**
+	 * Init.
+	 */
+	public function __construct() {
+		add_action( 'admin_notices', array( $this, 'render_admin_notice' ) );
+		add_action( 'admin_post_' . self::DISMISS_ACTION, array( $this, 'handle_dismiss' ) );
+	}
+
+	/**
+	 * Get instance.
+	 */
+	public static function get_instance(): OrderErrorAlerts {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+
+		return self::$instance;
+	}
+
+	/**
+	 * Normalise the `error_messages` of a PagBank error body.
+	 *
+	 * @param mixed $body Decoded response body.
+	 *
+	 * @return array<int, array{code: string, error: string, description: string, parameter_name: string}>
+	 */
+	public static function parse_errors( $body ): array {
+		if ( ! is_array( $body ) || ! isset( $body['error_messages'] ) || ! is_array( $body['error_messages'] ) ) {
+			return array();
+		}
+
+		$errors = array();
+
+		foreach ( $body['error_messages'] as $message ) {
+			if ( ! is_array( $message ) ) {
+				continue;
+			}
+
+			$error = array();
+
+			foreach ( array( 'code', 'error', 'description', 'parameter_name' ) as $key ) {
+				$error[ $key ] = isset( $message[ $key ] ) && is_scalar( $message[ $key ] ) ? sanitize_text_field( (string) $message[ $key ] ) : '';
+			}
+
+			$errors[] = $error;
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * Lowercase identifiers an error may carry: order errors put it in `error`, charge errors in `description`.
+	 *
+	 * @param array $error Parsed error.
+	 *
+	 * @return string[]
+	 */
+	private static function identifiers( array $error ): array {
+		return array_filter(
+			array(
+				strtolower( $error['code'] ?? '' ),
+				strtolower( $error['error'] ?? '' ),
+				strtolower( $error['description'] ?? '' ),
+			)
+		);
+	}
+
+	/**
+	 * Which admin alert an order creation error calls for, if any.
+	 *
+	 * @param int|null $http_status HTTP status, null when no response arrived.
+	 * @param array    $errors      Parsed errors.
+	 *
+	 * @return string|null One of the KEY_* constants.
+	 */
+	public static function classify( ?int $http_status, array $errors ): ?string {
+		foreach ( $errors as $error ) {
+			$identifiers = self::identifiers( $error );
+			$parameter   = strtolower( $error['parameter_name'] ?? '' );
+
+			if ( in_array( 'pix_key_not_found', $identifiers, true ) || in_array( '40010', $identifiers, true ) ) {
+				return self::KEY_PIX_KEY_NOT_FOUND;
+			}
+
+			if ( array_intersect( self::SPLIT_ERRORS, $identifiers ) || str_starts_with( $parameter, 'splits' ) || str_contains( $parameter, 'receivers' ) ) {
+				return self::KEY_SPLIT;
+			}
+		}
+
+		if ( 401 === $http_status ) {
+			return self::KEY_UNAUTHORIZED;
+		}
+
+		if ( 403 === $http_status ) {
+			return self::KEY_FORBIDDEN;
+		}
+
+		return null;
+	}
+
+	/**
+	 * Message for a customer who sent data PagBank rejected, when the field tells what to fix.
+	 *
+	 * @param array $errors Parsed errors.
+	 */
+	public static function get_customer_fixable_message( array $errors ): ?string {
+		foreach ( $errors as $error ) {
+			$parameter = strtolower( $error['parameter_name'] ?? '' );
+
+			if ( '' === $parameter ) {
+				continue;
+			}
+
+			if ( str_contains( $parameter, 'tax_id' ) ) {
+				return __( 'PagBank did not accept the CPF/CNPJ provided. Check the document and try again.', 'pagbank-for-woocommerce' );
+			}
+
+			if ( str_contains( $parameter, 'email' ) ) {
+				return __( 'PagBank did not accept the e-mail provided. Check the e-mail and try again.', 'pagbank-for-woocommerce' );
+			}
+
+			if ( str_contains( $parameter, 'phones' ) ) {
+				return __( 'PagBank did not accept the phone number provided. Check the number with its area code and try again.', 'pagbank-for-woocommerce' );
+			}
+
+			if ( str_contains( $parameter, 'card.holder.name' ) ) {
+				return __( 'PagBank did not accept the cardholder name. Check the name and try again.', 'pagbank-for-woocommerce' );
+			}
+
+			if ( str_contains( $parameter, 'name' ) ) {
+				return __( 'PagBank did not accept the name provided. Check the full name and try again.', 'pagbank-for-woocommerce' );
+			}
+
+			if ( str_contains( $parameter, 'address' ) ) {
+				return __( 'PagBank did not accept the address provided. Check the postcode, number and neighborhood and try again.', 'pagbank-for-woocommerce' );
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * What the admin must do about an alert.
+	 *
+	 * @param string $key One of the KEY_* constants.
+	 */
+	public static function get_admin_message( string $key ): string {
+		switch ( $key ) {
+			case self::KEY_PIX_KEY_NOT_FOUND:
+				return implode(
+					' ',
+					array(
+						__( 'PagBank found no Pix key in the connected account, so it cannot generate the QR code and Pix payments are failing.', 'pagbank-for-woocommerce' ),
+						__( 'Register a Pix key (a random key is enough) in the PagBank app or website, under Pix > My keys, and place a test order.', 'pagbank-for-woocommerce' ),
+					)
+				);
+			case self::KEY_SPLIT:
+				return implode(
+					' ',
+					array(
+						__( 'PagBank refused to split the payment between the marketplace vendors.', 'pagbank-for-woocommerce' ),
+						__( 'Check the Marketplace Identifier each vendor has configured.', 'pagbank-for-woocommerce' ),
+						__( 'Also check that their PagBank accounts are active and enabled to receive split payments.', 'pagbank-for-woocommerce' ),
+					)
+				);
+			case self::KEY_UNAUTHORIZED:
+				return __( 'PagBank refused the connection credentials of the store. Reconnect your PagBank account in the plugin settings.', 'pagbank-for-woocommerce' );
+			default:
+				return implode(
+					' ',
+					array(
+						__( 'PagBank reported that the connected account is not allowed to perform this operation.', 'pagbank-for-woocommerce' ),
+						__( 'Check that the account is active and enabled for this payment method.', 'pagbank-for-woocommerce' ),
+						__( 'If it is, contact PagBank support with the error below.', 'pagbank-for-woocommerce' ),
+					)
+				);
+		}
+	}
+
+	/**
+	 * Message for a customer hit by an error only the store can fix.
+	 *
+	 * @param string $method_title Payment method title shown at checkout.
+	 */
+	public static function get_unavailable_message( string $method_title ): string {
+		/* translators: %s: payment method title */
+		return sprintf( __( 'Payment via %s is unavailable at the moment. Choose another payment method or contact the store.', 'pagbank-for-woocommerce' ), $method_title );
+	}
+
+	/**
+	 * Describe the PagBank errors in one line for order notes, emails and notices.
+	 *
+	 * @param int|null $http_status HTTP status, null when no response arrived.
+	 * @param array    $errors      Parsed errors.
+	 */
+	public static function describe_errors( ?int $http_status, array $errors ): string {
+		$parts = array();
+
+		foreach ( $errors as $error ) {
+			$text = '' !== $error['description'] ? $error['description'] : $error['error'];
+			$meta = array_filter(
+				array(
+					/* translators: %s: PagBank error code */
+					'' !== $error['code'] ? sprintf( __( 'code %s', 'pagbank-for-woocommerce' ), $error['code'] ) : '',
+					'' !== $error['error'] && $error['error'] !== $text ? $error['error'] : '',
+					/* translators: %s: request field PagBank rejected */
+					'' !== $error['parameter_name'] ? sprintf( __( 'field %s', 'pagbank-for-woocommerce' ), $error['parameter_name'] ) : '',
+				)
+			);
+
+			$parts[] = trim( $text . ( $meta ? ' (' . implode( ', ', $meta ) . ')' : '' ) );
+		}
+
+		if ( null !== $http_status ) {
+			/* translators: %d: HTTP status code */
+			$parts[] = sprintf( __( 'HTTP %d', 'pagbank-for-woocommerce' ), $http_status );
+		}
+
+		return implode( '; ', array_filter( $parts ) );
+	}
+
+	/**
+	 * Add an occurrence to the stored alert, keeping when it started and when the admin was emailed.
+	 *
+	 * @param array|null $previous    Alert stored so far.
+	 * @param string     $gateway_id  Gateway that hit the error.
+	 * @param string     $details     Described PagBank error.
+	 * @param int        $order_id    Order that hit the error.
+	 * @param int        $now         Current Unix timestamp.
+	 */
+	public static function merge_alert( ?array $previous, string $gateway_id, string $details, int $order_id, int $now ): array {
+		$is_live = null !== $previous && self::is_active( $previous, $now );
+
+		return array(
+			'gateway'     => $gateway_id,
+			'details'     => $details,
+			'order_id'    => $order_id,
+			'first_at'    => $is_live ? (int) ( $previous['first_at'] ?? $now ) : $now,
+			'last_at'     => $now,
+			'count'       => $is_live ? (int) ( $previous['count'] ?? 0 ) + 1 : 1,
+			'notified_at' => $is_live ? (int) ( $previous['notified_at'] ?? 0 ) : 0,
+		);
+	}
+
+	/**
+	 * Whether the alert still reflects a live problem.
+	 *
+	 * @param array $alert Stored alert.
+	 * @param int   $now   Current Unix timestamp.
+	 */
+	public static function is_active( array $alert, int $now ): bool {
+		return $now - (int) ( $alert['last_at'] ?? 0 ) < self::ALERT_TTL;
+	}
+
+	/**
+	 * Whether the admin should be emailed about this occurrence.
+	 *
+	 * @param array $alert Stored alert.
+	 * @param int   $now   Current Unix timestamp.
+	 */
+	public static function should_notify( array $alert, int $now ): bool {
+		return $now - (int) ( $alert['notified_at'] ?? 0 ) >= self::NOTIFY_INTERVAL;
+	}
+
+	/**
+	 * Whether a successful order from a gateway proves the alert is solved.
+	 *
+	 * Bad credentials break every gateway, so any success clears them; the rest are tied to the gateway.
+	 *
+	 * @param string $alert_id   Stored alert ID.
+	 * @param array  $alert      Stored alert.
+	 * @param string $env        Environment of the successful order.
+	 * @param string $gateway_id Gateway of the successful order.
+	 */
+	public static function is_resolved_by( string $alert_id, array $alert, string $env, string $gateway_id ): bool {
+		list( $alert_env, $key ) = array_pad( explode( ':', $alert_id, 2 ), 2, '' );
+
+		if ( $alert_env !== $env ) {
+			return false;
+		}
+
+		return self::KEY_UNAUTHORIZED === $key || ( $alert['gateway'] ?? '' ) === $gateway_id;
+	}
+
+	/**
+	 * Stored alerts, keyed by `{environment}:{key}`.
+	 */
+	private static function get_alerts(): array {
+		$alerts = get_option( self::OPTION, array() );
+
+		return is_array( $alerts ) ? $alerts : array();
+	}
+
+	/**
+	 * Save the alerts, removing the option once empty.
+	 *
+	 * @param array $alerts Alerts keyed by ID.
+	 */
+	private static function save_alerts( array $alerts ): void {
+		if ( $alerts ) {
+			update_option( self::OPTION, $alerts, false );
+		} else {
+			delete_option( self::OPTION );
+		}
+	}
+
+	/**
+	 * Handle a failed order creation: log it on the order, alert the admin when they must act, and pick the customer message.
+	 *
+	 * @param WC_Payment_Gateway $gateway     Gateway that created the order.
+	 * @param string             $environment PagBank environment of the gateway.
+	 * @param WC_Order           $order       The order.
+	 * @param WP_Error           $error       Error returned by the API client.
+	 * @param string             $fallback    Customer message when nothing more specific applies.
+	 *
+	 * @return string Customer-facing message.
+	 */
+	public static function handle_order_error( WC_Payment_Gateway $gateway, string $environment, WC_Order $order, WP_Error $error, string $fallback ): string {
+		$data    = $error->get_error_data();
+		$status  = is_array( $data ) && isset( $data['http_status'] ) ? (int) $data['http_status'] : null;
+		$errors  = self::parse_errors( $data );
+		$details = self::describe_errors( $status, $errors );
+		$key     = self::classify( $status, $errors );
+
+		if ( '' === $details ) {
+			$details = $error->get_error_message();
+		}
+
+		if ( null === $key ) {
+			/* translators: %s: PagBank error details */
+			$order->add_order_note( sprintf( __( 'The payment could not be created in PagBank: %s', 'pagbank-for-woocommerce' ), $details ) );
+
+			return self::get_customer_fixable_message( $errors ) ?? $fallback;
+		}
+
+		$order->add_order_note(
+			/* translators: 1: what the admin must do, 2: PagBank error details */
+			sprintf( __( '%1$s PagBank error: %2$s', 'pagbank-for-woocommerce' ), self::get_admin_message( $key ), $details )
+		);
+
+		self::record( $environment, $key, (string) $gateway->id, $details, $order );
+
+		return self::get_unavailable_message( (string) $gateway->get_title() );
+	}
+
+	/**
+	 * Store an occurrence, log it and email the admin when due.
+	 *
+	 * @param string   $environment PagBank environment.
+	 * @param string   $key         One of the KEY_* constants.
+	 * @param string   $gateway_id  Gateway that hit the error.
+	 * @param string   $details     Described PagBank error.
+	 * @param WC_Order $order       The order.
+	 */
+	private static function record( string $environment, string $key, string $gateway_id, string $details, WC_Order $order ): void {
+		$now      = time();
+		$alerts   = self::get_alerts();
+		$alert_id = $environment . ':' . $key;
+		$alert    = self::merge_alert( $alerts[ $alert_id ] ?? null, $gateway_id, $details, $order->get_id(), $now );
+
+		wc_get_logger()->error(
+			'PagBank order creation error that needs the admin',
+			array(
+				'source'      => 'pagbank_order_errors',
+				'environment' => $environment,
+				'alert'       => $key,
+				'gateway'     => $gateway_id,
+				'order_id'    => $order->get_id(),
+				'details'     => $details,
+			)
+		);
+
+		if ( self::should_notify( $alert, $now ) && self::send_email( $environment, $key, $alert ) ) {
+			$alert['notified_at'] = $now;
+		}
+
+		$alerts[ $alert_id ] = $alert;
+
+		self::save_alerts( $alerts );
+	}
+
+	/**
+	 * Clear the alerts a successful order creation proves solved.
+	 *
+	 * @param string $environment PagBank environment of the gateway.
+	 * @param string $gateway_id  Gateway that created the order.
+	 */
+	public static function resolve( string $environment, string $gateway_id ): void {
+		$alerts = self::get_alerts();
+
+		if ( ! $alerts ) {
+			return;
+		}
+
+		$remaining = array();
+
+		foreach ( $alerts as $alert_id => $alert ) {
+			if ( ! is_array( $alert ) || ! self::is_resolved_by( (string) $alert_id, $alert, $environment, $gateway_id ) ) {
+				$remaining[ $alert_id ] = $alert;
+			}
+		}
+
+		if ( count( $remaining ) !== count( $alerts ) ) {
+			self::save_alerts( $remaining );
+		}
+	}
+
+	/**
+	 * Translated environment name.
+	 *
+	 * @param string $environment The environment.
+	 */
+	private static function get_environment_label( string $environment ): string {
+		return 'production' === $environment ? __( 'Production', 'pagbank-for-woocommerce' ) : __( 'Sandbox (testing)', 'pagbank-for-woocommerce' );
+	}
+
+	/**
+	 * Email the store admin about the alert.
+	 *
+	 * @param string $environment PagBank environment.
+	 * @param string $key         One of the KEY_* constants.
+	 * @param array  $alert       Stored alert.
+	 */
+	private static function send_email( string $environment, string $key, array $alert ): bool {
+		$site_name = wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES );
+		$order     = wc_get_order( (int) $alert['order_id'] );
+
+		$lines = array(
+			self::get_admin_message( $key ),
+			/* translators: 1: environment name, 2: PagBank error details */
+			sprintf( __( 'Environment: %1$s. PagBank error: %2$s', 'pagbank-for-woocommerce' ), self::get_environment_label( $environment ), $alert['details'] ),
+		);
+
+		if ( $order instanceof WC_Order ) {
+			/* translators: 1: order number, 2: order edit URL */
+			$lines[] = sprintf( __( 'Last affected order: #%1$s (%2$s)', 'pagbank-for-woocommerce' ), $order->get_order_number(), $order->get_edit_order_url() );
+		}
+
+		$lines[] = __( 'Until the problem is solved, customers will see a message asking them to choose another payment method.', 'pagbank-for-woocommerce' );
+		$lines[] = __( 'The details are in the "pagbank_order_errors" log under WooCommerce > Status > Logs.', 'pagbank-for-woocommerce' );
+
+		return wp_mail(
+			(string) get_option( 'admin_email' ),
+			/* translators: %s: site name */
+			sprintf( __( '[%s] Action required: PagBank payments are failing', 'pagbank-for-woocommerce' ), $site_name ),
+			implode( "\n\n", $lines )
+		);
+	}
+
+	/**
+	 * Show a notice for every live alert.
+	 */
+	public function render_admin_notice(): void {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+
+		$now = time();
+
+		foreach ( self::get_alerts() as $alert_id => $alert ) {
+			if ( ! is_array( $alert ) || ! self::is_active( $alert, $now ) ) {
+				continue;
+			}
+
+			list( $environment, $key ) = array_pad( explode( ':', (string) $alert_id, 2 ), 2, '' );
+
+			$order       = wc_get_order( (int) ( $alert['order_id'] ?? 0 ) );
+			$dismiss_url = wp_nonce_url(
+				add_query_arg(
+					array(
+						'action' => self::DISMISS_ACTION,
+						'alert'  => (string) $alert_id,
+					),
+					admin_url( 'admin-post.php' )
+				),
+				self::DISMISS_ACTION . '_' . $alert_id
+			);
+
+			printf(
+				'<div class="notice notice-error"><p><strong>%1$s</strong> %2$s</p><p>%3$s</p><p>',
+				esc_html__( 'PagBank for WooCommerce:', 'pagbank-for-woocommerce' ),
+				esc_html( self::get_admin_message( $key ) ),
+				esc_html(
+					sprintf(
+						/* translators: 1: environment name, 2: number of failed payments, 3: PagBank error details */
+						_n(
+							'Environment: %1$s. %2$d payment failed. PagBank error: %3$s',
+							'Environment: %1$s. %2$d payments failed. PagBank error: %3$s',
+							(int) ( $alert['count'] ?? 1 ),
+							'pagbank-for-woocommerce'
+						),
+						self::get_environment_label( $environment ),
+						(int) ( $alert['count'] ?? 1 ),
+						(string) ( $alert['details'] ?? '' )
+					)
+				)
+			);
+
+			if ( self::KEY_UNAUTHORIZED === $key ) {
+				printf( '<a class="button button-primary" href="%1$s">%2$s</a> ', esc_url( ConnectHealth::get_settings_url() ), esc_html__( 'Reconnect to PagBank', 'pagbank-for-woocommerce' ) );
+			}
+
+			if ( $order instanceof WC_Order ) {
+				printf( '<a class="button" href="%1$s">%2$s</a> ', esc_url( $order->get_edit_order_url() ), esc_html__( 'View last order', 'pagbank-for-woocommerce' ) );
+			}
+
+			printf( '<a class="button-link" href="%1$s">%2$s</a></p></div>', esc_url( $dismiss_url ), esc_html__( 'Dismiss', 'pagbank-for-woocommerce' ) );
+		}
+	}
+
+	/**
+	 * Dismiss an alert from its notice.
+	 */
+	public function handle_dismiss(): void {
+		$alert_id = isset( $_GET['alert'] ) ? sanitize_text_field( wp_unslash( $_GET['alert'] ) ) : '';
+
+		if ( ! current_user_can( 'manage_woocommerce' ) || ! check_admin_referer( self::DISMISS_ACTION . '_' . $alert_id ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'pagbank-for-woocommerce' ), 403 );
+		}
+
+		$alerts = self::get_alerts();
+
+		unset( $alerts[ $alert_id ] );
+
+		self::save_alerts( $alerts );
+
+		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
+		exit;
+	}
+}
