@@ -155,6 +155,13 @@ test("approves and declines by test card", async () => {
 	);
 	assert.equal(reused.json.charges[0].status, "PAID");
 
+	const again = await call("POST", "/orders", order(card(APPROVED, { store: true })));
+	assert.equal(
+		again.json.charges[0].payment_method.card.id,
+		charge.payment_method.card.id,
+		"the same card keeps its id",
+	);
+
 	const declined = await call("POST", "/orders", order(card(DECLINED)));
 	assert.equal(declined.status, 201);
 	assert.equal(declined.json.charges[0].status, "DECLINED");
@@ -489,6 +496,37 @@ test("authenticates 3DS with a challenge and carries the result to the charge", 
 		}),
 	);
 	assert.equal(json.charges[0].payment_method.authentication_method.status, "AUTHENTICATED");
+});
+
+test("authenticates a stored card by its id", async () => {
+	const { json: session } = await call("POST", "/checkout-sdk/sessions");
+	const headers = { Authorization: session.session };
+	const { json: paid } = await call(
+		"POST",
+		"/orders",
+		order(card("4000000000002701", { store: true })),
+	);
+	const start = (id: string) =>
+		call(
+			"POST",
+			"/checkout-sdk/3ds/authentications",
+			{
+				customer: { phones: [{ country: "55", area: "11", number: "998765432" }] },
+				amount: { value: 24_000, currency: "BRL" },
+				paymentMethod: { card: { id } },
+			},
+			headers,
+		);
+	const started = await start(paid.charges[0].payment_method.card.id);
+	const completed = await call(
+		"POST",
+		`/checkout-sdk/3ds/authentications/${started.json.id}`,
+		undefined,
+		headers,
+	);
+
+	assert.equal(completed.json.authenticationStatus, "AUTHENTICATED");
+	assert.equal((await start("CARD_UNKNOWN")).status, 400);
 });
 
 test("pays a hosted checkout and sends the customer back", async () => {

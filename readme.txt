@@ -31,10 +31,14 @@ Here are some of the benefits of this integration:
 3. **Customizable installments:** offer up to 18 installments (subject to approval), with or without interest, configured to your preferences in the plugin.
 4. **3D Secure authentication:** add an extra layer of security to card transactions, shifting fraud liability to the issuing bank on authenticated transactions.
 5. **Easy refunds:** issue full or partial refunds directly from your store, giving your customers a satisfying experience.
-6. **Customer security:** let your customers save their payment method without storing the card number, keeping sensitive data safe.
+6. **Customer security:** let your customers save their card, at checkout or in My Account, without storing the card number, keeping sensitive data safe.
 7. **Transparent checkout:** let your customers pay without leaving your site, for a smooth and convenient shopping experience.
 8. **Payment instructions on the order page and in emails:** Pix and boleto are shown on the order page and in the customer email, with a scannable barcode for the boleto.
 9. **Automatically updated order status:** through the PagBank webhook, order statuses are updated automatically, so you can follow each transaction (approved, declined, cancelled, etc.).
+10. **Brazilian checkout fields included:** CPF/CNPJ, number, neighborhood and cellphone, plus optional tax and personal fields, without another plugin.
+11. **Split payments:** share each sale with the vendors of Dokan and WCFM Marketplace.
+12. **Alerts for the store:** an e-mail and a notice in the admin when the PagBank connection or a payment method needs your attention.
+13. **Restricted access:** offer a payment method only to administrators, for testing, or to people with a link.
 
 = Credit Card =
 
@@ -43,9 +47,9 @@ Receive and manage credit card transactions in your store.
 Main features:
 
 * Transparent checkout
-* 3D Secure authentication
+* 3D Secure authentication, for saved cards too
 * Up to 18 installments (subject to approval)
-* Card tokenization for future purchases
+* Card tokenization for future purchases, with cards added at checkout or in My Account
 * Full or partial online refunds
 * Custom interest and installment rules
 * Interest shown to the customer, with the order total updated
@@ -323,14 +327,36 @@ How it works:
 * Updated the declared compatibility to WordPress 7.1 and WooCommerce 11.0.
 
 = 2.1.0 - 2026-12-27 =
-* Fixed duplicated fields (CPF, number, neighborhood and cellphone) when editing the address in My Account.
-* Fixed the sync of customer data between the classic checkout, the block checkout and My Account.
-* Added CPF/CNPJ, legal name and cellphone validation when saving the billing address in My Account.
-* Fixed the recording of partial refunds, which were shown as errors even when approved by PagBank.
-* Improved refund error messages, showing the reason for the refusal given by PagBank (e.g. insufficient balance).
-* Fixed the order status update by the webhook when looking up the charge at PagBank fails.
-* Updated dependencies with security fixes.
-* Updated the declared compatibility to WordPress 7.2 and WooCommerce 11.4.
+* Added credit cards to My Account: customers can add a card there. A R$ 1.00 charge verifies it and is refunded right away.
+* Added 3D Secure authentication for saved cards, on every purchase (default) or once per card, in stores that use 3DS.
+* Added a setting to accept credit card payments that 3DS did not authenticate. By default, stores that use 3DS now refuse and cancel them, because the store would answer for fraud.
+* Added a "Who can use it" setting to every payment method: everyone, administrators only or people with an access link.
+* Added the WooCommerce > Settings > PagBank screen, to rename the checkout fields, choose between selling to individuals, companies or both, and see which plugin provides each field.
+* Added optional checkout fields, off by default: state registration (IE) with the ICMS taxpayer indicator, municipal registration (IM), RG, date of birth, gender and a "No number" checkbox.
+* Added the address lookup by postal code (CEP), off by default, and one switch per field for the formatting while typing.
+* Added a country selector to the checkout phones. It is on by default and can be turned off in the settings.
+* Added split payments with Dokan, including refunds and subscription renewals.
+* Added "Connect with PagBank" to the vendor payment settings of Dokan and WCFM, so the vendor does not have to copy the account identifier.
+* Added alerts, by e-mail and in the admin, when the PagBank connection cannot be renewed or when PagBank refuses payments for a reason only the store can solve, such as a missing Pix key.
+* Improved split payments with WCFM Marketplace: the shares follow its commission rules, the payouts are recorded in it, and refunds and subscription renewals are supported.
+* Improved the card form at checkout, with an illustrated card, and the list of saved cards, with the brand and the expiry date.
+* Improved the messages of declined cards, which now tell the customer what to do, with the full reason in an order note.
+* Improved refund error messages, showing the reason for the refusal given by PagBank (e.g. insufficient balance) and what to do about it.
+* Improved the PagBank connection screen, with a readable list of permissions.
+* Changed the Brazilian checkout fields to be hidden and not required for addresses in other countries.
+* Changed boleto and 3DS to use the legal name in purchases with a CNPJ.
 * Changed the minimum PHP version to 8.1.
 * Changed the plugin texts to English, with a Brazilian Portuguese translation included, so stores in Portuguese keep the same texts.
+* Fixed card payments under review by PagBank being marked as paid. The order now waits on hold for the decision.
+* Fixed amounts sent to PagBank up to 1 cent below the order total.
+* Fixed refunded orders being moved to Cancelled by the webhook.
+* Fixed partial refunds shown as errors even when approved by PagBank, and a second refund of the same amount being refused.
+* Fixed payments refused because of long names and addresses, HTML in product names, digits in the customer name, "+" in the e-mail or discounts that do not divide evenly by the quantity.
+* Fixed the order status update by the webhook when looking up the charge at PagBank fails.
+* Fixed missing number, neighborhood and cellphone fields in the block checkout when Brazilian Market on WooCommerce is active.
+* Fixed duplicated fields (CPF, number, neighborhood and cellphone) when editing the address in My Account, which now also validates CPF/CNPJ, legal name and cellphone.
+* Fixed the sync of customer data between the classic checkout, the block checkout and My Account.
+* Fixed the size of the payment method icons at checkout in some themes.
 * Fixed texts that could not be translated, including the payment method settings screen.
+* Updated dependencies with security fixes.
+* Updated the declared compatibility to WordPress 7.2 and WooCommerce 11.4.

@@ -168,6 +168,9 @@ src/
 │   │   ├── Api.php                # PagBank API client
 │   │   ├── ApiHelpers.php         # Order → API payload builders
 │   │   ├── WebhookHandler.php
+│   │   ├── ChargeRefund.php       # Refunds of an order, with background retries
+│   │   ├── OrderErrorAlerts.php   # Order notes and admin alerts for refused payments
+│   │   ├── GatewayAccess.php      # Who can use each method
 │   │   ├── GeneralSettings.php    # "PagBank" tab of the WooCommerce settings
 │   │   ├── CheckoutFieldsSettings.php
 │   │   ├── ExtraCheckoutFields.php # Optional fields: IE, IM, RG, date of birth, gender
@@ -200,9 +203,8 @@ src/
    - `ConnectHealth` records refresh failures per environment (`woocommerce_pagbank_connect_health_{env}`), classified as transient (network, 408/429, 5xx; retried after 15 min) or definitive (other 4xx, `invalid_grant`; retried daily), and emails `admin_email` once per incident level plus an admin notice and a Connect UI warning. `Connect::save()` (reconnect or successful refresh) clears it
    - `OrderErrorAlerts::handle_order_error()` handles every failed `create_order`/`create_checkout`: a private order note with the PagBank error, a field-specific customer message when the customer can fix it (CPF/CNPJ, e-mail, phone, name, address), and, for errors only the admin can fix (`pix_key_not_found`/40010, split receivers, HTTP 401/403), a generic "choose another payment method" for the customer plus an alert in `woocommerce_pagbank_order_error_alerts` (keyed `{env}:{key}`) that emails `admin_email` at most daily and shows a dismissible notice. A successful order of the same gateway clears it (any gateway for 401), and alerts lapse after 7 days without occurrences
    - `OrderErrorAlerts::handle_declined_charge()` handles every DECLINED card/wallet charge, at checkout, renewal and webhook: the `DeclineReasons` order note once per charge (`_pagbank_decline_note_charge_id`) and, when `DeclineReasons::requires_merchant_action()`, the `merchant_decline` alert. A created order does not clear that one, since declines come back on created orders: `resolve()` needs a `PAID`/`AUTHORIZED` charge of the same gateway
-
    - `ErrorExplanations` turns PagBank's documented error codes, and the answers seen in production, into what went wrong and what to do, for the order notes and the refund alert. It returns an empty string for an unknown error, and the raw PagBank error always follows the explanation. A 403 without `error_messages` is PagBank's firewall (`KEY_BLOCKED`), not a missing permission. A refused refund is also kept in an order note
-   - `ChargeRefund::refund()` makes every refund. PagBank refuses to refund a charge in its first minute and burns the `x-idempotency-key` of any answered refund, so the key carries a per-order attempt number (`_pagbank_refund_attempt`) that only moves on after an answer; without one (timeout, 5xx) the key stays, and `40005` makes it read the charge to learn whether the earlier refund went through. The refunds the plugin owes by itself (3DS not authenticated, card check of a free subscription) are retried with Action Scheduler for about seven hours, then left to the merchant in an order note
+   - `ChargeRefund::refund()` makes every refund of an order (`CardCheck` refunds the R$ 1 of a card added in My Account, which belongs to none). PagBank refuses to refund a charge in its first minute and burns the `x-idempotency-key` of any answered refund, so the key carries a per-order attempt number (`_pagbank_refund_attempt`) that only moves on after an answer; without one (timeout, 5xx) the key stays, and `40005` makes it read the charge to learn whether the earlier refund went through. The refunds the plugin owes by itself (3DS not authenticated, card check of a free subscription) are retried with Action Scheduler for about seven hours, then left to the merchant in an order note
 
 4. **Webhook Processing**: `WebhookHandler.php` processes payment status updates from PagBank
 
@@ -316,7 +318,6 @@ that proves the contract is loose.
 - Package: `check:version`, a production build with the compiled translations, `scripts/check-translations.ts` against a fresh `make-pot` (every string translated in the pt_BR `.po`, with references that still place it in the right `.mo`/JSON files), then the zip and its verification
 - Plugin Check on the zip. It also scans `src/templates/`, which `.phpcs.xml` leaves out
 - Smoke test on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and the latest one
-
 - End-to-end tests with the zip installed and PagBank mocked
 
 What this means when changing code:

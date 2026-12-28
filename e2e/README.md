@@ -62,7 +62,28 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 
 | Test | What it checks |
 | --- | --- |
-| WCFM splits between two vendors and the store | Credit card and Pix: 90% to each vendor and 10% to the store, with virtual products on the Blocks checkout |
+| splits between two vendors and the store | On WCFM and on Dokan, credit card and Pix: 90% to each vendor and 10% to the store, with virtual products on the Blocks checkout |
+| offers only the methods PagBank can split | On WCFM and on Dokan, both checkouts: credit card, Pix and boleto for a product of a vendor |
+| does not sell the products of a vendor without an account | On WCFM and on Dokan |
+| dokan: a refund goes through the order of the vendor and settles the balance | A sale does not change what the vendors can withdraw, since PagBank already paid them. The parent order refuses the refund, the order of the vendor accepts it, and the balances then follow what PagBank took from each one |
+
+### Saved cards (`saved-cards.spec.ts`)
+
+| Test | What it checks |
+| --- | --- |
+| charges R$ 1, gives it back and saves the card once | A card added in My Account, and the same card added again |
+| does not save a declined card | The customer sees an error |
+| gives the R$ 1 back later when PagBank refuses at first | The scheduled retry refunds the charge |
+| 3DS on saved cards | The next purchase with the card is authenticated again with "On every purchase", and not with "Only once per card" |
+
+### Who can use a method (`gateway-access.spec.ts`)
+
+Each test runs on both checkouts, with Pix.
+
+| Test | What it checks |
+| --- | --- |
+| offers a method for administrators only to them | The customer does not see it, the administrator does |
+| offers a method to who opened its link, until it is deleted | The link created through the REST API of the settings, a payment with it, and the access revoked, with a 410 for the old link |
 
 ### Checkout settings (`checkout-settings.spec.ts`)
 
@@ -122,8 +143,9 @@ Each test pays a boleto, which carries the address, after typing a document, a n
 ### Planned for the next pull request
 
 - **WooCommerce Subscriptions**: nothing is tested here. Missing: first payment, renewal paid, declined and under review, change of card, and the free trial, whose R$ 1,00 card check is refunded right away and now retried in the background. The plugin is paid, so CI needs a copy (`PAGBANK_SUBSCRIPTIONS_ZIP`).
-- **Dokan**: the plugin does not split its orders yet, only the store and its test data are ready.
-- **WCFM**: boleto, the classic checkout, products with shipping, coupons, commissions other than 90%, refunds of a split order, and a vendor without a PagBank account id.
+- **WCFM and Dokan**: boleto, the classic checkout, products with shipping, coupons, commissions other than 90%, the payout notes, a charge cancelled in the PagBank dashboard, and "Connect with PagBank" in the vendor dashboard.
+- **WCFM**: refunds of a split order.
+- **Dokan**: an order paid while its orders still do not count in the balance of the vendor.
 - **Real split answers**: the `split` capture scenario was never run, because it needs two sandbox seller accounts. What the mock answers comes from the documentation.
 
 ### Other gaps
@@ -132,7 +154,7 @@ Each test pays a boleto, which carries the address, after typing a document, a n
 - **Pay with PagBank**: the mobile deep link. The answer after a real payment was never captured either.
 - **Refunds** of anything but a credit card.
 - **Expiration** of a Pix or boleto that is never paid.
-- **Customers**: guest checkout, account creation, addresses in My Account and saving a card there.
+- **Customers**: guest checkout, account creation, and adding a card in My Account without a CPF or with a 3DS challenge.
 - **Third-party checkout fields**: only with every field turned on. Partial settings (only the document, only the number, LinkNacional's phone modes) are covered by unit tests alone, and My Account and the order screen are not covered with these plugins active, nor are their own address lookup and formatting: unit tests check that ours step aside.
 - **Country of the phone**: the 3DS authentication with a foreign cellphone.
 - **Address lookup**: the real ViaCEP and BrasilAPI, the limit of lookups per minute, and the autofill of the browser, which the formatting test imitates by writing the whole value at once.
