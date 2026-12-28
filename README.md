@@ -109,8 +109,75 @@ Keep a worktree's `.env` once WordPress is installed, since its URL is stored in
 | `pnpm export` | Builds the production zip into `build/` and verifies its contents |
 | `pnpm wp <command>` | Runs WP-CLI against the development site |
 | `pnpm tunnel:url` | Prints the public URL PagBank sends webhooks to |
+| `pnpm marketplace <dokan\|wcfm\|off>` | Switches the development site to a marketplace and seeds its test data (see [Marketplace testing](#marketplace-testing)) |
 
 PHP tooling and Composer run inside Docker, so no local PHP install is needed.
+
+## Marketplace testing
+
+Split payments (credit card, Pix and boleto) are tested with Dokan or WCFM. `pnpm run setup` installs both and seeds the test data, but leaves them inactive. Pick one:
+
+```bash
+pnpm marketplace dokan   # activates dokan-lite, deactivates WCFM, seeds
+pnpm marketplace wcfm    # activates wc-frontend-manager + wc-multivendor-marketplace, deactivates Dokan, seeds
+pnpm marketplace off     # deactivates both
+```
+
+The two marketplaces are never active together; switching deactivates the other one. Every command is safe to rerun. The vendors, customer and products are shared: both marketplaces find a product's vendor from its author, so switching keeps the data and only swaps the vendors' role (`seller` for Dokan, `wcfm_vendor` for WCFM). The seed lives in `scripts/marketplace/seed.php`.
+
+### Logins
+
+| Login / password | Store | PagBank account id (`pagbank_account_id`) |
+| --- | --- | --- |
+| `vendor1` / `vendor1` | Loja Vendor 1 (`/store/loja-vendor1/`, São Paulo) | `$PAGBANK_VENDOR1_ACCOUNT_ID`, or `ACCO_00000000-0000-0000-0000-000000000001` |
+| `vendor2` / `vendor2` | Loja Vendor 2 (`/store/loja-vendor2/`, Rio de Janeiro) | `$PAGBANK_VENDOR2_ACCOUNT_ID`, or `ACCO_00000000-0000-0000-0000-000000000002` |
+| `vendor3` / `vendor3` | Loja Vendor 3 (`/store/loja-vendor3/`, Belo Horizonte) | none, so its products cannot be bought |
+| `customer` / `customer` | Customer with a full billing address, CPF `529.982.247-25` and cellphone, filled in for the classic and Blocks checkouts | |
+
+E-mails are `<login>@example.com`. Passwords are only set when a user is created. The vendor dashboard is `/dashboard/` with Dokan and `/store-manager/` with WCFM.
+
+### Products
+
+| SKU | Product | Vendor | Price |
+| --- | --- | --- | --- |
+| `mkt-v1-caneca` | Caneca (Vendor 1), 0.5 kg | vendor1 | R$ 49,90 |
+| `mkt-v1-curso` | Curso Online (Vendor 1), virtual | vendor1 | R$ 120,00 |
+| `mkt-v1-camiseta` | Camiseta (Vendor 1), variable: P, M, G | vendor1 | R$ 79,90 / 79,90 / 89,90 |
+| `mkt-v2-caneca` / `mkt-v2-curso` | Same pair for vendor2 | vendor2 | R$ 49,90 / 120,00 |
+| `mkt-v3-caneca` / `mkt-v3-curso` | Same pair for vendor3 | vendor3 | R$ 49,90 / 120,00 |
+| `mkt-admin-ecobag` | Ecobag (Loja), 0.2 kg | the store | R$ 30,00 |
+
+Dokan Lite's vendor dashboard only lists simple products, so the variable shirt is edited in wp-admin.
+
+### Commission and shipping
+
+- The store keeps a **10%** commission on the products; the vendor gets 90%. Dokan: `dokan_selling` `commission_type = fixed`, `admin_percentage = 10`, `additional_fee = 0`. WCFM: `wcfm_commission_options` `commission_mode = percent`, `commission_percent = 90` (WCFM stores the vendor's share).
+- Vendors receive the full shipping of their items. Dokan: `shipping_fee_recipient = seller` (also tax and shipping tax). WCFM: `get_shipping = yes`.
+- Shipping is a R$ 15,00 flat rate in a "Brasil" zone, created only when the store has no zone. Both marketplaces split the cart into one package per vendor plus one for the store's own products, each charged R$ 15,00. WCFM takes the vendor packages' rate from each vendor's own WCFM "Store Shipping" method, which the seed adds to the zone and sets to R$ 15,00.
+
+Expected split for some carts:
+
+| Cart | Total | vendor1 | vendor2 | Store (main account) |
+| --- | --- | --- | --- | --- |
+| Curso V1 + Curso V2 (no shipping) | R$ 240,00 | R$ 108,00 | R$ 108,00 | R$ 24,00 |
+| Caneca V1 + shipping | R$ 64,90 | R$ 59,91 (44,91 + 15,00) | | R$ 4,99 |
+| Caneca V1 + Curso V2 + Ecobag (two shipped packages) | R$ 229,90 | R$ 59,91 (44,91 + 15,00) | R$ 108,00 | R$ 61,99 (4,99 + 12,00 + 30,00 + 15,00) |
+
+The seed only fills store settings that are missing: on a store without an address it sets the address, `BR:SP`, BRL and Brazilian price formatting.
+
+### Real sandbox accounts
+
+The sandbox only accepts a split whose receivers are real PagBank accounts, so the placeholder ids only get you as far as the request. Put the `ACCO_...` ids of two sandbox seller accounts in the environment and rerun:
+
+```bash
+PAGBANK_VENDOR1_ACCOUNT_ID=ACCO_... PAGBANK_VENDOR2_ACCOUNT_ID=ACCO_... pnpm marketplace dokan
+```
+
+A rerun without the variables keeps the ids already saved; only a vendor with no id gets the placeholder. vendor3 never gets one.
+
+### Subscriptions
+
+WooCommerce Subscriptions is not on WordPress.org. Copy it to `wp/wp-content/plugins/woocommerce-subscriptions` and rerun `pnpm marketplace <dokan|wcfm>`: it is activated, and vendor1 gets `mkt-v1-assinatura` (R$ 29,90 per month) and `mkt-v1-assinatura-trial` (the same with a 7-day free trial).
 
 ## Project layout
 
