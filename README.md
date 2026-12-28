@@ -32,7 +32,7 @@ pnpm install
 pnpm run setup
 ```
 
-`pnpm run setup` installs the dependencies, starts the Docker stack, builds the assets and installs WordPress with WooCommerce and Storefront as a Brazilian store in BRL with the plugin active: WooCommerce's sample products, one sample order per payment outcome (`scripts/seed-orders.php`, 3DS results included), the shop as the home page, the Blocks checkout at `/checkout/` and the shortcode one at `/legacy-checkout/`, both without a sidebar. Brazilian Market and LinkNacional's Brazilian checkout fields plugins are installed but inactive, so the plugin's own fields are the ones in use; activate one to test the interop. The site runs in development mode: `WP_DEBUG` and `SCRIPT_DEBUG` on, errors shown and logged to `logs/debug.log`. The setup is safe to run again. Use `pnpm run setup`, not `pnpm setup`, which is a built-in pnpm command.
+`pnpm run setup` installs the dependencies, starts the Docker stack, builds the assets and installs WordPress with WooCommerce and Storefront as a Brazilian store in BRL with the plugin active: WooCommerce's sample products, one sample order per payment outcome (`scripts/seed-orders.php`, 3DS results included), the shop as the home page, the Blocks checkout at `/checkout/` and the shortcode one at `/legacy-checkout/`, both without a sidebar. Brazilian Market and LinkNacional's Brazilian checkout fields plugins are installed but inactive, so the plugin's own fields are the ones in use; activate one to test the interop. The Astra and OceanWP themes are installed but inactive too (see [Themes](#themes)). The site runs in development mode: `WP_DEBUG` and `SCRIPT_DEBUG` on, errors shown and logged to `logs/debug.log`. The setup is safe to run again. Use `pnpm run setup`, not `pnpm setup`, which is a built-in pnpm command.
 
 | Service | URL |
 | --- | --- |
@@ -41,6 +41,15 @@ pnpm run setup
 | Mailpit | http://localhost:8025 (every e-mail the site sends) |
 
 The repository is mounted as `wp-content/plugins/pagbank-for-woocommerce`, so PHP changes apply on reload. HTTPS is served on port 443 with a self-signed certificate unless you place your own `.crt` and `.key` in `certs/`. The WordPress image is built from `docker/wordpress/`, with WP-CLI inside it and no Xdebug.
+
+### Themes
+
+Storefront is the active theme. Astra and OceanWP give the classic checkout a narrow payment column (OceanWP also adds its sidebar) and restyle its inputs, so check changes to `/legacy-checkout/` with them too:
+
+```bash
+pnpm wp theme activate astra       # or oceanwp
+pnpm wp theme activate storefront  # back to the default; running the setup again does it too
+```
 
 ### PagBank connection
 

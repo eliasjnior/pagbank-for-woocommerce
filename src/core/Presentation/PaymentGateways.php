@@ -62,6 +62,7 @@ class PaymentGateways {
 		add_action( 'admin_enqueue_scripts', array( $this, 'admin_enqueue_scripts' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_checkout_submission_script' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_checkout_icon_styles' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_card_styles' ) );
 		add_filter( 'woocommerce_rest_prepare_payment_gateway', array( $this, 'add_icon_to_rest_response' ), 10, 2 );
 	}
 
@@ -103,6 +104,31 @@ class PaymentGateways {
 		wp_enqueue_style(
 			'pagbank-checkout-icons',
 			plugins_url( 'dist/styles/public/checkout-icons.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			array(),
+			PAGBANK_WOOCOMMERCE_VERSION
+		);
+	}
+
+	/**
+	 * Enqueue the card form styles in the head of the pages that show cards.
+	 */
+	public function enqueue_card_styles(): void {
+		if ( ! function_exists( 'is_checkout' ) ) {
+			return;
+		}
+
+		if ( is_checkout() || is_checkout_pay_page() || is_add_payment_method_page() ) {
+			self::enqueue_card_form_styles();
+		}
+	}
+
+	/**
+	 * Enqueue the card form styles.
+	 */
+	public static function enqueue_card_form_styles(): void {
+		wp_enqueue_style(
+			'pagbank-card-form',
+			plugins_url( 'dist/styles/public/card-form.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
 			array(),
 			PAGBANK_WOOCOMMERCE_VERSION
 		);

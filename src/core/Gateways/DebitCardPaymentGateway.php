@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
+use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 /**
  * Class DebitCardPaymentGateway.
  */
@@ -53,6 +54,7 @@ class DebitCardPaymentGateway extends CreditCardPaymentGateway {
 		$this->maximum_installments_interest_free = 0;
 		$this->threeds_enabled                    = true;
 		$this->threeds_allow_unauthenticated      = false;
+		$this->threeds_saved_cards                = ThreeDSAuthentication::SAVED_CARDS_EVERY_PURCHASE;
 
 		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
 		add_action( 'woocommerce_api_' . $this->id . '_3ds_session', array( $this, 'get_3ds_session' ) );
@@ -124,6 +126,8 @@ class DebitCardPaymentGateway extends CreditCardPaymentGateway {
 		}
 
 		$this->tokenization_script();
+		$this->open_card_form();
 		$this->form();
+		$this->close_card_form( __( 'Secure payment with', 'pagbank-for-woocommerce' ) );
 	}
 }

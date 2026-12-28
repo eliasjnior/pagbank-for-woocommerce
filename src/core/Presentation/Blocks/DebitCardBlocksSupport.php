@@ -10,6 +10,7 @@ namespace PagBank_WooCommerce\Presentation\Blocks;
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
 use PagBank_WooCommerce\Gateways\DebitCardPaymentGateway;
 use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\PaymentGateways;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -97,16 +98,7 @@ final class DebitCardBlocksSupport extends AbstractPaymentMethodType {
 			)
 		);
 
-		// Register styles (reuse credit card styles).
-		wp_register_style(
-			'pagbank-debit-card-blocks',
-			plugins_url( 'dist/styles/blocks/checkout-credit-card.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array(),
-			PAGBANK_WOOCOMMERCE_VERSION,
-			'all'
-		);
-
-		wp_enqueue_style( 'pagbank-debit-card-blocks' );
+		PaymentGateways::enqueue_card_form_styles();
 
 		if ( function_exists( 'wp_set_script_translations' ) ) {
 			wp_set_script_translations( 'pagbank-debit-card-blocks', 'pagbank-for-woocommerce' );
@@ -134,6 +126,7 @@ final class DebitCardBlocksSupport extends AbstractPaymentMethodType {
 			'title'                => $this->get_setting( 'title', __( 'Debit card', 'pagbank-for-woocommerce' ) ),
 			'description'          => $this->get_setting( 'description', '' ),
 			'icon'                 => $this->gateway ? $this->gateway->icon : '',
+			'logo_url' => plugins_url( 'dist/images/logos/logo-pagbank.png', PAGBANK_WOOCOMMERCE_FILE_PATH ),
 			'supports'             => $this->get_supported_features(),
 			'card_public_key'      => isset( $connect_data['public_key'] ) ? $connect_data['public_key'] : null,
 			// Installments disabled for debit cards.

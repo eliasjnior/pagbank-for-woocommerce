@@ -14,10 +14,19 @@ export interface InstallmentPlan {
 	amount?: number;
 }
 
+export interface SavedCard {
+	brand: string;
+	last4: string;
+	holder: string;
+	expiry: string;
+}
+
 export interface CardPaymentMethodSettings {
 	title: string;
 	description: string;
 	icon: string;
+	logo_url?: string;
+	can_guest_checkout?: boolean;
 	supports: string[];
 	card_public_key: string | null;
 	// 3DS settings
@@ -25,6 +34,10 @@ export interface CardPaymentMethodSettings {
 	threeds_allow_unauthenticated?: boolean;
 	api_3ds_session_url: string;
 	threeds_nonce: string;
+	/** PagBank card id of the saved cards that must go through 3DS, by payment token id. */
+	threeds_saved_cards?: Record<string, string>;
+	/** Saved cards of the customer, by payment token id. */
+	saved_cards?: Record<string, SavedCard>;
 	messages: CardMessages;
 	installments_enabled: boolean;
 	maximum_installments: number;

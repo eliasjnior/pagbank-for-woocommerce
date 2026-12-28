@@ -39,20 +39,27 @@ interface ThreeDSAddress {
 	postalCode: string;
 }
 
+/**
+ * Card typed in the form, or the PagBank id of a saved one.
+ */
+type ThreeDSCard =
+	| {
+			number: string;
+			expMonth: string;
+			expYear: string;
+			holder: {
+				name: string;
+			};
+	  }
+	| { id: string };
+
 export interface ThreeDSAuthenticateParams {
 	customer: {
 		name: string;
 		email: string;
 		phones?: ThreeDSCustomerPhone[];
 	};
-	card: {
-		number: string;
-		expMonth: string;
-		expYear: string;
-		holder: {
-			name: string;
-		};
-	};
+	card: ThreeDSCard;
 	amount: {
 		value: number;
 		currency: string;
@@ -133,11 +140,17 @@ export const use3DS = ({ settings, cardType }: Use3DSOptions): Use3DSReturn => {
 
 				// Same names the order API receives (ApiHelpers::get_order_person_name
 				// and get_card_holder_name).
-				const customerName = toPagBankCustomerName(
-					params.customer.name,
-					params.card.holder.name,
-				);
-				const holderName = sanitizePagBankName(params.card.holder.name) || customerName;
+				const typedHolderName = "id" in params.card ? "" : params.card.holder.name;
+				const customerName = toPagBankCustomerName(params.customer.name, typedHolderName);
+				const card =
+					"id" in params.card
+						? params.card
+						: {
+								...params.card,
+								holder: {
+									name: sanitizePagBankName(typedHolderName) || customerName,
+								},
+							};
 
 				// Build the authentication request
 				const request: PagSeguro3DSAuthenticationRequest = {
@@ -150,14 +163,7 @@ export const use3DS = ({ settings, cardType }: Use3DSOptions): Use3DSReturn => {
 						paymentMethod: {
 							type: cardType,
 							installments: cardType === "DEBIT_CARD" ? 1 : params.installments,
-							card: {
-								number: params.card.number,
-								expMonth: params.card.expMonth,
-								expYear: params.card.expYear,
-								holder: {
-									name: holderName,
-								},
-							},
+							card,
 						},
 						amount: {
 							value: params.amount.value,

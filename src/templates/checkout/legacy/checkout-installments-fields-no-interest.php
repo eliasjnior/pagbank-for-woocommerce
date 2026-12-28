@@ -19,7 +19,6 @@ $installments_plan = ApiHelpers::get_installments_plan_no_interest($total, $gate
 <p
 	class="form-row pagbank-credit-card-installments form-row-wide validate-required"
 	id="<?php echo esc_attr($gateway->id); ?>-installments_field"
-	style="margin-top: 20px;"
 >
 	<label for="<?php echo esc_attr($gateway->id); ?>-installments" class="">
 		<?php esc_html_e('Installments', 'pagbank-for-woocommerce'); ?>&nbsp;<abbr class="required" title="required">*</abbr>

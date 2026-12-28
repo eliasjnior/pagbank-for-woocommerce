@@ -10,8 +10,10 @@ namespace PagBank_WooCommerce\Presentation\Blocks;
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
 use PagBank_WooCommerce\Gateways\CreditCardPaymentGateway;
 use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\PaymentGateways;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Helpers;
+use PagBank_WooCommerce\Presentation\SavedCards;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -85,6 +87,7 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 				'wc-price-format',
 				'wc-settings',
 				'wp-api-fetch',
+				'wp-data',
 				'wp-html-entities',
 				'wp-element',
 				'pagbank-sdk',
@@ -101,16 +104,15 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			)
 		);
 
-		// Register styles.
-		wp_register_style(
-			'pagbank-credit-card-blocks',
-			plugins_url( 'dist/styles/blocks/checkout-credit-card.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array(),
-			PAGBANK_WOOCOMMERCE_VERSION,
-			'all'
-		);
+		PaymentGateways::enqueue_card_form_styles();
 
-		wp_enqueue_style( 'pagbank-credit-card-blocks' );
+		// A handle of its own: the one of the form may already be printed, and WooCommerce calls this more than once.
+		if ( ! wp_style_is( 'pagbank-blocks-saved-cards', 'registered' ) ) {
+			wp_register_style( 'pagbank-blocks-saved-cards', false, array(), PAGBANK_WOOCOMMERCE_VERSION );
+			wp_add_inline_style( 'pagbank-blocks-saved-cards', SavedCards::get_blocks_css( SavedCards::get_cards( $this->name ) ) );
+		}
+
+		wp_enqueue_style( 'pagbank-blocks-saved-cards' );
 
 		if ( function_exists( 'wp_set_script_translations' ) ) {
 			wp_set_script_translations( 'pagbank-credit-card-blocks', 'pagbank-for-woocommerce' );
@@ -155,6 +157,8 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			'title'                              => $this->get_setting( 'title', __( 'Credit card', 'pagbank-for-woocommerce' ) ),
 			'description'                        => $this->get_setting( 'description', '' ),
 			'icon'                               => $this->gateway ? $this->gateway->icon : '',
+			'logo_url' => plugins_url( 'dist/images/logos/logo-pagbank.png', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			'can_guest_checkout' => 'yes' === get_option( 'woocommerce_enable_guest_checkout' ),
 			'supports'                           => $this->get_supported_features(),
 			'card_public_key'                    => isset( $connect_data['public_key'] ) ? $connect_data['public_key'] : null,
 			'installments_enabled'               => $installments_enabled,
@@ -169,6 +173,8 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			'threeds_allow_unauthenticated'      => $threeds_allow_unauthenticated,
 			'api_3ds_session_url'                => $this->gateway ? $this->gateway->get_api_3ds_session_url() : '',
 			'threeds_nonce'                      => wp_create_nonce( 'pagbank_get_3ds_session' ),
+			'threeds_saved_cards'                => (object) ( $this->gateway ? $this->gateway->get_saved_cards_requiring_threeds() : array() ),
+			'saved_cards'                        => (object) SavedCards::get_cards( $this->name ),
 			'messages'                           => array(
 				'invalid_public_key'            => __( 'Invalid public key.', 'pagbank-for-woocommerce' ),
 				'invalid_holder_name'           => __( 'Invalid cardholder name.', 'pagbank-for-woocommerce' ),

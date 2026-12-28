@@ -469,6 +469,26 @@ msgid "Accepts cards that are not eligible for 3DS and charges the issuer did no
 msgstr "Aceita cartões não elegíveis ao 3DS e cobranças que o emissor não autenticou. Nesses pagamentos não há transferência de responsabilidade: chargebacks por fraude ficam com a loja. Desativado, esses pagamentos são cancelados na hora e o cliente é orientado a usar outro cartão."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "3DS on saved cards"
+msgstr "3DS em cartões salvos"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "With \"Only once per card\", the customer authenticates when adding the card or on the first purchase with it. On the following purchases, the store bears fraud chargebacks."
+msgstr "Com \"Somente uma vez por cartão\", o cliente autentica ao adicionar o cartão ou na primeira compra com ele. Nas compras seguintes, a loja responde por chargebacks de fraude."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "On every purchase"
+msgstr "Em toda compra"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Only once per card"
+msgstr "Somente uma vez por cartão"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Fields not found."
 msgstr "Campos não encontrados."
 
@@ -683,12 +703,43 @@ msgid "%1$dx of %2$s with interest (%3$s)"
 msgstr "%1$dx de %2$s com juros (%3$s)"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "We could not verify this card. Please try again or use another card."
+msgstr "Não foi possível verificar este cartão. Tente novamente ou use outro cartão."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Your bank did not authenticate this card, so it was not saved. Please use another card."
+msgstr "Seu banco não autenticou este cartão, por isso ele não foi salvo. Use outro cartão."
+
+#. translators: 1: opening link tag, 2: closing link tag.
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "To add a card, first %1$scomplete your billing address%2$s with your full name, CPF or CNPJ and cellphone."
+msgstr "Para adicionar um cartão, primeiro %1$scomplete seu endereço de cobrança%2$s com nome completo, CPF ou CNPJ e celular."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "You can only add a card during checkout."
 msgstr "Você só pode adicionar um cartão durante o checkout."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "Security code"
-msgstr "Código de segurança"
+#: src/core/Gateways/DebitCardPaymentGateway.php
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "Secure payment with"
+msgstr "Pagamento seguro com"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "To verify the card, we charge %s and refund it right away. Your bank may ask for a confirmation."
+msgstr "Para verificar o cartão, cobramos %s e reembolsamos em seguida. Seu banco pode pedir uma confirmação."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#, php-format
+msgid "To verify the card, we charge %s and refund it right away."
+msgstr "Para verificar o cartão, cobramos %s e reembolsamos em seguida."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Card protected by"
+msgstr "Cartão protegido por"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 #: dist/public/blocks/checkout-credit-card.js
@@ -697,22 +748,36 @@ msgid "CVV"
 msgstr "CVV"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "Cardholder"
-msgstr "Titular do cartão"
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
 #: dist/public/blocks/checkout-credit-card.js
 #: dist/public/blocks/checkout-debit-card.js
 msgid "Card number"
 msgstr "Número do cartão"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "Expiry date (MM/YY)"
-msgstr "Data de validade (MM/YY)"
+#: src/core/Gateways/Traits/CardFormTrait.php
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "Name on card"
+msgstr "Nome impresso no cartão"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "MM / YY"
-msgstr "MM / YY"
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "As shown on the card"
+msgstr "Como está no cartão"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "Expiry"
+msgstr "Validade"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Gateways/Traits/CardFormTrait.php
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+msgid "MM/YY"
+msgstr "MM/AA"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Installments apply only to the initial payment. Subsequent charges will not be split into installments."
@@ -751,8 +816,8 @@ msgid "The number of installments is invalid."
 msgstr "A quantidade de parcelas é inválida."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "3DS authentication is required for new cards."
-msgstr "A autenticação 3DS é obrigatória para novos cartões."
+msgid "3DS authentication is required for this card."
+msgstr "A autenticação 3DS é obrigatória para este cartão."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "3DS authentication is not enabled."
@@ -977,6 +1042,15 @@ msgstr "Aguardando pagamento do Pix."
 #, php-format
 msgid "Pix risk analysis: %1$s - %2$s"
 msgstr "Análise de risco do Pix: %1$s - %2$s"
+
+#: src/core/Gateways/Traits/CardFormTrait.php
+msgid "Use another card"
+msgstr "Usar outro cartão"
+
+#: src/core/Gateways/Traits/CardFormTrait.php
+#: dist/public/blocks/checkout-credit-card.js
+msgid "Save card for future purchases"
+msgstr "Salvar cartão para próximas compras"
 
 #. translators: 1: vendor user id, 2: amount, 3: order number.
 #: src/core/Marketplace/DokanIntegration.php
@@ -1210,6 +1284,10 @@ msgid "The payment token was not found."
 msgstr "O token de pagamento não foi encontrado."
 
 #: src/core/Presentation/ApiHelpers.php
+msgid "Card verification"
+msgstr "Verificação de cartão"
+
+#: src/core/Presentation/ApiHelpers.php
 msgid "Subscription"
 msgstr "Assinatura"
 
@@ -1405,6 +1483,18 @@ msgstr "Não foi possível obter o token de pagamento do Google Pay."
 #: src/core/Presentation/Blocks/PayWithPagBankBlocksSupport.php
 msgid "Pay with your PagBank account: balance, credit in full or in installments."
 msgstr "Pague usando sua conta PagBank: saldo, crédito à vista ou parcelado."
+
+#. translators: %s: store name.
+#: src/core/Presentation/CardCheck.php
+#, php-format
+msgid "[%s] Refund a card verification charge in PagBank"
+msgstr "[%s] Reembolse uma cobrança de verificação de cartão no PagBank"
+
+#. translators: 1: charge amount, 2: PagBank charge id.
+#: src/core/Presentation/CardCheck.php
+#, php-format
+msgid "A customer added a card in My Account and the %1$s charge that verifies it could not be refunded automatically. Refund charge %2$s in the PagBank dashboard."
+msgstr "Um cliente adicionou um cartão em Minha conta e a cobrança de %1$s que o verifica não pôde ser reembolsada automaticamente. Reembolse a cobrança %2$s no painel do PagBank."
 
 #: src/core/Presentation/ConnectAjaxApi.php
 msgid "The request is invalid. Please try again. If the problem persists, contact support."
@@ -1991,6 +2081,23 @@ msgstr "Crédito"
 msgid "%1$s ending in %2$s (%3$s) - expires %4$s/%5$s"
 msgstr "%1$s com final %2$s (%3$s) - expira em %4$s/%5$s"
 
+#. translators: 1: card brand, 2: last 4 digits.
+#: src/core/Presentation/SavedCards.php
+#, php-format
+msgid "%1$s ending in %2$s"
+msgstr "%1$s final %2$s"
+
+#: src/core/Presentation/SavedCards.php
+msgid "Default"
+msgstr "Padrão"
+
+#. translators: %s: expiry date, such as 10/29.
+#: src/core/Presentation/SavedCards.php
+#: dist/admin/gateway-settings.js
+#, js-format,php-format
+msgid "Valid until %s"
+msgstr "Válido até %s"
+
 #: src/core/Presentation/SettingsApi.php
 msgid "You are not allowed to access this resource."
 msgstr "Você não tem permissão para acessar este recurso."
@@ -2294,11 +2401,6 @@ msgstr "Diminuir"
 #: dist/admin/gateway-settings.js
 msgid "Increase"
 msgstr "Aumentar"
-
-#: dist/admin/gateway-settings.js
-#, js-format
-msgid "Valid until %s"
-msgstr "Válido até %s"
 
 #: dist/admin/gateway-settings.js
 msgid "No expiration"
@@ -2901,21 +3003,6 @@ msgstr "Salvar alterações"
 #: dist/admin/gateway-settings.js
 msgid "Discard changes"
 msgstr "Descartar alterações"
-
-#: dist/public/blocks/checkout-credit-card.js
-#: dist/public/blocks/checkout-debit-card.js
-msgid "Cardholder name"
-msgstr "Nome do titular"
-
-#: dist/public/blocks/checkout-credit-card.js
-#: dist/public/blocks/checkout-debit-card.js
-msgid "Expiry"
-msgstr "Validade"
-
-#: dist/public/blocks/checkout-credit-card.js
-#: dist/public/blocks/checkout-debit-card.js
-msgid "MM/YY"
-msgstr "MM/AA"
 
 #: dist/public/order-received/payment-instructions.js
 msgid "Payment confirmed!"

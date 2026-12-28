@@ -23,7 +23,8 @@ registerPaymentMethod({
 	supports: {
 		features: settings.supports,
 		showSavedCards: true,
-		showSaveOption: true,
+		// The form has its own, see SaveCardCheckbox.
+		showSaveOption: false,
 	},
 	// @ts-expect-error: WooCommerce Blocks injects props at runtime.
 	savedTokenComponent: <SavedTokenContent />,

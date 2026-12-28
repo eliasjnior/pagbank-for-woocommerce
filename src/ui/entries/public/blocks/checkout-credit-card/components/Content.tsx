@@ -11,38 +11,35 @@ import type {
 } from "@woocommerce/types";
 import { decodeEntities } from "@wordpress/html-entities";
 import cardValidator from "card-validator";
-import parsePhoneNumber from "libphonenumber-js/mobile";
 import { useEffect, useRef, useState } from "react";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
-import {
-	CardFormFields,
-	convertTwoDigitsYearToFourDigits,
-	getCardBin,
-	type ThreeDSAuthenticateParams,
-	use3DS,
-} from "../../shared";
+import { CardForm, convertTwoDigitsYearToFourDigits, getCardBin, use3DS } from "../../shared";
 import { useInstallments } from "../hooks/useInstallments";
 import { settings } from "../settings";
+import { authenticatePayment } from "../threeds";
 import { InstallmentsSelect } from "./InstallmentsSelect";
+import { SaveCardCheckbox, useCanSaveCard } from "./SaveCardCheckbox";
 
 interface ContentProps {
 	eventRegistration: EventRegistrationProps;
 	emitResponse: EmitResponseProps;
 	billing: BillingDataProps;
-	shouldSavePayment: boolean;
 }
 
 export const Content = ({
 	eventRegistration,
 	emitResponse,
 	billing,
-	shouldSavePayment,
 }: ContentProps): JSX.Element => {
 	// Form state
 	const [holder, setHolder] = useState("");
 	const [number, setNumber] = useState("");
 	const [expiry, setExpiry] = useState("");
 	const [cvc, setCvc] = useState("");
+	const [isSaveChecked, setIsSaveChecked] = useState(false);
+
+	const canSaveCard = useCanSaveCard();
+	const shouldSavePayment = canSaveCard && isSaveChecked;
 
 	const cardBin = getCardBin(number);
 
@@ -87,6 +84,12 @@ export const Content = ({
 	useEffect(() => {
 		billingRef.current = billing;
 	}, [billing]);
+
+	const installmentPlansRef = useRef(installmentPlans);
+
+	useEffect(() => {
+		installmentPlansRef.current = installmentPlans;
+	}, [installmentPlans]);
 
 	// Payment setup handler - register only once
 	// biome-ignore lint/correctness/useExhaustiveDependencies: eventRegistration and emitResponse are stable WooCommerce Blocks references.
@@ -188,101 +191,31 @@ export const Content = ({
 					};
 				}
 
-				// 3DS Authentication if enabled
-				let threedsId: string | undefined;
-				let threedsStatus: string | undefined;
+				let threedsFields: Record<string, string> = {};
 
 				if (is3DSEnabled) {
-					const cellphone = parsePhoneNumber(
-						currentBilling.billingData["pagbank/cellphone"],
-						"BR",
-					);
-
-					if (!cellphone) {
-						return {
-							type: emitResponse.responseTypes.ERROR,
-							message: settings.messages.invalid_cellphone,
-							messageContext: emitResponse.noticeContexts.PAYMENTS,
-						};
-					}
-
-					if (cellphone.getType() !== "MOBILE") {
-						return {
-							type: emitResponse.responseTypes.ERROR,
-							message: settings.messages.invalid_cellphone,
-							messageContext: emitResponse.noticeContexts.PAYMENTS,
-						};
-					}
-
-					const threeDSParams: ThreeDSAuthenticateParams = {
-						customer: {
-							name: `${currentBilling.billingData.first_name} ${currentBilling.billingData.last_name}`,
-							email: currentBilling.billingData.email,
-							phones: [
-								{
-									country: cellphone.countryCallingCode,
-									area: cellphone.nationalNumber
-										.replace(/\D/g, "")
-										.substring(0, 2),
-									number: cellphone.nationalNumber
-										.replace(/\D/g, "")
-										.substring(2),
-									type: "MOBILE",
-								},
-							],
-						},
+					const result = await authenticatePayment({
+						authenticate,
+						billing: currentBilling,
 						card: {
 							number: cardNumber,
 							expMonth,
 							expYear,
-							holder: {
-								name: holder.trim(),
-							},
+							holder: { name: holder.trim() },
 						},
-						amount: {
-							value: currentBilling.cartTotal.value,
-							currency: currentBilling.currency.code,
-						},
-						installments: Number.parseInt(installments, 10),
-						billingAddress: {
-							street: currentBilling.billingData.address_1,
-							number: currentBilling.billingData["pagbank/address-number"],
-							regionCode: currentBilling.billingData.state,
-							country: "BRA",
-							city: currentBilling.billingData.city,
-							postalCode: currentBilling.billingData.postcode.replace(/\D/g, ""),
-						},
-					};
+						installments,
+						installmentPlans: installmentPlansRef.current,
+					});
 
-					const result = await authenticate(threeDSParams);
-
-					if (result.status !== "AUTH_FLOW_COMPLETED") {
-						console.warn("PagBank 3DS authentication status:", result.status);
-					}
-
-					if (result.status === "CHANGE_PAYMENT_METHOD") {
+					if ("error" in result) {
 						return {
 							type: emitResponse.responseTypes.ERROR,
-							message: settings.messages.threeds_change_payment_method,
+							message: result.error,
 							messageContext: emitResponse.noticeContexts.PAYMENTS,
 						};
 					}
 
-					if (result.status === "AUTH_FLOW_COMPLETED" && result.id) {
-						threedsId = result.id;
-					}
-
-					if (result.status === "AUTH_NOT_SUPPORTED") {
-						if (settings.threeds_allow_unauthenticated) {
-							threedsStatus = result.status;
-						} else {
-							return {
-								type: emitResponse.responseTypes.ERROR,
-								message: settings.messages.threeds_not_supported,
-								messageContext: emitResponse.noticeContexts.PAYMENTS,
-							};
-						}
-					}
+					threedsFields = result.fields;
 				}
 
 				// Return success with payment data
@@ -295,15 +228,11 @@ export const Content = ({
 							"pagbank_credit_card-card-holder": holder.trim(),
 							"pagbank_credit_card-card-bin": cardBin,
 							"pagbank_credit_card-installments": installments,
-							...(threedsId && {
-								"pagbank_credit_card-threeds-id": threedsId,
-							}),
-							...(threedsStatus && {
-								"pagbank_credit_card-threeds-status": threedsStatus,
-							}),
+							...threedsFields,
 							...(shouldSavePayment && {
 								"wc-pagbank_credit_card-payment-token": "new",
-								"wc-pagbank_credit_card-new-payment-method": "true",
+								// WooCommerce overwrites its own field with the state of its checkbox.
+								"pagbank_credit_card-save-card": "true",
 							}),
 						},
 					},
@@ -331,18 +260,17 @@ export const Content = ({
 				</p>
 			)}
 
-			<div className="pagbank-credit-card-fields">
-				<CardFormFields
-					holder={holder}
-					onHolderChange={setHolder}
-					number={number}
-					onNumberChange={setNumber}
-					expiry={expiry}
-					onExpiryChange={setExpiry}
-					cvc={cvc}
-					onCvcChange={setCvc}
-				/>
-
+			<CardForm
+				holder={holder}
+				onHolderChange={setHolder}
+				number={number}
+				onNumberChange={setNumber}
+				expiry={expiry}
+				onExpiryChange={setExpiry}
+				cvc={cvc}
+				onCvcChange={setCvc}
+				logoUrl={settings.logo_url}
+			>
 				{settings.installments_enabled && !settings.cart_has_subscription && (
 					<InstallmentsSelect
 						id="pagbank-installments"
@@ -353,7 +281,11 @@ export const Content = ({
 						disabled={settings.transfer_of_interest_enabled && cardBin.length < 6}
 					/>
 				)}
-			</div>
+
+				{canSaveCard && (
+					<SaveCardCheckbox checked={isSaveChecked} onChange={setIsSaveChecked} />
+				)}
+			</CardForm>
 		</div>
 	);
 };

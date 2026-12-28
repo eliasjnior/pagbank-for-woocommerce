@@ -12,9 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use Exception;
+use PagBank_WooCommerce\Gateways\Traits\CardFormTrait;
 use PagBank_WooCommerce\Gateways\Traits\ReactSettingsTrait;
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
+use PagBank_WooCommerce\Presentation\CardCheck;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\DeclineReasons;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
@@ -22,9 +24,11 @@ use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\PaymentToken;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
+use WC_Customer;
 use WC_Order;
 use WC_Order_Item_Fee;
 use WC_Payment_Gateway_CC;
+use WC_Payment_Token;
 use WC_Payment_Tokens;
 use WC_Subscriptions_Cart;
 use WC_Subscriptions_Manager;
@@ -37,6 +41,7 @@ use WP_Error;
 class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 	use ReactSettingsTrait;
+	use CardFormTrait;
 
 	/**
 	 * Api instance.
@@ -87,6 +92,11 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 * Accept payments without 3DS authentication: cards not eligible for 3DS and charges not authenticated.
 	 */
 	public bool $threeds_allow_unauthenticated;
+
+	/**
+	 * How often a saved card goes through 3DS (ThreeDSAuthentication::SAVED_CARDS_*).
+	 */
+	public string $threeds_saved_cards;
 
 	/**
 	 * Card type.
@@ -147,6 +157,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		$this->threeds_enabled               = 'yes' === $this->get_option( 'threeds_enabled' );
 		$this->threeds_allow_unauthenticated = ThreeDSAuthentication::is_unauthenticated_allowed( $this->settings );
+		$this->threeds_saved_cards           = (string) $this->get_option( ThreeDSAuthentication::SAVED_CARDS_OPTION, ThreeDSAuthentication::SAVED_CARDS_EVERY_PURCHASE );
 
 		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
 
@@ -203,14 +214,14 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	public function init_form_fields(): void {
 		$this->form_fields = array(
-			'enabled'                            => array(
+			'enabled'                                 => array(
 				'title'   => __( 'Enable/Disable', 'pagbank-for-woocommerce' ),
 				'type'    => 'checkbox',
 				'label'   => __( 'Enable credit card', 'pagbank-for-woocommerce' ),
 				'default' => 'no',
 			),
-			'access'                             => GatewayAccess::get_form_field(),
-			'environment'                        => array(
+			'access'                                  => GatewayAccess::get_form_field(),
+			'environment'                             => array(
 				'title'       => __( 'Environment', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
 				'description' => __( 'This sets the sandbox or production environment.', 'pagbank-for-woocommerce' ),
@@ -221,26 +232,26 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				),
 				'desc_tip'    => true,
 			),
-			'pagbank_connect'                    => array(
+			'pagbank_connect'                         => array(
 				'title'       => __( 'PagBank account', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
 				'description' => __( 'Connect your PagBank account to accept payments.', 'pagbank-for-woocommerce' ),
 			),
-			'title'                              => array(
+			'title'                                   => array(
 				'title'       => __( 'Title', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
 				'description' => __( 'This controls the title the customer sees during checkout.', 'pagbank-for-woocommerce' ),
 				'default'     => __( 'Credit card', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
-			'description'                        => array(
+			'description'                             => array(
 				'title'       => __( 'Description', 'pagbank-for-woocommerce' ),
 				'type'        => 'textarea',
 				'description' => __( 'This controls the description the customer sees during checkout.', 'pagbank-for-woocommerce' ),
 				'default'     => __( 'Fill in your credit card details in the form below:', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
-			'installments_enabled'               => array(
+			'installments_enabled'                    => array(
 				'title'             => __( 'Installment payments', 'pagbank-for-woocommerce' ),
 				'type'              => 'checkbox',
 				'label'             => __( 'Enable installments', 'pagbank-for-woocommerce' ),
@@ -257,7 +268,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 					),
 				),
 			),
-			'maximum_installments'               => array(
+			'maximum_installments'                    => array(
 				'title'       => __( 'Maximum installments', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
 				'description' => __( 'This sets the maximum number of installments during checkout.', 'pagbank-for-woocommerce' ),
@@ -265,7 +276,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'options'     => $this->get_installment_options(),
 				'desc_tip'    => true,
 			),
-			'transfer_of_interest_enabled'       => array(
+			'transfer_of_interest_enabled'            => array(
 				'title'             => __( 'Interest pass-through', 'pagbank-for-woocommerce' ),
 				'type'              => 'checkbox',
 				'label'             => __( 'Enable interest pass-through', 'pagbank-for-woocommerce' ),
@@ -282,7 +293,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 					),
 				),
 			),
-			'maximum_installments_interest_free' => array(
+			'maximum_installments_interest_free'      => array(
 				'title'       => __( 'Maximum interest-free installments', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
 				'description' => __( 'This sets the number of installments that will be interest-free.', 'pagbank-for-woocommerce' ),
@@ -290,7 +301,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'options'     => $this->get_installment_options( true ),
 				'desc_tip'    => true,
 			),
-			'threeds_enabled'                    => array(
+			'threeds_enabled'                         => array(
 				'title'       => __( '3DS authentication', 'pagbank-for-woocommerce' ),
 				'type'        => 'checkbox',
 				'label'       => __( 'Enable 3DS authentication', 'pagbank-for-woocommerce' ),
@@ -298,7 +309,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'default'     => 'no',
 				'desc_tip'    => true,
 			),
-			ThreeDSAuthentication::OPTION        => array(
+			ThreeDSAuthentication::OPTION             => array(
 				'title'       => __( 'Payments without 3DS authentication', 'pagbank-for-woocommerce' ),
 				'type'        => 'checkbox',
 				'label'       => __( 'Accept payments without 3DS authentication (no liability shift)', 'pagbank-for-woocommerce' ),
@@ -307,7 +318,19 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'default'     => 'no',
 				'desc_tip'    => false,
 			),
-			'logs_enabled'                       => array(
+			ThreeDSAuthentication::SAVED_CARDS_OPTION => array(
+				'title'       => __( '3DS on saved cards', 'pagbank-for-woocommerce' ),
+				'type'        => 'select',
+				// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
+				'description' => __( 'With "Only once per card", the customer authenticates when adding the card or on the first purchase with it. On the following purchases, the store bears fraud chargebacks.', 'pagbank-for-woocommerce' ),
+				'default'     => ThreeDSAuthentication::SAVED_CARDS_EVERY_PURCHASE,
+				'options'     => array(
+					ThreeDSAuthentication::SAVED_CARDS_EVERY_PURCHASE => __( 'On every purchase', 'pagbank-for-woocommerce' ),
+					ThreeDSAuthentication::SAVED_CARDS_ONCE => __( 'Only once per card', 'pagbank-for-woocommerce' ),
+				),
+				'desc_tip'    => false,
+			),
+			'logs_enabled'                            => array(
 				'title'       => __( 'Debug logs', 'pagbank-for-woocommerce' ),
 				'type'        => 'checkbox',
 				'label'       => __( 'Enable logs', 'pagbank-for-woocommerce' ),
@@ -386,6 +409,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'threeds_allow_unauthenticated'      => $this->threeds_allow_unauthenticated,
 				'api_3ds_session_url'                => $this->get_api_3ds_session_url(),
 				'threeds_nonce'                      => wp_create_nonce( 'pagbank_get_3ds_session' ),
+				'threeds_saved_cards'                => (object) $this->get_saved_cards_requiring_threeds(),
 				'environment'                        => $this->environment,
 			),
 		);
@@ -401,7 +425,10 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			'before'
 		);
 
-		parent::tokenization_script();
+		// WooCommerce's script toggles the saved cards, which only the checkout lists.
+		if ( ! $this->is_adding_card() ) {
+			parent::tokenization_script();
+		}
 	}
 
 	/**
@@ -555,9 +582,114 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 * @return array Result.
 	 */
 	public function add_payment_method(): array {
+		$user_id        = get_current_user_id();
+		$threeds_id     = $this->threeds_enabled ? $this->get_posted_threeds_field( 'id' ) : null;
+		$is_unsupported = $this->is_unsupported_threeds_accepted();
+
+		$data = ApiHelpers::get_card_check_payment_data(
+			CardCheck::get_billing_order( new WC_Customer( $user_id ) ),
+			$user_id,
+			(string) $this->get_posted_field( $this->card_field_prefix . '-encrypted-card' ),
+			(string) $this->get_posted_field( $this->card_field_prefix . '-card-holder' ),
+			$threeds_id
+		);
+
+		$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data ) );
+
+		if ( is_wp_error( $response ) ) {
+			return $this->fail_add_payment_method(
+				OrderErrorAlerts::get_customer_fixable_message( OrderErrorAlerts::parse_errors( $response->get_error_data() ) )
+					?? __( 'We could not verify this card. Please try again or use another card.', 'pagbank-for-woocommerce' )
+			);
+		}
+
+		$charge = $response['charges'][0];
+
+		if ( 'DECLINED' === $charge['status'] ) {
+			return $this->fail_add_payment_method( DeclineReasons::get_customer_message( $charge ) );
+		}
+
+		CardCheck::refund( $this->api, $this->environment, (string) $response['id'], (string) $charge['id'] );
+
+		if ( 'PAID' !== $charge['status'] || ! isset( $charge['payment_method']['card']['id'] ) ) {
+			return $this->fail_add_payment_method( __( 'We could not verify this card. Please try again or use another card.', 'pagbank-for-woocommerce' ) );
+		}
+
+		$threeds_status = $this->threeds_enabled ? ThreeDSAuthentication::classify( $charge, $is_unsupported ) : '';
+
+		if ( $this->threeds_enabled && ThreeDSAuthentication::should_reject( $this->threeds_allow_unauthenticated, $threeds_status ) ) {
+			return $this->fail_add_payment_method( __( 'Your bank did not authenticate this card, so it was not saved. Please use another card.', 'pagbank-for-woocommerce' ) );
+		}
+
+		$this->save_card( $user_id, $charge['payment_method']['card'], $threeds_status );
+
 		return array(
-			'result'   => 'failure',
+			'result'   => 'success',
 			'redirect' => wc_get_endpoint_url( 'payment-methods' ),
+		);
+	}
+
+	/**
+	 * Show why the card was not added.
+	 *
+	 * @param string $message Customer message.
+	 */
+	private function fail_add_payment_method( string $message ): array {
+		wc_add_notice( $message, 'error' );
+
+		// WooCommerce adds a generic notice of its own on 'failure'; an empty result keeps only ours.
+		return array( 'result' => '' );
+	}
+
+	/**
+	 * Whether the customer is adding a card in My Account.
+	 */
+	private function is_adding_card(): bool {
+		return is_add_payment_method_page();
+	}
+
+	/**
+	 * Whether the customer's billing data allows charging, and authenticating, a card outside the checkout.
+	 */
+	private function has_billing_data_to_add_card(): bool {
+		$customer = new WC_Customer( get_current_user_id() );
+
+		if ( ! ApiHelpers::has_customer_data( CardCheck::get_billing_order( $customer ) ) ) {
+			return false;
+		}
+
+		if ( ! $this->threeds_enabled ) {
+			return true;
+		}
+
+		return Helpers::is_valid_cellphone( self::get_customer_cellphone( $customer ) )
+			&& '' !== $customer->get_billing_address_1()
+			&& '' !== (string) $customer->get_meta( 'billing_number' )
+			&& '' !== $customer->get_billing_city()
+			&& '' !== $customer->get_billing_state()
+			&& '' !== $customer->get_billing_postcode();
+	}
+
+	/**
+	 * Cellphone of the customer, from its own field or from the phone field.
+	 *
+	 * @param WC_Customer $customer Customer.
+	 */
+	private static function get_customer_cellphone( WC_Customer $customer ): string {
+		$cellphone = (string) $customer->get_meta( 'billing_cellphone' );
+
+		return '' !== $cellphone ? $cellphone : $customer->get_billing_phone();
+	}
+
+	/**
+	 * Message asking for the billing data a card needs, with the link to fill it in.
+	 */
+	private function get_missing_billing_data_message(): string {
+		return sprintf(
+			/* translators: 1: opening link tag, 2: closing link tag. */
+			__( 'To add a card, first %1$scomplete your billing address%2$s with your full name, CPF or CNPJ and cellphone.', 'pagbank-for-woocommerce' ),
+			'<a href="' . esc_url( wc_get_endpoint_url( 'edit-address', 'billing', wc_get_page_permalink( 'myaccount' ) ) ) . '">',
+			'</a>'
 		);
 	}
 
@@ -595,19 +727,55 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 * Checkout payment fields.
 	 */
 	public function payment_fields(): void {
+		if ( $this->is_adding_card() ) {
+			$this->add_card_fields();
+			return;
+		}
+
 		if ( ! is_checkout() ) {
 			echo '<p>' . esc_html( __( 'You can only add a card during checkout.', 'pagbank-for-woocommerce' ) ) . '</p>';
 			return;
 		}
 
 		$this->tokenization_script();
+
+		echo '<div class="pagbank-saved-cards">';
 		$this->saved_payment_methods();
+		$this->open_card_form();
 		$this->form();
-		$this->save_payment_method_checkbox();
 		if ( $this->installments_enabled ) {
 			$this->installments_fields();
 			$this->installments_fields_warning();
 		}
+		$this->save_payment_method_checkbox();
+		$this->close_card_form( __( 'Secure payment with', 'pagbank-for-woocommerce' ) );
+		echo '</div>';
+	}
+
+	/**
+	 * Fields to add a card in My Account.
+	 */
+	private function add_card_fields(): void {
+		if ( ! $this->has_billing_data_to_add_card() ) {
+			echo '<p>' . wp_kses_post( $this->get_missing_billing_data_message() ) . '</p>';
+			return;
+		}
+
+		$this->tokenization_script();
+		$this->open_card_form();
+		$this->form();
+
+		$amount = Helpers::format_money( CardCheck::AMOUNT );
+
+		echo '<p class="pagbank-card-check-notice">' . wp_kses_post(
+			$this->threeds_enabled
+				/* translators: %s: charge amount. */
+				? sprintf( __( 'To verify the card, we charge %s and refund it right away. Your bank may ask for a confirmation.', 'pagbank-for-woocommerce' ), $amount )
+				/* translators: %s: charge amount. */
+				: sprintf( __( 'To verify the card, we charge %s and refund it right away.', 'pagbank-for-woocommerce' ), $amount )
+		) . '</p>';
+
+		$this->close_card_form( __( 'Card protected by', 'pagbank-for-woocommerce' ) );
 	}
 
 	/**
@@ -631,11 +799,15 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$customer = WC()->customer;
 			$total    = WC()->cart ? WC()->cart->get_totals()['total'] : 0;
 
+			if ( $this->is_adding_card() ) {
+				$total = CardCheck::AMOUNT;
+			}
+
 			$customer_name = $customer
 				? trim( $customer->get_billing_first_name() . ' ' . $customer->get_billing_last_name() )
 				: '';
 			$email         = $customer ? $customer->get_billing_email() : '';
-			$phone         = $customer ? $customer->get_billing_phone() : '';
+			$phone         = $customer ? self::get_customer_cellphone( $customer ) : '';
 			$street        = $customer ? $customer->get_billing_address_1() : '';
 			$number        = $customer ? (string) $customer->get_meta( 'billing_number' ) : '';
 			$state         = $customer ? $customer->get_billing_state() : '';
@@ -648,7 +820,8 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				? trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() )
 				: '';
 			$email         = $order ? $order->get_billing_email() : '';
-			$phone         = $order ? $order->get_billing_phone() : '';
+			$cellphone     = $order ? (string) $order->get_meta( '_billing_cellphone' ) : '';
+			$phone         = $order && '' === $cellphone ? $order->get_billing_phone() : $cellphone;
 			$street        = $order ? $order->get_billing_address_1() : '';
 			$number        = $order ? (string) $order->get_meta( '_billing_number' ) : '';
 			$state         = $order ? $order->get_billing_state() : '';
@@ -683,7 +856,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 * @since 2.6.0
 	 */
 	public function form(): void {
-		$cart_contains_subscription = $this->cart_contains_subscription();
+		$cart_contains_subscription = ! $this->is_adding_card() && $this->cart_contains_subscription();
 		wp_enqueue_script( 'wc-credit-card-form' );
 
 		// Snapshot of cart/order data used by the legacy 3DS flow.
@@ -696,23 +869,24 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$fields = array();
 
 		// phpcs:disable Generic.Files.LineLength -- HTML form fields cannot be reasonably split.
-		$cvc_field = '<p class="form-row form-row-wide">
-			<label for="' . esc_attr( $this->id ) . '-card-cvc">' . esc_html__( 'Security code', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
-			<input id="' . esc_attr( $this->id ) . '-card-cvc" class="input-text wc-credit-card-form-card-cvc" inputmode="numeric" autocomplete="off" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" maxlength="4" placeholder="' . esc_attr__( 'CVV', 'pagbank-for-woocommerce' ) . '" name="' . esc_attr( $this->id . '-card-cvc' ) . '" />
+		$cvc_field = '<p class="form-row pagbank-card-cell pagbank-card-cell--half">
+			<label for="' . esc_attr( $this->id ) . '-card-cvc">' . esc_html__( 'CVV', 'pagbank-for-woocommerce' ) . '</label>
+			<input id="' . esc_attr( $this->id ) . '-card-cvc" class="input-text wc-credit-card-form-card-cvc" inputmode="numeric" autocomplete="cc-csc" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" maxlength="4" placeholder="123" aria-required="true" name="' . esc_attr( $this->id . '-card-cvc' ) . '" />
 		</p>';
 
 		$default_fields = array(
-			'card-holder-field'      => '<p class="form-row form-row-wide">
-				<label for="' . esc_attr( $this->id ) . '-card-holder">' . esc_html__( 'Cardholder', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
-				<input id="' . esc_attr( $this->id ) . '-card-holder" name="' . esc_attr( $this->id ) . '-card-holder" class="input-text wc-credit-card-form-card-holder" autocomplete="cc-name" autocorrect="no" autocapitalize="no" spellcheck="no" type="text" name="' . esc_attr( $this->id . '-card-holder' ) . '" style="font-size: 1.41575em;" />
+			'card-number-field'      => '<p class="form-row pagbank-card-cell pagbank-card-cell--number">
+				<label for="' . esc_attr( $this->id ) . '-card-number">' . esc_html__( 'Card number', 'pagbank-for-woocommerce' ) . '</label>
+				<input id="' . esc_attr( $this->id ) . '-card-number" class="input-text wc-credit-card-form-card-number" inputmode="numeric" autocomplete="cc-number" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="0000 0000 0000 0000" aria-required="true" />
+				<span class="pagbank-card-brand" aria-hidden="true"></span>
 			</p>',
-			'card-number-field'      => '<p class="form-row form-row-wide">
-				<label for="' . esc_attr( $this->id ) . '-card-number">' . esc_html__( 'Card number', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
-				<input id="' . esc_attr( $this->id ) . '-card-number" class="input-text wc-credit-card-form-card-number" inputmode="numeric" autocomplete="cc-number" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull;" />
+			'card-holder-field'      => '<p class="form-row pagbank-card-cell pagbank-card-cell--holder">
+				<label for="' . esc_attr( $this->id ) . '-card-holder">' . esc_html__( 'Name on card', 'pagbank-for-woocommerce' ) . '</label>
+				<input id="' . esc_attr( $this->id ) . '-card-holder" name="' . esc_attr( $this->id ) . '-card-holder" class="input-text wc-credit-card-form-card-holder" autocomplete="cc-name" autocorrect="no" autocapitalize="no" spellcheck="no" type="text" placeholder="' . esc_attr__( 'As shown on the card', 'pagbank-for-woocommerce' ) . '" aria-required="true" />
 			</p>',
-			'card-expiry-field'      => '<p class="form-row form-row-wide">
-				<label for="' . esc_attr( $this->id ) . '-card-expiry">' . esc_html__( 'Expiry date (MM/YY)', 'pagbank-for-woocommerce' ) . '&nbsp;<span class="required">*</span></label>
-				<input id="' . esc_attr( $this->id ) . '-card-expiry" class="input-text wc-credit-card-form-card-expiry" inputmode="numeric" autocomplete="cc-exp" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="' . esc_attr__( 'MM / YY', 'pagbank-for-woocommerce' ) . '" />
+			'card-expiry-field'      => '<p class="form-row pagbank-card-cell' . ( $cart_contains_subscription ? '' : ' pagbank-card-cell--half' ) . '">
+				<label for="' . esc_attr( $this->id ) . '-card-expiry">' . esc_html__( 'Expiry', 'pagbank-for-woocommerce' ) . '</label>
+				<input id="' . esc_attr( $this->id ) . '-card-expiry" class="input-text wc-credit-card-form-card-expiry" inputmode="numeric" autocomplete="cc-exp" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="' . esc_attr__( 'MM/YY', 'pagbank-for-woocommerce' ) . '" aria-required="true" />
 			</p>',
 			'encrypted-card-field'   => '<input id="' . esc_attr( $this->id ) . '-encrypted-card" type="hidden" name="' . esc_attr( $this->id ) . '-encrypted-card" />',
 			'card-bin-field'         => '<input id="' . esc_attr( $this->id ) . '-card-bin" type="hidden" name="' . esc_attr( $this->id ) . '-card-bin" />',
@@ -735,12 +909,14 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook.
 			do_action( 'woocommerce_credit_card_form_start', $this->id );
 			?>
-			<?php
-			foreach ( $fields as $field ) {
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- XSS ok.
-				echo $field;
-			}
-			?>
+			<div class="pagbank-card-group">
+				<?php
+				foreach ( $fields as $field ) {
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- XSS ok.
+					echo $field;
+				}
+				?>
+			</div>
 			<?php
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook.
 			do_action( 'woocommerce_credit_card_form_end', $this->id );
@@ -751,7 +927,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		if ( $cart_contains_subscription ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $cvc_field is a HTML.
-			echo '<fieldset style="padding: 0;">' . $cvc_field . '</fieldset>';
+			echo '<fieldset class="pagbank-card-group">' . $cvc_field . '</fieldset>';
 		}
 	}
 
@@ -804,13 +980,20 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 * Validate fields.
 	 */
 	public function validate_fields(): bool {
+		$is_adding_card = $this->is_adding_card();
+
+		if ( $is_adding_card && ! $this->has_billing_data_to_add_card() ) {
+			wc_add_notice( $this->get_missing_billing_data_message(), 'error' );
+			return false;
+		}
+
 		// Disable outside checkout.
-		if ( ! is_checkout() ) {
+		if ( ! $is_adding_card && ! is_checkout() ) {
 			wc_add_notice( __( 'You can only add a card during checkout.', 'pagbank-for-woocommerce' ), 'error' );
 			return false;
 		}
 
-		$cart_contains_subscriptions = $this->cart_contains_subscription();
+		$cart_contains_subscriptions = ! $is_adding_card && $this->cart_contains_subscription();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 		$payment_token = isset( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ) : null;
@@ -864,7 +1047,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		if ( ! $is_new_card ) {
 			$token = WC_Payment_Tokens::get( $payment_token );
 
-			$is_token_from_same_user = $token->get_user_id() === get_current_user_id();
+			$is_token_from_same_user = $token instanceof PaymentToken && $token->get_user_id() === get_current_user_id();
 			if ( ! $is_token_from_same_user ) {
 				wc_add_notice( __( 'The payment token is invalid.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
@@ -872,7 +1055,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		}
 
 		// Validation for installments.
-		if ( $this->installments_enabled ) {
+		if ( $this->installments_enabled && ! $is_adding_card ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_installments = isset( $_POST[ $this->card_field_prefix . '-installments' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-installments' ] );
 			if ( ! $has_installments ) {
@@ -889,7 +1072,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		}
 
 		// Validation for 3DS.
-		if ( $is_new_card ) {
+		if ( $is_new_card || $this->saved_card_requires_threeds( $token ) ) {
 			$is_threeds_requirement_met = Helpers::is_threeds_requirement_met(
 				$this->threeds_enabled,
 				$this->threeds_allow_unauthenticated,
@@ -898,7 +1081,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			);
 
 			if ( ! $is_threeds_requirement_met ) {
-				wc_add_notice( __( '3DS authentication is required for new cards.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( '3DS authentication is required for this card.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 		}
@@ -952,6 +1135,59 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	public function get_api_3ds_session_url(): string {
 		return WooCommerce::instance()->api_request_url( $this->id . '_3ds_session' );
+	}
+
+	/**
+	 * Read a field posted by the checkout.
+	 *
+	 * @param string $name Field name.
+	 */
+	private function get_posted_field( string $name ): ?string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
+		return isset( $_POST[ $name ] ) ? sanitize_text_field( wp_unslash( $_POST[ $name ] ) ) : null;
+	}
+
+	/**
+	 * Whether the checkout reported a card not eligible for 3DS and the store accepts it.
+	 */
+	private function is_unsupported_threeds_accepted(): bool {
+		return $this->threeds_allow_unauthenticated
+			&& null === $this->get_posted_threeds_field( 'id' )
+			&& ThreeDSAuthentication::AUTH_NOT_SUPPORTED === $this->get_posted_threeds_field( 'status' );
+	}
+
+	/**
+	 * Whether a purchase with the saved card must go through 3DS.
+	 *
+	 * @param WC_Payment_Token|null $token Saved card.
+	 */
+	private function saved_card_requires_threeds( ?WC_Payment_Token $token ): bool {
+		return 'CREDIT_CARD' === $this->card_type
+			&& $token instanceof PaymentToken
+			&& ThreeDSAuthentication::saved_card_requires_authentication( $this->threeds_enabled, $this->threeds_saved_cards, $token->get_threeds_status() );
+	}
+
+	/**
+	 * PagBank ids of the current customer's saved cards that must go through 3DS.
+	 *
+	 * The 3DS SDK identifies a saved card by this id, so the checkout only gets it when needed.
+	 *
+	 * @return array<int, string> PagBank card id by payment token id.
+	 */
+	public function get_saved_cards_requiring_threeds(): array {
+		if ( ! is_user_logged_in() || ! $this->threeds_enabled || 'CREDIT_CARD' !== $this->card_type ) {
+			return array();
+		}
+
+		$cards = array();
+
+		foreach ( WC_Payment_Tokens::get_customer_tokens( get_current_user_id(), $this->id ) as $token ) {
+			if ( $this->saved_card_requires_threeds( $token ) ) {
+				$cards[ $token->get_id() ] = $token->get_token();
+			}
+		}
+
+		return $cards;
 	}
 
 	/**
@@ -1014,18 +1250,14 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$order                       = wc_get_order( $order_id );
 			$order_contains_subscription = $this->order_contains_subscription( $order );
 
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-			$payment_token = isset( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ) : null;
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-			$encrypted_card = isset( $_POST[ $this->card_field_prefix . '-encrypted-card' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-encrypted-card' ] ) ) : null;
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-			$card_holder = isset( $_POST[ $this->card_field_prefix . '-card-holder' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-holder' ] ) ) : null;
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-			$card_bin = isset( $_POST[ $this->card_field_prefix . '-card-bin' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-bin' ] ) ) : null;
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
+			$payment_token   = $this->get_posted_field( 'wc-' . $this->id . '-payment-token' );
+			$encrypted_card  = $this->get_posted_field( $this->card_field_prefix . '-encrypted-card' );
+			$card_holder     = $this->get_posted_field( $this->card_field_prefix . '-card-holder' );
+			$card_bin        = $this->get_posted_field( $this->card_field_prefix . '-card-bin' );
 			$save_card_field = 'wc-' . $this->id . '-new-payment-method';
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$save_card_value = isset( $_POST[ $save_card_field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $save_card_field ] ) ) : '';
+			$save_card_value = $this->get_posted_field( $this->card_field_prefix . '-save-card' ) ?? $save_card_value;
 			$is_new_card     = $payment_token === null || $payment_token === 'new';
 			$save_card       = $is_new_card && ( $save_card_value === 'true' || $save_card_value === '1' );
 			// Debit cards have no installments.
@@ -1039,34 +1271,24 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			}
 			$cvc_field = $this->card_field_prefix . '-card-cvc';
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-			$cvc_post = isset( $_POST[ $cvc_field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $cvc_field ] ) ) : null;
-			$cvc      = $order_contains_subscription ? $cvc_post : null;
-			$threeds_id             = $this->get_posted_threeds_field( 'id' );
-			$is_threeds_unsupported = $this->threeds_allow_unauthenticated
-				&& $is_new_card
-				&& null === $threeds_id
-				&& ThreeDSAuthentication::AUTH_NOT_SUPPORTED === $this->get_posted_threeds_field( 'status' );
-			// Debit cards keep their mandatory 3DS untouched; saved cards never go through it.
+			$cvc_post               = isset( $_POST[ $cvc_field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $cvc_field ] ) ) : null;
+			$cvc                    = $order_contains_subscription ? $cvc_post : null;
+			$saved_card             = $is_new_card ? null : WC_Payment_Tokens::get( $payment_token );
+			$uses_threeds           = $is_new_card || $this->saved_card_requires_threeds( $saved_card );
+			$threeds_id             = $uses_threeds ? $this->get_posted_threeds_field( 'id' ) : null;
+			$is_threeds_unsupported = $uses_threeds && $this->is_unsupported_threeds_accepted();
+			// Debit cards keep their mandatory 3DS untouched.
 			$is_threeds_payment = 'CREDIT_CARD' === $this->card_type
 				&& $this->threeds_enabled
-				&& $is_new_card
 				&& ( null !== $threeds_id || $is_threeds_unsupported );
 
 			$transfer_of_interest_fee = null;
 
 			if ( $this->card_type === 'CREDIT_CARD' && $this->installments_enabled && $this->transfer_of_interest_enabled ) {
-				$amount_in_cents    = Helpers::format_money_cents( $order->get_total() );
-				$is_new_credit_card = null === $payment_token || 'new' === $payment_token;
+				$amount_in_cents = Helpers::format_money_cents( $order->get_total() );
 
-				if ( ! $is_new_credit_card ) {
-					/**
-					 * Convert to PaymentToken.
-					 *
-					 * @var PaymentToken
-					 */
-					$token = WC_Payment_Tokens::get( $payment_token );
-
-					if ( $token === null ) {
+				if ( ! $is_new_card ) {
+					if ( ! $saved_card instanceof PaymentToken ) {
 						Helpers::add_payment_error_notice( __( 'The payment token is invalid.', 'pagbank-for-woocommerce' ) );
 
 						return array(
@@ -1075,8 +1297,8 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 						);
 					}
 
-					$card_bin    = $token->get_bin();
-					$card_holder = $token->get_holder();
+					$card_bin    = $saved_card->get_bin();
+					$card_holder = $saved_card->get_holder();
 				}
 
 				$charge_fees = $this->api->charge_fees( $amount_in_cents, $this->maximum_installments, $this->maximum_installments_interest_free, $card_bin );
@@ -1224,13 +1446,17 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$card_payment_token = null;
 
 			if ( ( $save_card || $order_contains_subscription ) && isset( $charge['payment_method']['card']['id'] ) ) {
-				$card_payment_token = $this->save_card( $order, $charge['payment_method']['card'], $save_card ); // Attach user only when it's saving card for the user.
+				// Attach user only when it's saving card for the user.
+				$user_id            = $save_card ? $order->get_user_id() : 0;
+				$card_payment_token = $this->save_card( $user_id, $charge['payment_method']['card'], $threeds_status ?? '' );
 			}
 
 			$this->save_order_meta_data( $order, $response, $data, $card_payment_token );
 
 			if ( null !== $threeds_status ) {
 				$this->save_threeds_result( $order, $threeds_status );
+
+				$this->save_card_threeds_status( $saved_card, $threeds_status );
 			}
 
 			$charge_id = $charge['id'];
@@ -1276,12 +1502,14 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	/**
 	 * Save credit card token.
 	 *
-	 * @param WC_Order $order Order object.
-	 * @param array    $data  Credit card data.
-	 * @param bool     $attach_user_id  Attach user ID.
+	 * PagBank returns the same id for a card it already stored, so a card saved again updates its token.
+	 *
+	 * @param int    $user_id        Customer who owns the card, 0 when it only serves a subscription.
+	 * @param array  $data           Card returned by PagBank.
+	 * @param string $threeds_status Classified 3DS status of the charge, empty when it had none.
 	 */
-	private function save_card( WC_Order $order, array $data, bool $attach_user_id = true ): PaymentToken {
-		$token        = new PaymentToken();
+	private function save_card( int $user_id, array $data, string $threeds_status = '' ): PaymentToken {
+		$token        = $this->find_saved_card( $user_id, $data['id'] ) ?? new PaymentToken();
 		$connect_data = $this->connect->get_data();
 
 		$token->set_holder( $data['holder']['name'] );
@@ -1293,6 +1521,11 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$token->set_expiry_year( $data['exp_year'] );
 		$token->set_gateway_id( $this->id );
 		$token->set_connect_account_id( $connect_data['account_id'] );
+
+		if ( '' !== $threeds_status ) {
+			$token->set_threeds_status( $threeds_status );
+		}
+
 		switch ( $this->card_type ) {
 			case 'CREDIT_CARD':
 				$token->set_type( PaymentToken::TYPE_CREDIT_CARD );
@@ -1302,13 +1535,46 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				break;
 		}
 
-		if ( $attach_user_id ) {
-			$token->set_user_id( $order->get_user_id() );
+		if ( $user_id > 0 ) {
+			$token->set_user_id( $user_id );
 		}
 
 		$token->save();
 
 		return $token;
+	}
+
+	/**
+	 * Find the token of a card the customer already saved.
+	 *
+	 * @param int    $user_id Customer id, 0 when nobody owns the card.
+	 * @param string $card_id PagBank card id.
+	 */
+	private function find_saved_card( int $user_id, string $card_id ): ?PaymentToken {
+		if ( $user_id <= 0 ) {
+			return null;
+		}
+
+		foreach ( WC_Payment_Tokens::get_customer_tokens( $user_id, $this->id ) as $token ) {
+			if ( $token instanceof PaymentToken && $token->get_token() === $card_id ) {
+				return $token;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Record on the saved card that a purchase with it was authenticated.
+	 *
+	 * @param WC_Payment_Token|null $token  Saved card, null when the purchase used a new one.
+	 * @param string                $status Classified 3DS status of the charge.
+	 */
+	private function save_card_threeds_status( ?WC_Payment_Token $token, string $status ): void {
+		if ( $token instanceof PaymentToken && ThreeDSAuthentication::is_liability_shifted( $status ) ) {
+			$token->set_threeds_status( $status );
+			$token->save();
+		}
 	}
 
 	/**

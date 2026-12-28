@@ -9,7 +9,7 @@ import { useWatch } from "react-hook-form";
 import { useFormContext } from "../../context";
 import type { GatewaySettings, YesNo } from "../../schemas/settings";
 import { AnimatedField, SettingsCard } from "../common";
-import { FormToggle } from "../form";
+import { FormSelect, FormToggle } from "../form";
 
 export const ThreeDSSection = () => {
 	const { form } = useFormContext();
@@ -44,6 +44,27 @@ export const ThreeDSSection = () => {
 							"Accepts cards that are not eligible for 3DS and charges the issuer did not authenticate. These payments have no liability shift: the store bears fraud chargebacks. When off, they are cancelled immediately and the customer is asked to use another card.",
 							"pagbank-for-woocommerce",
 						)}
+					/>
+				</div>
+				<div className="pagbank-settings-field">
+					<FormSelect
+						name={"threeds_saved_cards" as keyof GatewaySettings}
+						label={__("3DS on saved cards", "pagbank-for-woocommerce")}
+						options={[
+							{
+								label: __("On every purchase", "pagbank-for-woocommerce"),
+								value: "every_purchase",
+							},
+							{
+								label: __("Only once per card", "pagbank-for-woocommerce"),
+								value: "once",
+							},
+						]}
+						help={__(
+							'With "Only once per card", the customer authenticates when adding the card or on the first purchase with it. On the following purchases, the store bears fraud chargebacks.',
+							"pagbank-for-woocommerce",
+						)}
+						fullWidth={false}
 					/>
 				</div>
 			</AnimatedField>

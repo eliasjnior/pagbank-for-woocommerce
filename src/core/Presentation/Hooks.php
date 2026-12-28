@@ -145,6 +145,7 @@ class Hooks {
 		$card_type               = $payment_token->get_card_type();
 		$item['method']['last4'] = $payment_token->get_last4();
 		$item['method']['brand'] = ( ! empty( $card_type ) ? ucfirst( $card_type ) : esc_html__( 'Credit card', 'pagbank-for-woocommerce' ) );
+		$item['pagbank_token_id'] = $payment_token->get_id();
 		$item['expires']         = $payment_token->get_expiry_month() . '/' . substr( $payment_token->get_expiry_year(), -2 );
 
 		return $item;

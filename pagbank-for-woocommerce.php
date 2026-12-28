@@ -37,8 +37,10 @@ use PagBank_WooCommerce\Presentation\Blocks\CheckoutBlocksFields;
 use PagBank_WooCommerce\Presentation\ConnectAjaxApi;
 use PagBank_WooCommerce\Presentation\ConnectHealth;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
+use PagBank_WooCommerce\Presentation\CardCheck;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\Hooks;
+use PagBank_WooCommerce\Presentation\SavedCards;
 use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\OrderStatusApi;
@@ -101,6 +103,8 @@ add_action(
 	AdminOrderFields::get_instance();
 	BlocksPaymentMethods::get_instance();
 	ThreeDSAuthentication::get_instance();
+	CardCheck::get_instance();
+	SavedCards::get_instance();
 
 	// Marketplaces load after us alphabetically; only one may split, or both would rewrite it.
 	add_action(
