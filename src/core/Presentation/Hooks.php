@@ -65,6 +65,7 @@ class Hooks {
 	 * Hooks constructor.
 	 */
 	public function __construct() {
+		add_action( 'init', array( $this, 'load_text_domain' ) );
 		add_filter( 'woocommerce_payment_token_class', array( $this, 'filter_payment_token_class_name' ), 10, 2 );
 		add_filter( 'woocommerce_payment_methods_types', array( $this, 'filter_payment_method_types' ), 10, 1 );
 		add_filter( 'woocommerce_payment_methods_list_item', array( $this, 'filter_payment_methods_list_item' ), 10, 2 );
@@ -83,6 +84,16 @@ class Hooks {
 		add_filter( 'woocommerce_email_attachments', array( $this, 'attach_boleto_pdf_to_email' ), 10, 3 );
 		add_action( 'woocommerce_email_sent', array( $this, 'cleanup_boleto_pdfs_after_email' ), 10, 3 );
 		add_filter( 'woocommerce_format_log_entry', array( $this, 'format_log_entry' ), 10, 2 );
+	}
+
+	/**
+	 * Load the bundled translations.
+	 *
+	 * WordPress still prefers a language pack from WP_LANG_DIR; the bundled files are the fallback,
+	 * for PHP strings and, through the same registry, for the script JSON files.
+	 */
+	public function load_text_domain(): void {
+		load_plugin_textdomain( 'pagbank-for-woocommerce', false, dirname( plugin_basename( PAGBANK_WOOCOMMERCE_FILE_PATH ) ) . '/languages' );
 	}
 
 	/**

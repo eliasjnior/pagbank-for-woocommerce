@@ -200,6 +200,9 @@ jobs:
             exit 1
           fi
 
+      - name: Check the bundled pt_BR translation is complete
+        run: pnpm exec tsx scripts/check-translations.ts "$RUNNER_TEMP/fresh.pot"
+
       - name: Create zip
         id: zip
         run: |

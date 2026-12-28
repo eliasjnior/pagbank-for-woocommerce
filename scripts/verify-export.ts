@@ -32,7 +32,8 @@ const required = [
 	"readme.txt",
 	"vendor/autoload.php",
 	"composer.json",
-	`languages/${data.name}.pot`,
+	// Every catalog the repository bundles: the template, the pt_BR .po/.mo and its script JSON files.
+	...Fs.readdirSync("languages").map((name) => `languages/${name}`),
 ];
 
 async function verify() {

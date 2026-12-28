@@ -67,7 +67,19 @@ pnpm check:version
 
 # Regenerate languages/pagbank-for-woocommerce.pot (needs a production build in dist/)
 pnpm make:pot
+
+# Merge the .pot into the bundled pt_BR .po, compile its .mo and script JSON files, then check them
+pnpm make:translations
+
+# Check that the pt_BR catalog translates every string and its .mo/JSON files are up to date
+pnpm check:translations
 ```
+
+Source strings are in English. `languages/` bundles a complete pt_BR translation (`.po`, `.mo` and
+one JSON per script, named after the md5 of its `dist/` path), loaded by `load_plugin_textdomain()`
+on `init`. WordPress still prefers a translate.wordpress.org language pack in `WP_LANG_DIR`, for
+the scripts too, as long as `wp_set_script_translations()` gets no path: passing the plugin's
+`languages/` there would make the bundled JSON win over the pack.
 
 ### Linting
 ```bash
@@ -232,7 +244,7 @@ that proves the contract is loose.
 
 - Vite outputs to `dist/` (scripts by entry name, `dist/styles/`, `dist/images/`)
 - `scripts/export.ts` zips only `dist/`, `languages/`, `src/core/`, `src/templates/`, `vendor/` (installed with `--no-dev`), `composer.json`, the main plugin file and `readme.txt`, dropping dotfiles and `vendor/bin`
-- `scripts/verify-export.ts` then rejects development files, sources, source maps and dev dependencies, and requires every `dist/...` path the shipped PHP references to exist in the zip
+- `scripts/verify-export.ts` then rejects development files, sources, source maps and dev dependencies, and requires every `dist/...` path the shipped PHP references and every file in `languages/` to exist in the zip
 
 ## Continuous Integration & Releases
 
@@ -241,13 +253,13 @@ that proves the contract is loose.
 - PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on PHP 8.1–8.3, Biome, `tsc`
 - commitlint on every commit and on the PR title, which becomes the squash commit on `main`; commit body lines are limited to 100 characters
 - Branch name: pull requests into a `vX.Y.Z` release branch must come from `<type>/<name>` (Conventional Commits types, lowercase) or `renovate/...`, and pull requests into `main` only from a `vX.Y.Z` branch. Name new branches that way; a layer of a stack must be typed too, since its base is the typed branch below it
-- Package: `check:version`, a production build, the `.pot` compared with a fresh `make-pot` (source references ignored, so only string changes matter), then the zip and its verification
+- Package: `check:version`, a production build, the `.pot` compared with a fresh `make-pot` (source references ignored, so only string changes matter), `scripts/check-translations.ts` (every string translated in the pt_BR `.po`, its `.mo` and JSON files in sync), then the zip and its verification
 - Plugin Check on the zip. It also scans `src/templates/`, which `.phpcs.xml` leaves out
 - Smoke test on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and the latest one
 
 What this means when changing code:
 
-- Changing a translatable string requires `pnpm make:pot` and committing the `.pot`
+- Write translatable strings in English. Changing one requires `pnpm make:pot`, then `pnpm make:translations`, the Portuguese for every new or changed string in `languages/pagbank-for-woocommerce-pt_BR.po` (empty `msgstr` or `#, fuzzy`, listed by the script), `pnpm make:translations` again, and committing everything in `languages/`
 - A new gateway needs its id in `GATEWAYS` in `scripts/smoke-test.sh`; a new enqueued asset must be produced by the build
 - Do not bump versions by hand; `pnpm bump` also fixes the `composer.lock` content-hash, which depends on the `composer.json` version
 
