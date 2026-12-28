@@ -1,0 +1,126 @@
+import { expect, test } from "@playwright/test";
+import {
+	CARDS,
+	Checkout,
+	type CheckoutKind,
+	COMPANY_STATE,
+	CUSTOMER_STATE,
+	expectOrderStatus,
+	forgetInstallments,
+	forgetSavedCards,
+	mock,
+	mockOrder,
+	setGatewaySettings,
+	waitForOrder,
+} from "./helpers.ts";
+
+test.use({ storageState: CUSTOMER_STATE });
+
+test.beforeEach(async () => {
+	await mock("POST", "reset");
+});
+
+test.describe("installments with interest", () => {
+	test.beforeAll(() => {
+		setGatewaySettings("pagbank_credit_card", {
+			installments_enabled: "yes",
+			maximum_installments: "12",
+			transfer_of_interest_enabled: "yes",
+			maximum_installments_interest_free: "3",
+		});
+	});
+
+	test.afterAll(() => {
+		setGatewaySettings("pagbank_credit_card", { installments_enabled: "no" });
+	});
+
+	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
+		test(`${kind} checkout charges the plan PagBank calculated`, async ({ page }) => {
+			const checkout = new Checkout(page, kind);
+
+			await checkout.open("test-1200");
+			await checkout.choose("pagbank_credit_card");
+			await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+			await page
+				.locator('select[id^="pagbank"][id$="installments"]:visible')
+				.selectOption("6");
+			await checkout.submit();
+
+			const [charge] = (await mockOrder(await waitForOrder(page))).charges ?? [];
+
+			expect(charge.payment_method.installments).toBe(6);
+			expect(charge.amount.value).toBeGreaterThan(120_000);
+		});
+
+		// What the sandbox answers to every calculation.
+		test(`${kind} checkout charges nothing when PagBank cannot calculate`, async ({ page }) => {
+			const checkout = new Checkout(page, kind);
+
+			forgetInstallments();
+			await mock("POST", "faults", {
+				method: "GET",
+				path: "^/charges/fees/calculate",
+				status: 400,
+				remaining: 10,
+			});
+			await checkout.open("test-1200");
+			await checkout.choose("pagbank_credit_card");
+			await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+
+			// The classic checkout warns as soon as the card number is typed.
+			if (kind === "blocks") {
+				await checkout.submit();
+			}
+
+			await expect(checkout.error.first()).toBeVisible();
+			expect(await mock("GET", "orders")).toEqual([]);
+		});
+	}
+});
+
+test.describe("saved card", () => {
+	test.afterAll(() => {
+		forgetSavedCards();
+	});
+
+	test("pays again with a saved card", async ({ page }) => {
+		const checkout = new Checkout(page, "blocks");
+
+		await checkout.open("test-50");
+		await checkout.choose("pagbank_credit_card");
+		await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+		await page.getByRole("checkbox", { name: /save.*card/i }).check();
+		await checkout.submit();
+		await waitForOrder(page);
+
+		await checkout.open("test-150");
+		await page
+			.locator('input[id^="radio-control-wc-payment-method-saved-tokens-"]')
+			.first()
+			.check();
+		await checkout.submit();
+
+		const id = await waitForOrder(page);
+
+		await expectOrderStatus(id, "processing");
+		expect((await mockOrder(id)).charges?.[0].amount.value).toBe(15_000);
+	});
+});
+
+test.describe("company", () => {
+	test.use({ storageState: COMPANY_STATE });
+
+	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
+		test(`${kind} checkout sends the CNPJ`, async ({ page }) => {
+			const checkout = new Checkout(page, kind);
+
+			await checkout.open("test-50");
+			await checkout.choose("pagbank_pix");
+			await checkout.submit();
+
+			const { customer } = await mockOrder(await waitForOrder(page));
+
+			expect(customer.tax_id).toBe("11222333000181");
+		});
+	}
+});

@@ -70,8 +70,8 @@ jobs:
           ci='^\.github/(workflows|actions)/'
           declare -A areas=(
             [php]='\.php$|^composer\.(json|lock)$|^\.phpcs\.xml$|^phpstan|^phpunit\.xml$|^tests/'
-            [ui]='^src/ui/|^scripts/|^package\.json$|^pnpm-lock\.yaml$|^biome\.json$|^tsconfig\.json$'
-            [plugin]='^src/|^languages/|^scripts/|^pagbank-for-woocommerce\.php$|^readme\.txt$|^phpstan-bootstrap\.php$|^composer\.(json|lock)$|^package\.json$|^pnpm-lock\.yaml$'
+            [ui]='^src/ui/|^scripts/|^dev/|^e2e/|^playwright\.config\.ts$|^package\.json$|^pnpm-lock\.yaml$|^biome\.json$|^tsconfig\.json$'
+            [plugin]='^src/|^languages/|^scripts/|^dev/|^e2e/|^playwright\.config\.ts$|^docker/|^docker-compose\.yml$|^pagbank-for-woocommerce\.php$|^readme\.txt$|^phpstan-bootstrap\.php$|^composer\.(json|lock)$|^package\.json$|^pnpm-lock\.yaml$'
           )
 
           for area in "${!areas[@]}"; do
@@ -144,8 +144,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-node
-      - run: pnpm exec biome ci src scripts
+      - run: pnpm exec biome ci src scripts dev e2e
       - run: pnpm exec tsc
+      - run: pnpm test:mock
 
   commits:
     name: Conventional commits
@@ -314,10 +315,46 @@ jobs:
       - name: Run the smoke test
         run: cd "$SITE" && "$GITHUB_WORKSPACE/scripts/smoke-test.sh"
 
+  # Pays with every method in a browser, with the zip installed and PagBank mocked (dev/pagbank-mock).
+  e2e:
+    name: End-to-end tests
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PAGBANK_MODE: mock
+      PAGBANK_WEBHOOK_TUNNEL: 0
+      PAGBANK_PLUGIN_DIR: ./build/e2e-package/pagbank-for-woocommerce
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-node
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ needs.package.outputs.zip }}
+          path: release
+          skip-decompress: true
+      # unzip creates the target folder, but not its parent
+      - run: mkdir build && unzip -q "release/$ZIP" -d build/e2e-package
+        env:
+          ZIP: ${{ needs.package.outputs.zip }}
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run setup
+      - run: pnpm test:e2e
+      - if: failure()
+        run: docker compose logs --tail 200 wordpress pagbank-mock
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: e2e
+          path: |
+            logs/e2e
+            logs/debug.log
+          retention-days: 7
+
   result:
     name: CI result
     if: always()
-    needs: [branch-name, changes, phpcs, phpstan, phpunit, ui, commits, package, plugin-check, smoke-test]
+    needs: [branch-name, changes, phpcs, phpstan, phpunit, ui, commits, package, plugin-check, smoke-test, e2e]
     runs-on: ubuntu-latest
     steps:
       - env:

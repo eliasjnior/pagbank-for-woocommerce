@@ -1,0 +1,103 @@
+# End-to-end tests
+
+Playwright drives a real WordPress with WooCommerce, in Chromium, and PagBank is replaced by the [mock](../README.md#mocked-pagbank-api). Nothing is charged and nothing leaves the machine. See the [main README](../README.md#end-to-end-tests) for how to run them.
+
+Every test empties the mock first, buys as a customer would, and then checks three places: what the customer sees, the status of the WooCommerce order, and the order PagBank received.
+
+## What is covered
+
+### Checkout (`checkout.spec.ts`)
+
+Each test runs twice, on the Blocks checkout and on the classic one.
+
+| Test | What it checks |
+| --- | --- |
+| credit card approved | The order becomes `processing`, with the right amount at PagBank |
+| credit card declined, then paid with another card | The customer sees an error and can pay the same cart with another card |
+| credit card under review, then paid / declined | The order waits as `on-hold`, not paid, and becomes `processing` or `failed` when PagBank decides |
+| Pix paid through the webhook | The order waits as `on-hold` and becomes `processing` when PagBank confirms the payment |
+| Pix refused because the account has no key | The customer sees an error |
+| boleto cancelled through the webhook | The order waits as `on-hold` and is cancelled when PagBank cancels the boleto |
+| Pay with PagBank | The QR code page, and the payment |
+| Checkout PagBank pays on the hosted page and comes back | The redirect to PagBank, the payment there and the return to the store |
+| 3DS: challenge accepted | The charge carries `AUTHENTICATED` and the order becomes `processing` |
+| 3DS: payment without authentication is cancelled | With "allow unauthenticated" off, the charge is cancelled and the customer sees an error |
+| 3DS: cancelled later when PagBank refuses at first | PagBank refuses the cancellation in the first minute: the customer sees an error, the order is `failed` and the scheduled retry cancels the charge |
+| 3DS: debit card | An authenticated debit payment is approved |
+| 3DS: debit declined when the customer refuses the challenge | The customer sees an error and the charge is `DECLINED` |
+| 3DS: debit card without 3DS never reaches PagBank | A card without 3DS is stopped before an order is created |
+
+### Orders (`orders.spec.ts`)
+
+| Test | What it checks |
+| --- | --- |
+| checkout charges the plan PagBank calculated | Six installments with interest, on both checkouts |
+| checkout charges nothing when PagBank cannot calculate | The error of the installment calculation reaches the customer and no order is created, on both checkouts |
+| pays again with a saved card | A card saved in one order pays the next one |
+| checkout sends the CNPJ | A company's order carries its CNPJ, on both checkouts |
+
+### Unusual orders (`unusual-orders.spec.ts`)
+
+Orders created by hand and paid through their payment link. The mock refuses what the real sandbox refused, so these fail if the plugin stops adapting the data.
+
+| Test | What it checks |
+| --- | --- |
+| charges the discounted total and keeps the texts | Emoji, accents, quotes and a total that does not divide by the quantity, with Pix and boleto |
+| Checkout PagBank asks for the discounted total | The same order on the hosted page |
+| Checkout PagBank accepts a long product name with tags | More than 100 characters and `<b>`, which Checkout refuses |
+| boleto accepts a tagged e-mail and a long street | `name+tag@` and more than 100 characters, which boleto refuses, in accented letters that also pass PagBank's 255 bytes |
+| charges only the shipping with free products, and with a coupon of 100% | Pix, boleto and Checkout charge the shipping alone |
+| a product name PagBank's firewall blocks | The customer sees an error, nothing is charged and the order stays `pending`. Its note explains the block |
+| the order tells the merchant what PagBank refused | The order note names the refused field, a CPF here, and what to do |
+
+### Admin (`admin.spec.ts`)
+
+| Test | What it checks |
+| --- | --- |
+| refunds two equal parts of an order, then the rest | Each partial refund reaches PagBank once, and the order ends as `refunded` |
+| tells the admin why PagBank refused a refund, then refunds the same amount | The reason and what to do are shown and kept in an order note, for a missing balance and for a payment made less than a minute ago, and another attempt of the same amount works |
+| connects the store through the authorization page | The OAuth popup, and the new token saved |
+
+### Marketplace (`marketplace.spec.ts`)
+
+| Test | What it checks |
+| --- | --- |
+| WCFM splits between two vendors and the store | Credit card and Pix: 90% to each vendor and 10% to the store, with virtual products on the Blocks checkout |
+
+### Third-party checkout fields (`checkout-fields.spec.ts`)
+
+Each test pays a boleto, which carries the address, after typing a document, a number and a neighborhood that the customer did not have saved.
+
+| Test | What it checks |
+| --- | --- |
+| LinkNacional: checkout uses its fields and sends them to PagBank | A person and a company, on both checkouts: none of our fields is duplicated and PagBank receives what was typed in theirs |
+| Brazilian Market: checkout has each field once and sends them to PagBank | The same. It has no fields on the Blocks checkout, so there ours must appear |
+| Brazilian Market: recommends deactivating it, and stays quiet once dismissed | The admin notice |
+
+## What is not covered yet
+
+### Planned for the next pull request
+
+- **WooCommerce Subscriptions**: nothing is tested here. Missing: first payment, renewal paid, declined and under review, change of card, and the free trial, whose R$ 1,00 card check is refunded right away and now retried in the background. The plugin is paid, so CI needs a copy (`PAGBANK_SUBSCRIPTIONS_ZIP`).
+- **Dokan**: the plugin does not split its orders yet, only the store and its test data are ready.
+- **WCFM**: boleto, the classic checkout, products with shipping, coupons, commissions other than 90%, refunds of a split order, and a vendor without a PagBank account id.
+- **Real split answers**: the `split` capture scenario was never run, because it needs two sandbox seller accounts. What the mock answers comes from the documentation.
+
+### Other gaps
+
+- **Google Pay and Apple Pay**, which are behind feature flags.
+- **Pay with PagBank**: the mobile deep link. The answer after a real payment was never captured either.
+- **Refunds** of anything but a credit card.
+- **Expiration** of a Pix or boleto that is never paid.
+- **Customers**: guest checkout, account creation, addresses in My Account and saving a card there.
+- **Third-party checkout fields**: only with every field turned on. Partial settings (only the document, only the number, LinkNacional's phone modes) are covered by unit tests alone, and My Account and the order screen are not covered with these plugins active.
+- **E-mails**, the settings screens, and the notices about a lost connection or a refused order.
+- **Environments**: only Chromium on a desktop screen, and only the latest WordPress and WooCommerce. Older versions only get the smoke test in CI.
+- **The real webhook path**: the mock calls WordPress directly, not through the public tunnel.
+
+### Known problems with no test
+
+- With interest passed on to the customer, the Blocks checkout shows a single installment when PagBank cannot calculate the plans and only reports the error after the customer submits.
+- PagBank refuses fractional quantities, which some plugins allow, and e-mails longer than 60 characters.
+- PagBank's firewall refuses names that look like an attack, such as `drop table`. The plugin removes tags, but cannot rewrite the rest.
+- On the Blocks checkout, a store that hides WooCommerce's company field does not get the company name the customer had saved.
