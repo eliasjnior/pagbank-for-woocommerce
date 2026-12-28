@@ -53,7 +53,6 @@ $trash: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18'
 	min-width: 0;
 }
 
-// Without container queries the card stays hidden, as on small screens.
 .pagbank-card-form__preview {
 	display: contents;
 }
@@ -65,9 +64,11 @@ $trash: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18'
 	max-width: 300px;
 	margin: 0 auto;
 	perspective: 900px;
+	container-type: inline-size;
 }
 
-@container (min-width: 420px) {
+// By screen, not by column: themes give the classic checkout a narrow column on large screens too.
+@media (min-width: 768px) {
 	.pagbank-card-preview {
 		display: block;
 	}
@@ -178,6 +179,7 @@ $brand-colors: (
 
 .pagbank-card-preview__number {
 	font-size: 19px;
+	font-size: clamp(12px, 6.4cqi, 19px);
 	font-variant-numeric: tabular-nums;
 	letter-spacing: 0.06em;
 	white-space: nowrap;
@@ -343,7 +345,7 @@ $brand-colors: (
 			display: block;
 			width: 100%;
 			height: auto;
-			min-height: 0;
+			min-height: 46px;
 			margin: 0;
 			padding: 11px 40px 11px 14px;
 			border: 1px solid $line;
@@ -410,11 +412,16 @@ $brand-colors: (
 	.pagbank-card-seal {
 		display: flex;
 		align-items: center;
-		gap: 7px;
+		flex-wrap: wrap;
+		gap: 4px 7px;
 		margin: 16px 0 0;
 		color: $ink-soft;
 		font-size: 13px;
 		line-height: 1.4;
+
+		span {
+			white-space: nowrap;
+		}
 
 		svg {
 			flex: none;
@@ -429,6 +436,34 @@ $brand-colors: (
 			height: 17px;
 			max-height: none;
 			margin: 0;
+		}
+	}
+}
+
+// Room for the whole number next to the brand in the narrowest columns.
+@container (max-width: 270px) {
+	:is(#pagbank-card-form#pagbank-card-form#pagbank-card-form, .pagbank-card-form) {
+		.pagbank-card-cell {
+			padding-inline: 10px;
+		}
+
+		.pagbank-card-cell .pagbank-card-brand {
+			right: 10px;
+			width: 30px;
+			height: 19px;
+		}
+
+		.pagbank-card-cell--number input {
+			padding-right: 34px;
+		}
+	}
+}
+
+// Only on large screens, where a smaller font does not make iOS zoom in.
+@media (min-width: 768px) {
+	@container (max-width: 230px) {
+		:is(#pagbank-card-form#pagbank-card-form#pagbank-card-form, .pagbank-card-form) .pagbank-card-cell--number input {
+			font-size: 14px;
 		}
 	}
 }
@@ -500,12 +535,20 @@ $brand-colors: (
 			border-radius: 10px;
 			background: #fff;
 
+			// Clearfixes of themes would take a cell of the grid.
+			&::before,
+			&::after {
+				content: none;
+			}
+
 			&.is-selected {
 				border-color: $focus;
 				box-shadow: 0 0 0 1px $focus;
 			}
 
 			> input[type="radio"] {
+				position: static;
+				float: none;
 				width: 18px !important; // Over the inline `width: auto` of WooCommerce.
 				height: 18px;
 				margin: 0 0 0 14px;
