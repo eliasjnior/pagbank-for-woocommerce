@@ -193,7 +193,7 @@ export const Content = ({
 
 				const threeDSParams: ThreeDSAuthenticateParams = {
 					customer: {
-						name: holder.trim(),
+						name: `${currentBilling.billingData.first_name} ${currentBilling.billingData.last_name}`,
 						email: currentBilling.billingData.email,
 						phones: [
 							{

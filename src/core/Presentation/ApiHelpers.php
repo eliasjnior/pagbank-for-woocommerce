@@ -199,11 +199,10 @@ class ApiHelpers {
 		$person_type = self::get_order_person_type( $order );
 		$is_cnpj     = $person_type['type'] === 'cnpj';
 
-		$company_name = $is_cnpj ? $order->get_billing_company() : null;
-		$name         = $company_name ? $company_name : $order->get_formatted_billing_full_name();
+		$company_name = $is_cnpj ? self::sanitize_pagbank_name( $order->get_billing_company(), true ) : '';
 
 		return array(
-			'name'   => self::sanitize_pagbank_name( $name ),
+			'name'   => '' !== $company_name ? $company_name : self::get_order_person_name( $order ),
 			'email'  => self::sanitize_pagbank_email( $order->get_billing_email() ),
 			'tax_id' => self::get_order_tax_id_api_data( $order ),
 		);
@@ -284,18 +283,83 @@ class ApiHelpers {
 	}
 
 	/**
-	 * Strip characters rejected by the PagBank API from a person/company name.
+	 * Clean a person/company name before it is sent to the PagBank API.
 	 *
-	 * The PagBank API rejects names containing special characters with error
-	 * 40002, while WooCommerce accepts them in billing names and company
-	 * fields. Keep only Unicode letters, digits and whitespace before
-	 * sending the payload.
+	 * Customers type digits and symbols into billing names ("Elias jiniid5"),
+	 * which PagBank rejects (40002) or mishandles. Only letters, apostrophes and
+	 * hyphens inside words survive; digits too when `$keep_digits` is set, for
+	 * company names such as "3M do Brasil".
+	 *
+	 * @param string $name        Raw name.
+	 * @param bool   $keep_digits Whether digits are part of the name.
 	 */
-	public static function sanitize_pagbank_name( string $name ): string {
-		$cleaned = preg_replace( '/[^\p{L}\p{N}\s]+/u', ' ', $name );
-		$cleaned = is_string( $cleaned ) ? preg_replace( '/\s+/', ' ', $cleaned ) : $name;
+	public static function sanitize_pagbank_name( string $name, bool $keep_digits = false ): string {
+		$word = $keep_digits ? '\p{L}\p{M}\p{N}' : '\p{L}\p{M}';
 
-		return trim( is_string( $cleaned ) ? $cleaned : $name );
+		$cleaned = preg_replace(
+			array(
+				'/\x{2019}/u',
+				$keep_digits ? '/(?!)/u' : '/\p{N}+/u',
+				"/[^{$word}\s'-]+/u",
+				// Apostrophes and hyphens only count inside a word.
+				"/(?<![{$word}])['-]+|['-]+(?![{$word}])/u",
+				'/\s+/u',
+			),
+			array( "'", '', ' ', ' ', ' ' ),
+			$name
+		);
+
+		return trim( is_string( $cleaned ) ? $cleaned : '' );
+	}
+
+	/**
+	 * Pick the first name that has both a first name and a surname.
+	 *
+	 * PagBank requires `customer.name` to carry both, so a cleaned name left
+	 * with one word yields to the next candidate. When none has two words the
+	 * first non-empty one is kept, as before.
+	 *
+	 * @param string[] $names Already sanitized names, in order of preference.
+	 */
+	public static function pick_pagbank_full_name( array $names ): string {
+		$names = array_values( array_filter( $names, static fn( $name ) => '' !== $name ) );
+
+		foreach ( $names as $name ) {
+			if ( str_contains( $name, ' ' ) ) {
+				return $name;
+			}
+		}
+
+		return $names[0] ?? '';
+	}
+
+	/**
+	 * Get the order's person name as sent to PagBank, falling back to the shipping name.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private static function get_order_person_name( WC_Order $order ): string {
+		return self::pick_pagbank_full_name(
+			array(
+				self::sanitize_pagbank_name( $order->get_formatted_billing_full_name() ),
+				self::sanitize_pagbank_name( $order->get_formatted_shipping_full_name() ),
+			)
+		);
+	}
+
+	/**
+	 * Get the card holder name as sent to PagBank.
+	 *
+	 * Falls back to the order's person name when nothing is left after cleaning,
+	 * since PagBank requires a holder on encrypted and 3DS charges.
+	 *
+	 * @param string   $holder Holder name typed in the card form or stored on the token.
+	 * @param WC_Order $order  Order.
+	 */
+	private static function get_card_holder_name( string $holder, WC_Order $order ): string {
+		$name = self::sanitize_pagbank_name( $holder );
+
+		return '' !== $name ? $name : self::get_order_person_name( $order );
 	}
 
 	/**
@@ -665,7 +729,7 @@ class ApiHelpers {
 								'line_2' => __( 'PagBank', 'pagbank-for-woocommerce' ),
 							),
 							'holder'            => array(
-								'name'    => self::sanitize_pagbank_name( $order->get_formatted_billing_full_name() ),
+								'name'    => self::get_order_person_name( $order ),
 								'tax_id'  => self::get_order_tax_id_api_data( $order ),
 								'email'   => self::sanitize_pagbank_email( $order->get_billing_email() ),
 								'address' => self::get_order_billing_address_api_data( $order ),
@@ -850,7 +914,7 @@ class ApiHelpers {
 		);
 
 		if ( $card_holder ) {
-			$data['charges'][0]['payment_method']['holder']['name'] = self::sanitize_pagbank_name( $card_holder );
+			$data['charges'][0]['payment_method']['holder']['name'] = self::get_card_holder_name( $card_holder, $order );
 		}
 
 		if ( null !== $transfer_of_interest_fee ) {
@@ -889,7 +953,7 @@ class ApiHelpers {
 			$data['charges'][0]['payment_method']['card'] = array(
 				'id' => $card_id,
 			);
-			$data['charges'][0]['payment_method']['holder']['name'] = self::sanitize_pagbank_name( $token->get_holder() );
+			$data['charges'][0]['payment_method']['holder']['name'] = self::get_card_holder_name( $token->get_holder(), $order );
 		}
 
 		if ( $cvv ) {
@@ -1002,7 +1066,7 @@ class ApiHelpers {
 							'id' => $payment_token->get_token(),
 						),
 						'holder'       => array(
-							'name'   => self::sanitize_pagbank_name( $payment_token->get_holder() ),
+							'name'   => self::get_card_holder_name( $payment_token->get_holder(), $renewal_order ),
 							'tax_id' => self::get_order_tax_id_api_data( $renewal_order ),
 						),
 					),

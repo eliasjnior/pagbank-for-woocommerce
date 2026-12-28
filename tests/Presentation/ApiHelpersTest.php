@@ -16,8 +16,8 @@ use PHPUnit\Framework\TestCase;
 class ApiHelpersTest extends TestCase {
 
 	/**
-	 * The sanitizer must replace any non-letter, non-digit, non-whitespace
-	 * character with a space, collapse repeats and trim the result.
+	 * Only letters, plus apostrophes and hyphens inside a word, reach PagBank;
+	 * whitespace is collapsed and trimmed.
 	 *
 	 * @dataProvider sanitize_name_provider
 	 */
@@ -28,21 +28,57 @@ class ApiHelpersTest extends TestCase {
 	public function sanitize_name_provider(): array {
 		return array(
 			'plain name unchanged'             => array( 'Maria Silva', 'Maria Silva' ),
+			'digits inside a word'             => array( 'Elias jiniid5', 'Elias jiniid' ),
+			'digits as a word'                 => array( 'Ana 2 Souza', 'Ana Souza' ),
+			'digits between letters'           => array( 'Jo4o Silva', 'Joo Silva' ),
 			'accents preserved'                => array( 'João Pereira de Açaí', 'João Pereira de Açaí' ),
 			'cedilla and tilde preserved'      => array( 'Conceição Cunha', 'Conceição Cunha' ),
+			'decomposed accents preserved'     => array( "Jose\u{0301} Silva", "Jose\u{0301} Silva" ),
+			'apostrophe preserved'             => array( "Joana D'Ávila", "Joana D'Ávila" ),
+			'typographic apostrophe'           => array( 'Liam O’Brien', "Liam O'Brien" ),
+			'hyphen preserved'                 => array( 'Ana Silva-Neto', 'Ana Silva-Neto' ),
+			'dangling hyphen and apostrophe'   => array( "Ana - Silva' -Neto", 'Ana Silva Neto' ),
+			'hyphen left by a removed digit'   => array( 'Ana Silva-2', 'Ana Silva' ),
 			'parens removed'                   => array( 'João (Tete) Silva', 'João Tete Silva' ),
 			'quotes removed'                   => array( '"Maria" Silva', 'Maria Silva' ),
-			'hash removed'                     => array( 'Bob #2', 'Bob 2' ),
-			'apostrophe removed'               => array( "D'Ávila", 'D Ávila' ),
-			'hyphen removed'                   => array( 'Silva-Neto', 'Silva Neto' ),
 			'semicolons and angle brackets'    => array( 'Bob; <DROP>', 'Bob DROP' ),
-			'pipes and braces'                 => array( 'Empresa | {teste}', 'Empresa teste' ),
-			'square brackets'                  => array( 'Maria & Cia [Ltda]', 'Maria Cia Ltda' ),
-			'collapses repeated whitespace'    => array( 'Ana    Silva', 'Ana Silva' ),
+			'square brackets and ampersand'    => array( 'Maria & Cia [Ltda]', 'Maria Cia Ltda' ),
+			'dots and commas'                  => array( 'Dr. Silva, Jr.', 'Dr Silva Jr' ),
+			'emoji removed'                    => array( 'Ana 😀 Silva', 'Ana Silva' ),
+			'collapses repeated whitespace'    => array( "Ana  \t Silva", 'Ana Silva' ),
 			'trims leading and trailing space' => array( '  Carlos  ', 'Carlos' ),
+			'only digits'                      => array( '12345', '' ),
 			'only forbidden chars'             => array( '!@#$%', '' ),
 			'empty string'                     => array( '', '' ),
-			'digits preserved'                 => array( 'Empresa 2024', 'Empresa 2024' ),
+		);
+	}
+
+	/**
+	 * Company names keep their digits ("3M do Brasil"); everything else still applies.
+	 */
+	public function test_sanitize_pagbank_name_keeps_digits_on_request(): void {
+		$this->assertSame( '3M do Brasil', ApiHelpers::sanitize_pagbank_name( '3M do Brasil', true ) );
+		$this->assertSame( 'Empresa 2024 Ltda', ApiHelpers::sanitize_pagbank_name( 'Empresa 2024 (Ltda.)', true ) );
+		$this->assertSame( 'Auto-Peças 99', ApiHelpers::sanitize_pagbank_name( 'Auto-Peças 99!', true ) );
+	}
+
+	/**
+	 * PagBank wants a first name and a surname, so a one-word name yields to the next candidate.
+	 *
+	 * @dataProvider pick_full_name_provider
+	 */
+	public function test_pick_pagbank_full_name( array $names, string $expected ): void {
+		$this->assertSame( $expected, ApiHelpers::pick_pagbank_full_name( $names ) );
+	}
+
+	public function pick_full_name_provider(): array {
+		return array(
+			'first full name wins'         => array( array( 'Maria Silva', 'Ana Souza' ), 'Maria Silva' ),
+			'single word yields'           => array( array( 'Maria', 'Maria Silva' ), 'Maria Silva' ),
+			'empty yields'                 => array( array( '', 'Ana Souza' ), 'Ana Souza' ),
+			'no full name keeps the first' => array( array( '', 'Maria', 'Ana' ), 'Maria' ),
+			'all empty'                    => array( array( '', '' ), '' ),
+			'no candidates'                => array( array(), '' ),
 		);
 	}
 
