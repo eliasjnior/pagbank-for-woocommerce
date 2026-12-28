@@ -233,7 +233,7 @@ class ApiHelpers {
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read-only; the checkout verifies its own nonce.
-		$submission_id = wc_clean( wp_unslash( $_POST[ self::SUBMISSION_ID_FIELD ] ) );
+		$submission_id = sanitize_text_field( wp_unslash( $_POST[ self::SUBMISSION_ID_FIELD ] ) );
 
 		return is_string( $submission_id ) && '' !== $submission_id ? $submission_id : null;
 	}
