@@ -781,10 +781,10 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$cart_contains_subscriptions = $this->cart_contains_subscription();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$payment_token = isset( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ? wc_clean( wp_unslash( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ) : null;
+		$payment_token = isset( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ) : null;
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$cvc = $cart_contains_subscriptions && isset( $_POST[ $this->card_field_prefix . '-card-cvc' ] ) ? wc_clean( wp_unslash( $_POST[ $this->card_field_prefix . '-card-cvc' ] ) ) : null;
+		$cvc = $cart_contains_subscriptions && isset( $_POST[ $this->card_field_prefix . '-card-cvc' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-cvc' ] ) ) : null;
 
 		$is_new_card = null === $payment_token || 'new' === $payment_token;
 
@@ -820,7 +820,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			}
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$card_bin          = wc_clean( wp_unslash( $_POST[ $this->card_field_prefix . '-card-bin' ] ) );
+			$card_bin          = sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-bin' ] ) );
 			$is_valid_card_bin = strlen( $card_bin ) === 6;
 			if ( ! $is_valid_card_bin ) {
 				wc_add_notice( __( 'Bin do cartão inválido. Por favor, contate o suporte.', 'pagbank-for-woocommerce' ), 'error' );
@@ -849,7 +849,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			}
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$installments = (int) wc_clean( wp_unslash( $_POST[ $this->card_field_prefix . '-installments' ] ) );
+			$installments = (int) sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-installments' ] ) );
 			if ( $installments > $this->maximum_installments || $installments < 1 ) {
 				wc_add_notice( __( 'A quantidade de parcelas é inválida.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
@@ -965,17 +965,17 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$order_contains_subscription = $this->order_contains_subscription( $order );
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$payment_token = isset( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ? wc_clean( wp_unslash( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ) : null;
+			$payment_token = isset( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ) : null;
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$encrypted_card = isset( $_POST[ $this->card_field_prefix . '-encrypted-card' ] ) ? wc_clean( wp_unslash( $_POST[ $this->card_field_prefix . '-encrypted-card' ] ) ) : null;
+			$encrypted_card = isset( $_POST[ $this->card_field_prefix . '-encrypted-card' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-encrypted-card' ] ) ) : null;
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$card_holder = isset( $_POST[ $this->card_field_prefix . '-card-holder' ] ) ? wc_clean( wp_unslash( $_POST[ $this->card_field_prefix . '-card-holder' ] ) ) : null;
+			$card_holder = isset( $_POST[ $this->card_field_prefix . '-card-holder' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-holder' ] ) ) : null;
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$card_bin = isset( $_POST[ $this->card_field_prefix . '-card-bin' ] ) ? wc_clean( wp_unslash( $_POST[ $this->card_field_prefix . '-card-bin' ] ) ) : null;
+			$card_bin = isset( $_POST[ $this->card_field_prefix . '-card-bin' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-bin' ] ) ) : null;
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$save_card_field = 'wc-' . $this->id . '-new-payment-method';
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$save_card_value = isset( $_POST[ $save_card_field ] ) ? wc_clean( wp_unslash( $_POST[ $save_card_field ] ) ) : '';
+			$save_card_value = isset( $_POST[ $save_card_field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $save_card_field ] ) ) : '';
 			$is_new_card     = $payment_token === null || $payment_token === 'new';
 			$save_card       = $is_new_card && ( $save_card_value === 'true' || $save_card_value === '1' );
 			// Debit cards have no installments.
@@ -984,15 +984,15 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			} else {
 				$installments_field = $this->card_field_prefix . '-installments';
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing
-				$installments_post = isset( $_POST[ $installments_field ] ) ? (int) wc_clean( wp_unslash( $_POST[ $installments_field ] ) ) : 1;
+				$installments_post = isset( $_POST[ $installments_field ] ) ? (int) sanitize_text_field( wp_unslash( $_POST[ $installments_field ] ) ) : 1;
 				$installments      = $order_contains_subscription ? 1 : $installments_post;
 			}
 			$cvc_field = $this->card_field_prefix . '-card-cvc';
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$cvc_post = isset( $_POST[ $cvc_field ] ) ? wc_clean( wp_unslash( $_POST[ $cvc_field ] ) ) : null;
+			$cvc_post = isset( $_POST[ $cvc_field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $cvc_field ] ) ) : null;
 			$cvc      = $order_contains_subscription ? $cvc_post : null;
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$threeds_id = isset( $_POST[ $this->card_field_prefix . '-threeds-id' ] ) ? wc_clean( wp_unslash( $_POST[ $this->card_field_prefix . '-threeds-id' ] ) ) : null;
+			$threeds_id = isset( $_POST[ $this->card_field_prefix . '-threeds-id' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-threeds-id' ] ) ) : null;
 
 			$transfer_of_interest_fee = null;
 
