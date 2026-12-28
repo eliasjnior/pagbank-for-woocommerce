@@ -17,8 +17,10 @@ use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\DeclineReasons;
+use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
+use PagBank_WooCommerce\Presentation\Wallets;
 use WC_Order;
 use WC_Payment_Gateway;
 use WP_Error;
@@ -84,13 +86,14 @@ class GooglePayPaymentGateway extends WC_Payment_Gateway {
 	 */
 	public function init_form_fields(): void {
 		$this->form_fields = array(
-			'enabled'         => array(
+			'enabled'                   => array(
 				'title'   => __( 'Enable/Disable', 'pagbank-for-woocommerce' ),
 				'type'    => 'checkbox',
 				'label'   => __( 'Enable Google Pay', 'pagbank-for-woocommerce' ),
 				'default' => 'no',
 			),
-			'environment'     => array(
+			'access'                    => GatewayAccess::get_form_field(),
+			'environment'               => array(
 				'title'       => __( 'Environment', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
 				'description' => __( 'This sets the sandbox or production environment.', 'pagbank-for-woocommerce' ),
@@ -101,26 +104,41 @@ class GooglePayPaymentGateway extends WC_Payment_Gateway {
 				),
 				'desc_tip'    => true,
 			),
-			'pagbank_connect' => array(
+			'pagbank_connect'           => array(
 				'title'       => __( 'PagBank account', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
 				'description' => __( 'Connect your PagBank account to accept payments.', 'pagbank-for-woocommerce' ),
 			),
-			'title'           => array(
+			'title'                     => array(
 				'title'       => __( 'Title', 'pagbank-for-woocommerce' ),
 				'type'        => 'text',
 				'description' => __( 'This controls the title the customer sees during checkout.', 'pagbank-for-woocommerce' ),
 				'default'     => __( 'Google Pay', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
-			'description'     => array(
+			'description'               => array(
 				'title'       => __( 'Description', 'pagbank-for-woocommerce' ),
 				'type'        => 'textarea',
 				'description' => __( 'This controls the description the customer sees during checkout.', 'pagbank-for-woocommerce' ),
 				'default'     => __( 'Pay quickly and securely with Google Pay.', 'pagbank-for-woocommerce' ),
 				'desc_tip'    => true,
 			),
-			'logs_enabled'    => array(
+			'merchant_id'               => array(
+				'title'       => __( 'Google merchant ID', 'pagbank-for-woocommerce' ),
+				'type'        => 'text',
+				'description' => __( 'Merchant ID shown in the Google Pay & Wallet Console. Required in production.', 'pagbank-for-woocommerce' ),
+				'default'     => '',
+				'desc_tip'    => true,
+			),
+			'device_authenticated_only' => array(
+				'title'       => __( 'Card authentication', 'pagbank-for-woocommerce' ),
+				'type'        => 'checkbox',
+				'label'       => __( 'Accept only cards authenticated by the device', 'pagbank-for-woocommerce' ),
+				'description' => __( 'Refuses cards that are only saved in the Google account, which are charged without authentication.', 'pagbank-for-woocommerce' ),
+				'default'     => 'no',
+				'desc_tip'    => true,
+			),
+			'logs_enabled'              => array(
 				'title'       => __( 'Debug logs', 'pagbank-for-woocommerce' ),
 				'type'        => 'checkbox',
 				'label'       => __( 'Enable logs', 'pagbank-for-woocommerce' ),
@@ -160,11 +178,9 @@ class GooglePayPaymentGateway extends WC_Payment_Gateway {
 		try {
 			$order = wc_get_order( $order_id );
 
-			// Get Google Pay token from POST data.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-			$google_pay_token = isset( $_POST['pagbank_google_pay-token'] ) ? sanitize_text_field( wp_unslash( $_POST['pagbank_google_pay-token'] ) ) : null;
+			$google_pay_token = Wallets::get_posted_token( 'pagbank_google_pay-token' );
 
-			if ( empty( $google_pay_token ) ) {
+			if ( null === $google_pay_token ) {
 				throw new Exception( __( 'The Google Pay token was not found. Please try again.', 'pagbank-for-woocommerce' ) );
 			}
 
@@ -282,8 +298,7 @@ class GooglePayPaymentGateway extends WC_Payment_Gateway {
 			return false;
 		}
 
-		// Google Pay is only available on Blocks checkout.
-		if ( ! Helpers::is_checkout_block() ) {
+		if ( ! Wallets::is_checkout_supported() ) {
 			return false;
 		}
 
@@ -298,11 +313,18 @@ class GooglePayPaymentGateway extends WC_Payment_Gateway {
 			return false;
 		}
 
-		if ( ! is_ssl() ) {
+		if ( ! is_ssl() || $this->lacks_merchant_id() ) {
 			return false;
 		}
 
 		return true;
+	}
+
+	/**
+	 * Whether the merchant ID Google demands in production is missing or malformed.
+	 */
+	private function lacks_merchant_id(): bool {
+		return 'production' === $this->environment && ! Wallets::is_valid_google_merchant_id( (string) $this->get_option( 'merchant_id' ) );
 	}
 
 	/**

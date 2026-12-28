@@ -19,7 +19,9 @@ export interface GooglePaySettings {
 	supports: string[];
 	environment: "TEST" | "PRODUCTION";
 	gateway_merchant_id: string | null;
+	merchant_id: string;
 	merchant_name: string;
+	allowed_auth_methods: google.payments.api.CardAuthMethod[];
 	messages: GooglePayMessages;
 }
 
@@ -30,7 +32,9 @@ const defaultSettings: GooglePaySettings = {
 	supports: [],
 	environment: "TEST",
 	gateway_merchant_id: null,
+	merchant_id: "",
 	merchant_name: "",
+	allowed_auth_methods: ["PAN_ONLY", "CRYPTOGRAM_3DS"],
 	messages: {
 		google_pay_not_available: "Google Pay is not available on this device or browser.",
 		payment_error: "There was an error processing the payment. Please try again.",

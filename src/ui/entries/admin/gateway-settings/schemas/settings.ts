@@ -122,8 +122,46 @@ export const boletoSettingsSchema = z
 // Pay with PagBank settings schema (same as base)
 export const payWithPagBankSettingsSchema = baseGatewaySettingsSchema;
 
-// Google Pay settings schema (same as base)
-export const googlePaySettingsSchema = baseGatewaySettingsSchema;
+// Google Pay settings schema
+export const googlePaySettingsSchema = z
+	.object({
+		enabled: yesNoSchema,
+		environment: environmentSchema,
+		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
+		description: optionalString,
+		logs_enabled: yesNoSchema,
+		access: accessSchema,
+		merchant_id: z.string().trim().catch(""),
+		device_authenticated_only: yesNoSchema,
+	})
+	.passthrough()
+	.superRefine(({ enabled, environment, merchant_id }, context) => {
+		const addError = (message: string) =>
+			context.addIssue({ code: "custom", path: ["merchant_id"], message });
+
+		if (merchant_id.startsWith("ACCO_")) {
+			addError(
+				__(
+					"This is your PagBank account ID, which the plugin already uses. Enter the merchant ID issued by Google.",
+					"pagbank-for-woocommerce",
+				),
+			);
+		} else if (merchant_id && !/^[A-Za-z0-9]{10,}$/.test(merchant_id)) {
+			addError(
+				__(
+					"Invalid merchant ID. Copy it from the Google Pay & Wallet Console: it has only letters and numbers.",
+					"pagbank-for-woocommerce",
+				),
+			);
+		} else if (!merchant_id && enabled === "yes" && environment === "production") {
+			addError(
+				__(
+					"The Google merchant ID is required to enable Google Pay in production.",
+					"pagbank-for-woocommerce",
+				),
+			);
+		}
+	});
 
 // Apple Pay settings schema (same as base)
 export const applePaySettingsSchema = baseGatewaySettingsSchema;
