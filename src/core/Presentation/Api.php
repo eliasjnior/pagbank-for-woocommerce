@@ -733,6 +733,89 @@ class Api {
 	}
 
 	/**
+	 * Create the certificate signing request of the Apple Pay payment processing certificate.
+	 *
+	 * PagBank generates a new key on every call.
+	 *
+	 * @return string|WP_Error The request, in PEM.
+	 */
+	public function create_apple_pay_csr() {
+		$csr = $this->post_apple_pay( 'wallets/apple-pay/csr', 'application/json' );
+
+		if ( is_wp_error( $csr ) ) {
+			return $csr;
+		}
+
+		if ( 0 !== strpos( trim( $csr ), '-----BEGIN CERTIFICATE REQUEST-----' ) ) {
+			return new WP_Error( 'pagbank_apple_pay_csr_invalid', 'unexpected response' );
+		}
+
+		return $csr;
+	}
+
+	/**
+	 * Send the Apple Pay payment processing certificate.
+	 *
+	 * @param string $certificate Contents of the .cer file.
+	 *
+	 * @return string|WP_Error The response body.
+	 */
+	public function upload_apple_pay_certificate( string $certificate ) {
+		$boundary = wp_generate_password( 24, false );
+		$body     = "--{$boundary}\r\n"
+			. "Content-Disposition: form-data; name=\"cer\"; filename=\"apple_pay.cer\"\r\n"
+			. "Content-Type: application/pkix-cert\r\n\r\n"
+			. $certificate . "\r\n--{$boundary}--\r\n";
+
+		return $this->post_apple_pay( 'wallets/apple-pay/cer', 'multipart/form-data; boundary=' . $boundary, $body );
+	}
+
+	/**
+	 * Post to an Apple Pay certificate endpoint.
+	 *
+	 * @param string $path         Endpoint path.
+	 * @param string $content_type Content type.
+	 * @param string $body         Request body.
+	 *
+	 * @return string|WP_Error The response body.
+	 */
+	private function post_apple_pay( string $path, string $content_type, string $body = '' ) {
+		$url     = $this->get_api_url( $path );
+		$headers = array(
+			'Authorization' => $this->connect->get_access_token(),
+			'Content-Type'  => $content_type,
+		);
+
+		$this->log_api_request( 'POST', $url, null, $headers );
+
+		$response = $this->request(
+			$url,
+			array(
+				'method'  => 'POST',
+				'headers' => $headers,
+				'body'    => $body,
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			$this->log_api_request_error( $response );
+
+			return $response;
+		}
+
+		$response_code = wp_remote_retrieve_response_code( $response );
+		$response_body = wp_remote_retrieve_body( $response );
+
+		$this->log_api_response( $response_code, $response_body );
+
+		if ( ! $this->is_success_response_code( $response_code ) ) {
+			return new WP_Error( 'pagbank_apple_pay_request_failed', 'HTTP ' . $response_code );
+		}
+
+		return $response_body;
+	}
+
+	/**
 	 * Get public key.
 	 *
 	 * @param string|null $access_token The access token.
@@ -813,13 +896,13 @@ class Api {
 			'url'    => $url,
 		);
 
+		$safe_log = false !== Helpers::get_constant_value( 'PAGBANK_SAFE_REQUEST_LOG' );
+
 		if ( null !== $body ) {
-			$context['body'] = $body;
+			$context['body'] = $safe_log && is_array( $body ) ? Wallets::mask_keys( $body ) : $body;
 		}
 
 		if ( ! empty( $headers ) ) {
-			$safe_log = false !== Helpers::get_constant_value( 'PAGBANK_SAFE_REQUEST_LOG' );
-
 			if ( $safe_log && isset( $headers['Authorization'] ) ) {
 				$headers['Authorization'] = $this->mask_authorization_header( (string) $headers['Authorization'] );
 			}

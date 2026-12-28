@@ -15,10 +15,13 @@ use Exception;
 use PagBank_WooCommerce\Gateways\Traits\ReactSettingsTrait;
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
+use PagBank_WooCommerce\Presentation\ApplePaySetup;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\DeclineReasons;
+use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
+use PagBank_WooCommerce\Presentation\Wallets;
 use WC_Order;
 use WC_Payment_Gateway;
 use WP_Error;
@@ -90,6 +93,7 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 				'label'   => __( 'Enable Apple Pay', 'pagbank-for-woocommerce' ),
 				'default' => 'no',
 			),
+			'access'          => GatewayAccess::get_form_field(),
 			'environment'     => array(
 				'title'       => __( 'Environment', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',
@@ -160,11 +164,9 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 		try {
 			$order = wc_get_order( $order_id );
 
-			// Get Apple Pay token from POST data.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-			$apple_pay_token = isset( $_POST['pagbank_apple_pay-token'] ) ? sanitize_text_field( wp_unslash( $_POST['pagbank_apple_pay-token'] ) ) : null;
+			$apple_pay_token = Wallets::get_posted_token( 'pagbank_apple_pay-token' );
 
-			if ( empty( $apple_pay_token ) ) {
+			if ( null === $apple_pay_token ) {
 				throw new Exception( __( 'The Apple Pay token was not found. Please try again.', 'pagbank-for-woocommerce' ) );
 			}
 
@@ -267,9 +269,7 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 	 * Check if gateway needs setup.
 	 */
 	public function needs_setup(): bool {
-		$is_connected = (bool) $this->connect->get_data();
-
-		return ! $is_connected;
+		return ! $this->connect->get_data() || $this->get_setup_problems();
 	}
 
 	/**
@@ -282,8 +282,7 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 			return false;
 		}
 
-		// Apple Pay is only available on Blocks checkout.
-		if ( ! Helpers::is_checkout_block() ) {
+		if ( ! Wallets::is_checkout_supported() ) {
 			return false;
 		}
 
@@ -302,7 +301,16 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 			return false;
 		}
 
-		return true;
+		return ! $this->get_setup_problems();
+	}
+
+	/**
+	 * What is missing in the Apple certificates.
+	 *
+	 * @return array<string>
+	 */
+	private function get_setup_problems(): array {
+		return ApplePaySetup::get_problems( ApplePaySetup::get( $this->environment ), $this->get_gateway_merchant_id(), time() );
 	}
 
 	/**
@@ -329,6 +337,10 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 
 		if ( ! is_ssl() ) {
 			$errors[] = '- ' . __( 'The store must use HTTPS (SSL) to accept Apple Pay payments.', 'pagbank-for-woocommerce' );
+		}
+
+		foreach ( $this->get_setup_problems() as $problem ) {
+			$errors[] = '- ' . $problem;
 		}
 
 		if ( $errors ) {
