@@ -30,6 +30,7 @@ use PagBank_WooCommerce\Presentation\AdminOrderFields;
 use PagBank_WooCommerce\Presentation\Blocks\BlocksPaymentMethods;
 use PagBank_WooCommerce\Presentation\Blocks\CheckoutBlocksFields;
 use PagBank_WooCommerce\Presentation\ConnectAjaxApi;
+use PagBank_WooCommerce\Presentation\ConnectHealth;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\Hooks;
 use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
@@ -65,6 +66,8 @@ add_action(
 		require_once $autoload_filepath;
 	}
 
+	register_deactivation_hook( __FILE__, array( ConnectHealth::class, 'unschedule_check' ) );
+
 	if ( ! Helpers::is_woocommerce_activated() ) {
 		return;
 	}
@@ -72,6 +75,7 @@ add_action(
 	PaymentGateways::get_instance();
 	Hooks::get_instance();
 	ConnectAjaxApi::get_instance();
+	ConnectHealth::get_instance();
 	WebhookHandler::get_instance();
 	OrderStatusApi::get_instance();
 	SettingsApi::get_instance();

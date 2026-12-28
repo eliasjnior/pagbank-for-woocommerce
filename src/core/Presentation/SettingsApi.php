@@ -117,11 +117,14 @@ class SettingsApi {
 			'environment'    => $environment,
 			'scopes'         => array(),
 			'missing_scopes' => array(),
+			'expires_at'     => null,
+			'health'         => ConnectHealth::get_status( $environment ),
 		);
 
 		if ( $data ) {
 			$response_data['connected']  = true;
 			$response_data['account_id'] = $data['account_id'] ?? null;
+			$response_data['expires_at'] = gmdate( 'c', Connect::parse_expiration_date( (string) ( $data['expiration_date'] ?? '' ) ) );
 
 			// Get current scopes and check for missing ones.
 			$current_scopes                  = ! empty( $data['scope'] ) ? explode( ' ', $data['scope'] ) : array();
@@ -142,6 +145,7 @@ class SettingsApi {
 		$option_key  = 'woocommerce_pagbank_connect_data_' . $environment;
 
 		delete_option( $option_key );
+		ConnectHealth::clear( $environment );
 
 		return new WP_REST_Response(
 			array(

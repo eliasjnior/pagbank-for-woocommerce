@@ -160,6 +160,8 @@ src/
 2. **Singleton Pattern**: Presentation layer classes use `get_instance()` static method for initialization
 
 3. **API Integration**: `Api.php` handles all PagBank API communication with OAuth2 token management
+   - `Connect::get_data()` refreshes the token in its last 30 days (on demand and from the daily `pagbank_woocommerce_connect_health_check` cron), under a lock because PagBank invalidates a refresh token once used. It never throws; an expired token returns null, which makes every gateway unavailable
+   - `ConnectHealth` records refresh failures per environment (`woocommerce_pagbank_connect_health_{env}`), classified as transient (network, 408/429, 5xx; retried after 15 min) or definitive (other 4xx, `invalid_grant`; retried daily), and emails `admin_email` once per incident level plus an admin notice and a Connect UI warning. `Connect::save()` (reconnect or successful refresh) clears it
 
 4. **Webhook Processing**: `WebhookHandler.php` processes payment status updates from PagBank
 
