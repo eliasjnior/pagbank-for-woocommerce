@@ -2077,11 +2077,6 @@ msgid "Identifier"
 msgstr "Identificador"
 
 #: src/templates/my-account/legacy/dokan-payment-settings.php
-#: src/templates/my-account/legacy/wcfm-payment-settings.php
-msgid "Fill in with my PagBank login"
-msgstr "Preencher com o meu login PagBank"
-
-#: src/templates/my-account/legacy/dokan-payment-settings.php
 msgid "The account that receives your share of each sale, directly in PagBank. Without it, your products cannot be purchased."
 msgstr "Conta que recebe a sua parte das vendas, direto no PagBank. Sem ela, os seus produtos não podem ser comprados."
 
@@ -2089,6 +2084,35 @@ msgstr "Conta que recebe a sua parte das vendas, direto no PagBank. Sem ela, os 
 #: src/templates/my-account/legacy/wcfm-payment-settings.php
 msgid "Click here to open the Marketplace Identifier page."
 msgstr "Clique aqui para acessar a página do Identificador para Marketplace."
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "Connect your PagBank account"
+msgstr "Conecte sua conta PagBank"
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "PagBank account connected"
+msgstr "Conta PagBank conectada"
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "Log in to PagBank and we fill in the identifier for you. Your password stays with PagBank."
+msgstr "Entre no PagBank e nós preenchemos o identificador para você. Sua senha fica só com o PagBank."
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "Your share of each sale goes to"
+msgstr "Sua parte de cada venda vai para"
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "Connect with PagBank"
+msgstr "Conectar com PagBank"
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgctxt "followed by the PagBank logo"
+msgid "Connect with"
+msgstr "Conectar com"
+
+#: src/templates/my-account/legacy/vendor-connect.php
+msgid "or type the identifier"
+msgstr "ou digite o identificador"
 
 #: src/templates/my-account/legacy/wcfm-payment-settings.php
 msgid "PagBank Marketplace"

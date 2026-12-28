@@ -14,6 +14,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <div class="dokan-form-group">
 	<div class="dokan-w8">
+		<?php
+		if ( ! empty( $connect_available ) ) {
+			wc_get_template(
+				'my-account/legacy/vendor-connect.php',
+				array(
+					'target'     => 'pagbank_account_id',
+					'account_id' => $account_id,
+				),
+				'woocommerce/pagbank/',
+				PAGBANK_WOOCOMMERCE_TEMPLATES_PATH
+			);
+		}
+		?>
 		<div class="dokan-input-group">
 			<span class="dokan-input-group-addon"><?php esc_html_e( 'Identifier', 'pagbank-for-woocommerce' ); ?></span>
 			<label class="screen-reader-text" for="pagbank_account_id"><?php esc_html_e( 'PagBank account identifier', 'pagbank-for-woocommerce' ); ?></label>
@@ -29,14 +42,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 				placeholder="ACCO_XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
 			>
 		</div>
-		<?php if ( ! empty( $connect_available ) ) : ?>
-			<p>
-				<button type="button" class="dokan-btn dokan-btn-default pagbank-vendor-connect" data-target="pagbank_account_id">
-					<?php esc_html_e( 'Fill in with my PagBank login', 'pagbank-for-woocommerce' ); ?>
-				</button>
-				<span class="pagbank-vendor-connect-status" role="status"></span>
-			</p>
-		<?php endif; ?>
 		<input type="hidden" name="dokan_update_payment_settings">
 		<p class="help-block">
 			<?php esc_html_e( 'The account that receives your share of each sale, directly in PagBank. Without it, your products cannot be purchased.', 'pagbank-for-woocommerce' ); ?>

@@ -1,5 +1,5 @@
 /**
- * "Fill in with my PagBank login" button of the Dokan and WCFM vendor payment settings.
+ * "Connect with PagBank" card of the Dokan and WCFM vendor payment settings.
  *
  * Opens PagBank's authorization in a popup. PagBank's login page cuts the popup off from this
  * window, so the callback keeps the result on the server and this page polls for it, then shows
@@ -56,13 +56,17 @@ const getJson = async <T>(url: string): Promise<{ success?: boolean; data?: T }>
 };
 
 const connect = async (button: HTMLButtonElement, settings: VendorConnectConfig): Promise<void> => {
-	const status = button.parentElement?.querySelector<HTMLElement>(
-		".pagbank-vendor-connect-status",
-	);
+	const card = button.closest<HTMLElement>(".pagbank-vc");
+	const status = card?.querySelector<HTMLElement>(".pagbank-vendor-connect-status");
 	const field = document.getElementById(button.dataset.target ?? "") as HTMLInputElement | null;
-	const setStatus = (text: string): void => {
+	const initialState = card?.dataset.state ?? "idle";
+	const setStatus = (text: string, state: string): void => {
 		if (status) {
 			status.textContent = text;
+		}
+
+		if (card) {
+			card.dataset.state = state;
 		}
 	};
 
@@ -70,16 +74,16 @@ const connect = async (button: HTMLButtonElement, settings: VendorConnectConfig)
 	const popup = openPopup();
 
 	if (!popup) {
-		setStatus(settings.i18n.popupBlocked);
+		setStatus(settings.i18n.popupBlocked, "error");
 		return;
 	}
 
 	button.disabled = true;
-	setStatus(settings.i18n.connecting);
+	setStatus(settings.i18n.connecting, "waiting");
 
-	const finish = (text: string): void => {
+	const finish = (text: string, state: string): void => {
 		button.disabled = false;
-		setStatus(text);
+		setStatus(text, state);
 	};
 
 	try {
@@ -92,7 +96,7 @@ const connect = async (button: HTMLButtonElement, settings: VendorConnectConfig)
 		popup.location.href = body.data.url;
 	} catch {
 		popup.close();
-		finish(settings.i18n.error);
+		finish(settings.i18n.error, "error");
 		return;
 	}
 
@@ -114,20 +118,26 @@ const connect = async (button: HTMLButtonElement, settings: VendorConnectConfig)
 		}
 
 		if (result.success && result.account_id) {
+			const accountId = card?.querySelector<HTMLElement>(".pagbank-vc__account-id");
+
+			if (accountId) {
+				accountId.textContent = result.account_id;
+			}
+
 			if (field) {
 				field.value = result.account_id;
 				field.dispatchEvent(new Event("change", { bubbles: true }));
 			}
 
-			finish(settings.i18n.connected);
+			finish(settings.i18n.connected, "connected");
 		} else {
-			finish(result.error ?? settings.i18n.error);
+			finish(result.error ?? settings.i18n.error, "error");
 		}
 
 		return;
 	}
 
-	finish("");
+	finish("", initialState);
 };
 
 if (config) {

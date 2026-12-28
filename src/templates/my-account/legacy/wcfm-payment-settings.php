@@ -26,6 +26,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<div class="wcfm_clearfix"></div>
 <?php endif; ?>
 <div class="form-field">
+	<?php if ( ! empty( $connect_available ) ) : ?>
+		<div class="wcfm_ele pagbank-vc-wrapper">
+			<?php
+			wc_get_template(
+				'my-account/legacy/vendor-connect.php',
+				array(
+					'target'     => 'pagbank_account_id',
+					'account_id' => $account_id,
+				),
+				'woocommerce/pagbank/',
+				PAGBANK_WOOCOMMERCE_TEMPLATES_PATH
+			);
+			?>
+		</div>
+	<?php endif; ?>
 	<p class="wcfm_title wcfm_ele"><strong><?php esc_html_e( 'Account identifier', 'pagbank-for-woocommerce' ); ?></strong></p>
 	<label class="screen-reader-text" for="pagbank_account_id"><?php esc_html_e( 'Account identifier', 'pagbank-for-woocommerce' ); ?></label>
 	<input
@@ -37,15 +52,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 		placeholder="ACCO_00000000-0000-0000-0000-000000000000"
 		autocomplete="off"
 	>
-	<?php if ( ! empty( $connect_available ) ) : ?>
-		<p class="wcfm_title wcfm_ele"></p>
-		<p class="wcfm_ele">
-			<button type="button" class="wcfm_submit_button pagbank-vendor-connect" data-target="pagbank_account_id">
-				<?php esc_html_e( 'Fill in with my PagBank login', 'pagbank-for-woocommerce' ); ?>
-			</button>
-			<span class="pagbank-vendor-connect-status" role="status"></span>
-		</p>
-	<?php endif; ?>
 	<p class="wcfm_desc">
 		<a href="https://minhaconta.pagbank.com.br/venda-online/integracoes/identificador-de-marketplace" target="_blank" rel="noopener">
 			<?php esc_html_e( 'Click here to open the Marketplace Identifier page.', 'pagbank-for-woocommerce' ); ?>
