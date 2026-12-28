@@ -80,6 +80,7 @@ final class DebitCardBlocksSupport extends AbstractPaymentMethodType {
 				'react-jsx-runtime',
 				'wc-blocks-registry',
 				'wc-settings',
+				'wp-api-fetch',
 				'wp-html-entities',
 				'wp-element',
 				'pagbank-sdk',
