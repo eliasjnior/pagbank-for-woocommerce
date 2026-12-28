@@ -42,6 +42,8 @@ Access the development site at http://wordpress.localhost (`wordpress` / `wordpr
 
 A worktree's stack never starts on its own (`wt switch --create` only copies the dependencies and reserves the ports). Start it only when the task needs WordPress: `pnpm run setup` the first time, which ends with `Setup complete: <url>`, and `docker compose up -d --wait` after that. Run `docker compose stop` when you are done, so stacks don't pile up. Unit tests, linting and builds need no stack. PHP notices and errors land in `logs/debug.log`, and e-mails in Mailpit.
 
+`wp/` and `logs/` are written by the containers as `www-data` and `root`, so the host user cannot delete them. To delete a worktree, run `scripts/worktree-remove.sh` first (stack down, volume dropped, both folders removed through a throwaway container); Worktrunk's `pre-remove` and Orca's `archive` hook in `orca.yaml` already do.
+
 ### Build & Development
 ```bash
 # Build production bundle (runs composer install --no-dev first)

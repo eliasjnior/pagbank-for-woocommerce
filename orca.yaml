@@ -1,0 +1,3 @@
+# Orca worktree settings (https://www.onorca.dev).
+scripts:
+  archive: bash scripts/worktree-remove.sh

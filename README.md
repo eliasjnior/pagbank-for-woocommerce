@@ -81,7 +81,9 @@ With [Worktrunk](https://worktrunk.dev), `.config/wt.toml` prepares each worktre
 - `wt switch --create feat/my-branch` copies `node_modules/`, `vendor/` and `certs/` from the main checkout (`.worktreeinclude`) and reserves the ports; it starts nothing
 - `wt list` shows each worktree's WordPress URL in its `url` column, dimmed while the stack is stopped
 - `wt links` lists every worktree's WordPress, phpMyAdmin and Mailpit links and its webhook URL
-- `wt remove` stops the stack and deletes its database volume
+- `wt remove` stops the stack and deletes its database volume, `wp/` and `logs/`
+
+The containers write `wp/` as `www-data` and `logs/` as `root`, so a plain `rm` or a worktree manager cannot delete a worktree that ever ran its stack. `scripts/worktree-remove.sh` stops the stack, drops its database volume and deletes both folders through a throwaway container. Worktrunk's `pre-remove` and Orca's `archive` hook (`orca.yaml`) run it; with anything else, run it before deleting the worktree.
 
 Approve the project commands once with `wt config approvals add`, so worktrees created without a terminal, such as by an AI agent, run them too. Without Worktrunk, run `pnpm install` in the new worktree; `pnpm run setup` reserves the ports itself.
 
