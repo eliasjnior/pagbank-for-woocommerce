@@ -202,8 +202,10 @@ export const Content = ({
 				</p>
 			)}
 			<p className="pagbank-google-pay-instruction">
-				Ao clicar em "Finalizar compra", você será redirecionado para autorizar o pagamento
-				com o Google Pay.
+				{__(
+					"When you place the order, you will be redirected to authorize the payment with Google Pay.",
+					"pagbank-for-woocommerce",
+				)}
 			</p>
 		</div>
 	);

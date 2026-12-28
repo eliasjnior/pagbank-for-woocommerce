@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Portuguese (Brazil)\n"
 "Last-Translator: PagBank\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-28T04:39:40+00:00\n"
+"PO-Revision-Date: 2026-12-28T04:41:08+00:00\n"
 "POT-Creation-Date: 2026-12-28T03:50:58+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "Project-Id-Version: PagBank for WooCommerce 2.1.0\n"
@@ -1732,6 +1732,10 @@ msgstr "Descartar alterações"
 msgid "Payment cancelled by the user."
 msgstr "Pagamento cancelado pelo usuário."
 
+#: dist/public/blocks/checkout-apple-pay.js
+msgid "When you place the order, you will be redirected to authorize the payment with Apple Pay."
+msgstr "Ao finalizar o pedido, você será redirecionado para autorizar o pagamento com o Apple Pay."
+
 #: dist/public/blocks/checkout-credit-card.js
 #: dist/public/blocks/checkout-debit-card.js
 msgid "Cardholder name"
@@ -1746,6 +1750,10 @@ msgstr "Validade"
 #: dist/public/blocks/checkout-debit-card.js
 msgid "MM/YY"
 msgstr "MM/AA"
+
+#: dist/public/blocks/checkout-google-pay.js
+msgid "When you place the order, you will be redirected to authorize the payment with Google Pay."
+msgstr "Ao finalizar o pedido, você será redirecionado para autorizar o pagamento com o Google Pay."
 
 #: dist/public/order-received/payment-instructions.js
 msgid "Copied!"

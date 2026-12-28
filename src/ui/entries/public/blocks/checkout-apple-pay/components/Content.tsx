@@ -235,8 +235,10 @@ export const Content = ({
 				</p>
 			)}
 			<p className="pagbank-apple-pay-instruction">
-				Ao clicar em "Finalizar compra", você será redirecionado para autorizar o pagamento
-				com o Apple Pay.
+				{__(
+					"When you place the order, you will be redirected to authorize the payment with Apple Pay.",
+					"pagbank-for-woocommerce",
+				)}
 			</p>
 		</div>
 	);
