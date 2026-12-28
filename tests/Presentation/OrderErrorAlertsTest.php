@@ -1,0 +1,184 @@
+<?php
+/**
+ * OrderErrorAlerts tests.
+ *
+ * @package PagBank_WooCommerce
+ */
+
+use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Class OrderErrorAlertsTest.
+ */
+class OrderErrorAlertsTest extends TestCase {
+
+	private const NOW = 1800000000;
+	private const DAY = 86400;
+
+	/**
+	 * Build a PagBank error body.
+	 *
+	 * @param array ...$messages Error messages.
+	 */
+	private function body( array ...$messages ): array {
+		return array( 'error_messages' => $messages );
+	}
+
+	/**
+	 * The missing Pix key from a real sandbox response.
+	 */
+	public function test_classifies_missing_pix_key(): void {
+		$errors = OrderErrorAlerts::parse_errors(
+			$this->body(
+				array(
+					'code'           => '40010',
+					'error'          => 'PIX_KEY_NOT_FOUND',
+					'description'    => 'Pix key was not found for pix payment method',
+					'parameter_name' => 'charges[0].payment_method.type',
+				)
+			)
+		);
+
+		$this->assertSame( OrderErrorAlerts::KEY_PIX_KEY_NOT_FOUND, OrderErrorAlerts::classify( 400, $errors ) );
+		$this->assertSame(
+			'Pix key was not found for pix payment method (code 40010, PIX_KEY_NOT_FOUND, field charges[0].payment_method.type); HTTP 400',
+			OrderErrorAlerts::describe_errors( 400, $errors )
+		);
+	}
+
+	/**
+	 * Charge errors carry the identifier in the description.
+	 */
+	public function test_classifies_missing_pix_key_by_description(): void {
+		$errors = OrderErrorAlerts::parse_errors( $this->body( array( 'description' => 'pix_key_not_found' ) ) );
+
+		$this->assertSame( OrderErrorAlerts::KEY_PIX_KEY_NOT_FOUND, OrderErrorAlerts::classify( 400, $errors ) );
+	}
+
+	/**
+	 * Split errors, by identifier or by the rejected field.
+	 */
+	public function test_classifies_split_errors(): void {
+		$this->assertSame( OrderErrorAlerts::KEY_SPLIT, OrderErrorAlerts::classify( 400, OrderErrorAlerts::parse_errors( $this->body( array( 'error' => 'account_inactive' ) ) ) ) );
+		$this->assertSame(
+			OrderErrorAlerts::KEY_SPLIT,
+			OrderErrorAlerts::classify( 404, OrderErrorAlerts::parse_errors( $this->body( array( 'error' => 'invalid_id', 'parameter_name' => 'receivers.account.id' ) ) ) )
+		);
+		$this->assertSame(
+			OrderErrorAlerts::KEY_SPLIT,
+			OrderErrorAlerts::classify( 403, OrderErrorAlerts::parse_errors( $this->body( array( 'error' => 'forbidden', 'parameter_name' => 'splits.receivers' ) ) ) )
+		);
+	}
+
+	/**
+	 * Credential and permission failures need the admin whatever the body says.
+	 */
+	public function test_classifies_by_http_status(): void {
+		$this->assertSame( OrderErrorAlerts::KEY_UNAUTHORIZED, OrderErrorAlerts::classify( 401, array() ) );
+		$this->assertSame( OrderErrorAlerts::KEY_FORBIDDEN, OrderErrorAlerts::classify( 403, OrderErrorAlerts::parse_errors( $this->body( array( 'error' => 'forbidden' ) ) ) ) );
+	}
+
+	/**
+	 * Customer data errors and transient errors are not admin alerts.
+	 */
+	public function test_leaves_other_errors_alone(): void {
+		$tax_id = OrderErrorAlerts::parse_errors( $this->body( array( 'code' => '40002', 'error' => 'invalid_parameter', 'parameter_name' => 'customer.tax_id' ) ) );
+
+		$this->assertNull( OrderErrorAlerts::classify( 400, $tax_id ) );
+		$this->assertNull( OrderErrorAlerts::classify( 400, OrderErrorAlerts::parse_errors( $this->body( array( 'code' => '40004', 'error' => 'rate_limit' ) ) ) ) );
+		$this->assertNull( OrderErrorAlerts::classify( 500, array() ) );
+		$this->assertNull( OrderErrorAlerts::classify( null, array() ) );
+	}
+
+	/**
+	 * Malformed bodies parse to nothing.
+	 */
+	public function test_parses_malformed_bodies(): void {
+		$this->assertSame( array(), OrderErrorAlerts::parse_errors( null ) );
+		$this->assertSame( array(), OrderErrorAlerts::parse_errors( 'error' ) );
+		$this->assertSame( array(), OrderErrorAlerts::parse_errors( array( 'error_messages' => 'x' ) ) );
+		$this->assertSame( array(), OrderErrorAlerts::parse_errors( array( 'error_messages' => array( 'x' ) ) ) );
+	}
+
+	/**
+	 * The customer is told what to fix when the field is theirs.
+	 */
+	public function test_customer_fixable_messages(): void {
+		$message = static function ( string $parameter ): ?string {
+			return OrderErrorAlerts::get_customer_fixable_message( OrderErrorAlerts::parse_errors( array( 'error_messages' => array( array( 'error' => 'invalid_parameter', 'parameter_name' => $parameter ) ) ) ) );
+		};
+
+		$this->assertStringContainsString( 'CPF/CNPJ', $message( 'customer.tax_id' ) );
+		$this->assertStringContainsString( 'CPF/CNPJ', $message( 'charges[0].payment_method.boleto.holder.tax_id' ) );
+		$this->assertStringContainsString( 'e-mail provided', $message( 'customer.email' ) );
+		$this->assertStringContainsString( 'phone number', $message( 'customer.phones[0].number' ) );
+		$this->assertStringContainsString( 'cardholder name', $message( 'charges[0].payment_method.card.holder.name' ) );
+		$this->assertStringContainsString( 'name provided', $message( 'customer.name' ) );
+		$this->assertStringContainsString( 'address provided', $message( 'shipping.address.postal_code' ) );
+		$this->assertNull( $message( 'charges[0].amount.value' ) );
+		$this->assertNull( OrderErrorAlerts::get_customer_fixable_message( array() ) );
+	}
+
+	/**
+	 * Occurrences accumulate while the alert is live and start over after it lapses.
+	 */
+	public function test_merge_alert(): void {
+		$first = OrderErrorAlerts::merge_alert( null, 'pagbank_pix', 'x', 10, self::NOW );
+
+		$this->assertSame( 1, $first['count'] );
+		$this->assertSame( self::NOW, $first['first_at'] );
+		$this->assertSame( 0, $first['notified_at'] );
+
+		$first['notified_at'] = self::NOW;
+		$second               = OrderErrorAlerts::merge_alert( $first, 'pagbank_pix', 'y', 11, self::NOW + 60 );
+
+		$this->assertSame( 2, $second['count'] );
+		$this->assertSame( self::NOW, $second['first_at'] );
+		$this->assertSame( self::NOW, $second['notified_at'] );
+		$this->assertSame( 11, $second['order_id'] );
+		$this->assertSame( 'y', $second['details'] );
+
+		$lapsed = OrderErrorAlerts::merge_alert( $second, 'pagbank_pix', 'z', 12, self::NOW + 8 * self::DAY );
+
+		$this->assertSame( 1, $lapsed['count'] );
+		$this->assertSame( 0, $lapsed['notified_at'] );
+	}
+
+	/**
+	 * The admin is emailed right away, then at most daily while it keeps failing.
+	 */
+	public function test_should_notify(): void {
+		$alert = OrderErrorAlerts::merge_alert( null, 'pagbank_pix', 'x', 10, self::NOW );
+
+		$this->assertTrue( OrderErrorAlerts::should_notify( $alert, self::NOW ) );
+
+		$alert['notified_at'] = self::NOW;
+
+		$this->assertFalse( OrderErrorAlerts::should_notify( $alert, self::NOW + self::DAY - 1 ) );
+		$this->assertTrue( OrderErrorAlerts::should_notify( $alert, self::NOW + self::DAY ) );
+	}
+
+	/**
+	 * Alerts lapse after a week without occurrences.
+	 */
+	public function test_is_active(): void {
+		$alert = array( 'last_at' => self::NOW );
+
+		$this->assertTrue( OrderErrorAlerts::is_active( $alert, self::NOW + 7 * self::DAY - 1 ) );
+		$this->assertFalse( OrderErrorAlerts::is_active( $alert, self::NOW + 7 * self::DAY ) );
+	}
+
+	/**
+	 * A success clears its own gateway's alerts, and credential alerts from any gateway, in the same environment only.
+	 */
+	public function test_is_resolved_by(): void {
+		$pix = array( 'gateway' => 'pagbank_pix' );
+
+		$this->assertTrue( OrderErrorAlerts::is_resolved_by( 'production:pix_key_not_found', $pix, 'production', 'pagbank_pix' ) );
+		$this->assertFalse( OrderErrorAlerts::is_resolved_by( 'production:pix_key_not_found', $pix, 'production', 'pagbank_boleto' ) );
+		$this->assertFalse( OrderErrorAlerts::is_resolved_by( 'production:pix_key_not_found', $pix, 'sandbox', 'pagbank_pix' ) );
+		$this->assertTrue( OrderErrorAlerts::is_resolved_by( 'production:unauthorized', $pix, 'production', 'pagbank_boleto' ) );
+		$this->assertFalse( OrderErrorAlerts::is_resolved_by( 'sandbox:unauthorized', $pix, 'production', 'pagbank_boleto' ) );
+	}
+}

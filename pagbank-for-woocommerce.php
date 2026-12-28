@@ -34,6 +34,7 @@ use PagBank_WooCommerce\Presentation\ConnectHealth;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\Hooks;
 use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
+use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\OrderStatusApi;
 use PagBank_WooCommerce\Presentation\PaymentGateways;
 use PagBank_WooCommerce\Presentation\SettingsApi;
@@ -76,6 +77,7 @@ add_action(
 	Hooks::get_instance();
 	ConnectAjaxApi::get_instance();
 	ConnectHealth::get_instance();
+	OrderErrorAlerts::get_instance();
 	WebhookHandler::get_instance();
 	OrderStatusApi::get_instance();
 	SettingsApi::get_instance();
