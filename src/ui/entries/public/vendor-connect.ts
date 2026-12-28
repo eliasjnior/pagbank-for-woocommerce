@@ -1,13 +1,14 @@
 /**
  * "Fill in with my PagBank login" button of the Dokan and WCFM vendor payment settings.
  *
- * Opens PagBank's authorization in a popup; the callback saves the account id and posts it
- * back, so the field shows what was saved and a later form save keeps it.
+ * Opens PagBank's authorization in a popup. PagBank's login page cuts the popup off from this
+ * window, so the callback keeps the result on the server and this page polls for it, then shows
+ * the saved account id so a later form save keeps it.
  */
 
 interface VendorConnectConfig {
 	url: string;
-	messageType: string;
+	statusUrl: string;
 	i18n: {
 		connecting: string;
 		connected: string;
@@ -16,8 +17,8 @@ interface VendorConnectConfig {
 	};
 }
 
-interface VendorConnectMessage {
-	type?: string;
+interface VendorConnectStatus {
+	pending?: boolean;
 	success?: boolean;
 	account_id?: string;
 	error?: string;
@@ -28,6 +29,10 @@ declare global {
 		PagBankVendorConnectConfig?: VendorConnectConfig;
 	}
 }
+
+const POLL_INTERVAL = 2000;
+// The pending authorization expires on the server after 15 minutes.
+const POLL_LIMIT = 15 * 60 * 1000;
 
 const config = window.PagBankVendorConnectConfig;
 
@@ -42,6 +47,12 @@ const openPopup = (): Window | null => {
 		"pagbank_vendor_connect",
 		`width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`,
 	);
+};
+
+const getJson = async <T>(url: string): Promise<{ success?: boolean; data?: T }> => {
+	const response = await fetch(url, { credentials: "same-origin" });
+
+	return response.json();
 };
 
 const connect = async (button: HTMLButtonElement, settings: VendorConnectConfig): Promise<void> => {
@@ -66,40 +77,13 @@ const connect = async (button: HTMLButtonElement, settings: VendorConnectConfig)
 	button.disabled = true;
 	setStatus(settings.i18n.connecting);
 
-	let finished = false;
-
 	const finish = (text: string): void => {
-		finished = true;
 		button.disabled = false;
 		setStatus(text);
-		window.removeEventListener("message", onMessage);
 	};
-
-	const onMessage = (event: MessageEvent): void => {
-		const data = event.data as VendorConnectMessage;
-
-		if (event.source !== popup || data?.type !== settings.messageType) {
-			return;
-		}
-
-		if (data.success && data.account_id) {
-			if (field) {
-				field.value = data.account_id;
-				field.dispatchEvent(new Event("change", { bubbles: true }));
-			}
-
-			finish(settings.i18n.connected);
-			return;
-		}
-
-		finish(data.error ?? settings.i18n.error);
-	};
-
-	window.addEventListener("message", onMessage);
 
 	try {
-		const response = await fetch(settings.url, { credentials: "same-origin" });
-		const body = (await response.json()) as { success?: boolean; data?: { url?: string } };
+		const body = await getJson<{ url?: string }>(settings.url);
 
 		if (!body.success || !body.data?.url) {
 			throw new Error("No authorization URL");
@@ -112,15 +96,38 @@ const connect = async (button: HTMLButtonElement, settings: VendorConnectConfig)
 		return;
 	}
 
-	// Closing the popup without finishing gives the button back.
-	const watch = window.setInterval(() => {
-		if (finished) {
-			window.clearInterval(watch);
-		} else if (popup.closed) {
-			window.clearInterval(watch);
-			finish("");
+	const startedAt = Date.now();
+
+	while (Date.now() - startedAt < POLL_LIMIT) {
+		await new Promise((resolve) => window.setTimeout(resolve, POLL_INTERVAL));
+
+		let result: VendorConnectStatus | undefined;
+
+		try {
+			result = (await getJson<VendorConnectStatus>(settings.statusUrl)).data;
+		} catch {
+			continue;
 		}
-	}, 500);
+
+		if (!result || result.pending) {
+			continue;
+		}
+
+		if (result.success && result.account_id) {
+			if (field) {
+				field.value = result.account_id;
+				field.dispatchEvent(new Event("change", { bubbles: true }));
+			}
+
+			finish(settings.i18n.connected);
+		} else {
+			finish(result.error ?? settings.i18n.error);
+		}
+
+		return;
+	}
+
+	finish("");
 };
 
 if (config) {

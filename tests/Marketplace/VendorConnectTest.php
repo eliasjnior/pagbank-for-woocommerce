@@ -69,6 +69,7 @@ class VendorConnectTest extends TestCase {
 	protected function setUp(): void {
 		$GLOBALS['pagbank_test_user_meta']    = array();
 		$GLOBALS['pagbank_test_options']      = array();
+		$GLOBALS['pagbank_test_transients']   = array();
 		$GLOBALS['pagbank_test_http_requests'] = array();
 		$GLOBALS['pagbank_test_http_responses'] = array();
 
@@ -120,6 +121,17 @@ class VendorConnectTest extends TestCase {
 		$this->assertFalse( $this->connect->complete_authorization( 7, self::PENDING, 'CODE', '' )['success'] );
 
 		$this->assertSame( 'ACCO_BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB', $GLOBALS['pagbank_test_user_meta'][7][ MarketplaceIntegration::ACCOUNT_ID_META ] );
+	}
+
+	public function test_the_dashboard_collects_the_result_once(): void {
+		$this->assertSame( array( 'pending' => true ), $this->connect->take_result( 7 ) );
+
+		$result = $this->connect->complete_authorization( 7, self::PENDING, 'CODE', '' );
+		$this->connect->keep_result( 7, $result );
+
+		$this->assertSame( array( 'pending' => true ), $this->connect->take_result( 9 ) );
+		$this->assertSame( $result, $this->connect->take_result( 7 ) );
+		$this->assertSame( array( 'pending' => true ), $this->connect->take_result( 7 ) );
 	}
 
 	public function test_environment_follows_the_enabled_split_gateways(): void {

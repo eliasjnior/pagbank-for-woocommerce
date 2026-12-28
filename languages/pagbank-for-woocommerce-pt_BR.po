@@ -30,6 +30,7 @@ msgstr "Aceite pagamentos via cartão de crédito, boleto e Pix no checkout do W
 #. Author of the plugin
 #: pagbank-for-woocommerce.php
 #: src/core/Marketplace/DokanIntegration.php
+#: src/core/Marketplace/VendorConnect.php
 #: src/core/Marketplace/WcfmIntegration.php
 #: src/core/Presentation/ApiHelpers.php
 msgid "PagBank"
@@ -1032,6 +1033,10 @@ msgstr "Não foi possível obter a sua conta PagBank. Tente novamente ou digite 
 #: src/core/Marketplace/VendorConnect.php
 msgid "Allow pop-ups for this site to log in to PagBank."
 msgstr "Permita pop-ups neste site para entrar no PagBank."
+
+#: src/core/Marketplace/VendorConnect.php
+msgid "PagBank account connected. You can close this window."
+msgstr "Conta PagBank conectada. Você pode fechar esta janela."
 
 #: src/core/Marketplace/VendorConnect.php
 msgid "The PagBank login was cancelled."

@@ -33,19 +33,24 @@ class VendorConnect {
 	public const CALLBACK_ACTION = 'pagbank_vendor_connect_callback';
 
 	/**
+	 * AJAX action the dashboard polls for the result.
+	 */
+	public const STATUS_ACTION = 'pagbank_vendor_connect_status';
+
+	/**
 	 * Nonce action, also sent as the OAuth state.
 	 */
 	public const NONCE_ACTION = 'pagbank_vendor_connect';
 
 	/**
-	 * Type of the message the callback posts to the dashboard.
-	 */
-	public const MESSAGE_TYPE = 'pagbank_vendor_connect';
-
-	/**
 	 * Transient prefix of the pending authorization, per user so vendors don't overwrite each other's.
 	 */
 	private const PENDING_TRANSIENT = 'pagbank_vendor_connect_';
+
+	/**
+	 * Transient prefix of the finished authorization, until the dashboard reads it.
+	 */
+	private const RESULT_TRANSIENT = 'pagbank_vendor_connect_result_';
 
 	/**
 	 * Script handle.
@@ -67,11 +72,12 @@ class VendorConnect {
 	}
 
 	/**
-	 * Register the AJAX endpoints; both need a logged-in vendor.
+	 * Register the AJAX endpoints; all need a logged-in vendor.
 	 */
 	public function register_hooks(): void {
 		add_action( 'wp_ajax_' . self::URL_ACTION, array( $this, 'ajax_get_authorization_url' ) );
 		add_action( 'wp_ajax_' . self::CALLBACK_ACTION, array( $this, 'ajax_callback' ) );
+		add_action( 'wp_ajax_' . self::STATUS_ACTION, array( $this, 'ajax_get_status' ) );
 	}
 
 	/**
@@ -148,16 +154,23 @@ class VendorConnect {
 
 		wp_scripts()->add_data( self::SCRIPT_HANDLE, 'pagbank_script', true );
 
+		$nonce  = wp_create_nonce( self::NONCE_ACTION );
 		$config = array(
-			'url'         => add_query_arg(
+			'url'       => add_query_arg(
 				array(
 					'action' => self::URL_ACTION,
-					'nonce'  => wp_create_nonce( self::NONCE_ACTION ),
+					'nonce'  => $nonce,
 				),
 				admin_url( 'admin-ajax.php' )
 			),
-			'messageType' => self::MESSAGE_TYPE,
-			'i18n'        => array(
+			'statusUrl' => add_query_arg(
+				array(
+					'action' => self::STATUS_ACTION,
+					'nonce'  => $nonce,
+				),
+				admin_url( 'admin-ajax.php' )
+			),
+			'i18n'      => array(
 				'connecting'   => __( 'Waiting for the PagBank login…', 'pagbank-for-woocommerce' ),
 				'connected'    => __( 'PagBank account connected.', 'pagbank-for-woocommerce' ),
 				'error'        => __( 'Could not get your PagBank account. Try again or type the identifier.', 'pagbank-for-woocommerce' ),
@@ -185,6 +198,8 @@ class VendorConnect {
 		$api  = $this->api( $environment );
 		$pkce = $api->generate_code_challenge();
 
+		delete_transient( self::RESULT_TRANSIENT . $user_id );
+
 		set_transient(
 			self::PENDING_TRANSIENT . $user_id,
 			array(
@@ -203,7 +218,10 @@ class VendorConnect {
 	}
 
 	/**
-	 * Finish the authorization in the popup and hand the result to the dashboard that opened it.
+	 * Finish the authorization in the popup and keep the result for the dashboard.
+	 *
+	 * PagBank's login page cuts the popup off from its opener (Cross-Origin-Opener-Policy), so the
+	 * result cannot be posted back: the dashboard polls for it instead.
 	 */
 	public function ajax_callback(): void {
 		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
@@ -224,12 +242,53 @@ class VendorConnect {
 			isset( $_GET['error'] ) ? sanitize_text_field( wp_unslash( $_GET['error'] ) ) : ''
 		);
 
-		$message = wp_json_encode( array( 'type' => self::MESSAGE_TYPE ) + $result, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
-		$origin  = wp_json_encode( self::get_home_origin() );
+		$this->keep_result( $user_id, $result );
 
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Both values are JSON encoded for a script context.
-		echo '<script>if (window.opener) { window.opener.postMessage(' . $message . ', ' . $origin . '); } window.close();</script>';
-		wp_die();
+		$message = $result['success']
+			? __( 'PagBank account connected. You can close this window.', 'pagbank-for-woocommerce' )
+			: $result['error'];
+
+		wp_die(
+			'<p>' . esc_html( $message ) . '</p><script>window.close();</script>',
+			esc_html__( 'PagBank', 'pagbank-for-woocommerce' ),
+			array( 'response' => 200 )
+		);
+	}
+
+	/**
+	 * Hand the dashboard the finished authorization once, or tell it to keep waiting.
+	 */
+	public function ajax_get_status(): void {
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+
+		wp_send_json_success( $this->take_result( get_current_user_id() ) );
+	}
+
+	/**
+	 * Store the result of the user's authorization until the dashboard collects it.
+	 *
+	 * @param int   $user_id Logged-in user.
+	 * @param array $result  Result of complete_authorization().
+	 */
+	public function keep_result( int $user_id, array $result ): void {
+		set_transient( self::RESULT_TRANSIENT . $user_id, $result, 10 * MINUTE_IN_SECONDS );
+	}
+
+	/**
+	 * Return the user's finished authorization once, or `pending` while there is none.
+	 *
+	 * @param int $user_id Logged-in user.
+	 */
+	public function take_result( int $user_id ): array {
+		$result = get_transient( self::RESULT_TRANSIENT . $user_id );
+
+		if ( ! is_array( $result ) ) {
+			return array( 'pending' => true );
+		}
+
+		delete_transient( self::RESULT_TRANSIENT . $user_id );
+
+		return $result;
 	}
 
 	/**
@@ -289,15 +348,5 @@ class VendorConnect {
 			'success' => false,
 			'error'   => $message,
 		);
-	}
-
-	/**
-	 * Origin of the site's front end, where vendor dashboards live, for postMessage.
-	 */
-	private static function get_home_origin(): string {
-		$url    = wp_parse_url( home_url() );
-		$origin = ( $url['scheme'] ?? 'https' ) . '://' . ( $url['host'] ?? '' );
-
-		return isset( $url['port'] ) ? $origin . ':' . $url['port'] : $origin;
 	}
 }
