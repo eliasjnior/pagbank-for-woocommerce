@@ -277,9 +277,12 @@ class ApiHelpers {
 
 	/**
 	 * Compute an idempotency key for a refund request.
+	 *
+	 * The scope tells apart refunds of the same amount that WooCommerce records on
+	 * different orders of one charge, or one after another on the same order.
 	 */
-	public static function get_refund_idempotency_key( string $charge_id, float $amount ): string {
-		return md5( $charge_id . '|' . Helpers::format_money_cents( $amount ) );
+	public static function get_refund_idempotency_key( string $charge_id, float $amount, string $scope = '' ): string {
+		return md5( $charge_id . '|' . Helpers::format_money_cents( $amount ) . ( '' === $scope ? '' : '|' . $scope ) );
 	}
 
 	/**
@@ -1139,7 +1142,7 @@ class ApiHelpers {
 		);
 
 		try {
-			$refund = $api->refund( $pagbank_charge_id, $amount, self::get_refund_idempotency_key( $pagbank_charge_id, $amount ) );
+			$refund = $api->refund( $pagbank_charge_id, $amount, self::get_refund_idempotency_key( $pagbank_charge_id, $amount, $order->get_id() . '|' . count( $order->get_refunds() ) ) );
 
 			if ( is_wp_error( $refund ) ) {
 				return $refund;

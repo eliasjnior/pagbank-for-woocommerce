@@ -315,6 +315,20 @@ class ApiHelpersTest extends TestCase {
 	}
 
 	/**
+	 * Equal refunds recorded on different orders of one charge (Dokan sub-orders)
+	 * or one after another on the same order must not be replayed as one request.
+	 */
+	public function test_get_refund_idempotency_key_changes_with_scope(): void {
+		$first_order  = ApiHelpers::get_refund_idempotency_key( 'CHAR_ABC', 10.00, '11|1' );
+		$second_order = ApiHelpers::get_refund_idempotency_key( 'CHAR_ABC', 10.00, '12|1' );
+		$next_refund  = ApiHelpers::get_refund_idempotency_key( 'CHAR_ABC', 10.00, '11|2' );
+
+		$this->assertNotSame( $first_order, $second_order );
+		$this->assertNotSame( $first_order, $next_refund );
+		$this->assertSame( $first_order, ApiHelpers::get_refund_idempotency_key( 'CHAR_ABC', 10.00, '11|1' ) );
+	}
+
+	/**
 	 * The QR code image link must be selected by its rel, not by index, since
 	 * the Pix charge response also carries QRCODE.BASE64 and JSR_BIOMETRIC_PIX.
 	 */
