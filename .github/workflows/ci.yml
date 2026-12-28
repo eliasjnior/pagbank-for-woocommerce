@@ -333,7 +333,8 @@ jobs:
           name: ${{ needs.package.outputs.zip }}
           path: release
           skip-decompress: true
-      - run: unzip -q "release/$ZIP" -d build/e2e-package
+      # unzip creates the target folder, but not its parent
+      - run: mkdir build && unzip -q "release/$ZIP" -d build/e2e-package
         env:
           ZIP: ${{ needs.package.outputs.zip }}
       - run: pnpm exec playwright install --with-deps chromium
