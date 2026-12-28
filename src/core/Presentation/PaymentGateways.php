@@ -255,6 +255,8 @@ class PaymentGateways {
 				'connectApplications'         => Connect::get_connect_applications(),
 				'defaultSandboxApplicationId' => Connect::get_default_sandbox_application_id(),
 				'pluginUrl'                   => plugins_url( '', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+				'walletUnmetRequirements'     => Wallets::get_unmet_requirements(),
+				'storeUrl'                    => home_url(),
 				'settingsUrl'                 => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=' ),
 			)
 		);

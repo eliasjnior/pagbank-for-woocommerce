@@ -234,7 +234,6 @@ msgstr "O token do Apple Pay não foi encontrado. Por favor, tente novamente."
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
-#: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
 #: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
 msgid "There was an error processing the payment. Please try again."
 msgstr "Houve um erro ao processar o pagamento. Tente novamente."
@@ -271,6 +270,7 @@ msgstr "O método de pagamento está desabilitado."
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
+#: src/core/Presentation/ApplePayApi.php
 msgid "Your PagBank account is not connected."
 msgstr "A sua conta PagBank não está conectada."
 
@@ -281,6 +281,7 @@ msgstr "A sua conta PagBank não está conectada."
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
+#: src/core/Presentation/Wallets.php
 msgid "The store currency is not BRL."
 msgstr "A moeda da loja não é BRL."
 
@@ -881,6 +882,29 @@ msgid "Pay quickly and securely with Google Pay."
 msgstr "Pague de forma rápida e segura com o Google Pay."
 
 #: src/core/Gateways/GooglePayPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Google merchant ID"
+msgstr "ID do comerciante do Google"
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
+msgid "Merchant ID shown in the Google Pay & Wallet Console. Required in production."
+msgstr "ID do comerciante exibido no Google Pay & Wallet Console. Obrigatório em produção."
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Card authentication"
+msgstr "Autenticação do cartão"
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
+#: dist/admin/gateway-settings.js
+msgid "Accept only cards authenticated by the device"
+msgstr "Aceitar somente cartões autenticados pelo aparelho"
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
+msgid "Refuses cards that are only saved in the Google account, which are charged without authentication."
+msgstr "Recusa cartões que estão apenas salvos na conta Google, cobrados sem autenticação."
+
+#: src/core/Gateways/GooglePayPaymentGateway.php
 msgid "The Google Pay token was not found. Please try again."
 msgstr "O token do Google Pay não foi encontrado. Por favor, tente novamente."
 
@@ -954,6 +978,10 @@ msgstr "Análise de risco do Pix: %1$s - %2$s"
 #: src/core/Marketplace/WcfmIntegration.php
 msgid "You cannot refund an order that has vendor commissions."
 msgstr "Você não pode reembolsar um pedido que possui comissões de vendedores."
+
+#: src/core/Presentation/AccessLinksApi.php
+msgid "Link not found."
+msgstr "Link não encontrado."
 
 #. translators: %s: CNPJ number.
 #: src/core/Presentation/AddressFormatting.php
@@ -1122,9 +1150,102 @@ msgstr "O reembolso está temporariamente indisponível no PagBank. Tente novame
 msgid "PagBank declined the refund: %s"
 msgstr "O PagBank recusou o reembolso: %s"
 
-#: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
-msgid "Apple Pay is not available on this device or browser."
-msgstr "O Apple Pay não está disponível neste dispositivo ou navegador."
+#: src/core/Presentation/ApplePayApi.php
+msgid "You connected another PagBank account after downloading the request file. Download it again and create a new certificate."
+msgstr "Você conectou outra conta PagBank depois de baixar o arquivo de solicitação. Baixe-o novamente e crie um novo certificado."
+
+#: src/core/Presentation/ApplePayApi.php
+msgid "This is not the domain association file. Upload it as downloaded from the Apple Developer portal."
+msgstr "Este não é o arquivo de associação do domínio. Envie-o como foi baixado do portal Apple Developer."
+
+#: src/core/Presentation/ApplePayApi.php
+msgid "the address returns other contents. Save the settings with this environment selected, or remove an old file from the .well-known folder"
+msgstr "o endereço retorna outro conteúdo. Salve as configurações com este ambiente selecionado ou remova um arquivo antigo da pasta .well-known"
+
+#. translators: %s: reason.
+#: src/core/Presentation/ApplePayApi.php
+#, php-format
+msgid "Apple will not be able to verify the domain: %s."
+msgstr "A Apple não conseguirá verificar o domínio: %s."
+
+#. translators: %s: error.
+#: src/core/Presentation/ApplePayApi.php
+#, php-format
+msgid "PagBank refused the request (%s). Try again, and check the payment method logs if it continues."
+msgstr "O PagBank recusou a solicitação (%s). Tente novamente e, se continuar, consulte os logs do método de pagamento."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The server could not generate the certificate request. Ask your hosting provider to check the PHP OpenSSL extension."
+msgstr "O servidor não conseguiu gerar a solicitação do certificado. Peça à sua hospedagem para verificar a extensão OpenSSL do PHP."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "This file is not a valid certificate. Upload the .cer file downloaded from the Apple Developer portal."
+msgstr "Este arquivo não é um certificado válido. Envie o arquivo .cer baixado do portal Apple Developer."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "This certificate does not belong to an Apple Merchant ID. Create it inside the Merchant ID, in the Apple Developer portal."
+msgstr "Este certificado não pertence a um Merchant ID da Apple. Crie-o dentro do Merchant ID, no portal Apple Developer."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "This certificate has expired. Create a new one in the Apple Developer portal."
+msgstr "Este certificado expirou. Crie um novo no portal Apple Developer."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "Download the request file here first, and use it to create the certificate at Apple."
+msgstr "Primeiro baixe aqui o arquivo de solicitação e use-o para criar o certificado na Apple."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The certificates are swapped: this file belongs to the other certificate step."
+msgstr "Os certificados estão trocados: este arquivo pertence à outra etapa de certificado."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "This certificate was not created from the request file downloaded here. Create it again at Apple with that file."
+msgstr "Este certificado não foi criado a partir do arquivo de solicitação baixado aqui. Crie-o novamente na Apple com esse arquivo."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The payment processing certificate is missing."
+msgstr "Falta o certificado de processamento de pagamento."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The payment processing certificate has expired."
+msgstr "O certificado de processamento de pagamento expirou."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The payment processing certificate belongs to another PagBank account. Create one for the connected account."
+msgstr "O certificado de processamento de pagamento pertence a outra conta PagBank. Crie um para a conta conectada."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The merchant identity certificate is missing."
+msgstr "Falta o certificado de identidade do comerciante."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The merchant identity certificate has expired."
+msgstr "O certificado de identidade do comerciante expirou."
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "The two certificates belong to different Apple Merchant IDs. Create both in the same one."
+msgstr "Os dois certificados pertencem a Merchant IDs diferentes da Apple. Crie ambos no mesmo."
+
+#: src/core/Presentation/ApplePaySetup.php
+#, php-format
+msgid "An Apple Pay certificate expired on %s, and the method is hidden at checkout. Renew it in the settings."
+msgstr "Um certificado do Apple Pay expirou em %s, e o método está oculto no checkout. Renove-o nas configurações."
+
+#: src/core/Presentation/ApplePaySetup.php
+#, php-format
+msgid "An Apple Pay certificate expires on %s. Renew it in the settings, or the method will be hidden at checkout."
+msgstr "Um certificado do Apple Pay expira em %s. Renove-o nas configurações, ou o método ficará oculto no checkout."
+
+#: src/core/Presentation/ApplePaySetup.php
+#: src/core/Presentation/ConnectHealth.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank for WooCommerce:"
+msgstr "PagBank para WooCommerce:"
+
+#: src/core/Presentation/ApplePaySetup.php
+msgid "Renew certificate"
+msgstr "Renovar certificado"
 
 #: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
 msgid "Unable to get the Apple Pay payment token."
@@ -1293,12 +1414,6 @@ msgstr "Para reconectar, acesse: %s"
 #: src/core/Presentation/ConnectHealth.php
 msgid "The details are in the \"pagbank_oauth\" log under WooCommerce > Status > Logs."
 msgstr "Os detalhes ficam no log \"pagbank_oauth\" em WooCommerce > Status > Logs."
-
-#: src/core/Presentation/ConnectHealth.php
-#: src/core/Presentation/LegacyCheckoutFields.php
-#: src/core/Presentation/OrderErrorAlerts.php
-msgid "PagBank for WooCommerce:"
-msgstr "PagBank para WooCommerce:"
 
 #: src/core/Presentation/ConnectHealth.php
 #: src/core/Presentation/OrderErrorAlerts.php
@@ -1523,6 +1638,42 @@ msgstr "<b>Ação necessária da loja:</b> sim."
 #, php-format
 msgid "<b>What to do:</b> %s"
 msgstr "<b>O que fazer:</b> %s"
+
+#: src/core/Presentation/GatewayAccess.php
+#: dist/admin/gateway-settings.js
+msgid "Who can use it"
+msgstr "Quem pode usar"
+
+#: src/core/Presentation/GatewayAccess.php
+msgid "Who sees this payment method at checkout."
+msgstr "Quem vê este método de pagamento no checkout."
+
+#: src/core/Presentation/GatewayAccess.php
+#: dist/admin/gateway-settings.js
+msgid "Everyone"
+msgstr "Todos"
+
+#: src/core/Presentation/GatewayAccess.php
+#: dist/admin/gateway-settings.js
+msgid "Administrators only (testing)"
+msgstr "Somente administradores (testes)"
+
+#: src/core/Presentation/GatewayAccess.php
+#: dist/admin/gateway-settings.js
+msgid "People with an access link"
+msgstr "Pessoas com um link de acesso"
+
+#: src/core/Presentation/GatewayAccess.php
+msgid "This link has expired or is no longer valid. Ask the store for a new one."
+msgstr "Este link expirou ou não é mais válido. Peça um novo à loja."
+
+#: src/core/Presentation/GatewayAccess.php
+msgid "Invalid link"
+msgstr "Link inválido"
+
+#: src/core/Presentation/GatewayAccess.php
+msgid "Go to the store"
+msgstr "Ir para a loja"
 
 #: src/core/Presentation/Helpers.php
 msgid "Invalid CPF/CNPJ. Enter 11 digits for a CPF or 14 for a CNPJ."
@@ -1771,6 +1922,20 @@ msgstr "Revise este pedido antes de enviá-lo."
 msgid "No 3DS"
 msgstr "Sem 3DS"
 
+#. translators: 1: minimum WooCommerce version, 2: installed WooCommerce version.
+#: src/core/Presentation/Wallets.php
+#, php-format
+msgid "This payment method requires WooCommerce %1$s or newer. Your store runs version %2$s. Update WooCommerce to offer it at checkout."
+msgstr "Este método de pagamento exige o WooCommerce %1$s ou mais recente. Sua loja usa a versão %2$s. Atualize o WooCommerce para oferecê-lo no checkout."
+
+#: src/core/Presentation/Wallets.php
+msgid "The checkout page must use the WooCommerce Checkout block. This payment method is not available on the classic (shortcode) checkout."
+msgstr "A página de checkout precisa usar o bloco de Checkout do WooCommerce. Este método de pagamento não está disponível no checkout clássico (shortcode)."
+
+#: src/core/Presentation/Wallets.php
+msgid "The checkout must use HTTPS (SSL)."
+msgstr "O checkout precisa usar HTTPS (SSL)."
+
 #. translators: 1: charge status from API, 2: charge ID.
 #: src/core/Presentation/WebhookHandler.php
 #, php-format
@@ -1984,6 +2149,143 @@ msgid "Click here to open the Marketplace Identifier page."
 msgstr "Clique aqui para acessar a página do Identificador para Marketplace."
 
 #: dist/admin/gateway-settings.js
+msgid "Decrease"
+msgstr "Diminuir"
+
+#: dist/admin/gateway-settings.js
+msgid "Increase"
+msgstr "Aumentar"
+
+#: dist/admin/gateway-settings.js
+#, js-format
+msgid "Valid until %s"
+msgstr "Válido até %s"
+
+#: dist/admin/gateway-settings.js
+msgid "No expiration"
+msgstr "Sem validade"
+
+#: dist/admin/gateway-settings.js
+msgid "1 day"
+msgstr "1 dia"
+
+#: dist/admin/gateway-settings.js
+msgid "7 days"
+msgstr "7 dias"
+
+#: dist/admin/gateway-settings.js
+msgid "30 days"
+msgstr "30 dias"
+
+#: dist/admin/gateway-settings.js
+msgid "90 days"
+msgstr "90 dias"
+
+#: dist/admin/gateway-settings.js
+msgid "Keep expired"
+msgstr "Manter expirado"
+
+#: dist/admin/gateway-settings.js
+msgid "Only you see the title and description."
+msgstr "Só você vê o título e a descrição."
+
+#: dist/admin/gateway-settings.js
+msgid "Validity"
+msgstr "Validade"
+
+#: dist/admin/gateway-settings.js
+msgid "A new validity counts from the moment you save."
+msgstr "Uma nova validade conta a partir do momento em que você salvar."
+
+#: dist/admin/gateway-settings.js
+msgid "Payment methods"
+msgstr "Métodos de pagamento"
+
+#: dist/admin/gateway-settings.js
+msgid "Save link"
+msgstr "Salvar link"
+
+#: dist/admin/gateway-settings.js
+msgid "Create link"
+msgstr "Criar link"
+
+#: dist/admin/gateway-settings.js
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: dist/admin/gateway-settings.js
+msgid "Expired"
+msgstr "Expirado"
+
+#: dist/admin/gateway-settings.js
+#, js-format
+msgid "Address of the link %s"
+msgstr "Endereço do link %s"
+
+#: dist/admin/gateway-settings.js
+msgid "Everyone who opened this link loses access. Delete it?"
+msgstr "Todos que abriram este link perdem o acesso. Excluir?"
+
+#: dist/admin/gateway-settings.js
+msgid "Delete"
+msgstr "Excluir"
+
+#: dist/admin/gateway-settings.js
+#: dist/public/order-received/payment-instructions.js
+msgid "Copied!"
+msgstr "Copiado!"
+
+#: dist/admin/gateway-settings.js
+msgid "Copy link"
+msgstr "Copiar link"
+
+#: dist/admin/gateway-settings.js
+msgid "Edit"
+msgstr "Editar"
+
+#: dist/admin/gateway-settings.js
+msgid "Access links"
+msgstr "Links de acesso"
+
+#: dist/admin/gateway-settings.js
+msgid "A link releases the methods you choose in it, as long as they are set to \"People with an access link\". Whoever opens it can use them in that browser until the link expires or you delete it."
+msgstr "Um link libera os métodos escolhidos nele, desde que estejam configurados como \"Pessoas com um link de acesso\". Quem abrir o link pode usá-los naquele navegador até o link expirar ou você excluí-lo."
+
+#: dist/admin/gateway-settings.js
+msgid "You have no links yet."
+msgstr "Você ainda não tem links."
+
+#: dist/admin/gateway-settings.js
+msgid "Every customer sees this method at checkout."
+msgstr "Todos os clientes veem este método no checkout."
+
+#: dist/admin/gateway-settings.js
+msgid "Only logged-in store administrators and managers see this method at checkout. In production, their payments are real."
+msgstr "Somente administradores e gerentes da loja, com login feito, veem este método no checkout. Em produção, os pagamentos deles são reais."
+
+#: dist/admin/gateway-settings.js
+msgid "Only people who open one of your access links, and store administrators, see this method at checkout."
+msgstr "Somente quem abrir um dos seus links de acesso, além dos administradores da loja, vê este método no checkout."
+
+#: dist/admin/gateway-settings.js
+msgid "No active link releases this payment method yet. Create one so customers can use it."
+msgstr "Nenhum link ativo libera este método de pagamento ainda. Crie um para que os clientes possam usá-lo."
+
+#: dist/admin/gateway-settings.js
+msgid "Manage links"
+msgstr "Gerenciar links"
+
+#: dist/admin/gateway-settings.js
+#: dist/public/order-received/payment-instructions.js
+msgctxt "copy to clipboard"
+msgid "Copy"
+msgstr "Copiar"
+
+#: dist/admin/gateway-settings.js
+msgid "This payment method stays hidden at checkout until you fix the following:"
+msgstr "Este método de pagamento fica oculto no checkout até você corrigir o seguinte:"
+
+#: dist/admin/gateway-settings.js
 msgid "Get paid in 14 days"
 msgstr "Receba em 14 dias"
 
@@ -2149,14 +2451,6 @@ msgid "Refresh status"
 msgstr "Atualizar status"
 
 #: dist/admin/gateway-settings.js
-msgid "Decrease"
-msgstr "Diminuir"
-
-#: dist/admin/gateway-settings.js
-msgid "Increase"
-msgstr "Aumentar"
-
-#: dist/admin/gateway-settings.js
 msgid "General settings"
 msgstr "Configurações gerais"
 
@@ -2199,6 +2493,114 @@ msgstr "Habilitar logs"
 #: dist/admin/gateway-settings.js
 msgid "Records payment gateway events for debugging."
 msgstr "Registra eventos do gateway de pagamento para debug."
+
+#: dist/admin/gateway-settings.js
+msgid "This file is too large. Upload the .cer file downloaded from the Apple Developer portal."
+msgstr "Este arquivo é grande demais. Envie o arquivo .cer baixado do portal Apple Developer."
+
+#: dist/admin/gateway-settings.js
+#, js-format
+msgid "Certificate expired on %s."
+msgstr "Certificado expirado em %s."
+
+#: dist/admin/gateway-settings.js
+#, js-format
+msgid "Certificate installed, valid until %s."
+msgstr "Certificado instalado, válido até %s."
+
+#: dist/admin/gateway-settings.js
+msgid "Renew: download new request file"
+msgstr "Renovar: baixar novo arquivo de solicitação"
+
+#: dist/admin/gateway-settings.js
+msgid "Download request file (.csr)"
+msgstr "Baixar arquivo de solicitação (.csr)"
+
+#: dist/admin/gateway-settings.js
+msgid "Upload certificate (.cer)"
+msgstr "Enviar certificado (.cer)"
+
+#: dist/admin/gateway-settings.js
+msgid "Connect your PagBank account above to create this certificate."
+msgstr "Conecte sua conta PagBank acima para criar este certificado."
+
+#: dist/admin/gateway-settings.js
+msgid "Replace domain file"
+msgstr "Substituir arquivo do domínio"
+
+#: dist/admin/gateway-settings.js
+msgid "Upload domain file"
+msgstr "Enviar arquivo do domínio"
+
+#: dist/admin/gateway-settings.js
+msgid "This file is too large to be the domain association file."
+msgstr "Este arquivo é grande demais para ser o arquivo de associação do domínio."
+
+#: dist/admin/gateway-settings.js
+msgid "Check address"
+msgstr "Verificar endereço"
+
+#: dist/admin/gateway-settings.js
+msgid "The file is public. Click Verify in the Apple Developer portal."
+msgstr "O arquivo está público. Clique em Verify no portal Apple Developer."
+
+#: dist/admin/gateway-settings.js
+msgid "Authorize the store with Apple"
+msgstr "Autorizar a loja na Apple"
+
+#: dist/admin/gateway-settings.js
+msgid "These steps are for the production environment. They require an Apple Developer Program account, which Apple charges yearly."
+msgstr "Estas etapas são do ambiente de produção. Elas exigem uma conta no Apple Developer Program, que a Apple cobra anualmente."
+
+#: dist/admin/gateway-settings.js
+msgid "These steps are for the sandbox environment. They require an Apple Developer Program account, which Apple charges yearly. Production has its own certificates: use another Merchant ID for it."
+msgstr "Estas etapas são do ambiente de sandbox. Elas exigem uma conta no Apple Developer Program, que a Apple cobra anualmente. A produção tem certificados próprios: use outro Merchant ID para ela."
+
+#: dist/admin/gateway-settings.js
+msgid "Apple Pay stays hidden at checkout until you finish the certificates:"
+msgstr "O Apple Pay fica oculto no checkout até você concluir os certificados:"
+
+#: dist/admin/gateway-settings.js
+#, js-format
+msgid "Certificates ready for %s."
+msgstr "Certificados prontos para %s."
+
+#: dist/admin/gateway-settings.js
+msgid "Merchant ID"
+msgstr "Merchant ID"
+
+#: dist/admin/gateway-settings.js
+msgid "In the Apple Developer portal, open Identifiers and create a Merchant ID. The next steps happen inside it."
+msgstr "No portal Apple Developer, abra Identifiers e crie um Merchant ID. As próximas etapas acontecem dentro dele."
+
+#: dist/admin/gateway-settings.js
+msgid "Open the Merchant IDs"
+msgstr "Abrir os Merchant IDs"
+
+#: dist/admin/gateway-settings.js
+msgid "Payment processing certificate"
+msgstr "Certificado de processamento de pagamento"
+
+#: dist/admin/gateway-settings.js
+msgid "Lets PagBank read the payment. Download the request file, upload it under \"Apple Pay Payment Processing Certificate\" in the portal, and upload here the certificate Apple returns. The plugin sends it to PagBank."
+msgstr "Permite que o PagBank leia o pagamento. Baixe o arquivo de solicitação, envie-o em \"Apple Pay Payment Processing Certificate\" no portal e envie aqui o certificado que a Apple devolver. O plugin o repassa ao PagBank."
+
+#: dist/admin/gateway-settings.js
+msgid "Merchant identity certificate"
+msgstr "Certificado de identidade do comerciante"
+
+#: dist/admin/gateway-settings.js
+msgid "Identifies your store to Apple. Do the same with this other request file, under \"Apple Pay Merchant Identity Certificate\". The private key stays on your server."
+msgstr "Identifica sua loja para a Apple. Faça o mesmo com este outro arquivo de solicitação, em \"Apple Pay Merchant Identity Certificate\". A chave privada fica no seu servidor."
+
+#: dist/admin/gateway-settings.js
+msgid "Store domain"
+msgstr "Domínio da loja"
+
+#: dist/admin/gateway-settings.js
+#, js-format
+msgid "Under \"Merchant Domains\", add %s, download the file Apple provides and upload it here. Then click Verify in the portal."
+msgstr "Em \"Merchant Domains\", adicione %s, baixe o arquivo que a Apple fornece e envie-o aqui. Depois clique em Verify no portal."
 
 #: dist/admin/gateway-settings.js
 msgid "Boleto settings"
@@ -2257,6 +2659,63 @@ msgid "3DS (3D Secure) adds an extra layer of security to credit card transactio
 msgstr "3DS (3D Secure) adiciona uma camada extra de segurança nas transações com cartão de crédito."
 
 #: dist/admin/gateway-settings.js
+msgid "Create a free account in the Google Pay & Wallet Console and complete the business profile."
+msgstr "Crie uma conta gratuita no Google Pay & Wallet Console e complete o perfil da empresa."
+
+#: dist/admin/gateway-settings.js
+msgid "Here in the plugin, connect your PagBank account and enable Google Pay in sandbox for \"Administrators only\". You see the button at checkout for the screenshots, and customers do not."
+msgstr "Aqui no plugin, conecte sua conta PagBank e habilite o Google Pay em sandbox para \"Somente administradores\". Você vê o botão no checkout para as capturas de tela, e os clientes não."
+
+#: dist/admin/gateway-settings.js
+#, js-format
+msgid "In the console, open Google Pay API, add your website (%s) and choose the \"Gateway\" integration type."
+msgstr "No console, abra a API Google Pay, adicione seu site (%s) e escolha o tipo de integração \"Gateway\"."
+
+#: dist/admin/gateway-settings.js
+msgid "Send the five screenshots Google asks for: product page, cart, checkout with the payment methods, checkout with the Google Pay window open, and order confirmation."
+msgstr "Envie as cinco capturas de tela que o Google pede: página do produto, carrinho, checkout com os meios de pagamento, checkout com a janela do Google Pay aberta e confirmação do pedido."
+
+#: dist/admin/gateway-settings.js
+msgid "Once approved, copy the merchant ID from the console to the field below, change the environment to production and release Google Pay to \"Everyone\"."
+msgstr "Depois da aprovação, copie o ID do comerciante do console para o campo abaixo, mude o ambiente para produção e libere o Google Pay para \"Todos\"."
+
+#: dist/admin/gateway-settings.js
+msgid "Google must approve your store before it accepts real payments. You do this once:"
+msgstr "O Google precisa aprovar sua loja antes que ela aceite pagamentos reais. Você faz isso uma única vez:"
+
+#: dist/admin/gateway-settings.js
+msgid "Open the Google Pay & Wallet Console"
+msgstr "Abrir o Google Pay & Wallet Console"
+
+#: dist/admin/gateway-settings.js
+msgid "Activate Google Pay in production"
+msgstr "Ativar o Google Pay em produção"
+
+#: dist/admin/gateway-settings.js
+msgid "Shown at the top right of the Google Pay API page in the console. Not needed in sandbox."
+msgstr "Aparece no canto superior direito da página da API Google Pay no console. Não é necessário no ambiente de testes."
+
+#: dist/admin/gateway-settings.js
+msgid "Customers can pay with two kinds of card in Google Pay:"
+msgstr "No Google Pay, o cliente pode pagar com dois tipos de cartão:"
+
+#: dist/admin/gateway-settings.js
+msgid "Authenticated by the device: added to Google Wallet on the phone and confirmed by unlocking it. Lower fraud risk."
+msgstr "Autenticado pelo aparelho: adicionado à Carteira do Google no celular e confirmado com o desbloqueio da tela. Menor risco de fraude."
+
+#: dist/admin/gateway-settings.js
+msgid "Saved in the Google account: the most common on computers. Charged without authentication, so the store usually bears the loss of a fraud chargeback."
+msgstr "Salvo na conta Google: o mais comum no computador. É cobrado sem autenticação, então o prejuízo de um chargeback por fraude costuma ficar com a loja."
+
+#: dist/admin/gateway-settings.js
+msgid "Safer, but you may lose sales: Google Pay is hidden where the device cannot authenticate the card, which is common on computers."
+msgstr "Mais seguro, mas você pode perder vendas: o Google Pay fica oculto onde o aparelho não consegue autenticar o cartão, o que é comum em computadores."
+
+#: dist/admin/gateway-settings.js
+msgid "Both kinds are accepted: more customers can pay, and the store takes the risk of the saved cards."
+msgstr "Os dois tipos são aceitos: mais clientes conseguem pagar, e a loja assume o risco dos cartões salvos."
+
+#: dist/admin/gateway-settings.js
 msgid "Pix settings"
 msgstr "Configurações do Pix"
 
@@ -2267,6 +2726,18 @@ msgstr "Tempo para o QR Code do Pix expirar. Mínimo: 1 minuto."
 #: dist/admin/gateway-settings.js
 msgid "Title is required."
 msgstr "O título é obrigatório."
+
+#: dist/admin/gateway-settings.js
+msgid "This is your PagBank account ID, which the plugin already uses. Enter the merchant ID issued by Google."
+msgstr "Este é o ID da sua conta PagBank, que o plugin já utiliza. Informe o ID do comerciante emitido pelo Google."
+
+#: dist/admin/gateway-settings.js
+msgid "Invalid merchant ID. Copy it from the Google Pay & Wallet Console: it has only letters and numbers."
+msgstr "ID do comerciante inválido. Copie-o do Google Pay & Wallet Console: ele tem apenas letras e números."
+
+#: dist/admin/gateway-settings.js
+msgid "The Google merchant ID is required to enable Google Pay in production."
+msgstr "O ID do comerciante do Google é obrigatório para habilitar o Google Pay em produção."
 
 #: dist/admin/gateway-settings.js
 msgid "Loading settings..."
@@ -2292,15 +2763,6 @@ msgstr "Salvar alterações"
 msgid "Discard changes"
 msgstr "Descartar alterações"
 
-#: dist/public/blocks/checkout-apple-pay.js
-#: dist/public/blocks/checkout-google-pay.js
-msgid "Payment cancelled by the user."
-msgstr "Pagamento cancelado pelo usuário."
-
-#: dist/public/blocks/checkout-apple-pay.js
-msgid "When you place the order, you will be redirected to authorize the payment with Apple Pay."
-msgstr "Ao finalizar o pedido, você será redirecionado para autorizar o pagamento com o Apple Pay."
-
 #: dist/public/blocks/checkout-credit-card.js
 #: dist/public/blocks/checkout-debit-card.js
 msgid "Cardholder name"
@@ -2315,19 +2777,6 @@ msgstr "Validade"
 #: dist/public/blocks/checkout-debit-card.js
 msgid "MM/YY"
 msgstr "MM/AA"
-
-#: dist/public/blocks/checkout-google-pay.js
-msgid "When you place the order, you will be redirected to authorize the payment with Google Pay."
-msgstr "Ao finalizar o pedido, você será redirecionado para autorizar o pagamento com o Google Pay."
-
-#: dist/public/order-received/payment-instructions.js
-msgid "Copied!"
-msgstr "Copiado!"
-
-#: dist/public/order-received/payment-instructions.js
-msgctxt "copy to clipboard"
-msgid "Copy"
-msgstr "Copiar"
 
 #: dist/public/order-received/payment-instructions.js
 msgid "Payment confirmed!"

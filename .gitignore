@@ -5,7 +5,8 @@ wp/
 dist/
 build/
 .phpunit.result*
-docs/
+docs/*
+!docs/plans/
 .idea
 logs/
 certs/

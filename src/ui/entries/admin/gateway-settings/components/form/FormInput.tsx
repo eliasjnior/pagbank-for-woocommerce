@@ -29,9 +29,14 @@ export const FormInput = ({ name, label, help, placeholder, fullWidth = true }: 
 			name={name}
 			control={form.control}
 			render={({ field, fieldState }) => (
-				<div className={wrapperClassName}>
+				<div
+					className={`${wrapperClassName}${fieldState.error ? " pagbank-form-field--error" : ""}`}
+				>
 					<TextControl
 						__nextHasNoMarginBottom
+						// Lets a failed save focus the invalid field.
+						ref={field.ref}
+						aria-invalid={Boolean(fieldState.error)}
 						label={label}
 						value={(field.value as string) ?? ""}
 						onChange={field.onChange}

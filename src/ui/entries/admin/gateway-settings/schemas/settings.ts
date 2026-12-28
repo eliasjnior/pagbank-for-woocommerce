@@ -10,6 +10,7 @@ import { z } from "zod";
 // Base types
 export const yesNoSchema = z.enum(["yes", "no"]).catch("no");
 export const environmentSchema = z.enum(["sandbox", "production"]).catch("sandbox");
+export const accessSchema = z.enum(["everyone", "admins", "link"]).catch("everyone");
 export const gatewayIdSchema = z.enum([
 	"pagbank_credit_card",
 	"pagbank_debit_card",
@@ -36,6 +37,7 @@ export const baseGatewaySettingsSchema = z
 		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
+		access: accessSchema,
 	})
 	.passthrough();
 
@@ -54,6 +56,7 @@ export const creditCardSettingsSchema = z
 		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
+		access: accessSchema,
 		installments_enabled: yesNoSchema,
 		maximum_installments: z.string().min(1).catch("12"),
 		transfer_of_interest_enabled: yesNoSchema,
@@ -98,6 +101,7 @@ export const pixSettingsSchema = z
 		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
+		access: accessSchema,
 		expiration_minutes: z.string().min(1).catch("30"),
 	})
 	.passthrough();
@@ -110,6 +114,7 @@ export const boletoSettingsSchema = z
 		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
+		access: accessSchema,
 		expiration_days: z.string().min(1).catch("3"),
 	})
 	.passthrough();
@@ -117,8 +122,46 @@ export const boletoSettingsSchema = z
 // Pay with PagBank settings schema (same as base)
 export const payWithPagBankSettingsSchema = baseGatewaySettingsSchema;
 
-// Google Pay settings schema (same as base)
-export const googlePaySettingsSchema = baseGatewaySettingsSchema;
+// Google Pay settings schema
+export const googlePaySettingsSchema = z
+	.object({
+		enabled: yesNoSchema,
+		environment: environmentSchema,
+		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
+		description: optionalString,
+		logs_enabled: yesNoSchema,
+		access: accessSchema,
+		merchant_id: z.string().trim().catch(""),
+		device_authenticated_only: yesNoSchema,
+	})
+	.passthrough()
+	.superRefine(({ enabled, environment, merchant_id }, context) => {
+		const addError = (message: string) =>
+			context.addIssue({ code: "custom", path: ["merchant_id"], message });
+
+		if (merchant_id.startsWith("ACCO_")) {
+			addError(
+				__(
+					"This is your PagBank account ID, which the plugin already uses. Enter the merchant ID issued by Google.",
+					"pagbank-for-woocommerce",
+				),
+			);
+		} else if (merchant_id && !/^[A-Za-z0-9]{10,}$/.test(merchant_id)) {
+			addError(
+				__(
+					"Invalid merchant ID. Copy it from the Google Pay & Wallet Console: it has only letters and numbers.",
+					"pagbank-for-woocommerce",
+				),
+			);
+		} else if (!merchant_id && enabled === "yes" && environment === "production") {
+			addError(
+				__(
+					"The Google merchant ID is required to enable Google Pay in production.",
+					"pagbank-for-woocommerce",
+				),
+			);
+		}
+	});
 
 // Apple Pay settings schema (same as base)
 export const applePaySettingsSchema = baseGatewaySettingsSchema;
@@ -131,6 +174,7 @@ export const checkoutSettingsSchema = z
 		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
+		access: accessSchema,
 		expiration_minutes: z.string().min(1).catch("120"),
 	})
 	.passthrough();
@@ -239,5 +283,16 @@ export const connectStatusSchema = z.object({
 		message: z.string().nullable(),
 	}),
 });
+
+// Access links schema
+export interface AccessLink {
+	id: string;
+	title: string;
+	description: string;
+	gateways: GatewayId[];
+	url: string;
+	expires_at: string | null;
+	is_expired: boolean;
+}
 
 export type ConnectStatus = z.infer<typeof connectStatusSchema>;

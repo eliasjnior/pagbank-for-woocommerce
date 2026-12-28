@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\GatewayAccess;
 /**
  * Class DebitCardPaymentGateway.
  */
@@ -71,6 +72,7 @@ class DebitCardPaymentGateway extends CreditCardPaymentGateway {
 				'label'   => __( 'Enable debit card', 'pagbank-for-woocommerce' ),
 				'default' => 'no',
 			),
+			'access'          => GatewayAccess::get_form_field(),
 			'environment'     => array(
 				'title'       => __( 'Environment', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',

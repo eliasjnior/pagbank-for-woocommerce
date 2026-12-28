@@ -45,6 +45,8 @@ interface PagBankSettingsData {
 	registeredGatewayIds?: string[];
 	pluginUrl?: string;
 	settingsUrl?: string;
+	walletUnmetRequirements?: string[];
+	storeUrl?: string;
 	iconUrl?: string;
 	logoUrl?: string;
 	isLocalhost?: boolean;

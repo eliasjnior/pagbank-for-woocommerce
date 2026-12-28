@@ -51,6 +51,8 @@ class Hooks {
 		'pagbank_credit_card',
 		'pagbank_pix',
 		'pagbank_boleto',
+		'pagbank_google_pay',
+		'pagbank_apple_pay',
 		'pagbank_oauth',
 	);
 

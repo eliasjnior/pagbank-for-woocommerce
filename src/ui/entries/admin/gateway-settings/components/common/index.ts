@@ -5,6 +5,7 @@
  */
 
 export { AnimatedField } from "./AnimatedField";
+export { CopyableCode } from "./CopyableCode";
 export {
 	DescriptionTextarea,
 	EnabledToggle,
@@ -13,3 +14,4 @@ export {
 	TitleInput,
 } from "./FormFields";
 export { SettingsCard } from "./SettingsCard";
+export { WalletRequirementsNotice } from "./WalletRequirementsNotice";

@@ -13,7 +13,7 @@
 // ============================================================================
 
 declare module "@woocommerce/types" {
-	import type { ReactNode } from "react";
+	import type { ComponentType, ReactNode } from "react";
 
 	export interface PaymentMethodIcon {
 		id: string;
@@ -61,6 +61,7 @@ declare module "@woocommerce/types" {
 		label: ReactNode;
 		ariaLabel: string;
 		placeOrderButtonLabel?: string;
+		placeOrderButton?: ComponentType<PlaceOrderButtonProps>;
 		savedTokenComponent?: ReactNode | null;
 	}
 
@@ -166,6 +167,15 @@ declare module "@woocommerce/types" {
 		};
 		setExpressPaymentError: (errorMessage?: string) => void;
 		shouldSavePayment: boolean;
+	};
+
+	export type PlaceOrderButtonProps = PaymentMethodInterface & {
+		validate: () => Promise<{ hasError: boolean }>;
+		waitingForProcessing: boolean;
+		waitingForRedirect: boolean;
+		disabled: boolean;
+		isEditor: boolean;
+		isPreview: boolean;
 	};
 
 	export interface CheckoutStatusProps {
