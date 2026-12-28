@@ -8,305 +8,309 @@ Stable tag: 2.1.0
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Aceite pagamentos via cartão de crédito, cartão de débito, Pix, boleto e redirecionamento (Pagar com PagBank e Checkout PagBank) no WooCommerce.
+Accept credit card, debit card, Pix, boleto and redirect (Pay with PagBank and Checkout PagBank) payments in WooCommerce.
 
 == Description ==
 
-O PagBank é uma empresa do grupo UOL.
+PagBank is a company of the UOL group.
 
-Ele é pioneiro e líder no mercado brasileiro de meios de pagamento online, e possui um portfólio completo para o seu negócio.
+It is a pioneer and leader in the Brazilian online payments market, with a complete portfolio for your business.
 
-[Clique aqui](https://pagseguro.uol.com.br/campanhas/contato/?parceiro=woocommerce) para entrar em contato com o nosso time comercial para mais informações e negociações.
+[Click here](https://pagseguro.uol.com.br/campanhas/contato/?parceiro=woocommerce) to contact our sales team for more information and negotiations.
 
-= Recursos =
+The plugin is translated into Brazilian Portuguese out of the box.
 
-Nosso módulo oferece uma integração completa com a sua loja. Receba e gerencie pagamentos com a pioneira e líder de mercado no Brasil!
+= Features =
 
-Aqui estão alguns dos benefícios dessa integração:
+Our module offers a complete integration with your store. Receive and manage payments with the pioneer and market leader in Brazil!
 
-1. Fácil instalação e configuração para integrar **pagamentos no Cartão de Crédito, Cartão de Débito, Pix, Boleto, Pagar com PagBank e Checkout PagBank** em sua loja virtual WooCommerce, proporcionando flexibilidade aos seus clientes.
-2. **Compatível com Legacy Checkout e Checkout Blocks:** Todos os métodos de pagamento funcionam tanto no checkout clássico (shortcode) quanto no novo checkout em blocos do WooCommerce.
-3. **Parcelamento personalizável:** Ofereça parcelamento em até 18x (mediante aprovação), com ou sem juros, permitindo que você configure essa opção de acordo com suas preferências através do plugin.
-4. **Autenticação 3D Secure:** Adicione uma camada extra de segurança nas transações com cartão, transferindo a responsabilidade de fraude para o banco emissor em transações autenticadas.
-5. **Reembolso fácil:** Realize reembolsos totais ou parciais diretamente na plataforma, proporcionando uma experiência satisfatória aos seus clientes.
-6. **Segurança do cliente:** Dê aos seus clientes a opção de salvar seu método de pagamento, sem a necessidade de armazenar o número do cartão, garantindo a segurança de dados sensíveis.
-7. **Checkout Transparente:** Permita que seus clientes façam o pagamento sem sair do seu site, proporcionando uma experiência de compra fluida e conveniente.
-8. **Instruções de pagamento no pedido e e-mail:** Pix e boleto são exibidos na página do pedido e no e-mail do cliente, com código de barras escaneável para o boleto.
-9. **Status de pedidos atualizados automaticamente:** Através do Webhook de retorno de dados do PagBank, os status dos pedidos são atualizados automaticamente, permitindo que você acompanhe o processo de cada transação (aprovado, negado, cancelado, etc).
+Here are some of the benefits of this integration:
 
-= Cartão de Crédito =
+1. Easy installation and configuration to add **Credit Card, Debit Card, Pix, Boleto, Pay with PagBank and Checkout PagBank payments** to your WooCommerce store, giving your customers flexibility.
+2. **Compatible with the classic checkout and Checkout Blocks:** every payment method works both in the classic checkout (shortcode) and in the new WooCommerce block checkout.
+3. **Customizable installments:** offer up to 18 installments (subject to approval), with or without interest, configured to your preferences in the plugin.
+4. **3D Secure authentication:** add an extra layer of security to card transactions, shifting fraud liability to the issuing bank on authenticated transactions.
+5. **Easy refunds:** issue full or partial refunds directly from your store, giving your customers a satisfying experience.
+6. **Customer security:** let your customers save their payment method without storing the card number, keeping sensitive data safe.
+7. **Transparent checkout:** let your customers pay without leaving your site, for a smooth and convenient shopping experience.
+8. **Payment instructions on the order page and in emails:** Pix and boleto are shown on the order page and in the customer email, with a scannable barcode for the boleto.
+9. **Automatically updated order status:** through the PagBank webhook, order statuses are updated automatically, so you can follow each transaction (approved, declined, cancelled, etc.).
 
-Receba e gerencie transações de cartão de crédito em sua loja.
+= Credit Card =
 
-Principais Recursos:
+Receive and manage credit card transactions in your store.
 
-* Método transparente
-* Autenticação 3D Secure
-* Parcelamento em até 18x (mediante aprovação)
-* Tokenização de cartão para compras futuras
-* Reembolso online total ou parcial
-* Personalização de regras para juros e parcelamento
-* Informação ao cliente dos juros cobrados com atualização do total do pedido
-* Consolidação de status (cancelamento e confirmação de pagamento automática)
+Main features:
 
-= Cartão de Débito =
+* Transparent checkout
+* 3D Secure authentication
+* Up to 18 installments (subject to approval)
+* Card tokenization for future purchases
+* Full or partial online refunds
+* Custom interest and installment rules
+* Interest shown to the customer, with the order total updated
+* Status consolidation (automatic cancellation and payment confirmation)
 
-Receba e gerencie transações de cartão de débito em sua loja.
+= Debit Card =
 
-Principais Recursos:
+Receive and manage debit card transactions in your store.
 
-* Método transparente
-* Autenticação 3D Secure obrigatória, transferindo a responsabilidade por fraude ao banco emissor
-* Reembolso online total ou parcial
-* Consolidação de status (cancelamento e confirmação de pagamento automática)
+Main features:
+
+* Transparent checkout
+* Mandatory 3D Secure authentication, shifting fraud liability to the issuing bank
+* Full or partial online refunds
+* Status consolidation (automatic cancellation and payment confirmation)
 
 = Pix =
 
-Receba e gerencie transações por Pix totalmente integrado a sua conta do PagBank.
+Receive and manage Pix transactions fully integrated with your PagBank account.
 
-Principais Recursos:
+Main features:
 
-* Método transparente
-* QR code e código copia e cola exibidos na página do pedido e no e-mail do cliente
-* Tempo de expiração configurável
-* Reembolso online total ou parcial
-* Consolidação de status (cancelamento e confirmação de pagamento automática)
+* Transparent checkout
+* QR code and copy-and-paste code shown on the order page and in the customer email
+* Configurable expiration time
+* Full or partial online refunds
+* Status consolidation (automatic cancellation and payment confirmation)
 
-**Atenção:** Para o funcionamento do PIX corretamente é necessário que você tenha uma chave Pix cadastrada na sua conta PagBank. Quer saber como cadastrar a chave PIX? [Consulte nosso artigo: Como fazer um cadastro de Chave Pix no PagBank?](https://faq.pagbank.com.br/duvida/como-cadastrar-uma-chave-pix-no-pagbank/1089).
+**Attention:** Pix requires a Pix key registered in your PagBank account. Want to know how to register a Pix key? [Read our article: How do I register a Pix key at PagBank?](https://faq.pagbank.com.br/duvida/como-cadastrar-uma-chave-pix-no-pagbank/1089).
 
-= Boleto Bancário =
+= Boleto =
 
-Receba e gerencie transações por Boleto totalmente integrado a sua conta do PagBank.
+Receive and manage boleto transactions fully integrated with your PagBank account.
 
-Principais Recursos:
+Main features:
 
-* Método transparente
-* Vencimento configurável
-* Exibição do boleto e do código de barras escaneável na página do pedido e no e-mail do cliente
-* Reembolso online total ou parcial
-* Consolidação de status (cancelamento e confirmação de pagamento automática)
+* Transparent checkout
+* Configurable due date
+* Boleto and scannable barcode shown on the order page and in the customer email
+* Full or partial online refunds
+* Status consolidation (automatic cancellation and payment confirmation)
 
-= Pagar com PagBank =
+= Pay with PagBank =
 
-Aceite pagamentos através da carteira digital PagBank. O cliente é redirecionado para concluir a compra usando saldo da conta ou cartão de crédito pelo app PagBank.
+Accept payments through the PagBank digital wallet. The customer is redirected to complete the purchase with their account balance or credit card in the PagBank app.
 
-Principais Recursos:
+Main features:
 
-* Pagamento por redirecionamento
-* Fluxo otimizado para celular
-* Reembolso online total ou parcial
-* Consolidação de status (cancelamento e confirmação de pagamento automática)
+* Redirect payment
+* Mobile-optimized flow
+* Full or partial online refunds
+* Status consolidation (automatic cancellation and payment confirmation)
 
 = Checkout PagBank =
 
-Opção "tudo em um": o cliente é redirecionado para uma página única de pagamento do PagBank que aceita cartão de crédito, Pix, boleto e saldo PagBank.
+"All-in-one" option: the customer is redirected to a single PagBank payment page that accepts credit card, Pix, boleto and PagBank balance.
 
-Principais Recursos:
+Main features:
 
-* Pagamento por redirecionamento em página única
-* Tempo de expiração configurável
-* Reembolso online total ou parcial
-* Consolidação de status (cancelamento e confirmação de pagamento automática)
+* Redirect payment to a single page
+* Configurable expiration time
+* Full or partial online refunds
+* Status consolidation (automatic cancellation and payment confirmation)
 
-Essa integração oferece uma série de recursos que vão facilitar e aprimorar a experiência de pagamento em sua loja virtual.
+This integration offers a range of features that make the payment experience in your store easier and better.
 
-Tem alguma dúvida sobre o funcionamento ou está com algum problema técnico relacionado ao nosso plugin WooCommerce PagBank? Entre em contato com nosso [Time de integração](https://app.pipefy.com/public/form/sBlh9Nq6).
+Do you have a question about how it works, or a technical problem with our WooCommerce PagBank plugin? Contact our [Integration team](https://app.pipefy.com/public/form/sBlh9Nq6).
 
 == Installation ==
 
 = Scripts =
 
-Para que os métodos de pagamento tenham o correto funcionamento, durante o checkout será inicializado remotamente um Javascript externo do SDK do PagBank, que será responsável para criptografar o cartão de crédito e manter os dados dos usuários seguros.
+For the payment methods to work, an external JavaScript file from the PagBank SDK is loaded remotely during checkout. It encrypts the credit card and keeps customer data safe.
 
 = Requirements =
 
-Para instalar o PagBank for WooCommerce, você precisa:
+To install PagBank for WooCommerce, you need:
 
-* WordPress versão 6.7 ou superior (instalado)
-* WooCommerce versão 9.9 ou superior (instalado e ativado)
-* PHP versão 8.1 a 8.3
-* Conta no PagBank ([cadastre-se](https://cadastro.pagseguro.uol.com.br/))
-* Compatível com o checkout clássico (shortcode) e com o WooCommerce Checkout Blocks
+* WordPress 6.7 or later (installed)
+* WooCommerce 9.9 or later (installed and activated)
+* PHP 8.1 to 8.3
+* A PagBank account ([sign up](https://cadastro.pagseguro.uol.com.br/))
+* Works with the classic checkout (shortcode) and with WooCommerce Checkout Blocks
 
-O plugin adiciona nativamente os campos de CPF/CNPJ, número, bairro e celular ao checkout, com suporte ao novo CNPJ alfanumérico. Não é mais necessário instalar o Brazilian Market on WooCommerce. Caso você utilize o [Brazilian Market on WooCommerce](https://br.wordpress.org/plugins/woocommerce-extra-checkout-fields-for-brazil/) ou a [Calculadora de Frete e Campos Checkout para o Brasil](https://br.wordpress.org/plugins/woo-better-shipping-calculator-for-brazil/), os campos desses plugins serão utilizados automaticamente, sem duplicação.
+The plugin natively adds the CPF/CNPJ, number, neighborhood and cellphone fields to the checkout, with support for the new alphanumeric CNPJ. Brazilian Market on WooCommerce is no longer required. If you use [Brazilian Market on WooCommerce](https://wordpress.org/plugins/woocommerce-extra-checkout-fields-for-brazil/) or [Calculadora de Frete e Campos Checkout para o Brasil](https://wordpress.org/plugins/woo-better-shipping-calculator-for-brazil/), their fields are used automatically, without duplicates.
 
 = Instructions =
 
-1. Faça login na administração do WordPress.
-2. Vá em **Plugins > Adicionar novo**.
-3. Procure pelo plugin **pagbank-for-woocommerce**.
-4. Clique em **Instalar agora** e aguarde até que o plugin esteja instalado.
-5. Você pode ativar o plugin imediatamente clicando em **Ativar** na página de sucesso. Se você quiser ativá-lo mais tarde, poderá fazê-lo através de **Plugins > Plugins instalados**.
+1. Log in to the WordPress admin.
+2. Go to **Plugins > Add New**.
+3. Search for **pagbank-for-woocommerce**.
+4. Click **Install Now** and wait until the plugin is installed.
+5. Activate the plugin right away by clicking **Activate** on the success page, or later from **Plugins > Installed Plugins**.
 
 = Setup and Configuration =
 
-Siga os passos abaixo para conectar o plugin à sua conta PagBank:
+Follow the steps below to connect the plugin to your PagBank account:
 
-1. Após ter ativado o plugin PagBank for WooCommerce, vá em **WooCommerce > Configurações**.
-2. Clique na aba **Pagamentos**.
-3. A lista de métodos de pagamento incluirá as seguintes opções: PagBank Cartão de Crédito, PagBank Cartão de Débito, PagBank Boleto, PagBank Pix, Pagar com PagBank e Checkout PagBank.
-4. Clique no método de pagamento que você deseja ativar.
-5. Clique no botão **Conectar ao PagBank** para associar a sua conta. Assim que você conectar ela em qualquer método de pagamento, ela conectará todos os outros métodos de pagamento na mesma conta, porém não ativará o método de pagamento automaticamente.
-6. Depois que você conectar a sua conta PagBank, configure as outras opções de cada método, como parcelamento e prazo para pagamento.
-7. Clique em **Salvar alterações**.
+1. After activating PagBank for WooCommerce, go to **WooCommerce > Settings**.
+2. Click the **Payments** tab.
+3. The list of payment methods includes: PagBank Credit Card, PagBank Debit Card, PagBank Boleto, PagBank Pix, Pay with PagBank and Checkout PagBank.
+4. Click the payment method you want to enable.
+5. Click **Connect to PagBank** to link your account. Once you connect it in any payment method, every other payment method uses the same account, but none of them is enabled automatically.
+6. After connecting your PagBank account, configure the other options of each method, such as installments and payment deadline.
+7. Click **Save changes**.
 
-= Split de pagamento =
+= Split payments =
 
-O plugin disponibiliza suporte ao split de pagamento para marketplace. Para cada lojista cadastrado na sua loja, é necessário [acessar a conta](https://minhaconta.pagbank.com.br) através do navegador e navegar até *Vendas > Identificador para Marketplace*.
+The plugin supports split payments for marketplaces. For each vendor in your store, [log in to their account](https://minhaconta.pagbank.com.br) in the browser and go to *Vendas > Identificador para Marketplace*.
 
-Com o identificador em mãos, navegue até a conta do lojista e clique no menu *Gerenciador da loja*, e depois em *Configurações > Pagamento*, deve ser preenchido o identificador da conta no campo correspondente.
+With the identifier at hand, open the vendor account, click the *Store Manager* menu, then *Settings > Payment*, and fill in the account identifier in the corresponding field.
 
-Caso o lojista não possua o identificador da conta preenchido, os produtos cadastrado por esse lojista não estarão disponíveis durante o checkout.
+Products from vendors without an account identifier are not available during checkout.
 
 == Screenshots ==
 
-1. Pagamento com cartão de crédito salvo.
-2. Pagamento com novo cartão de crédito.
-3. Pagamento via Pix.
-4. Pagamento via boleto.
-5. Configurações de pagamentos.
-6. Configuração do identificador do cliente no marketplace.
-7. Histórico de pagamentos para o lojista no marketplace.
+1. Payment with a saved credit card.
+2. Payment with a new credit card.
+3. Payment via Pix.
+4. Payment via boleto.
+5. Payment settings.
+6. Customer identifier setup in the marketplace.
+7. Payment history for the marketplace vendor.
 
 == Changelog ==
 
 = 1.0.0 - 2023-06-26 =
-* Release inicial.
+* Initial release.
 
 = 1.0.1 - 2023-06-27 =
-* Adicionado novos logs para tratamento de webhooks.
+* Added new logs for webhook handling.
 
 = 1.0.2 - 2023-07-20 =
-* Adicionado suporte ao WooCommerce 7.9.
-* Adicionado obrigatoriedade do bairro durante o checkout.
-* Adicionado melhorias nos logs.
-* Correção de bugs durante a conexão da conta PagBank.
+* Added support for WooCommerce 7.9.
+* Made the neighborhood required during checkout.
+* Improved logs.
+* Fixed bugs when connecting the PagBank account.
 
 = 1.0.3 - 2023-08-16 =
-* Aumentado tempo de timeout para conexão com o PagBank.
-* Adicionado suporte ao WooCommerce Subscriptions com cobranças automáticas.
-* Corrigido pequenos bugs.
+* Increased the timeout for connecting to PagBank.
+* Added support for WooCommerce Subscriptions with automatic charges.
+* Fixed minor bugs.
 
 = 1.0.4 - 2023-10-26 =
-* Adicionado suporte ao WooCommerce HPOS.
+* Added support for WooCommerce HPOS.
 
 = 1.0.5 - 2023-11-17 =
-* Corrigido bugs durante a instalação.
+* Fixed bugs during installation.
 
 = 1.0.6 - 2023-12-04 =
-* Ajustes para aprovação do plugin pelo time do WordPress.
-* Corrigido erro na geração do Pix.
+* Adjustments for the plugin approval by the WordPress team.
+* Fixed an error when generating the Pix.
 
 = 1.0.7 - 2024-23-01 =
-* Ajustado warnings em modo de depuração do WordPress.
-* Alterado título do método de pagamento dentro da visualização do pedido no dashboard.
-* Adicionado mensagens de validação na configuração dos métodos de pagamento.
+* Fixed warnings in WordPress debug mode.
+* Changed the payment method title in the order view of the dashboard.
+* Added validation messages to the payment method settings.
 
 = 1.1.0 - 2024-24-02 =
-* Corrigido processamento de webhooks.
-* Adicionado suporte para novas versões do WooCommerce e WordPress.
+* Fixed webhook processing.
+* Added support for new WooCommerce and WordPress versions.
 
 = 1.1.1 - 2024-28-04 =
-* Corrigido URL de webhook inválida para instalações que utilizam o WordPress em subpastas.
-* Adicionado suporte a novas versão do WordPress
-* Corrigido URL de API de parcelamento.
+* Fixed an invalid webhook URL for installations that run WordPress in a subfolder.
+* Added support for new WordPress versions.
+* Fixed the installments API URL.
 
 = 1.1.2 - 2024-06-06 =
-* Corrigido erro de validação para cartões American Express.
+* Fixed a validation error for American Express cards.
 
 = 1.2.0 - 2024-06-10 =
-* Adicionado suporte para marketplace Dokan e WCFM.
+* Added support for the Dokan and WCFM marketplaces.
 
 = 1.2.1 - 2024-11-10 =
-* Adicionado suporte ao WordPress 6.7 e WooCommerce 9.3.
+* Added support for WordPress 6.7 and WooCommerce 9.3.
 
 = 1.2.2 - 2025-01-30 =
-* Atualizado dependências de desenvolvimento.
-* Corrigido erro ao atualizar o token de acesso.
-* Melhoria no tratamento de webhooks.
-* Adicionado alerta ao tentar conectar a conta do PagBank em ambiente de desenvolvimento.
+* Updated development dependencies.
+* Fixed an error when refreshing the access token.
+* Improved webhook handling.
+* Added a warning when connecting the PagBank account in a development environment.
 
 = 1.2.3 - 2025-02-04 =
-* Corrigido problemas com CPF e CNPJ.
+* Fixed problems with CPF and CNPJ.
 
 = 1.2.4 - 2025-02-17 =
-* Corrigido configuração para versões mais antigas do WooCommerce.
-* Adicionado suporte a novas versões do WordPress e WooCommerce.
-* Corrigido erro ao tentar pagar por um pedido criado manualmente.
+* Fixed settings for older WooCommerce versions.
+* Added support for new WordPress and WooCommerce versions.
+* Fixed an error when paying for a manually created order.
 
 = 1.2.5 - 2025-09-29 =
-* Atualização de segurança das bibliotecas.
-* Corrigido erro ao tentar pagar um pedido através de link utilizando outro método de pagamento.
+* Security update of the libraries.
+* Fixed an error when paying for an order through a link with another payment method.
 
 = 1.2.6 - 2025-10-12 =
-* Corrigido webhook em algumas instalações.
+* Fixed the webhook on some installations.
 
 = 2.0.0 - 2026-03-23 =
-* Adicionado suporte ao WooCommerce Checkout Blocks para todos os métodos de pagamento.
-* Adicionado método de pagamento Cartão de Débito.
-* Adicionado método de pagamento "Pagar com PagBank" (redirecionamento).
-* Adicionado método de pagamento "Checkout PagBank" (redirecionamento).
-* Adicionado autenticação 3D Secure para pagamentos com cartão.
-* Adicionado exibição do Pix e boleto na página do pedido e no e-mail do cliente.
-* Adicionado código de barras escaneável nas instruções de pagamento do boleto.
-* Adicionado campo de celular com validação no checkout.
-* Adicionado validadores nativos de CPF e CNPJ.
-* Adicionado suporte a parcelamento em até 18x (necessário aprovação).
-* Adicionado página de configurações dos gateways com design moderno.
-* Adicionado ícones nos métodos de pagamento no checkout.
-* Melhorado sistema de logs.
-* Melhorado fluxo de checkout mobile para "Pagar com PagBank".
-* Melhorado tratamento de erros na conexão OAuth com PagBank.
-* Melhorado acessibilidade nos campos de cartão no checkout.
-* Corrigido processamento de webhook para status CANCELED.
-* Corrigido agregação de splits por conta no marketplace.
-* Corrigido compatibilidade com PHP 7.4.
+* Added WooCommerce Checkout Blocks support for every payment method.
+* Added the Debit Card payment method.
+* Added the "Pay with PagBank" payment method (redirect).
+* Added the "Checkout PagBank" payment method (redirect).
+* Added 3D Secure authentication for card payments.
+* Added the Pix and boleto display on the order page and in the customer email.
+* Added a scannable barcode to the boleto payment instructions.
+* Added a validated cellphone field to the checkout.
+* Added native CPF and CNPJ validators.
+* Added support for up to 18 installments (approval required).
+* Added a modern settings page for the gateways.
+* Added icons to the payment methods at checkout.
+* Improved the logging system.
+* Improved the mobile checkout flow for "Pay with PagBank".
+* Improved error handling in the OAuth connection with PagBank.
+* Improved the accessibility of the card fields at checkout.
+* Fixed webhook processing for the CANCELED status.
+* Fixed the aggregation of splits per account in the marketplace.
+* Fixed compatibility with PHP 7.4.
 
 = 2.0.1 - 2026-05-28 =
-* Corrigido suporte ao pagamento com Cartão de Débito no checkout clássico.
-* Adicionado suporte ao WooCommerce 10.8.
-* Melhorado mensagens de erro da autenticação 3D Secure para serem mais claras ao cliente.
-* Melhorado validação do campo de celular no checkout, evitando falhas durante o pagamento.
-* Melhorado processamento de webhooks, com confirmação de status mais confiável e registro de notas no pedido a cada evento recebido.
-* Melhorado tratamento de nomes com caracteres especiais ao enviar dados ao PagBank.
-* Corrigido raros casos de duplicação de cobranças e pedidos em situações de instabilidade.
-* Corrigido limpeza dos campos de cartão após erro ou ao retornar para a página de pagamento.
-* Corrigido pequenos problemas no checkout e nas configurações do plugin.
-* Atualizado textos e documentação.
+* Fixed Debit Card payments in the classic checkout.
+* Added support for WooCommerce 10.8.
+* Improved 3D Secure error messages so they are clearer to the customer.
+* Improved the cellphone field validation at checkout, avoiding failures during payment.
+* Improved webhook processing, with more reliable status confirmation and an order note for every event received.
+* Improved the handling of names with special characters sent to PagBank.
+* Fixed rare cases of duplicated charges and orders during instability.
+* Fixed the clearing of the card fields after an error or when returning to the payment page.
+* Fixed minor problems in the checkout and in the plugin settings.
+* Updated texts and documentation.
 
 = 2.0.2 - 2026-07-06 =
-* Adicionado suporte ao novo formato alfanumérico de CNPJ no checkout.
-* Adicionado campos nativos de tipo de pessoa, CPF/CNPJ, razão social, número, bairro e celular nos checkouts clássico e em blocos — o plugin Brazilian Market on WooCommerce não é mais obrigatório.
-* Adicionado compatibilidade com os campos do Brazilian Market on WooCommerce e da Calculadora de Frete e Campos Checkout para o Brasil (quando ativos, os campos deles são utilizados automaticamente, sem duplicação).
-* Adicionado edição dos campos brasileiros na tela do pedido no admin, com máscaras de CPF/CNPJ — inclusive para pedidos do checkout clássico e criados manualmente.
-* Adicionado aviso recomendando a desativação do Brazilian Market on WooCommerce, que não possui suporte ao CNPJ alfanumérico.
-* Melhorado a ordem dos campos no checkout: documentos logo após o país, número ao lado do endereço e celular antes do telefone.
-* Melhorado o resumo do endereço no checkout em blocos e na confirmação do pedido: número, bairro e celular exibidos dentro do endereço e CPF/CNPJ de forma resumida.
-* Corrigido salvamento de CNPJ parcialmente digitado em pedidos de pessoa física no checkout clássico — somente o documento do tipo de pessoa selecionado é salvo.
-* Corrigido indicador de campo obrigatório duplicado no checkout clássico.
-* Corrigido cálculo do total no Checkout PagBank, incluindo o frete corretamente.
-* Melhorado registro de logs da API, mantendo o reference_id para facilitar o rastreamento.
+* Added support for the new alphanumeric CNPJ format at checkout.
+* Added native person type, CPF/CNPJ, legal name, number, neighborhood and cellphone fields to the classic and block checkouts; the Brazilian Market on WooCommerce plugin is no longer required.
+* Added compatibility with the fields of Brazilian Market on WooCommerce and Calculadora de Frete e Campos Checkout para o Brasil (when active, their fields are used automatically, without duplicates).
+* Added editing of the Brazilian fields on the admin order screen, with CPF/CNPJ masks, including for classic checkout and manually created orders.
+* Added a notice recommending deactivating Brazilian Market on WooCommerce, which does not support the alphanumeric CNPJ.
+* Improved the order of the checkout fields: documents right after the country, number next to the address and cellphone before the phone.
+* Improved the address summary in the block checkout and on the order confirmation: number, neighborhood and cellphone shown within the address, and a shortened CPF/CNPJ.
+* Fixed saving a partially typed CNPJ on individual orders in the classic checkout; only the document of the selected person type is saved.
+* Fixed a duplicated required field indicator in the classic checkout.
+* Fixed the total calculation in Checkout PagBank, now including shipping correctly.
+* Improved API logging, keeping the reference_id to make tracing easier.
 
 = 2.0.3 - 2026-09-27 =
-* Adicionado análise de risco (antifraude) nos pagamentos com Pix, mantendo o pedido aguardando confirmação enquanto a análise ocorre.
-* Adicionado filtro `pagbank_payment_instructions_email_ids`, que permite a outros plugins exibir as instruções de Pix e boleto em seus próprios e-mails.
-* Melhorado a robustez da página de confirmação do pedido diante de mudanças internas do WooCommerce.
-* Corrigido diversos problemas no checkout, nos pagamentos e nas renovações de assinatura.
-* Corrigido problemas no envio dos e-mails do pedido.
-* Corrigido exposição do token de acesso nos logs de depuração.
-* Corrigido a tela de configuração dos métodos de pagamento.
-* Corrigido compatibilidade com a Calculadora de Frete e Campos Checkout para o Brasil.
-* Corrigido layout.
-* Corrigido versão mínima do WooCommerce declarada pelo plugin.
-* Atualizado a compatibilidade declarada para WordPress 7.1 e WooCommerce 11.0.
+* Added risk analysis (anti-fraud) to Pix payments, keeping the order awaiting confirmation while the analysis runs.
+* Added the `pagbank_payment_instructions_email_ids` filter, which lets other plugins show the Pix and boleto instructions in their own emails.
+* Improved the robustness of the order confirmation page against internal WooCommerce changes.
+* Fixed several problems in the checkout, payments and subscription renewals.
+* Fixed problems sending the order emails.
+* Fixed the exposure of the access token in the debug logs.
+* Fixed the payment method settings screen.
+* Fixed compatibility with Calculadora de Frete e Campos Checkout para o Brasil.
+* Fixed the layout.
+* Fixed the minimum WooCommerce version declared by the plugin.
+* Updated the declared compatibility to WordPress 7.1 and WooCommerce 11.0.
 
 = 2.1.0 - 2026-12-27 =
-* Corrigido campos duplicados (CPF, número, bairro e celular) na edição de endereço em Minha Conta.
-* Corrigido sincronização dos dados do cliente entre o checkout clássico, o checkout em blocos e Minha Conta.
-* Adicionado validação de CPF/CNPJ, razão social e celular ao salvar o endereço de cobrança em Minha Conta.
-* Corrigido registro de reembolsos parciais, que eram exibidos como erro mesmo quando aprovados pelo PagBank.
-* Melhorado mensagens de erro no reembolso, exibindo o motivo da recusa informado pelo PagBank (ex.: saldo insuficiente).
-* Corrigido atualização do status do pedido pelo webhook quando a consulta da cobrança no PagBank falha.
-* Atualizado dependências com correções de segurança.
-* Atualizado a compatibilidade declarada para WordPress 7.2 e WooCommerce 11.4.
-* Alterado a versão mínima do PHP para 8.1.
+* Fixed duplicated fields (CPF, number, neighborhood and cellphone) when editing the address in My Account.
+* Fixed the sync of customer data between the classic checkout, the block checkout and My Account.
+* Added CPF/CNPJ, legal name and cellphone validation when saving the billing address in My Account.
+* Fixed the recording of partial refunds, which were shown as errors even when approved by PagBank.
+* Improved refund error messages, showing the reason for the refusal given by PagBank (e.g. insufficient balance).
+* Fixed the order status update by the webhook when looking up the charge at PagBank fails.
+* Updated dependencies with security fixes.
+* Updated the declared compatibility to WordPress 7.2 and WooCommerce 11.4.
+* Changed the minimum PHP version to 8.1.
+* Changed the plugin texts to English, with a Brazilian Portuguese translation included, so stores in Portuguese keep the same texts.
+* Fixed texts that could not be translated, including the payment method settings screen.
