@@ -254,11 +254,13 @@ class BoletoPaymentGateway extends WC_Payment_Gateway {
 
 		$order->update_meta_data( '_pagbank_boleto_expiration_date', $charge['payment_method']['boleto']['due_date'] );
 		$order->update_meta_data( '_pagbank_boleto_barcode', $charge['payment_method']['boleto']['barcode'] );
-		$order->update_meta_data( '_pagbank_boleto_link_pdf', $charge['links'][0]['href'] );
-		$order->update_meta_data( '_pagbank_boleto_link_png', $charge['links'][1]['href'] );
+		$order->update_meta_data( '_pagbank_boleto_link_pdf', ApiHelpers::find_charge_link_href_by_media( $charge['links'] ?? array(), 'application/pdf' ) );
+		$order->update_meta_data( '_pagbank_boleto_link_png', ApiHelpers::find_charge_link_href_by_media( $charge['links'] ?? array(), 'image/png' ) );
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 
 		$order->save_meta_data();
+
+		do_action( 'pagbank_order_created', $order, $response, $request );
 	}
 
 	/**

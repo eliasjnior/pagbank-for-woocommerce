@@ -1358,6 +1358,8 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$order->calculate_totals();
 			$order->save();
 		}
+
+		do_action( 'pagbank_order_created', $order, $response, $request );
 	}
 
 	/**

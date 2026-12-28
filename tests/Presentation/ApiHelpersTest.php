@@ -373,6 +373,34 @@ class ApiHelpersTest extends TestCase {
 	}
 
 	/**
+	 * Boleto links share the SELF rel, and a split charge puts a SPLIT link among them.
+	 */
+	public function test_find_charge_link_href_by_media_ignores_rel_and_position(): void {
+		$links = array(
+			array(
+				'rel'   => 'SPLIT',
+				'href'  => 'https://api/splits/SPLI_1',
+				'media' => 'application/json',
+			),
+			array(
+				'rel'   => 'SELF',
+				'href'  => 'https://boleto/1.png',
+				'media' => 'image/png',
+			),
+			array(
+				'rel'   => 'SELF',
+				'href'  => 'https://boleto/1.pdf',
+				'media' => 'APPLICATION/PDF',
+			),
+		);
+
+		$this->assertSame( 'https://boleto/1.pdf', ApiHelpers::find_charge_link_href_by_media( $links, 'application/pdf' ) );
+		$this->assertSame( 'https://boleto/1.png', ApiHelpers::find_charge_link_href_by_media( $links, 'image/png' ) );
+		$this->assertSame( '', ApiHelpers::find_charge_link_href_by_media( $links, 'text/html' ) );
+		$this->assertSame( '', ApiHelpers::find_charge_link_href_by_media( array(), 'image/png' ) );
+	}
+
+	/**
 	 * Build a representative create-order payload.
 	 */
 	private function sample_order_payload(): array {

@@ -539,6 +539,27 @@ class ApiHelpers {
 	}
 
 	/**
+	 * Find a charge link href by its media type.
+	 *
+	 * Boleto links share the `SELF` rel and a split charge adds a `SPLIT` link, so
+	 * neither the rel nor the position identifies the PDF or the PNG.
+	 *
+	 * @param array  $links The charge `links` array.
+	 * @param string $media The media type to look for (e.g. application/pdf).
+	 *
+	 * @return string The matching href, or an empty string when not found.
+	 */
+	public static function find_charge_link_href_by_media( array $links, string $media ): string {
+		foreach ( $links as $link ) {
+			if ( isset( $link['media'], $link['href'] ) && strtolower( $link['media'] ) === $media ) {
+				return $link['href'];
+			}
+		}
+
+		return '';
+	}
+
+	/**
 	 * Get Pay with PagBank payment api data.
 	 *
 	 * @param PayWithPagBankGateway $gateway Gateway.

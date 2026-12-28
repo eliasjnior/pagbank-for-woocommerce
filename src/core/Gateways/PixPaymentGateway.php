@@ -306,6 +306,8 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 
 		$order->save_meta_data();
+
+		do_action( 'pagbank_order_created', $order, $response, $request );
 	}
 
 	/**
