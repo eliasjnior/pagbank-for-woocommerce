@@ -4,7 +4,7 @@ Tags: woocommerce, pagseguro, pagbank, pagamento, brasil
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2.0.4
+Stable tag: 2.1.0
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -300,7 +300,7 @@ Caso o lojista não possua o identificador da conta preenchido, os produtos cada
 * Corrigido versão mínima do WooCommerce declarada pelo plugin.
 * Atualizado a compatibilidade declarada para WordPress 7.1 e WooCommerce 11.0.
 
-= 2.0.4 - 2026-12-27 =
+= 2.1.0 - 2026-12-27 =
 * Corrigido campos duplicados (CPF, número, bairro e celular) na edição de endereço em Minha Conta.
 * Corrigido sincronização dos dados do cliente entre o checkout clássico, o checkout em blocos e Minha Conta.
 * Adicionado validação de CPF/CNPJ, razão social e celular ao salvar o endereço de cobrança em Minha Conta.
