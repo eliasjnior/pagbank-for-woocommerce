@@ -54,6 +54,7 @@ if ( ! class_exists( 'WC_Order' ) ) {
 	class WC_Order {
 
 		public $id;
+		public $parent_id = 0;
 		public $payment_method;
 		public $paid;
 		public $meta;
@@ -75,6 +76,10 @@ if ( ! class_exists( 'WC_Order' ) ) {
 
 		public function get_id() {
 			return $this->id;
+		}
+
+		public function get_parent_id() {
+			return $this->parent_id;
 		}
 
 		public function get_payment_method() {
@@ -149,23 +154,27 @@ if ( ! class_exists( 'WC_Order' ) ) {
 }
 
 if ( ! class_exists( 'WP_Error' ) ) {
+	/**
+	 * Stand-in for WP_Error.
+	 */
 	class WP_Error {
 
 		private $errors = array();
 		private $data   = array();
 
 		public function __construct( $code = '', $message = '', $data = '' ) {
-			if ( ! empty( $code ) ) {
+			if ( '' !== $code ) {
 				$this->add( $code, $message, $data );
 			}
 		}
 
 		public function add( $code, $message, $data = '' ) {
 			$this->errors[ $code ][] = $message;
+			$this->data[ $code ]     = $data;
+		}
 
-			if ( ! empty( $data ) ) {
-				$this->data[ $code ] = $data;
-			}
+		public function has_errors() {
+			return array() !== $this->errors;
 		}
 
 		public function get_error_codes() {
@@ -177,12 +186,18 @@ if ( ! class_exists( 'WP_Error' ) ) {
 		}
 
 		public function get_error_message( $code = '' ) {
-			return $this->errors[ $code ? $code : $this->get_error_code() ][0] ?? '';
+			return $this->errors[ '' === $code ? $this->get_error_code() : $code ][0] ?? '';
 		}
 
 		public function get_error_data( $code = '' ) {
-			return $this->data[ $code ? $code : $this->get_error_code() ] ?? null;
+			return $this->data[ '' === $code ? $this->get_error_code() : $code ] ?? null;
 		}
+	}
+}
+
+if ( ! function_exists( 'is_wp_error' ) ) {
+	function is_wp_error( $thing ) {
+		return $thing instanceof WP_Error;
 	}
 }
 

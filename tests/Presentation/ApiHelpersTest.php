@@ -293,6 +293,44 @@ class ApiHelpersTest extends TestCase {
 	}
 
 	/**
+	 * @dataProvider sanitize_item_name_provider
+	 */
+	public function test_sanitize_pagbank_item_name( string $input, int $max_length, string $expected ): void {
+		$this->assertSame( $expected, ApiHelpers::sanitize_pagbank_item_name( $input, $max_length ) );
+	}
+
+	public function sanitize_item_name_provider(): array {
+		return array(
+			'ordinary text is kept'       => array( 'Caneca ☕ «Edição» 100% “top” d\'água & cia', 100, 'Caneca ☕ «Edição» 100% “top” d\'água & cia' ),
+			'dash entity'                 => array( 'Camisa &ndash; azul', 100, 'Camisa - azul' ),
+			'tags'                        => array( 'Camisa <b>azul</b>', 100, 'Camisa azul' ),
+			'unclosed script'             => array( 'Livro: <script> para iniciantes', 100, 'Livro: para iniciantes' ),
+			'signs that look like a tag'  => array( 'Kit < 5 kg > 2', 100, 'Kit ‹ 5 kg › 2' ),
+			'a lone sign is kept'         => array( 'Cabo <5m azul', 100, 'Cabo <5m azul' ),
+			'only a tag'                  => array( '<br>', 100, '' ),
+			'cut by characters not bytes' => array( str_repeat( 'ã', 101 ), 100, str_repeat( 'ã', 100 ) ),
+			'at most 255 bytes'           => array( str_repeat( 'ã', 200 ), 200, str_repeat( 'ã', 127 ) ),
+			'no space left at the cut'    => array( 'abc def', 4, 'abc' ),
+		);
+	}
+
+	/**
+	 * @dataProvider sanitize_boleto_email_provider
+	 */
+	public function test_sanitize_pagbank_boleto_email( string $input, string $expected ): void {
+		$this->assertSame( $expected, ApiHelpers::sanitize_pagbank_boleto_email( $input ) );
+	}
+
+	public function sanitize_boleto_email_provider(): array {
+		return array(
+			'plain'          => array( 'nome@example.com', 'nome@example.com' ),
+			'tag'            => array( 'Nome+Loja@example.com', 'nome@example.com' ),
+			'two plus signs' => array( 'nome+a+b@example.com', 'nome@example.com' ),
+			'no local part'  => array( '+loja@example.com', '+loja@example.com' ),
+		);
+	}
+
+	/**
 	 * Different charge IDs must produce different keys, so unrelated refunds
 	 * do not collide in PagBank's dedup window.
 	 */
@@ -494,8 +532,8 @@ class ApiHelpersTest extends TestCase {
 			)
 		);
 
-		$this->assertStringContainsString( 'temporarily unavailable', $message );
-		$this->assertStringContainsString( 'Transaction is not found. (code 40008)', $message );
+		$this->assertStringContainsString( 'right after', $message );
+		$this->assertStringContainsString( 'Transaction is not found. (code 40008, refund_temporarily_unavailable)', $message );
 	}
 
 	public function test_get_refund_error_message_includes_unknown_error_details(): void {
@@ -511,7 +549,7 @@ class ApiHelpersTest extends TestCase {
 			)
 		);
 
-		$this->assertSame( 'PagBank declined the refund: invalid amount (code 40002)', $message );
+		$this->assertSame( 'PagBank declined the refund: invalid amount (code 40002, invalid_parameter)', $message );
 	}
 
 	/**

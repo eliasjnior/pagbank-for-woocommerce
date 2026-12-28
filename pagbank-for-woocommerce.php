@@ -34,6 +34,7 @@ use PagBank_WooCommerce\Presentation\ApplePaySetup;
 use PagBank_WooCommerce\Presentation\AdminOrderFields;
 use PagBank_WooCommerce\Presentation\Blocks\BlocksPaymentMethods;
 use PagBank_WooCommerce\Presentation\Blocks\CheckoutBlocksFields;
+use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\ConnectAjaxApi;
 use PagBank_WooCommerce\Presentation\ConnectHealth;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
@@ -86,6 +87,7 @@ add_action(
 	ConnectAjaxApi::get_instance();
 	ConnectHealth::get_instance();
 	OrderErrorAlerts::get_instance();
+	ChargeRefund::get_instance();
 	WebhookHandler::get_instance();
 	OrderStatusApi::get_instance();
 	SettingsApi::get_instance();

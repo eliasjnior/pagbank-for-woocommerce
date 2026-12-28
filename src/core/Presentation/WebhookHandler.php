@@ -436,9 +436,9 @@ class WebhookHandler {
 			return 'card-check-ignored';
 		}
 
-		// The checkout already cancelled this charge for lacking 3DS authentication and failed the order.
+		// The checkout already refused this charge for lacking 3DS authentication and failed the order.
 		if ( ThreeDSAuthentication::is_rejected_charge( (string) $order->get_meta( ThreeDSAuthentication::REJECTED_CHARGE_META ), $canonical_charge_id ) ) {
-			return 'threeds-rejected-ignored';
+			return ChargeRefund::handle_rejected_charge_webhook( $order, $canonical_charge_id, $charge, self::get_order_environment( $order ) );
 		}
 
 		$order->add_order_note(

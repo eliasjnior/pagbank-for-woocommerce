@@ -23,6 +23,7 @@ class OrderErrorAlerts {
 	public const KEY_PIX_KEY_NOT_FOUND = 'pix_key_not_found';
 	public const KEY_UNAUTHORIZED      = 'unauthorized';
 	public const KEY_FORBIDDEN         = 'forbidden';
+	public const KEY_BLOCKED           = 'blocked';
 	public const KEY_SPLIT             = 'split';
 	public const KEY_MERCHANT_DECLINE  = 'merchant_decline';
 
@@ -108,6 +109,10 @@ class OrderErrorAlerts {
 				$error[ $key ] = isset( $message[ $key ] ) && is_scalar( $message[ $key ] ) ? sanitize_text_field( (string) $message[ $key ] ) : '';
 			}
 
+			if ( '' === $error['error'] && isset( $message['message'] ) && is_scalar( $message['message'] ) ) {
+				$error['error'] = sanitize_text_field( (string) $message['message'] );
+			}
+
 			$errors[] = $error;
 		}
 
@@ -158,7 +163,8 @@ class OrderErrorAlerts {
 		}
 
 		if ( 403 === $http_status ) {
-			return self::KEY_FORBIDDEN;
+			// PagBank's firewall answers without `error_messages`, unlike a missing permission.
+			return $errors ? self::KEY_FORBIDDEN : self::KEY_BLOCKED;
 		}
 
 		return null;
@@ -231,6 +237,16 @@ class OrderErrorAlerts {
 				);
 			case self::KEY_UNAUTHORIZED:
 				return __( 'PagBank refused the connection credentials of the store. Reconnect your PagBank account in the plugin settings.', 'pagbank-for-woocommerce' );
+			case self::KEY_BLOCKED:
+				return implode(
+					' ',
+					array(
+						__( 'PagBank\'s security filter blocked the payment.', 'pagbank-for-woocommerce' ),
+						// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
+						__( 'It usually happens when a product name or the customer\'s data looks like code, such as "drop table" or "script": rename the product or correct the order.', 'pagbank-for-woocommerce' ),
+						__( 'If every order fails, contact PagBank support with the IP address of your server.', 'pagbank-for-woocommerce' ),
+					)
+				);
 			case self::KEY_MERCHANT_DECLINE:
 				return implode(
 					' ',
@@ -434,8 +450,15 @@ class OrderErrorAlerts {
 		}
 
 		if ( null === $key ) {
-			/* translators: %s: PagBank error details */
-			$order->add_order_note( sprintf( __( 'The payment could not be created in PagBank: %s', 'pagbank-for-woocommerce' ), $details ) );
+			$explanation = ErrorExplanations::explain_order( $status, $errors );
+
+			$order->add_order_note(
+				'' !== $explanation
+					/* translators: 1: what went wrong and what to do, 2: PagBank error details */
+					? sprintf( __( 'The payment could not be created in PagBank. %1$s PagBank error: %2$s', 'pagbank-for-woocommerce' ), $explanation, $details )
+					/* translators: %s: PagBank error details */
+					: sprintf( __( 'The payment could not be created in PagBank: %s', 'pagbank-for-woocommerce' ), $details )
+			);
 
 			return self::get_customer_fixable_message( $errors ) ?? $fallback;
 		}

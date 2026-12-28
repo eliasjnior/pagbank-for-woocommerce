@@ -7,6 +7,40 @@
  * @package PagBank_WooCommerce\Tests
  */
 
+if ( ! class_exists( 'WP_Error' ) ) {
+	/**
+	 * Stand-in for WP_Error.
+	 */
+	class WP_Error {
+
+		public $errors = array();
+
+		public function __construct( $code = '', $message = '' ) {
+			if ( '' !== $code ) {
+				$this->add( $code, $message );
+			}
+		}
+
+		public function add( $code, $message ) {
+			$this->errors[ $code ][] = $message;
+		}
+
+		public function get_error_codes() {
+			return array_keys( $this->errors );
+		}
+
+		public function get_error_code() {
+			return $this->get_error_codes()[0] ?? '';
+		}
+
+		public function get_error_message( $code = '' ) {
+			$code = '' === $code ? $this->get_error_code() : $code;
+
+			return $this->errors[ $code ][0] ?? '';
+		}
+	}
+}
+
 if ( ! class_exists( 'WP_User' ) ) {
 	/**
 	 * Stand-in for WP_User.
