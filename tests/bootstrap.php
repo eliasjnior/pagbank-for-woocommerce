@@ -45,6 +45,11 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		public $payment_method;
 		public $paid;
 		public $meta;
+		public $status         = 'pending';
+		public $total          = 0.0;
+		public $total_refunded = 0.0;
+		public $notes          = array();
+		public $calls          = array();
 
 		public function __construct( $id = 1, $payment_method = '', $paid = false, $meta = array() ) {
 			$this->id             = $id;
@@ -68,6 +73,50 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		public function get_meta( $key ) {
 			return $this->meta[ $key ] ?? '';
 		}
+
+		public function get_status() {
+			return $this->status;
+		}
+
+		public function has_status( $status ) {
+			return in_array( $this->status, (array) $status, true );
+		}
+
+		public function get_total() {
+			return $this->total;
+		}
+
+		public function get_total_refunded() {
+			return $this->total_refunded;
+		}
+
+		public function add_order_note( $note ) {
+			$this->notes[] = $note;
+		}
+
+		public function update_status( $new_status, $note = '' ) {
+			$this->calls[] = array( 'update_status', $new_status );
+			$this->status  = $new_status;
+		}
+
+		public function payment_complete( $transaction_id = '' ) {
+			$this->calls[] = array( 'payment_complete', $transaction_id );
+			$this->paid    = true;
+			$this->status  = 'processing';
+		}
+
+		public function update_meta_data( $key, $value ) {
+			$this->meta[ $key ] = $value;
+		}
+
+		public function save_meta_data() {
+		}
+	}
+}
+
+if ( ! function_exists( 'do_action' ) ) {
+	function do_action( $hook_name, ...$args ) {
+		$GLOBALS['pagbank_test_actions'][] = $hook_name;
 	}
 }
 
