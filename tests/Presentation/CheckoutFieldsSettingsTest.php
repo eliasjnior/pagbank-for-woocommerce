@@ -243,9 +243,10 @@ class CheckoutFieldsSettingsTest extends TestCase {
 	 * What a Blocks order must not carry, by country and person type.
 	 */
 	public function test_hidden_blocks_fields(): void {
-		$this->assertSame( array( 'pagbank/cnpj', 'pagbank/company' ), CheckoutBlocksFields::hidden_fields( 'BR', '1' ) );
-		$this->assertSame( array( 'pagbank/cnpj', 'pagbank/company' ), CheckoutBlocksFields::hidden_fields( 'BR', '' ) );
-		$this->assertSame( array( 'pagbank/cpf' ), CheckoutBlocksFields::hidden_fields( 'BR', '2' ) );
+		$this->assertSame( array( 'pagbank/cnpj', 'pagbank/company' ), array_slice( CheckoutBlocksFields::hidden_fields( 'BR', '1' ), 0, 2 ) );
+		$this->assertSame( CheckoutBlocksFields::hidden_fields( 'BR', '1' ), CheckoutBlocksFields::hidden_fields( 'BR', '' ) );
+		$this->assertContains( 'pagbank/cpf', CheckoutBlocksFields::hidden_fields( 'BR', '2' ) );
+		$this->assertNotContains( 'pagbank/cnpj', CheckoutBlocksFields::hidden_fields( 'BR', '2' ) );
 		$this->assertSame( CheckoutBlocksFields::FIELD_IDS, CheckoutBlocksFields::hidden_fields( 'PT', '1' ) );
 	}
 }

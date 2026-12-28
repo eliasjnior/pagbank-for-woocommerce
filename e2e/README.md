@@ -74,9 +74,19 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 | checkout asks only the cpf / cnpj and marks the order | A store that only sells to individuals or to companies, on both checkouts: no selector, no field of the other type, and the order keeps the person type and reaches PagBank with the right document |
 | blocks checkout offers the company name saved in the account | A company that never bought on Blocks, in a store that hides WooCommerce's company field |
 
+### Optional checkout fields (`checkout-extra-fields.spec.ts`)
+
+| Test | What it checks |
+| --- | --- |
+| checkout asks a company for its registrations | On both checkouts: the fields follow the person type and the taxpayer indicator, an IE of another state is refused, and the order keeps every field under the shared keys. The “No number” checkbox sends `S/N` to PagBank |
+| checkout asks an individual for the RG | On both checkouts: a required RG, and the company name asked of everyone |
+| checkout accepts the optional fields empty, and has none by default | On both checkouts |
+| my account edits the fields and the Blocks checkout offers them | An invalid IE, an exempt company saved as `ISENTO`, and the same values on the next Blocks checkout |
+| order screen edits the fields | On an order of each checkout |
+
 ### Third-party checkout fields (`checkout-fields.spec.ts`)
 
-Each test pays a boleto, which carries the address, after typing a document, a number and a neighborhood that the customer did not have saved.
+Each test pays a boleto, which carries the address, after typing a document, a number and a neighborhood that the customer did not have saved. The optional fields of both plugins and ours are on, and each must show up once.
 
 | Test | What it checks |
 | --- | --- |

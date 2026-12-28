@@ -12,10 +12,18 @@ import { useWooCommerceFormDisable } from "../gateway-settings/hooks/useWooComme
 import { FieldGroupCard } from "./FieldGroupCard";
 import {
 	type CheckoutSettings,
+	type PersonTypes,
 	toSettings,
 	useCheckoutSettingsMutation,
 	useCheckoutSettingsQuery,
 } from "./useCheckoutSettings";
+
+/** The person type of the fields that no customer of the store would see. */
+const NOT_SOLD_TO: Record<PersonTypes, string[]> = {
+	both: [],
+	individual: ["2"],
+	company: ["1"],
+};
 
 const errorMessage = (error: unknown): string =>
 	error && typeof error === "object" && "message" in error
@@ -93,15 +101,17 @@ export const GeneralSettingsApp = () => {
 			</div>
 
 			<div className="pagbank-gateway-settings__content">
-				{data.groups.map((group) => (
-					<FieldGroupCard
-						key={group.id}
-						group={group}
-						settings={settings}
-						disabled={mutation.isPending}
-						onChange={setDraft}
-					/>
-				))}
+				{data.groups
+					.filter((group) => !NOT_SOLD_TO[settings.person_types].includes(group.for))
+					.map((group) => (
+						<FieldGroupCard
+							key={group.id}
+							group={group}
+							settings={settings}
+							disabled={mutation.isPending}
+							onChange={setDraft}
+						/>
+					))}
 			</div>
 
 			<div className="pagbank-gateway-settings__actions">

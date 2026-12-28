@@ -6,6 +6,8 @@
  *   checkout behavior.
  * - The `billing_persontype` selector toggles between the CPF field (Pessoa
  *   física) and the CNPJ + Razão Social fields (Pessoa jurídica).
+ * - The optional fields (IE, IM, RG, date of birth, gender) follow the country,
+ *   the person type and, for the IE, whether the company is a taxpayer.
  * - CPF, CNPJ and cellphone inputs are masked as the customer types, and
  *   prefilled values are formatted on load.
  *
@@ -22,6 +24,7 @@ import {
 	formatCnpj,
 	formatCpf,
 } from "@/shared/masks";
+import { syncNoNumber } from "@/shared/no-number";
 
 interface CheckoutFieldsConfig {
 	alphanumeric_cnpj: boolean;
@@ -31,6 +34,12 @@ interface CheckoutFieldsConfig {
 	person_type: "" | "1" | "2";
 	/** Suffixes of the address fields that are ours. */
 	address_fields: string[];
+	/** Whether the company name is only for companies. */
+	company: boolean;
+	/** The optional fields that are ours, by suffix. */
+	extras: Record<string, { person_type: "" | "1" | "2"; required: boolean }>;
+	/** Label of the checkbox of an address without number, or empty without it. */
+	no_number: string;
 }
 
 declare global {
@@ -48,6 +57,9 @@ const config: CheckoutFieldsConfig = window.PagBankCheckoutFieldsConfig ?? {
 	cellphone: true,
 	person_type: "",
 	address_fields: ["number", "neighborhood", "cellphone"],
+	company: true,
+	extras: {},
+	no_number: "",
 };
 
 const applyMask = (
@@ -130,13 +142,14 @@ const countryIsBrazil = (type: "billing" | "shipping"): boolean => {
  * `pagbank/*` document fields are hidden for other countries. For Brazil,
  * Pessoa física shows CPF; Pessoa jurídica shows CNPJ and Razão Social.
  */
-const applyPersonTypeVisibility = (): void => {
-	const select = document.getElementById("billing_persontype") as
-		| HTMLSelectElement
-		| HTMLInputElement
-		| null;
+const fieldValue = (id: string): string =>
+	(document.getElementById(id) as HTMLSelectElement | HTMLInputElement | null)?.value ?? "";
 
-	if (!select) {
+const isLegalPerson = (): boolean =>
+	(config.person_type || fieldValue("billing_persontype")) === "2";
+
+const applyPersonTypeVisibility = (): void => {
+	if (!document.getElementById("billing_persontype")) {
 		return;
 	}
 
@@ -144,16 +157,55 @@ const applyPersonTypeVisibility = (): void => {
 		toggleFieldVisibility("billing_persontype_field", false, false);
 		toggleFieldVisibility("billing_cpf_field", false, false);
 		toggleFieldVisibility("billing_cnpj_field", false, false);
-		toggleFieldVisibility("billing_company_field", false, false);
+
+		if (config.company) {
+			toggleFieldVisibility("billing_company_field", false, false);
+		}
+
 		return;
 	}
 
-	const isLegalPerson = (config.person_type || select.value) === "2";
-
 	toggleFieldVisibility("billing_persontype_field", true, true);
-	toggleFieldVisibility("billing_cpf_field", !isLegalPerson, true);
-	toggleFieldVisibility("billing_cnpj_field", isLegalPerson, true);
-	toggleFieldVisibility("billing_company_field", isLegalPerson, true);
+	toggleFieldVisibility("billing_cpf_field", !isLegalPerson(), true);
+	toggleFieldVisibility("billing_cnpj_field", isLegalPerson(), true);
+
+	if (config.company) {
+		toggleFieldVisibility("billing_company_field", isLegalPerson(), true);
+	}
+};
+
+/**
+ * Show the optional fields to whom they belong. The number of the state
+ * registration only exists for a company that says it is a taxpayer.
+ */
+const applyExtrasVisibility = (): void => {
+	for (const [key, { person_type, required }] of Object.entries(config.extras)) {
+		const visible =
+			countryIsBrazil("billing") &&
+			(person_type === "" || (person_type === "2") === isLegalPerson()) &&
+			(key !== "ie" || fieldValue("billing_ie_indicator") === "1");
+
+		toggleFieldVisibility(`billing_${key}_field`, visible, required);
+	}
+};
+
+const applyNoNumber = (): void => {
+	if (!config.no_number) {
+		return;
+	}
+
+	for (const type of ["billing", "shipping"]) {
+		const input = document.getElementById(`${type}_number`);
+		const wrapper = document.getElementById(`${type}_number_field`);
+
+		if (input instanceof HTMLInputElement && wrapper) {
+			syncNoNumber(input, wrapper, config.no_number, (value) => {
+				input.value = value;
+				input.dispatchEvent(new Event("input", { bubbles: true }));
+				input.dispatchEvent(new Event("change", { bubbles: true }));
+			});
+		}
+	}
 };
 
 /**
@@ -177,6 +229,8 @@ const applyVisibility = (): void => {
 	}
 
 	applyAddressVisibility();
+	applyExtrasVisibility();
+	applyNoNumber();
 };
 
 /**
@@ -232,6 +286,11 @@ document.addEventListener("input", (event) => {
 
 	if (config.cellphone && target.id === "billing_cellphone") {
 		applyMask(target, formatCellphone, false);
+		return;
+	}
+
+	if (["billing_number", "shipping_number"].includes(target.id)) {
+		applyNoNumber();
 	}
 });
 
@@ -240,7 +299,12 @@ document.addEventListener("change", (event) => {
 
 	const isWatchedField =
 		(target instanceof HTMLSelectElement || target instanceof HTMLInputElement) &&
-		["billing_persontype", "billing_country", "shipping_country"].includes(target.id);
+		[
+			"billing_persontype",
+			"billing_ie_indicator",
+			"billing_country",
+			"shipping_country",
+		].includes(target.id);
 
 	if (isWatchedField) {
 		applyVisibility();

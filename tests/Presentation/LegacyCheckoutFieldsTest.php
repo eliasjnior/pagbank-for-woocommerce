@@ -363,7 +363,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 	 * @dataProvider linknacional_provides_provider
 	 */
 	public function test_resolve_provides_for_linknacional( array $state, array $expected ): void {
-		$this->assertSame( $expected, LegacyCheckoutFields::resolve_provides( $state ) );
+		$this->assertSame( $expected, self::original_groups( LegacyCheckoutFields::resolve_provides( $state ) ) );
 	}
 
 	public function linknacional_provides_provider(): array {
@@ -469,7 +469,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 				'neighborhood' => false,
 				'cellphone'    => false,
 			),
-			LegacyCheckoutFields::resolve_blocks_provides( $state )
+			self::original_groups( LegacyCheckoutFields::resolve_blocks_provides( $state ) )
 		);
 
 		$state['linknacional'] = true;
@@ -481,7 +481,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 				'neighborhood' => false,
 				'cellphone'    => true,
 			),
-			LegacyCheckoutFields::resolve_blocks_provides( $state )
+			self::original_groups( LegacyCheckoutFields::resolve_blocks_provides( $state ) )
 		);
 	}
 
@@ -506,7 +506,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 				'neighborhood' => true,
 				'cellphone'    => false,
 			),
-			LegacyCheckoutFields::resolve_provides( $state )
+			self::original_groups( LegacyCheckoutFields::resolve_provides( $state ) )
 		);
 
 		$state['brazilian_market_settings'] = array(
@@ -521,7 +521,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 				'neighborhood' => true,
 				'cellphone'    => true,
 			),
-			LegacyCheckoutFields::resolve_provides( $state )
+			self::original_groups( LegacyCheckoutFields::resolve_provides( $state ) )
 		);
 	}
 
@@ -572,5 +572,15 @@ class LegacyCheckoutFieldsTest extends TestCase {
 			'number'       => $provided,
 			'neighborhood' => $provided,
 		);
+	}
+
+	/**
+	 * The four groups that existed before the optional ones, which have their own
+	 * tests in ExtraCheckoutFieldsTest.
+	 *
+	 * @param array<string,bool> $provides Every group.
+	 */
+	private static function original_groups( array $provides ): array {
+		return array_intersect_key( $provides, array_flip( array( 'document', 'number', 'neighborhood', 'cellphone' ) ) );
 	}
 }

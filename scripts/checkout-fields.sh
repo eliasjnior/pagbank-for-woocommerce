@@ -52,6 +52,11 @@ case "${1:-}" in
 				"phone_mode"                 => "phone_and_cellphone",
 				"contact_required"           => "yes",
 				"enable_cnpj_api_validation" => "no",
+				"enable_ie_field"            => "yes",
+				"enable_im_field"            => "yes",
+				"enable_rg_field"            => "yes",
+				"enable_birthdate_field"     => "yes",
+				"enable_gender_field"        => "yes",
 			) as $option => $value ) {
 				update_option( "woo_better_calc_$option", $value );
 			}
@@ -61,7 +66,7 @@ case "${1:-}" in
 		leave_linknacional
 		install_plugin "$BRAZILIAN_MARKET"
 		wp plugin activate "$BRAZILIAN_MARKET"
-		wp option update wcbcf_settings '{"person_type":"1","cell_phone":"1","maskedinput":"1","validate_cpf":"1","validate_cnpj":"1"}' --format=json
+		wp option update wcbcf_settings '{"person_type":"1","cell_phone":"1","maskedinput":"1","validate_cpf":"1","validate_cnpj":"1","ie":"1","rg":"1","birthdate":"1","gender":"1"}' --format=json
 		# It requires the company name of a CNPJ order even when WooCommerce hides the field
 		wp option update woocommerce_checkout_company_field optional
 		;;

@@ -55,11 +55,16 @@ test.describe("settings screen", () => {
 		// PagBank refuses an order without them.
 		for (const name of ["document", "number"]) {
 			await expect(group(name)).toBeVisible();
-			await expect(group(name).getByRole("checkbox")).toHaveCount(0);
+			await expect(group(name).getByLabel("Show at checkout")).toHaveCount(0);
 		}
 
 		await group("document").getByLabel("Who the store sells to").selectOption("company");
 		await expect(group("document").getByRole("textbox")).toHaveCount(2);
+		await group("document").getByLabel("Who fills in the legal name").selectOption("optional");
+		await group("number").getByLabel("No number").check();
+		await group("ie").getByLabel("Show at checkout").check();
+		// No customer of a store for companies would see it.
+		await expect(group("rg")).toHaveCount(0);
 		await group("number").getByRole("textbox").fill("Número da casa");
 		await group("neighborhood").getByLabel("Show at checkout").uncheck();
 		await group("cellphone").getByLabel("Required").uncheck();
@@ -67,7 +72,10 @@ test.describe("settings screen", () => {
 		await expect(page.getByText("Settings saved.").first()).toBeVisible();
 
 		await page.goto(SETTINGS_URL);
-		await expect(group("document").getByRole("combobox")).toHaveValue("company");
+		await expect(group("document").getByLabel("Who the store sells to")).toHaveValue("company");
+		await expect(group("document").getByLabel("Who fills in")).toHaveValue("optional");
+		await expect(group("number").getByLabel("No number")).toBeChecked();
+		await expect(group("ie").getByLabel("Show at checkout")).toBeChecked();
 		await expect(group("number").getByRole("textbox")).toHaveValue("Número da casa");
 		await expect(group("neighborhood").getByLabel("Show at checkout")).not.toBeChecked();
 		await expect(group("cellphone").getByLabel("Required")).not.toBeChecked();
