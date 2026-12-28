@@ -10,6 +10,7 @@ import { z } from "zod";
 // Base types
 export const yesNoSchema = z.enum(["yes", "no"]).catch("no");
 export const environmentSchema = z.enum(["sandbox", "production"]).catch("sandbox");
+export const accessSchema = z.enum(["everyone", "admins", "link"]).catch("everyone");
 export const gatewayIdSchema = z.enum([
 	"pagbank_credit_card",
 	"pagbank_debit_card",
@@ -36,6 +37,7 @@ export const baseGatewaySettingsSchema = z
 		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
+		access: accessSchema,
 	})
 	.passthrough();
 
@@ -54,6 +56,7 @@ export const creditCardSettingsSchema = z
 		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
+		access: accessSchema,
 		installments_enabled: yesNoSchema,
 		maximum_installments: z.string().min(1).catch("12"),
 		transfer_of_interest_enabled: yesNoSchema,
@@ -98,6 +101,7 @@ export const pixSettingsSchema = z
 		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
+		access: accessSchema,
 		expiration_minutes: z.string().min(1).catch("30"),
 	})
 	.passthrough();
@@ -110,6 +114,7 @@ export const boletoSettingsSchema = z
 		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
+		access: accessSchema,
 		expiration_days: z.string().min(1).catch("3"),
 	})
 	.passthrough();
@@ -131,6 +136,7 @@ export const checkoutSettingsSchema = z
 		title: z.string().min(1, __("Title is required.", "pagbank-for-woocommerce")),
 		description: optionalString,
 		logs_enabled: yesNoSchema,
+		access: accessSchema,
 		expiration_minutes: z.string().min(1).catch("120"),
 	})
 	.passthrough();
@@ -239,5 +245,16 @@ export const connectStatusSchema = z.object({
 		message: z.string().nullable(),
 	}),
 });
+
+// Access links schema
+export interface AccessLink {
+	id: string;
+	title: string;
+	description: string;
+	gateways: GatewayId[];
+	url: string;
+	expires_at: string | null;
+	is_expired: boolean;
+}
 
 export type ConnectStatus = z.infer<typeof connectStatusSchema>;

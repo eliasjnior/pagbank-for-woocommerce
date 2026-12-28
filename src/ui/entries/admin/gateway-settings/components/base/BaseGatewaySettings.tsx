@@ -8,6 +8,7 @@ import { __ } from "@wordpress/i18n";
 import { useWatch } from "react-hook-form";
 import { useFormContext } from "../../context";
 import type { Environment } from "../../schemas/settings";
+import { AccessSection } from "../access";
 import { SettingsCard } from "../common";
 import { PagBankConnect } from "../connect";
 import { FormInput, FormSelect, FormTextarea, FormToggle } from "../form";
@@ -42,6 +43,8 @@ export const BaseGatewaySettings = ({ children }: BaseGatewaySettingsProps) => {
 						)}
 					/>
 				</div>
+
+				<AccessSection />
 
 				<div className="pagbank-settings-field">
 					<FormSelect

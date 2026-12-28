@@ -17,6 +17,7 @@ use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\DeclineReasons;
+use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\PaymentToken;
@@ -208,6 +209,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'label'   => __( 'Enable credit card', 'pagbank-for-woocommerce' ),
 				'default' => 'no',
 			),
+			'access'                             => GatewayAccess::get_form_field(),
 			'environment'                        => array(
 				'title'       => __( 'Environment', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',

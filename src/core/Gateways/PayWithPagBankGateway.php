@@ -16,6 +16,7 @@ use PagBank_WooCommerce\Gateways\Traits\ReactSettingsTrait;
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use WC_Order;
@@ -95,6 +96,7 @@ class PayWithPagBankGateway extends WC_Payment_Gateway {
 				'label'   => __( 'Enable Pay with PagBank', 'pagbank-for-woocommerce' ),
 				'default' => 'no',
 			),
+			'access'          => GatewayAccess::get_form_field(),
 			'environment'     => array(
 				'title'       => __( 'Environment', 'pagbank-for-woocommerce' ),
 				'type'        => 'select',

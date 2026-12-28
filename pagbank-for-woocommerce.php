@@ -25,12 +25,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
 use PagBank_WooCommerce\Marketplace\WcfmIntegration;
+use PagBank_WooCommerce\Presentation\AccessLinksApi;
 use PagBank_WooCommerce\Presentation\AddressFormatting;
 use PagBank_WooCommerce\Presentation\AdminOrderFields;
 use PagBank_WooCommerce\Presentation\Blocks\BlocksPaymentMethods;
 use PagBank_WooCommerce\Presentation\Blocks\CheckoutBlocksFields;
 use PagBank_WooCommerce\Presentation\ConnectAjaxApi;
 use PagBank_WooCommerce\Presentation\ConnectHealth;
+use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\Hooks;
 use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
@@ -81,6 +83,8 @@ add_action(
 	WebhookHandler::get_instance();
 	OrderStatusApi::get_instance();
 	SettingsApi::get_instance();
+	GatewayAccess::get_instance();
+	AccessLinksApi::get_instance();
 	CheckoutBlocksFields::get_instance();
 	LegacyCheckoutFields::get_instance();
 	AddressFormatting::get_instance();
