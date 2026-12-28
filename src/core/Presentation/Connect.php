@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use DateTimeImmutable;
 use Exception;
+use WP_Error;
 
 /**
  * Class Connect.
@@ -162,13 +163,19 @@ class Connect {
 			}
 		}
 
-		return update_option( $this->get_connect_data_key(), $new_data );
+		$saved = update_option( $this->get_connect_data_key(), $new_data );
+
+		ConnectHealth::clear( $this->environment );
+
+		return $saved;
 	}
 
 	/**
-	 * Get the connection data from the database.
+	 * Get the connection data from the database, refreshing the token when it is due.
 	 *
-	 * @return array|null
+	 * Never throws: it runs while the gateways are built, so a failure here would break every page that lists them.
+	 *
+	 * @return array|null Null when there is no usable access token.
 	 */
 	public function get_data(): ?array {
 		$data = get_option( $this->get_connect_data_key(), null );
@@ -177,18 +184,33 @@ class Connect {
 			return null;
 		}
 
-		$expiration_date = new DateTimeImmutable( $data['expiration_date'] );
-		$now             = new DateTimeImmutable();
+		$expires_at = self::parse_expiration_date( (string) ( $data['expiration_date'] ?? '' ) );
+		$phase      = ConnectHealth::token_phase( $expires_at, time() );
 
-		if ( $expiration_date < $now ) {
-			return null;
+		if ( ConnectHealth::PHASE_VALID === $phase ) {
+			return $data;
 		}
 
-		if ( $expiration_date->modify( '-30 days' ) < $now ) {
-			return $this->refresh_token( $data );
+		$refreshed = $this->maybe_refresh_token( $data, $expires_at );
+
+		if ( $refreshed ) {
+			return $refreshed;
 		}
 
-		return $data;
+		return ConnectHealth::PHASE_EXPIRED === $phase ? null : $data;
+	}
+
+	/**
+	 * Parse the stored expiration date into a Unix timestamp, 0 when unreadable.
+	 *
+	 * @param string $expiration_date The stored expiration date.
+	 */
+	public static function parse_expiration_date( string $expiration_date ): int {
+		try {
+			return ( new DateTimeImmutable( $expiration_date ) )->getTimestamp();
+		} catch ( Exception $e ) {
+			return 0;
+		}
 	}
 
 	/**
@@ -201,16 +223,97 @@ class Connect {
 	}
 
 	/**
+	 * Refresh the token unless a recent failure or another request's refresh says to wait.
+	 *
+	 * @param array $data       The stored token data.
+	 * @param int   $expires_at The stored expiry as a Unix timestamp.
+	 *
+	 * @return array|null The refreshed data, or null when not refreshed.
+	 */
+	private function maybe_refresh_token( array $data, int $expires_at ): ?array {
+		if ( empty( $data['refresh_token'] ) || ! ConnectHealth::can_attempt_refresh( ConnectHealth::get_failure( $this->environment ), time() ) ) {
+			return null;
+		}
+
+		if ( ! $this->acquire_refresh_lock() ) {
+			return null;
+		}
+
+		try {
+			// PagBank invalidates a refresh token once used, so reusing a copy another request already rotated would fail as invalid_grant.
+			$current = $this->get_stored_data_uncached();
+
+			if ( ! $current || ( $current['refresh_token'] ?? '' ) !== $data['refresh_token'] ) {
+				$is_usable = $current && self::parse_expiration_date( (string) ( $current['expiration_date'] ?? '' ) ) > time();
+
+				return $is_usable ? $current : null;
+			}
+
+			$refreshed = $this->refresh_token( $data );
+
+			if ( is_wp_error( $refreshed ) ) {
+				ConnectHealth::record_refresh_failure( $this->environment, $refreshed, $expires_at );
+
+				return null;
+			}
+
+			return $refreshed;
+		} finally {
+			delete_option( $this->get_refresh_lock_key() );
+		}
+	}
+
+	/**
+	 * Lock option that keeps concurrent requests from refreshing at the same time.
+	 */
+	private function get_refresh_lock_key(): string {
+		return 'pagbank_connect_refresh_lock_' . $this->environment;
+	}
+
+	/**
+	 * Take the refresh lock; add_option is atomic thanks to the option name's unique key.
+	 */
+	private function acquire_refresh_lock(): bool {
+		$key = $this->get_refresh_lock_key();
+
+		if ( add_option( $key, time(), '', false ) ) {
+			return true;
+		}
+
+		if ( (int) get_option( $key ) > time() - MINUTE_IN_SECONDS ) {
+			return false;
+		}
+
+		delete_option( $key );
+
+		return add_option( $key, time(), '', false );
+	}
+
+	/**
+	 * Read the stored data past this request's option cache, which may predate another request's refresh.
+	 *
+	 * @return array|null
+	 */
+	private function get_stored_data_uncached(): ?array {
+		if ( ! wp_using_ext_object_cache() ) {
+			wp_cache_delete( $this->get_connect_data_key(), 'options' );
+			wp_cache_delete( 'alloptions', 'options' );
+		}
+
+		$data = get_option( $this->get_connect_data_key(), null );
+
+		return is_array( $data ) ? $data : null;
+	}
+
+	/**
 	 * Refresh access token.
 	 *
 	 * @param array $data The old token data.
 	 *
-	 * @throws Exception If the refresh token fails.
+	 * @return array|WP_Error The new token data.
 	 */
-	private function refresh_token( array $data ): array {
-		$api = new Api(
-			$data['environment']
-		);
+	private function refresh_token( array $data ) {
+		$api = new Api( $data['environment'] );
 
 		$refresh_token = $api->refresh_access_token(
 			$data['refresh_token'],
@@ -219,18 +322,22 @@ class Connect {
 		);
 
 		if ( is_wp_error( $refresh_token ) ) {
-			throw new Exception( esc_html( $refresh_token->get_error_message() ) );
+			return $refresh_token;
 		}
 
-		$public_key = $api->get_public_key( $refresh_token['access_token'] );
+		// The old refresh token is already invalidated: keep the new tokens even if a field or the public key is missing.
+		$refresh_token = array_merge( $data, array_filter( $refresh_token ) );
+		$public_key    = $api->get_public_key( $refresh_token['access_token'] );
 
-		if ( is_wp_error( $public_key ) ) {
-			throw new Exception( esc_html( $public_key->get_error_message() ) );
+		if ( ! is_wp_error( $public_key ) && ! empty( $public_key['public_key'] ) ) {
+			$refresh_token['public_key'] = $public_key['public_key'];
 		}
 
-		$refresh_token['public_key'] = $public_key['public_key'];
-
-		$this->save( $refresh_token );
+		try {
+			$this->save( $refresh_token );
+		} catch ( Exception $e ) {
+			return new WP_Error( 'pagbank_oauth_invalid_response', $e->getMessage() );
+		}
 
 		return $refresh_token;
 	}

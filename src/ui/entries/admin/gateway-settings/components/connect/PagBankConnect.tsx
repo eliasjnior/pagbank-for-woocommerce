@@ -26,6 +26,8 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 		error,
 		scopes,
 		missing_scopes,
+		expires_at,
+		health,
 	} = useConnectStatusQuery(environment);
 
 	const hasMissingScopes = missing_scopes.length > 0;
@@ -151,9 +153,13 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 	const errorMessage = error instanceof Error ? error.message : null;
 	const displayError = errorMessage || connectError;
 
-	const buttonText = connected
-		? __("Connect to another PagBank account", "pagbank-for-woocommerce")
-		: __("Connect to a PagBank account", "pagbank-for-woocommerce");
+	const needsReconnect = Boolean(health?.alert);
+
+	const buttonText = needsReconnect
+		? __("Reconnect to PagBank", "pagbank-for-woocommerce")
+		: connected
+			? __("Connect to another PagBank account", "pagbank-for-woocommerce")
+			: __("Connect to a PagBank account", "pagbank-for-woocommerce");
 
 	return (
 		<div className="pagbank-connect">
@@ -202,6 +208,19 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 											__("Production", "pagbank-for-woocommerce")}
 									</span>
 								</div>
+								{expires_at && (
+									<div className="pagbank-connect__account-details">
+										<span className="pagbank-connect__account-details-label">
+											{__(
+												"Connection valid until:",
+												"pagbank-for-woocommerce",
+											)}
+										</span>
+										<span className="pagbank-connect__account-details-value">
+											{new Date(expires_at).toLocaleDateString()}
+										</span>
+									</div>
+								)}
 								<div className="pagbank-connect__account-details">
 									<span className="pagbank-connect__account-details-label">
 										{__("Scopes:", "pagbank-for-woocommerce")}
@@ -211,6 +230,16 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 									</span>
 								</div>
 							</div>
+						</Notice>
+					)}
+
+					{health?.alert && health.message && (
+						<Notice
+							status={health.alert === "definitive" ? "error" : "warning"}
+							isDismissible={false}
+							className="pagbank-connect__health-warning"
+						>
+							{health.message}
 						</Notice>
 					)}
 

@@ -294,18 +294,32 @@ class Api {
 		$this->log_api_response( $response_code, $response_body, 'pagbank_oauth' );
 
 		if ( ! $this->is_success_response_code( $response_code ) ) {
-			return new WP_Error( 'pagbank_request_error', __( 'Invalid HTTP status.', 'pagbank-for-woocommerce' ) );
+			$error_code = ConnectHealth::extract_error_code( $decoded_response_body );
+
+			return new WP_Error(
+				'pagbank_request_error',
+				/* translators: 1: HTTP status code, 2: PagBank error code */
+				sprintf( __( 'PagBank answered with HTTP status %1$d (%2$s).', 'pagbank-for-woocommerce' ), $response_code, '' !== $error_code ? $error_code : '-' ),
+				array(
+					'status' => $response_code,
+					'error'  => $error_code,
+				)
+			);
+		}
+
+		if ( empty( $decoded_response_body['access_token'] ) || empty( $decoded_response_body['refresh_token'] ) || empty( $decoded_response_body['expires_in'] ) ) {
+			return new WP_Error( 'pagbank_oauth_invalid_response', __( 'PagBank answered without the new token data.', 'pagbank-for-woocommerce' ) );
 		}
 
 		return array(
 			'application_id'  => $application_id,
 			'environment'     => $environment,
-			'token_type'      => $decoded_response_body['token_type'],
+			'token_type'      => $decoded_response_body['token_type'] ?? '',
 			'access_token'    => $decoded_response_body['access_token'],
 			'expiration_date' => gmdate( 'Y-m-d\TH:i:s\Z', time() + (int) $decoded_response_body['expires_in'] ),
 			'refresh_token'   => $decoded_response_body['refresh_token'],
-			'scope'           => $decoded_response_body['scope'],
-			'account_id'      => $decoded_response_body['account_id'],
+			'scope'           => $decoded_response_body['scope'] ?? '',
+			'account_id'      => $decoded_response_body['account_id'] ?? '',
 		);
 	}
 

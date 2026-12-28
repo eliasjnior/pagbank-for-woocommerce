@@ -93,6 +93,7 @@ msgstr "Isso irá definir o ambiente de testes ou produção."
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
+#: src/core/Presentation/ConnectHealth.php
 #: dist/admin/gateway-settings.js
 msgid "Sandbox (testing)"
 msgstr "Sandbox (testes)"
@@ -105,6 +106,7 @@ msgstr "Sandbox (testes)"
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Gateways/PixPaymentGateway.php
+#: src/core/Presentation/ConnectHealth.php
 #: dist/admin/gateway-settings.js
 msgid "Production"
 msgstr "Produção"
@@ -1051,6 +1053,16 @@ msgstr "Status HTTP inválido."
 msgid "The application ID is invalid."
 msgstr "O ID da aplicação é inválido."
 
+#. translators: 1: HTTP status code, 2: PagBank error code
+#: src/core/Presentation/Api.php
+#, php-format
+msgid "PagBank answered with HTTP status %1$d (%2$s)."
+msgstr "O PagBank respondeu com o status HTTP %1$d (%2$s)."
+
+#: src/core/Presentation/Api.php
+msgid "PagBank answered without the new token data."
+msgstr "O PagBank respondeu sem os dados do novo token."
+
 #. translators: %1$s: order id, %2$s: blog name.
 #: src/core/Presentation/ApiHelpers.php
 #, php-format
@@ -1219,6 +1231,82 @@ msgstr "Erro ao autorizar a aplicação. Por favor, tente novamente."
 msgid "Error getting the public key. Please try again."
 msgstr "Erro ao obter a chave pública. Por favor, tente novamente."
 
+#: src/core/Presentation/ConnectHealth.php
+msgid "The PagBank connection has expired and could not be renewed."
+msgstr "A conexão com o PagBank expirou e não pôde ser renovada."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "The PagBank payment methods have been disabled at checkout."
+msgstr "Os métodos de pagamento do PagBank foram desativados no checkout."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "Reconnect your account to start receiving payments again."
+msgstr "Reconecte a sua conta para voltar a receber pagamentos."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "PagBank refused to renew the connection to your account."
+msgstr "O PagBank recusou a renovação da conexão da sua conta."
+
+#. translators: %s: date the PagBank connection expires
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "Payments keep working until %s; after that, the PagBank payment methods will be disabled at checkout."
+msgstr "Os pagamentos continuam funcionando até %s; depois disso, os métodos de pagamento do PagBank serão desativados no checkout."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "Reconnect your account to avoid the interruption."
+msgstr "Reconecte a sua conta para evitar a interrupção."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "The PagBank connection could not be renewed. It will be retried automatically."
+msgstr "Não foi possível renovar a conexão com o PagBank. Uma nova tentativa será feita automaticamente."
+
+#. translators: %s: date the PagBank connection expires
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "If the problem persists until %s, the PagBank payment methods will be disabled at checkout."
+msgstr "Se o problema persistir até %s, os métodos de pagamento do PagBank serão desativados no checkout."
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "If it keeps failing, reconnect your account."
+msgstr "Se continuar, reconecte a sua conta."
+
+#. translators: 1: environment name, 2: error message
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "Environment: %1$s. Error: %2$s"
+msgstr "Ambiente: %1$s. Erro: %2$s"
+
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "[%s] Action required: reconnect your PagBank account"
+msgstr "[%s] Ação necessária: reconecte a sua conta do PagBank"
+
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "[%s] The PagBank connection could not be renewed"
+msgstr "[%s] Falha ao renovar a conexão com o PagBank"
+
+#. translators: %s: URL of the PagBank settings page
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "To reconnect, go to: %s"
+msgstr "Para reconectar, acesse: %s"
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "The details are in the \"pagbank_oauth\" log under WooCommerce > Status > Logs."
+msgstr "Os detalhes ficam no log \"pagbank_oauth\" em WooCommerce > Status > Logs."
+
+#: src/core/Presentation/ConnectHealth.php
+#: src/core/Presentation/LegacyCheckoutFields.php
+msgid "PagBank for WooCommerce:"
+msgstr "PagBank para WooCommerce:"
+
+#: src/core/Presentation/ConnectHealth.php
+#: dist/admin/gateway-settings.js
+msgid "Reconnect to PagBank"
+msgstr "Reconectar ao PagBank"
+
 #: src/core/Presentation/Helpers.php
 msgid "Invalid CPF/CNPJ. Enter 11 digits for a CPF or 14 for a CNPJ."
 msgstr "CPF/CNPJ inválido. Informe 11 dígitos para CPF ou 14 para CNPJ."
@@ -1232,10 +1320,6 @@ msgstr "Cartão de crédito (%1$dx de %2$s)"
 #: src/core/Presentation/Hooks.php
 msgid "Settings"
 msgstr "Configurações"
-
-#: src/core/Presentation/LegacyCheckoutFields.php
-msgid "PagBank for WooCommerce:"
-msgstr "PagBank para WooCommerce:"
 
 #: src/core/Presentation/LegacyCheckoutFields.php
 msgid "The \"Brazilian Market on WooCommerce\" plugin is active, but it is no longer needed and compatibility with it will be discontinued."
@@ -1640,6 +1724,10 @@ msgstr "ID da conta:"
 #: dist/admin/gateway-settings.js
 msgid "Environment:"
 msgstr "Ambiente:"
+
+#: dist/admin/gateway-settings.js
+msgid "Connection valid until:"
+msgstr "Conexão válida até:"
 
 #: dist/admin/gateway-settings.js
 msgid "Scopes:"

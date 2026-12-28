@@ -15,17 +15,9 @@ export const connectStatusKeys = {
 	byEnvironment: (environment: Environment) => [...connectStatusKeys.all, environment] as const,
 };
 
-interface ConnectStatusResponse {
-	connected: boolean;
-	account_id: string | null;
-	environment: Environment;
-	scopes: string[];
-	missing_scopes: string[];
-}
-
 // Fetch connect status
 const fetchConnectStatus = async (environment: Environment): Promise<ConnectStatus> => {
-	const response = await apiFetch<ConnectStatusResponse>({
+	const response = await apiFetch<ConnectStatus>({
 		path: `pagbank/v1/connect-status?environment=${environment}`,
 	});
 
@@ -73,6 +65,8 @@ export const useConnectStatusQuery = (environment: Environment) => {
 		account_id: query.data?.account_id ?? null,
 		scopes: query.data?.scopes ?? [],
 		missing_scopes: query.data?.missing_scopes ?? [],
+		expires_at: query.data?.expires_at ?? null,
+		health: query.data?.health ?? null,
 		isRefreshing: query.isFetching && !query.isLoading,
 	};
 };

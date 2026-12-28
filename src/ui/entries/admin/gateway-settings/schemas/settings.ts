@@ -232,6 +232,12 @@ export const connectStatusSchema = z.object({
 	environment: environmentSchema,
 	scopes: z.array(z.string()),
 	missing_scopes: z.array(z.string()),
+	expires_at: z.string().nullable(),
+	health: z.object({
+		alert: z.enum(["transient", "definitive"]).nullable(),
+		expired: z.boolean(),
+		message: z.string().nullable(),
+	}),
 });
 
 export type ConnectStatus = z.infer<typeof connectStatusSchema>;
