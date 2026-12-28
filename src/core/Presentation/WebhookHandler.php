@@ -366,6 +366,121 @@ class WebhookHandler {
 	}
 
 	/**
+	 * Whether the charge is the card check of a zero-amount subscription sign-up.
+	 *
+	 * @param \WC_Order $order     WC order.
+	 * @param string    $charge_id Charge id.
+	 */
+	public static function is_card_check_charge( \WC_Order $order, string $charge_id ): bool {
+		$card_check_charge_id = (string) $order->get_meta( '_pagbank_card_check_charge_id' );
+
+		return '' !== $card_check_charge_id && $card_check_charge_id === $charge_id;
+	}
+
+	/**
+	 * Whether a CANCELED charge only reflects refunds already recorded on the order.
+	 *
+	 * @param \WC_Order $order  WC order.
+	 * @param array     $charge Verified charge.
+	 */
+	public static function is_cancel_covered_by_refunds( \WC_Order $order, array $charge ): bool {
+		if ( $order->has_status( 'refunded' ) ) {
+			return true;
+		}
+
+		// Rounded rather than Helpers::format_money_cents(), whose truncation can leave a full refund a cent short.
+		$refunded_cents = (int) round( (float) $order->get_total_refunded() * 100 );
+
+		if ( $refunded_cents <= 0 ) {
+			return false;
+		}
+
+		$to_cover = $charge['amount']['summary']['refunded'] ?? null;
+
+		if ( ! is_int( $to_cover ) || $to_cover <= 0 ) {
+			$to_cover = $charge['amount']['value'] ?? null;
+		}
+
+		if ( ! is_int( $to_cover ) ) {
+			$to_cover = (int) round( (float) $order->get_total() * 100 );
+		}
+
+		return $refunded_cents >= $to_cover;
+	}
+
+	/**
+	 * Apply a verified charge status to the WC order.
+	 *
+	 * @param \WC_Order $order     WC order resolved from the webhook.
+	 * @param array     $charge    Charge verified through the PagBank API.
+	 * @param string    $charge_id Charge id the webhook was verified against.
+	 * @return string What was done, for logging.
+	 */
+	public static function apply_charge_status( \WC_Order $order, array $charge, string $charge_id ): string {
+		$canonical_status    = isset( $charge['status'] ) ? (string) $charge['status'] : '';
+		$canonical_charge_id = isset( $charge['id'] ) ? (string) $charge['id'] : $charge_id;
+
+		// The card check is refunded right after it is paid, so its webhooks never describe the order's payment.
+		if ( self::is_card_check_charge( $order, $canonical_charge_id ) ) {
+			return 'card-check-ignored';
+		}
+
+		$order->add_order_note(
+			sprintf(
+				/* translators: 1: charge status from API, 2: charge ID. */
+				__( 'Webhook PagBank recebido. Status verificado via API: %1$s. Cobrança: %2$s.', 'pagbank-for-woocommerce' ),
+				$canonical_status,
+				$canonical_charge_id
+			)
+		);
+
+		switch ( self::map_charge_status( $canonical_status ) ) {
+			case 'on-hold':
+				$order->update_status( 'on-hold', __( 'O PagBank está analisando a transação.', 'pagbank-for-woocommerce' ) );
+
+				// phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Default order status.
+				do_action( 'pagbank_order_on-hold', $order );
+
+				return 'on-hold';
+			case 'failed':
+				$order->update_status( 'failed', __( 'O pagamento foi recusado.', 'pagbank-for-woocommerce' ) );
+
+				do_action( 'pagbank_order_failed', $order );
+
+				return 'failed';
+			case 'completed':
+				// A partial refund keeps the charge PAID; completing again repeats notes and pagbank_order_completed.
+				if ( $order->is_paid() ) {
+					return 'already-paid';
+				}
+
+				$order->payment_complete( $canonical_charge_id );
+				$order->update_meta_data( '_pagbank_charge_id', $canonical_charge_id );
+				$order->save_meta_data();
+
+				do_action( 'pagbank_order_completed', $order );
+
+				return 'completed';
+			case 'cancelled':
+				if ( self::is_cancel_covered_by_refunds( $order, $charge ) ) {
+					$order->add_order_note(
+						__( 'O PagBank informou a cobrança como cancelada após o reembolso do pedido. O status do pedido não foi alterado.', 'pagbank-for-woocommerce' )
+					);
+
+					return 'refunded-kept';
+				}
+
+				$order->update_status( 'cancelled', __( 'O pagamento foi cancelado.', 'pagbank-for-woocommerce' ) );
+
+				do_action( 'pagbank_order_cancelled', $order );
+
+				return 'cancelled';
+			default:
+				return 'ignored';
+		}
+	}
+
+	/**
 	 * Handle webhook.
 	 */
 	public function handle(): void {
@@ -530,52 +645,15 @@ class WebhookHandler {
 				);
 			}
 
-			$canonical_status    = isset( $charge['status'] ) ? (string) $charge['status'] : '';
-			$canonical_charge_id = isset( $charge['id'] ) ? (string) $charge['id'] : $charge_id;
-
-			$order->add_order_note(
-				sprintf(
-					/* translators: 1: charge status from API, 2: charge ID. */
-					__( 'Webhook PagBank recebido. Status verificado via API: %1$s. Cobrança: %2$s.', 'pagbank-for-woocommerce' ),
-					$canonical_status,
-					$canonical_charge_id
-				)
-			);
-
-			switch ( self::map_charge_status( $canonical_status ) ) {
-				case 'on-hold':
-					$order->update_status( 'on-hold', __( 'O PagBank está analisando a transação.', 'pagbank-for-woocommerce' ) );
-
-					// phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Default order status.
-					do_action( 'pagbank_order_on-hold', $order );
-					break;
-				case 'failed':
-					$order->update_status( 'failed', __( 'O pagamento foi recusado.', 'pagbank-for-woocommerce' ) );
-
-					do_action( 'pagbank_order_failed', $order );
-					break;
-				case 'completed':
-					$order->payment_complete( $canonical_charge_id );
-					$order->update_meta_data( '_pagbank_charge_id', $canonical_charge_id );
-					$order->save_meta_data();
-
-					do_action( 'pagbank_order_completed', $order );
-					break;
-				case 'cancelled':
-					$order->update_status( 'cancelled', __( 'O pagamento foi cancelado.', 'pagbank-for-woocommerce' ) );
-
-					do_action( 'pagbank_order_cancelled', $order );
-					break;
-				default:
-					// Unknown status — note already added; no state change.
-					break;
-			}
+			$canonical_status = isset( $charge['status'] ) ? (string) $charge['status'] : '';
+			$outcome          = self::apply_charge_status( $order, $charge, $charge_id );
 
 			$this->log(
 				'Webhook processed successfully',
 				array(
 					'order_id' => $order_id,
 					'status'   => $canonical_status,
+					'outcome'  => $outcome,
 				)
 			);
 

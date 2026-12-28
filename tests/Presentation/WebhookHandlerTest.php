@@ -200,4 +200,144 @@ class WebhookHandlerTest extends TestCase {
 			'different currency'                     => array( $order( array( 'amount' => array( 'currency' => 'USD' ) ) ), 'currency_mismatch' ),
 		);
 	}
+
+	/**
+	 * Build a verified charge.
+	 *
+	 * @param string $status   Charge status.
+	 * @param int    $refunded Amount refunded, in cents.
+	 */
+	private static function charge( string $status, int $refunded = 0 ): array {
+		return array(
+			'id'     => 'CHAR_1',
+			'status' => $status,
+			'amount' => array(
+				'value'    => 5000,
+				'currency' => 'BRL',
+				'summary'  => array(
+					'total'    => 5000,
+					'paid'     => 5000,
+					'refunded' => $refunded,
+				),
+			),
+		);
+	}
+
+	/**
+	 * Build an order paid with the charge.
+	 *
+	 * @param string $status Order status.
+	 * @param array  $meta   Extra order meta.
+	 */
+	private static function order( string $status, array $meta = array() ): \WC_Order {
+		$order         = new \WC_Order( 61, 'pagbank_credit_card', in_array( $status, array( 'processing', 'completed' ), true ), array_merge( array( '_pagbank_charge_id' => 'CHAR_1' ), $meta ) );
+		$order->status = $status;
+		$order->total  = 50.0;
+
+		return $order;
+	}
+
+	protected function setUp(): void {
+		$GLOBALS['pagbank_test_actions'] = array();
+	}
+
+	/**
+	 * The zero-amount sign-up card check is refunded right away, so neither its PAID nor CANCELED webhook touches the order.
+	 *
+	 * @dataProvider card_check_status_provider
+	 *
+	 * @param string $status Charge status.
+	 */
+	public function test_card_check_charge_is_ignored( string $status ): void {
+		$order = self::order( 'processing', array( '_pagbank_card_check_charge_id' => 'CHAR_1' ) );
+
+		$this->assertSame( 'card-check-ignored', WebhookHandler::apply_charge_status( $order, self::charge( $status, 'CANCELED' === $status ? 5000 : 0 ), 'CHAR_1' ) );
+		$this->assertSame( 'processing', $order->status );
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( array(), $order->notes );
+		$this->assertSame( array(), $GLOBALS['pagbank_test_actions'] );
+	}
+
+	public function card_check_status_provider(): array {
+		return array(
+			'PAID'     => array( 'PAID' ),
+			'CANCELED' => array( 'CANCELED' ),
+		);
+	}
+
+	public function test_is_card_check_charge_requires_matching_charge(): void {
+		$this->assertTrue( WebhookHandler::is_card_check_charge( self::order( 'processing', array( '_pagbank_card_check_charge_id' => 'CHAR_1' ) ), 'CHAR_1' ) );
+		$this->assertFalse( WebhookHandler::is_card_check_charge( self::order( 'processing', array( '_pagbank_card_check_charge_id' => 'CHAR_0' ) ), 'CHAR_1' ) );
+		$this->assertFalse( WebhookHandler::is_card_check_charge( self::order( 'processing' ), 'CHAR_1' ) );
+	}
+
+	public function test_canceled_on_refunded_order_keeps_refunded(): void {
+		$order                 = self::order( 'refunded' );
+		$order->total_refunded = 50.0;
+
+		$this->assertSame( 'refunded-kept', WebhookHandler::apply_charge_status( $order, self::charge( 'CANCELED', 5000 ), 'CHAR_1' ) );
+		$this->assertSame( 'refunded', $order->status );
+		$this->assertSame( array(), $order->calls );
+		$this->assertCount( 2, $order->notes );
+		$this->assertNotContains( 'pagbank_order_cancelled', $GLOBALS['pagbank_test_actions'] );
+	}
+
+	/**
+	 * The webhook can arrive after the wp-admin refund is recorded but before WooCommerce moves the order to Refunded.
+	 */
+	public function test_canceled_covered_by_refunds_keeps_status(): void {
+		$order                 = self::order( 'processing' );
+		$order->total_refunded = 50.0;
+
+		$this->assertSame( 'refunded-kept', WebhookHandler::apply_charge_status( $order, self::charge( 'CANCELED', 5000 ), 'CHAR_1' ) );
+		$this->assertSame( 'processing', $order->status );
+	}
+
+	/**
+	 * @dataProvider uncovered_cancel_provider
+	 *
+	 * @param float $total_refunded Amount refunded in WooCommerce.
+	 * @param int   $refunded       Amount PagBank reports as refunded, in cents.
+	 */
+	public function test_canceled_without_covering_refunds_cancels( float $total_refunded, int $refunded ): void {
+		$order                 = self::order( 'processing' );
+		$order->total_refunded = $total_refunded;
+
+		$this->assertSame( 'cancelled', WebhookHandler::apply_charge_status( $order, self::charge( 'CANCELED', $refunded ), 'CHAR_1' ) );
+		$this->assertSame( 'cancelled', $order->status );
+		$this->assertSame( array( 'pagbank_order_cancelled' ), $GLOBALS['pagbank_test_actions'] );
+	}
+
+	public function uncovered_cancel_provider(): array {
+		return array(
+			'no refunds'                    => array( 0.0, 0 ),
+			'refunded outside WooCommerce'  => array( 0.0, 5000 ),
+			'partial WooCommerce refund'    => array( 10.0, 5000 ),
+		);
+	}
+
+	public function test_canceled_on_pending_order_cancels(): void {
+		$order = self::order( 'pending' );
+
+		$this->assertSame( 'cancelled', WebhookHandler::apply_charge_status( $order, self::charge( 'CANCELED' ), 'CHAR_1' ) );
+		$this->assertSame( array( array( 'update_status', 'cancelled' ) ), $order->calls );
+	}
+
+	public function test_paid_on_paid_order_skips_payment_complete(): void {
+		$order                 = self::order( 'processing' );
+		$order->total_refunded = 10.0;
+
+		$this->assertSame( 'already-paid', WebhookHandler::apply_charge_status( $order, self::charge( 'PAID', 1000 ), 'CHAR_1' ) );
+		$this->assertSame( 'processing', $order->status );
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( array(), $GLOBALS['pagbank_test_actions'] );
+	}
+
+	public function test_paid_on_unpaid_order_completes_payment(): void {
+		$order = self::order( 'on-hold' );
+
+		$this->assertSame( 'completed', WebhookHandler::apply_charge_status( $order, self::charge( 'PAID' ), 'CHAR_1' ) );
+		$this->assertSame( array( array( 'payment_complete', 'CHAR_1' ) ), $order->calls );
+		$this->assertSame( array( 'pagbank_order_completed' ), $GLOBALS['pagbank_test_actions'] );
+	}
 }

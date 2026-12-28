@@ -1097,6 +1097,10 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$charge = $response['charges'][0];
 
 			if ( $is_empty_order_with_subscription ) {
+				// Saved before the refund so the webhooks it triggers already find the charge marked.
+				$order->update_meta_data( '_pagbank_card_check_charge_id', $charge['id'] );
+				$order->save_meta_data();
+
 				$refund_amount   = Helpers::format_money_from_cents( $charge['amount']['value'] );
 				$refund_response = $this->api->refund(
 					$charge['id'],
