@@ -2009,6 +2009,7 @@ msgid "PagBank did not accept product %d of the order. Check its name and price.
 msgstr "O PagBank não aceitou o produto %d do pedido. Confira o nome e o preço."
 
 #: src/core/Presentation/ErrorExplanations.php
+#: src/core/Presentation/OrderPayFields.php
 msgid "CPF or CNPJ"
 msgstr "CPF ou CNPJ"
 
@@ -2383,6 +2384,16 @@ msgstr "Dispensar"
 #: src/core/Presentation/OrderErrorAlerts.php
 msgid "You are not allowed to do this."
 msgstr "Você não tem permissão para fazer isso."
+
+#: src/core/Presentation/OrderPayFields.php
+msgid "Complete your details to pay"
+msgstr "Complete seus dados para pagar"
+
+#. translators: %s: names of the fields
+#: src/core/Presentation/OrderPayFields.php
+#, php-format
+msgid "To pay with this method, fill in correctly: %s."
+msgstr "Para pagar com este método, preencha corretamente: %s."
 
 #: src/core/Presentation/OrderStatusApi.php
 #: src/core/Presentation/WebhookHandler.php

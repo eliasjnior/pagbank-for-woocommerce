@@ -4,6 +4,7 @@ import {
 	CARDS,
 	Checkout,
 	CUSTOMER_STATE,
+	createOrder,
 	expectOrderStatus,
 	mock,
 	mockOrder,
@@ -88,6 +89,40 @@ for (const name of ["wcfm", "dokan"] as const) {
 					.poll(() => methods(kind))
 					.toEqual(["pagbank_boleto", "pagbank_credit_card", "pagbank_pix"]);
 			}
+		});
+
+		test("the payment link follows the items of the order, not the cart", async ({ page }) => {
+			const methods = () =>
+				page
+					.locator('input[name="payment_method"][value^="pagbank_"]')
+					.evaluateAll((inputs) => inputs.length);
+			const payment = new Checkout(page, "classic");
+
+			await payment.open("mkt-v1-curso");
+			await page.goto(createOrder({ customer: true }).url);
+			expect(await methods()).toBe(6);
+
+			await payment.open("test-50");
+
+			const { id, url } = createOrder({ customer: true, sku: "mkt-v1-curso" });
+
+			await page.goto(url);
+			expect(await methods()).toBe(3);
+			await payment.choose("pagbank_pix");
+			await payment.submit();
+			expect(await waitForOrder(page)).toBe(id);
+
+			const [split] = await mock<
+				Array<{ receivers: Array<{ account: { id: string }; amount: { value: number } }> }>
+			>("GET", "splits");
+
+			expect(split.receivers.map(({ account }) => account.id).sort()).toEqual([
+				VENDOR_1,
+				STORE,
+			]);
+			expect(split.receivers.reduce((total, { amount }) => total + amount.value, 0)).toBe(
+				(await mockOrder(id)).charges?.[0].amount.value,
+			);
 		});
 
 		test("does not sell the products of a vendor without an account", async ({ page }) => {
