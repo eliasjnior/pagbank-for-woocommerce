@@ -144,6 +144,14 @@ pnpm pagbank:capture [scenario...] [--sandbox]
 pnpm checkout-fields <linknacional|brazilian-market|off>
 ```
 
+### WooCommerce Subscriptions
+```bash
+# Turn it on, seeding its products, or off. Needs a copy in the main checkout's private-plugins/
+pnpm subscriptions <on|off>
+```
+
+`private-plugins/` holds paid plugins, as zips or folders. It is gitignored and must stay so: this repository is public. CI gets WooCommerce Subscriptions from a private repository, in the `subscriptions` job, which must not upload artifacts.
+
 ### WordPress CLI
 ```bash
 # Execute WP-CLI commands
@@ -332,7 +340,7 @@ Releases: create `vX.Y.Z` from `main`, bump and write the `readme.txt` changelog
 
 ## WooCommerce Integration Points
 
-- **Subscriptions Support**: Handles recurring payments for WooCommerce Subscriptions
+- **Subscriptions Support**: Handles recurring payments for WooCommerce Subscriptions. A change of card (`change_subscription_card()`) charges and refunds R$ 1 like the cards added in My Account, outside the subscription: anything saved on a subscription is copied to its renewal orders. WooCommerce Subscriptions validates that form on `wp_loaded`, before `is_checkout()` works
 - **HPOS Compatibility**: Declared compatible with High-Performance Order Storage
 - **Payment Tokens**: Supports saving credit cards for future use
 - **Refunds**: Online refund support (total and partial)

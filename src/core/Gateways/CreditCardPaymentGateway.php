@@ -32,7 +32,7 @@ use WC_Payment_Gateway_CC;
 use WC_Payment_Token;
 use WC_Payment_Tokens;
 use WC_Subscriptions_Cart;
-use WC_Subscriptions_Manager;
+use WC_Subscriptions_Change_Payment_Gateway;
 use WooCommerce;
 use WP_Error;
 
@@ -43,6 +43,11 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 	use ReactSettingsTrait;
 	use CardFormTrait;
+
+	/**
+	 * Saved card that pays the renewals, on the subscription and on the renewal orders copied from it.
+	 */
+	private const SUBSCRIPTION_TOKEN_META = '_pagbank_payment_token_id';
 
 	/**
 	 * Api instance.
@@ -169,6 +174,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		add_action( 'woocommerce_api_' . $this->id . '_3ds_session', array( $this, 'get_3ds_session' ) );
 		add_action( 'woocommerce_scheduled_subscription_payment_' . $this->id, array( $this, 'scheduled_subscription_payment' ), 10, 2 );
 		add_filter( 'woocommerce_get_customer_payment_tokens', array( $this, 'filter_customer_tokens' ), 10, 3 );
+		add_filter( 'woocommerce_subscription_payment_meta', array( $this, 'filter_subscription_payment_meta' ), 10, 2 );
 
 		$this->is_available_validation();
 	}
@@ -583,22 +589,46 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 * @return array Result.
 	 */
 	public function add_payment_method(): array {
-		$user_id        = get_current_user_id();
-		$threeds_id     = $this->threeds_enabled ? $this->get_posted_threeds_field( 'id' ) : null;
-		$is_unsupported = $this->is_unsupported_threeds_accepted();
+		$user_id = get_current_user_id();
 
 		$data = ApiHelpers::get_card_check_payment_data(
 			CardCheck::get_billing_order( new WC_Customer( $user_id ) ),
 			$user_id,
 			(string) $this->get_posted_field( $this->card_field_prefix . '-encrypted-card' ),
 			(string) $this->get_posted_field( $this->card_field_prefix . '-card-holder' ),
-			$threeds_id
+			$this->threeds_enabled ? $this->get_posted_threeds_field( 'id' ) : null
 		);
 
+		try {
+			$check = $this->check_card( $data, $this->threeds_enabled );
+		} catch ( Exception $ex ) {
+			return $this->fail_add_payment_method( $ex->getMessage() );
+		}
+
+		$this->save_card( $user_id, $check['card'], $check['threeds_status'] );
+
+		return array(
+			'result'   => 'success',
+			'redirect' => wc_get_endpoint_url( 'payment-methods' ),
+		);
+	}
+
+	/**
+	 * Charge and refund a card to know that it works.
+	 *
+	 * @param array $data         Request from ApiHelpers::get_card_check_payment_data().
+	 * @param bool  $uses_threeds Whether the charge must be authenticated.
+	 *
+	 * @return array{card: array, threeds_status: string} Card returned by PagBank and its 3DS outcome.
+	 *
+	 * @throws Exception With the customer message, when the card cannot be used.
+	 */
+	private function check_card( array $data, bool $uses_threeds ): array {
 		$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data ) );
 
 		if ( is_wp_error( $response ) ) {
-			return $this->fail_add_payment_method(
+			throw new Exception(
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Only shown through wc_add_notice().
 				OrderErrorAlerts::get_customer_fixable_message( OrderErrorAlerts::parse_errors( $response->get_error_data() ) )
 					?? __( 'We could not verify this card. Please try again or use another card.', 'pagbank-for-woocommerce' )
 			);
@@ -607,27 +637,107 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$charge = $response['charges'][0];
 
 		if ( 'DECLINED' === $charge['status'] ) {
-			return $this->fail_add_payment_method( DeclineReasons::get_customer_message( $charge ) );
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Only shown through wc_add_notice().
+			throw new Exception( DeclineReasons::get_customer_message( $charge ) );
 		}
 
 		CardCheck::refund( $this->api, $this->environment, (string) $response['id'], (string) $charge['id'] );
 
 		if ( 'PAID' !== $charge['status'] || ! isset( $charge['payment_method']['card']['id'] ) ) {
-			return $this->fail_add_payment_method( __( 'We could not verify this card. Please try again or use another card.', 'pagbank-for-woocommerce' ) );
+			throw new Exception( esc_html__( 'We could not verify this card. Please try again or use another card.', 'pagbank-for-woocommerce' ) );
 		}
 
-		$threeds_status = $this->threeds_enabled ? ThreeDSAuthentication::classify( $charge, $is_unsupported ) : '';
+		$threeds_status = $uses_threeds ? ThreeDSAuthentication::classify( $charge, $this->is_unsupported_threeds_accepted() ) : '';
 
-		if ( $this->threeds_enabled && ThreeDSAuthentication::should_reject( $this->threeds_allow_unauthenticated, $threeds_status ) ) {
-			return $this->fail_add_payment_method( __( 'Your bank did not authenticate this card, so it was not saved. Please use another card.', 'pagbank-for-woocommerce' ) );
+		if ( $uses_threeds && ThreeDSAuthentication::should_reject( $this->threeds_allow_unauthenticated, $threeds_status ) ) {
+			throw new Exception( esc_html__( 'Your bank did not authenticate this card, so it was not saved. Please use another card.', 'pagbank-for-woocommerce' ) );
 		}
 
-		$this->save_card( $user_id, $charge['payment_method']['card'], $threeds_status );
+		return array(
+			'card'           => $charge['payment_method']['card'],
+			'threeds_status' => $threeds_status,
+		);
+	}
+
+	/**
+	 * Change the card that pays the renewals of a subscription.
+	 *
+	 * WooCommerce Subscriptions asks for a payment of zero. The card is checked like the ones added in
+	 * My Account: a charge of the subscription itself would be split and send webhooks as if it were an order.
+	 *
+	 * @param WC_Order $subscription Subscription.
+	 */
+	private function change_subscription_card( WC_Order $subscription ): array {
+		$token_id     = $this->get_posted_field( 'wc-' . $this->id . '-payment-token' );
+		$is_new_card  = null === $token_id || 'new' === $token_id;
+		$saved_card   = $is_new_card ? null : WC_Payment_Tokens::get( $token_id );
+		$uses_threeds = $is_new_card ? $this->threeds_enabled : $this->saved_card_requires_threeds( $saved_card );
+		$user_id      = $subscription->get_customer_id();
+
+		$data = ApiHelpers::get_card_check_payment_data(
+			$subscription,
+			$user_id,
+			(string) $this->get_posted_field( $this->card_field_prefix . '-encrypted-card' ),
+			$saved_card instanceof PaymentToken ? $saved_card->get_holder() : (string) $this->get_posted_field( $this->card_field_prefix . '-card-holder' ),
+			$uses_threeds ? $this->get_posted_threeds_field( 'id' ) : null
+		);
+
+		if ( $saved_card instanceof PaymentToken ) {
+			$data['charges'][0]['payment_method']['card'] = array(
+				'id'  => $saved_card->get_token(),
+				'cvv' => $this->get_posted_field( $this->card_field_prefix . '-card-cvc' ),
+			);
+		}
+
+		$data['charges'][0]['recurring'] = array( 'type' => 'INITIAL' );
+
+		try {
+			$check = $this->check_card( $data, $uses_threeds );
+		} catch ( Exception $ex ) {
+			wc_add_notice( $ex->getMessage(), 'error' );
+
+			return array( 'result' => 'failure' );
+		}
+
+		$save_card = $is_new_card && null !== $this->get_posted_field( 'wc-' . $this->id . '-new-payment-method' );
+		$token     = $this->save_card( $save_card ? $user_id : 0, $check['card'], $check['threeds_status'] );
+
+		$this->save_card_threeds_status( $saved_card, $check['threeds_status'] );
+
+		$subscription->update_meta_data( self::SUBSCRIPTION_TOKEN_META, $token->get_id() );
+		$subscription->save();
 
 		return array(
 			'result'   => 'success',
-			'redirect' => wc_get_endpoint_url( 'payment-methods' ),
+			'redirect' => $this->get_return_url( $subscription ),
 		);
+	}
+
+	/**
+	 * Tell WooCommerce Subscriptions which card to copy when the customer changes all subscriptions at once.
+	 *
+	 * Only then: in the admin and in the REST API, this data becomes a field to edit.
+	 *
+	 * @param mixed $payment_meta Payment meta by gateway.
+	 * @param mixed $subscription Subscription.
+	 *
+	 * @return mixed
+	 */
+	public function filter_subscription_payment_meta( $payment_meta = array(), $subscription = null ) {
+		if ( 'CREDIT_CARD' !== $this->card_type || ! is_array( $payment_meta ) || ! $subscription instanceof WC_Order || ! $this->is_changing_subscription_card() ) {
+			return $payment_meta;
+		}
+
+		$payment_meta[ $this->id ] = array(
+			'post_meta' => array(
+				self::SUBSCRIPTION_TOKEN_META => array(
+					'value' => $subscription->get_meta( self::SUBSCRIPTION_TOKEN_META ),
+					'label' => __( 'Credit card', 'pagbank-for-woocommerce' ),
+				),
+			),
+		);
+
+		return $payment_meta;
 	}
 
 	/**
@@ -647,6 +757,36 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	private function is_adding_card(): bool {
 		return is_add_payment_method_page();
+	}
+
+	/**
+	 * Whether the customer is changing the card of a subscription in My Account.
+	 */
+	private function is_changing_subscription_card(): bool {
+		return class_exists( 'WC_Subscriptions_Change_Payment_Gateway' ) && WC_Subscriptions_Change_Payment_Gateway::$is_request_to_change_payment;
+	}
+
+	/**
+	 * Whether the card being typed will pay the renewals of a subscription.
+	 */
+	private function is_paying_subscription(): bool {
+		return ! $this->is_adding_card() && ( $this->cart_contains_subscription() || $this->is_changing_subscription_card() );
+	}
+
+	/**
+	 * Whether the customer chooses installments: there are none for a card check, such as the one of a free trial.
+	 */
+	private function takes_installments(): bool {
+		return $this->installments_enabled && ! $this->is_adding_card() && ! $this->is_changing_subscription_card() && $this->get_total_to_pay() > 0;
+	}
+
+	/**
+	 * Total in cents of the order being paid, or of the cart.
+	 */
+	private function get_total_to_pay(): int {
+		$order = wc_get_order( get_query_var( 'order-pay' ) );
+
+		return Helpers::format_money_cents( $order instanceof WC_Order ? $order->get_total() : WC()->cart->get_totals()['total'] );
 	}
 
 	/**
@@ -744,7 +884,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$this->saved_payment_methods();
 		$this->open_card_form();
 		$this->form();
-		if ( $this->installments_enabled ) {
+		if ( $this->takes_installments() ) {
 			$this->installments_fields();
 			$this->installments_fields_warning();
 		}
@@ -822,6 +962,10 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		} else {
 			$total = $order ? $order->get_total() : 0;
 
+			if ( $this->is_changing_subscription_card() ) {
+				$total = CardCheck::AMOUNT;
+			}
+
 			$customer_name = $order ? ApiHelpers::get_order_customer_name( $order ) : '';
 			$email         = $order ? $order->get_billing_email() : '';
 			$cellphone     = $order ? (string) $order->get_meta( '_billing_cellphone' ) : '';
@@ -860,7 +1004,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 * @since 2.6.0
 	 */
 	public function form(): void {
-		$cart_contains_subscription = ! $this->is_adding_card() && $this->cart_contains_subscription();
+		$is_paying_subscription = $this->is_paying_subscription();
 		wp_enqueue_script( 'wc-credit-card-form' );
 
 		// Snapshot of cart/order data used by the legacy 3DS flow.
@@ -888,7 +1032,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				<label for="' . esc_attr( $this->id ) . '-card-holder">' . esc_html__( 'Name on card', 'pagbank-for-woocommerce' ) . '</label>
 				<input id="' . esc_attr( $this->id ) . '-card-holder" name="' . esc_attr( $this->id ) . '-card-holder" class="input-text wc-credit-card-form-card-holder" autocomplete="cc-name" autocorrect="no" autocapitalize="no" spellcheck="no" type="text" placeholder="' . esc_attr__( 'As shown on the card', 'pagbank-for-woocommerce' ) . '" aria-required="true" />
 			</p>',
-			'card-expiry-field'      => '<p class="form-row pagbank-card-cell' . ( $cart_contains_subscription ? '' : ' pagbank-card-cell--half' ) . '">
+			'card-expiry-field'      => '<p class="form-row pagbank-card-cell' . ( $is_paying_subscription ? '' : ' pagbank-card-cell--half' ) . '">
 				<label for="' . esc_attr( $this->id ) . '-card-expiry">' . esc_html__( 'Expiry', 'pagbank-for-woocommerce' ) . '</label>
 				<input id="' . esc_attr( $this->id ) . '-card-expiry" class="input-text wc-credit-card-form-card-expiry" inputmode="numeric" autocomplete="cc-exp" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="' . esc_attr__( 'MM/YY', 'pagbank-for-woocommerce' ) . '" aria-required="true" />
 			</p>',
@@ -900,7 +1044,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		);
 		// phpcs:enable Generic.Files.LineLength
 
-		if ( ! $cart_contains_subscription ) {
+		if ( ! $is_paying_subscription ) {
 			$default_fields['cart-cvc-field'] = $cvc_field;
 		}
 
@@ -929,7 +1073,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		</fieldset>
 		<?php
 
-		if ( $cart_contains_subscription ) {
+		if ( $is_paying_subscription ) {
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $cvc_field is a HTML.
 			echo '<fieldset class="pagbank-card-group">' . $cvc_field . '</fieldset>';
 		}
@@ -942,7 +1086,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$order_id    = get_query_var( 'order-pay' );
 		$is_checkout = empty( $order_id );
 		$order       = $is_checkout ? null : wc_get_order( $order_id );
-		$total       = Helpers::format_money_cents( $is_checkout ? WC()->cart->get_totals()['total'] : $order->get_total() );
+		$total       = $this->get_total_to_pay();
 
 		if ( $this->transfer_of_interest_enabled ) {
 			wc_get_template(
@@ -991,24 +1135,26 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			return false;
 		}
 
-		// Disable outside checkout.
-		if ( ! $is_adding_card && ! is_checkout() ) {
+		$is_changing_card = $this->is_changing_subscription_card();
+
+		// Disable outside checkout. WooCommerce Subscriptions validates before WordPress knows which page it is.
+		if ( ! $is_adding_card && ! $is_changing_card && ! is_checkout() ) {
 			wc_add_notice( __( 'You can only add a card during checkout.', 'pagbank-for-woocommerce' ), 'error' );
 			return false;
 		}
 
-		$cart_contains_subscriptions = ! $is_adding_card && $this->cart_contains_subscription();
+		$is_paying_subscription = $this->is_paying_subscription();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 		$payment_token = isset( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'wc-' . $this->id . '-payment-token' ] ) ) : null;
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-		$cvc = $cart_contains_subscriptions && isset( $_POST[ $this->card_field_prefix . '-card-cvc' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-cvc' ] ) ) : null;
+		$cvc = $is_paying_subscription && isset( $_POST[ $this->card_field_prefix . '-card-cvc' ] ) ? sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-card-cvc' ] ) ) : null;
 
 		$is_new_card = null === $payment_token || 'new' === $payment_token;
 
-		// Validate for subscriptions.
-		if ( $cart_contains_subscriptions ) {
+		// The encrypted data of a new card already carries the security code.
+		if ( $is_paying_subscription && ! $is_new_card ) {
 			if ( ! $cvc ) {
 				wc_add_notice( __( 'The card security code is required for subscriptions.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
@@ -1059,16 +1205,16 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		}
 
 		// Validation for installments.
-		if ( $this->installments_enabled && ! $is_adding_card ) {
+		if ( $this->installments_enabled && ! $is_adding_card && ! $is_changing_card ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_installments = isset( $_POST[ $this->card_field_prefix . '-installments' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-installments' ] );
-			if ( ! $has_installments ) {
+			if ( ! $has_installments && $this->takes_installments() ) {
 				wc_add_notice( __( 'Please select the number of installments.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-			$installments = (int) sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-installments' ] ) );
+			$installments = $has_installments ? (int) sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-installments' ] ) ) : 1;
 			if ( $installments > $this->maximum_installments || $installments < 1 ) {
 				wc_add_notice( __( 'The number of installments is invalid.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
@@ -1251,7 +1397,12 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	public function process_payment( $order_id ): array {
 		try {
 
-			$order                       = wc_get_order( $order_id );
+			$order = wc_get_order( $order_id );
+
+			if ( function_exists( 'wcs_is_subscription' ) && wcs_is_subscription( $order ) ) {
+				return $this->change_subscription_card( $order );
+			}
+
 			$order_contains_subscription = $this->order_contains_subscription( $order );
 
 			$payment_token   = $this->get_posted_field( 'wc-' . $this->id . '-payment-token' );
@@ -1286,62 +1437,10 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				&& $this->threeds_enabled
 				&& ( null !== $threeds_id || $is_threeds_unsupported );
 
-			$transfer_of_interest_fee = null;
-
-			if ( $this->card_type === 'CREDIT_CARD' && $this->installments_enabled && $this->transfer_of_interest_enabled ) {
-				$amount_in_cents = Helpers::format_money_cents( $order->get_total() );
-
-				if ( ! $is_new_card ) {
-					if ( ! $saved_card instanceof PaymentToken ) {
-						Helpers::add_payment_error_notice( __( 'The payment token is invalid.', 'pagbank-for-woocommerce' ) );
-
-						return array(
-							'result'  => 'failure',
-							'message' => __( 'The payment token is invalid.', 'pagbank-for-woocommerce' ),
-						);
-					}
-
-					$card_bin    = $saved_card->get_bin();
-					$card_holder = $saved_card->get_holder();
-				}
-
-				$charge_fees = $this->api->charge_fees( $amount_in_cents, $this->maximum_installments, $this->maximum_installments_interest_free, $card_bin );
-
-				if ( is_wp_error( $charge_fees ) ) {
-					$message = OrderErrorAlerts::handle_order_error( $this, $this->environment, $order, $charge_fees, __( 'Error getting the installment plan.', 'pagbank-for-woocommerce' ) );
-
-					Helpers::add_payment_error_notice( $message );
-
-					return array(
-						'result'  => 'failure',
-						'message' => $message,
-					);
-				}
-
-				$key                = array_key_first( $charge_fees['payment_methods']['credit_card'] );
-				$installments_plans = $charge_fees['payment_methods']['credit_card'][ $key ]['installment_plans'];
-				$matched_plan       = null;
-
-				foreach ( $installments_plans as $installments_plan ) {
-					if ( $installments_plan['installments'] === $installments ) {
-						$matched_plan = $installments_plan;
-						break;
-					}
-				}
-
-				if ( $matched_plan === null ) {
-					Helpers::add_payment_error_notice( __( 'The installment plan was not found.', 'pagbank-for-woocommerce' ) );
-
-					return array(
-						'result'  => 'failure',
-						'message' => __( 'The installment plan was not found.', 'pagbank-for-woocommerce' ),
-					);
-				}
-
-				$transfer_of_interest_fee = $matched_plan['amount'];
-			}
-
 			$is_empty_order_with_subscription = $order_contains_subscription && Helpers::format_money_cents( $order->get_total() ) === 0;
+
+			// The charge that checks the card of a free order has no installments.
+			$transfer_of_interest_fee = $is_empty_order_with_subscription ? null : $this->get_transfer_of_interest_fee( $order, $installments, $saved_card, $is_new_card, $card_bin );
 
 			$data = $is_empty_order_with_subscription ? ApiHelpers::get_card_payment_data_for_empty_value_subscription(
 				$this,
@@ -1505,6 +1604,55 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	}
 
 	/**
+	 * Amount of the chosen installment plan, when the store passes the interest on to the customer.
+	 *
+	 * @param WC_Order              $order        Order.
+	 * @param int                   $installments Installments.
+	 * @param WC_Payment_Token|null $saved_card   Saved card, null for a new one.
+	 * @param bool                  $is_new_card  Whether the card was typed.
+	 * @param string|null           $card_bin     BIN of a new card.
+	 *
+	 * @return array|null Null when the store pays the interest or takes no installments.
+	 *
+	 * @throws Exception With the customer message, when there is no such plan.
+	 */
+	private function get_transfer_of_interest_fee( WC_Order $order, int $installments, ?WC_Payment_Token $saved_card, bool $is_new_card, ?string $card_bin ): ?array {
+		if ( 'CREDIT_CARD' !== $this->card_type || ! $this->installments_enabled || ! $this->transfer_of_interest_enabled ) {
+			return null;
+		}
+
+		if ( ! $is_new_card ) {
+			if ( ! $saved_card instanceof PaymentToken ) {
+				throw new Exception( esc_html__( 'The payment token is invalid.', 'pagbank-for-woocommerce' ) );
+			}
+
+			$card_bin = $saved_card->get_bin();
+		}
+
+		$charge_fees = $this->api->charge_fees(
+			Helpers::format_money_cents( $order->get_total() ),
+			$this->maximum_installments,
+			$this->maximum_installments_interest_free,
+			$card_bin
+		);
+
+		if ( is_wp_error( $charge_fees ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Only shown through wc_add_notice().
+			throw new Exception( OrderErrorAlerts::handle_order_error( $this, $this->environment, $order, $charge_fees, __( 'Error getting the installment plan.', 'pagbank-for-woocommerce' ) ) );
+		}
+
+		$key = array_key_first( $charge_fees['payment_methods']['credit_card'] );
+
+		foreach ( $charge_fees['payment_methods']['credit_card'][ $key ]['installment_plans'] as $installments_plan ) {
+			if ( $installments_plan['installments'] === $installments ) {
+				return $installments_plan['amount'];
+			}
+		}
+
+		throw new Exception( esc_html__( 'The installment plan was not found.', 'pagbank-for-woocommerce' ) );
+	}
+
+	/**
 	 * Save credit card token.
 	 *
 	 * PagBank returns the same id for a card it already stored, so a card saved again updates its token.
@@ -1609,7 +1757,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$subscriptions = wcs_get_subscriptions_for_order( $order );
 
 			foreach ( $subscriptions as $subscription ) {
-				$subscription->update_meta_data( '_pagbank_payment_token_id', $payment_token->get_id() );
+				$subscription->update_meta_data( self::SUBSCRIPTION_TOKEN_META, $payment_token->get_id() );
 
 				$subscription->save();
 			}
@@ -1836,7 +1984,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	public function scheduled_subscription_payment( string $amount, WC_Order $renewal_order ): void {
 		try {
-			$payment_token = $renewal_order->get_meta( '_pagbank_payment_token_id' );
+			$payment_token = $renewal_order->get_meta( self::SUBSCRIPTION_TOKEN_META );
 			$token         = WC_Payment_Tokens::get( $payment_token );
 
 			if ( ! $payment_token || ! $token ) {
@@ -1850,7 +1998,15 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				$amount
 			);
 
-			$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data, $renewal_order->get_id(), null ) );
+			$idempotency_key = ApiHelpers::get_create_order_idempotency_key( $data, $renewal_order->get_id(), null );
+			$declined_charge = (string) $renewal_order->get_meta( DeclineReasons::NOTE_META_KEY );
+
+			// The same key would only repeat the decline, without charging the card again.
+			if ( '' !== $declined_charge ) {
+				$idempotency_key = md5( $idempotency_key . '|' . $declined_charge );
+			}
+
+			$response = $this->api->create_order( $data, $idempotency_key );
 
 			if ( is_wp_error( $response ) ) {
 				OrderErrorAlerts::handle_order_error( $this, $this->environment, $renewal_order, $response, '' );
@@ -1880,19 +2036,17 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			}
 
 			$renewal_order->payment_complete( $charge['id'] );
-
-			WC_Subscriptions_Manager::process_subscription_payments_on_order( $renewal_order );
 		} catch ( Exception $ex ) {
 			// Renewals run on cron, where there is no session to carry a notice.
-			$renewal_order->add_order_note(
+			// WooCommerce Subscriptions suspends the subscription and schedules its retries when the order fails.
+			$renewal_order->update_status(
+				'failed',
 				sprintf(
 					/* translators: %s: error message. */
 					__( 'PagBank renewal failed: %s', 'pagbank-for-woocommerce' ),
 					$ex->getMessage()
 				)
 			);
-
-			WC_Subscriptions_Manager::process_subscription_payment_failure_on_order( $renewal_order );
 		}
 	}
 }

@@ -528,7 +528,7 @@ function mkt_seed_variable_product( array $data, array $variations ): void {
  */
 function mkt_seed_subscriptions( int $vendor_id ): void {
 	if ( ! class_exists( 'WC_Product_Subscription' ) ) {
-		WP_CLI::log( 'WooCommerce Subscriptions not active: copy it to wp/wp-content/plugins/woocommerce-subscriptions and rerun to seed subscription products.' );
+		WP_CLI::log( 'WooCommerce Subscriptions not installed: see "Subscriptions" in the README to seed subscription products.' );
 		return;
 	}
 

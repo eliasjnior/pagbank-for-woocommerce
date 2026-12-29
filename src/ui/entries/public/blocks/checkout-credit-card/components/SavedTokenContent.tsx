@@ -10,7 +10,8 @@ import type {
 	EventRegistrationProps,
 } from "@woocommerce/types";
 import { createPortal } from "@wordpress/element";
-import { useEffect, useRef } from "react";
+import { __ } from "@wordpress/i18n";
+import { useEffect, useRef, useState } from "react";
 import { formatSavedCardNumber } from "@/shared/card";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
 import { CardPreview, SecuritySeal, use3DS } from "../../shared";
@@ -42,26 +43,36 @@ export const SavedTokenContent = ({
 	});
 
 	const panel = useSavedCardPanel(token);
+	const [cvc, setCvc] = useState("");
 
 	// Ref for the payment data to avoid re-registering callback
-	const paymentRef = useRef({ installments, installmentPlans, billing });
+	const paymentRef = useRef({ installments, installmentPlans, billing, cvc });
 
 	useEffect(() => {
-		paymentRef.current = { installments, installmentPlans, billing };
-	}, [installments, installmentPlans, billing]);
+		paymentRef.current = { installments, installmentPlans, billing, cvc };
+	}, [installments, installmentPlans, billing, cvc]);
 
 	// Payment setup handler for saved token
 	// biome-ignore lint/correctness/useExhaustiveDependencies: eventRegistration and emitResponse are stable WooCommerce Blocks references.
 	useEffect(() => {
 		const unsubscribe = eventRegistration.onPaymentSetup(async () => {
+			const { cvc, ...payment } = paymentRef.current;
 			const cardId = settings.threeds_saved_cards?.[token];
 			let threedsFields: Record<string, string> = {};
+
+			if (settings.cart_has_subscription && cvc.length < 3) {
+				return {
+					type: emitResponse.responseTypes.ERROR,
+					message: settings.messages.invalid_security_code,
+					messageContext: emitResponse.noticeContexts.PAYMENTS,
+				};
+			}
 
 			if (cardId) {
 				const result = await authenticatePayment({
 					authenticate,
 					card: { id: cardId },
-					...paymentRef.current,
+					...payment,
 				});
 
 				if ("error" in result) {
@@ -81,7 +92,10 @@ export const SavedTokenContent = ({
 					paymentMethodData: {
 						[SUBMISSION_ID_FIELD]: createSubmissionId(),
 						"wc-pagbank_credit_card-payment-token": token,
-						"pagbank_credit_card-installments": paymentRef.current.installments,
+						"pagbank_credit_card-installments": payment.installments,
+						...(settings.cart_has_subscription && {
+							"pagbank_credit_card-card-cvc": cvc,
+						}),
 						...threedsFields,
 					},
 				},
@@ -106,6 +120,30 @@ export const SavedTokenContent = ({
 				)}
 
 				<div className="pagbank-card-form__fields">
+					{settings.cart_has_subscription && (
+						<div className="pagbank-card-group">
+							<div className="pagbank-card-cell">
+								<label htmlFor={`pagbank-saved-card-${token}-cvc`}>
+									{__("CVV", "pagbank-for-woocommerce")}
+								</label>
+								<input
+									type="text"
+									id={`pagbank-saved-card-${token}-cvc`}
+									value={cvc}
+									onChange={(e) =>
+										setCvc(e.target.value.replace(/\D/g, "").substring(0, 4))
+									}
+									placeholder="123"
+									autoComplete="cc-csc"
+									inputMode="numeric"
+									maxLength={4}
+									aria-required="true"
+									required
+								/>
+							</div>
+						</div>
+					)}
+
 					{settings.installments_enabled && !settings.cart_has_subscription && (
 						<InstallmentsSelect
 							id={`pagbank-installments-${token}`}

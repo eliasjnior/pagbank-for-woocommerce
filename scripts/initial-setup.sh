@@ -131,18 +131,20 @@ done
 # One order per payment outcome, 3DS included; each is created once
 wp eval-file /repo/scripts/seed-orders.php
 
-# WooCommerce Subscriptions is a paid plugin: PAGBANK_SUBSCRIPTIONS_ZIP in the main checkout's .env
-# points to a copy of it
-subscriptions_zip=${PAGBANK_SUBSCRIPTIONS_ZIP:-$(sed -n "s/^PAGBANK_SUBSCRIPTIONS_ZIP=['\"]\{0,1\}\([^'\"]*\).*/\1/p" "$main_env" 2>/dev/null || true)}
-if [ -n "$subscriptions_zip" ] && [ ! -d wp/wp-content/plugins/woocommerce-subscriptions ]; then
-	unzip -q "$subscriptions_zip" -d wp/wp-content/plugins
-fi
+# Paid plugins, such as WooCommerce Subscriptions, installed but inactive
+./scripts/private-plugins.sh
 
 # Dokan and WCFM with the marketplace test data, both left inactive (`pnpm marketplace <dokan|wcfm>`)
 ./scripts/marketplace.sh install
 
 # Company customer, coupon, free shipping and products with test prices
 wp eval-file /repo/scripts/seed-store.php
+
+# Subscription products, left inactive too (`pnpm subscriptions <on|off>`)
+if wp plugin is-installed woocommerce-subscriptions; then
+	./scripts/subscriptions.sh on
+	./scripts/subscriptions.sh off
+fi
 
 ./scripts/pagbank-mode.sh "$pagbank_mode"
 

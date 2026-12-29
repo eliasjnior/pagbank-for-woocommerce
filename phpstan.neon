@@ -20,8 +20,6 @@ parameters:
     ignoreErrors:
         # Action/filter callbacks can return values that are ignored
         - '#Action callback returns .+ but should not return anything#'
-        # WooCommerce Subscriptions is optional
-        - '#(Call to static method|class) .+WC_Subscriptions.+#'
         # generate_settings_html echoes output when $echo is true (method override)
         -
             message: '#should return string but return statement is missing#'

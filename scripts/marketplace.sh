@@ -3,7 +3,7 @@
 #
 #   marketplace.sh dokan    activate Dokan (and only Dokan), then seed
 #   marketplace.sh wcfm     activate WCFM (and only WCFM), then seed
-#   marketplace.sh off      deactivate both
+#   marketplace.sh off      deactivate both, and WooCommerce Subscriptions, which they activate when installed
 #   marketplace.sh install  install both, seed each, leave both inactive (used by initial-setup.sh)
 #
 # PAGBANK_VENDOR1_ACCOUNT_ID / PAGBANK_VENDOR2_ACCOUNT_ID override the placeholder account ids.
@@ -47,10 +47,11 @@ activate() {
 	shift
 
 	install_plugins "$@"
-	wp plugin activate "$@"
-
+	# All at once: a marketplace leaves a redirect behind that silently ends the next `wp plugin` command
 	if [ -d "wp/wp-content/plugins/$SUBSCRIPTIONS_PLUGIN" ]; then
-		wp plugin activate "$SUBSCRIPTIONS_PLUGIN"
+		wp plugin activate "$SUBSCRIPTIONS_PLUGIN" "$@"
+	else
+		wp plugin activate "$@"
 	fi
 
 	wp eval-file "$SEED" "$marketplace"
@@ -66,7 +67,7 @@ case "${1:-}" in
 		activate wcfm "${WCFM_PLUGINS[@]}"
 		;;
 	off)
-		deactivate_plugins "${DOKAN_PLUGINS[@]}" "${WCFM_PLUGINS[@]}"
+		deactivate_plugins "$SUBSCRIPTIONS_PLUGIN" "${DOKAN_PLUGINS[@]}" "${WCFM_PLUGINS[@]}"
 		;;
 	install)
 		"$0" dokan
