@@ -1572,7 +1572,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			}
 
 			if ( $this->environment === 'production' ) {
-				$charge_url = 'https://minhaconta.pagseguro.uol.com.br/transacao/detalhes/' . str_replace( 'CHAR_', '', $charge_id );
+				$charge_url = 'https://minhaconta.pagbank.com.br/transacao/detalhes/' . str_replace( 'CHAR_', '', $charge_id );
 				// phpcs:disable Generic.Files.LineLength -- Translation string cannot be split.
 				$order->add_order_note(
 					sprintf(
