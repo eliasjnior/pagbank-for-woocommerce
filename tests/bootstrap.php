@@ -454,10 +454,10 @@ if ( ! function_exists( 'wc_get_container' ) ) {
 }
 
 if ( ! function_exists( 'wp_mail' ) ) {
-	function wp_mail( $to, $subject, $message ) {
-		$GLOBALS['pagbank_test_mails'][] = compact( 'to', 'subject', 'message' );
+	function wp_mail( $to, $subject, $message, $headers = '' ) {
+		$GLOBALS['pagbank_test_mails'][] = compact( 'to', 'subject', 'message', 'headers' );
 
-		return true;
+		return $GLOBALS['pagbank_test_mail_result'] ?? true;
 	}
 }
 
@@ -762,6 +762,10 @@ if ( ! class_exists( 'PagBank_Test_WooCommerce' ) ) {
 					return $GLOBALS['pagbank_test_gateways'] ?? array();
 				}
 			};
+		}
+
+		public function mailer() {
+			return new PagBank_Test_Mailer();
 		}
 
 		public function is_store_api_request() {

@@ -453,7 +453,7 @@ class OrderErrorAlerts {
 		$data    = $error->get_error_data();
 		$status  = is_array( $data ) && isset( $data['http_status'] ) ? (int) $data['http_status'] : null;
 		$errors  = self::parse_errors( $data );
-		$details = self::describe_errors( $status, $errors );
+		$details = MerchantEmail::in_store_locale( static fn(): string => self::describe_errors( $status, $errors ) );
 		$key     = self::classify( $status, $errors );
 
 		if ( '' === $details ) {
@@ -499,7 +499,7 @@ class OrderErrorAlerts {
 			return;
 		}
 
-		$details = self::describe_merchant_decline( $charge );
+		$details = MerchantEmail::in_store_locale( static fn(): ?string => self::describe_merchant_decline( $charge ) );
 
 		if ( null !== $details ) {
 			self::record( $environment, self::KEY_MERCHANT_DECLINE, (string) $order->get_payment_method(), $details, $order );
@@ -525,10 +525,10 @@ class OrderErrorAlerts {
 			$paid_by
 		);
 		// phpcs:enable Generic.Files.LineLength
-		/* translators: 1: site name, 2: order number. */
-		$subject = __( '[%1$s] Order #%2$s was paid twice in PagBank', 'pagbank-for-woocommerce' );
+		/* translators: %s: order number. */
+		$title = __( 'Order #%s was paid twice in PagBank', 'pagbank-for-woocommerce' );
 
-		return self::report_payment( $order, (string) $charge['id'], $subject, $message ) ? 'second-payment-reported' : 'second-payment-known';
+		return self::report_payment( $order, (string) $charge['id'], $title, $message ) ? 'second-payment-reported' : 'second-payment-known';
 	}
 
 	/**
@@ -554,7 +554,8 @@ class OrderErrorAlerts {
 
 		// One under review is reported by its webhook, if it is paid.
 		if ( 'PAID' === $charge['status'] ) {
-			self::handle_second_payment( $fresh_order, $charge, $paid_by );
+			// Unlike the webhook, the checkout may be in the customer's language.
+			MerchantEmail::in_store_locale( static fn(): string => self::handle_second_payment( $fresh_order, $charge, $paid_by ) );
 		}
 
 		return true;
@@ -580,7 +581,7 @@ class OrderErrorAlerts {
 		);
 		// phpcs:enable Generic.Files.LineLength
 
-		return self::report_payment( $order, (string) $charge['id'], self::get_check_payment_subject(), $message ) ? 'amount-mismatch-reported' : 'amount-mismatch-known';
+		return self::report_payment( $order, (string) $charge['id'], self::get_check_payment_title(), $message ) ? 'amount-mismatch-reported' : 'amount-mismatch-known';
 	}
 
 	/**
@@ -601,7 +602,7 @@ class OrderErrorAlerts {
 		);
 		// phpcs:enable Generic.Files.LineLength
 
-		return self::report_payment( $order, (string) $charge['id'], self::get_check_payment_subject(), $message ) ? 'other-method-reported' : 'other-method-known';
+		return self::report_payment( $order, (string) $charge['id'], self::get_check_payment_title(), $message ) ? 'other-method-reported' : 'other-method-known';
 	}
 
 	/**
@@ -624,17 +625,17 @@ class OrderErrorAlerts {
 		);
 		// phpcs:enable Generic.Files.LineLength
 
-		self::report_payment( $order, (string) $charge['id'], self::get_check_payment_subject(), $message );
+		self::report_payment( $order, (string) $charge['id'], self::get_check_payment_title(), $message );
 
 		return 'threeds-unauthenticated-kept';
 	}
 
 	/**
-	 * Subject of the e-mail about a payment that did not change its order.
+	 * Title of the e-mail about a payment that did not change its order.
 	 */
-	private static function get_check_payment_subject(): string {
-		/* translators: 1: site name, 2: order number. */
-		return __( '[%1$s] Check the PagBank payment of order #%2$s', 'pagbank-for-woocommerce' );
+	private static function get_check_payment_title(): string {
+		/* translators: %s: order number. */
+		return __( 'Check the PagBank payment of order #%s', 'pagbank-for-woocommerce' );
 	}
 
 	/**
@@ -651,12 +652,12 @@ class OrderErrorAlerts {
 	 *
 	 * @param WC_Order $order     The order.
 	 * @param string   $charge_id Charge ID.
-	 * @param string   $subject   Subject of the e-mail, with the site name and the order number.
+	 * @param string   $title     Title of the e-mail, with a placeholder for the order number.
 	 * @param string   $message   What happened and what to do.
 	 *
 	 * @return bool Whether the merchant was told now.
 	 */
-	private static function report_payment( WC_Order $order, string $charge_id, string $subject, string $message ): bool {
+	private static function report_payment( WC_Order $order, string $charge_id, string $title, string $message ): bool {
 		$reported = array_filter( (array) $order->get_meta( self::REPORTED_PAYMENTS_META ) );
 
 		if ( in_array( $charge_id, $reported, true ) ) {
@@ -668,10 +669,12 @@ class OrderErrorAlerts {
 		$order->save_meta_data();
 		$order->add_order_note( $message );
 
-		wp_mail(
-			(string) get_option( 'admin_email' ),
-			sprintf( $subject, wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES ), $order->get_order_number() ),
-			$message . "\n\n" . $order->get_edit_order_url()
+		MerchantEmail::send(
+			static fn(): array => array(
+				sprintf( $title, $order->get_order_number() ),
+				array( $message, MerchantEmail::get_order_link( $order ) ),
+			),
+			$order
 		);
 
 		return true;
@@ -704,7 +707,7 @@ class OrderErrorAlerts {
 			)
 		);
 
-		if ( self::should_notify( $alert, $now ) && self::send_email( $environment, $key, $alert ) ) {
+		if ( self::should_notify( $alert, $now ) && self::send_email( $environment, $key, $alert, $order ) ) {
 			$alert['notified_at'] = $now;
 		}
 
@@ -750,35 +753,74 @@ class OrderErrorAlerts {
 	}
 
 	/**
-	 * Email the store admin about the alert.
+	 * Title of the e-mail about an alert. A single payment is known to have failed, so it does not say that all of them do.
 	 *
-	 * @param string $environment PagBank environment.
-	 * @param string $key         One of the KEY_* constants.
-	 * @param array  $alert       Stored alert.
+	 * @param string $key One of the KEY_* constants.
 	 */
-	private static function send_email( string $environment, string $key, array $alert ): bool {
-		$site_name = wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES );
-		$order     = wc_get_order( (int) $alert['order_id'] );
+	private static function get_email_title( string $key ): string {
+		switch ( $key ) {
+			case self::KEY_PIX_KEY_NOT_FOUND:
+				return __( 'Register a Pix key in PagBank to receive Pix payments', 'pagbank-for-woocommerce' );
+			case self::KEY_SPLIT:
+				return __( 'PagBank refused to split a payment between vendors', 'pagbank-for-woocommerce' );
+			case self::KEY_UNAUTHORIZED:
+				return __( 'PagBank refused the store credentials: reconnect your account', 'pagbank-for-woocommerce' );
+			case self::KEY_BLOCKED:
+				return __( 'PagBank\'s security filter blocked a payment', 'pagbank-for-woocommerce' );
+			case self::KEY_MERCHANT_DECLINE:
+				return __( 'PagBank declined a card payment for a reason on the store\'s side', 'pagbank-for-woocommerce' );
+			default:
+				return __( 'PagBank did not allow your account to receive a payment', 'pagbank-for-woocommerce' );
+		}
+	}
 
-		$lines = array(
-			self::get_admin_message( $key ),
-			/* translators: 1: environment name, 2: PagBank error details */
-			sprintf( __( 'Environment: %1$s. PagBank error: %2$s', 'pagbank-for-woocommerce' ), self::get_environment_label( $environment ), $alert['details'] ),
-		);
-
-		if ( $order instanceof WC_Order ) {
-			/* translators: 1: order number, 2: order edit URL */
-			$lines[] = sprintf( __( 'Last affected order: #%1$s (%2$s)', 'pagbank-for-woocommerce' ), $order->get_order_number(), $order->get_edit_order_url() );
+	/**
+	 * What the failed payment meant for the customer.
+	 *
+	 * @param WC_Order $order The order.
+	 */
+	private static function get_consequence( WC_Order $order ): string {
+		if ( function_exists( 'wcs_order_contains_renewal' ) && wcs_order_contains_renewal( $order ) ) {
+			return __( 'This order renews a subscription, and the renewal was not paid.', 'pagbank-for-woocommerce' );
 		}
 
-		$lines[] = __( 'Until the problem is solved, customers will see a message asking them to choose another payment method.', 'pagbank-for-woocommerce' );
-		$lines[] = __( 'The details are in the "pagbank_order_errors" log under WooCommerce > Status > Logs.', 'pagbank-for-woocommerce' );
+		return __( 'At checkout, customers who get this error see a message asking them to choose another payment method.', 'pagbank-for-woocommerce' );
+	}
 
-		return wp_mail(
-			(string) get_option( 'admin_email' ),
-			/* translators: %s: site name */
-			sprintf( __( '[%s] Action required: PagBank payments are failing', 'pagbank-for-woocommerce' ), $site_name ),
-			implode( "\n\n", $lines )
+	/**
+	 * Email the merchant about the alert.
+	 *
+	 * @param string   $environment PagBank environment.
+	 * @param string   $key         One of the KEY_* constants.
+	 * @param array    $alert       Stored alert.
+	 * @param WC_Order $order       Order that hit the error.
+	 */
+	private static function send_email( string $environment, string $key, array $alert, WC_Order $order ): bool {
+		return MerchantEmail::send(
+			static function () use ( $environment, $key, $alert, $order ): array {
+				$details = array(
+					/* translators: %s: environment name. */
+					sprintf( __( 'Environment: %s', 'pagbank-for-woocommerce' ), self::get_environment_label( $environment ) ),
+					/* translators: %s: payment method title. */
+					sprintf( __( 'Payment method: %s', 'pagbank-for-woocommerce' ), PaymentGateways::get_method_title( (string) $alert['gateway'] ) ),
+					/* translators: %s: order number. */
+					sprintf( __( 'Last affected order: #%s', 'pagbank-for-woocommerce' ), $order->get_order_number() ),
+					/* translators: %s: PagBank error details. */
+					sprintf( __( 'PagBank error: %s', 'pagbank-for-woocommerce' ), $alert['details'] ),
+				);
+
+				$paragraphs = array( self::get_admin_message( $key ), implode( "\n", $details ), self::get_consequence( $order ) );
+
+				if ( self::KEY_UNAUTHORIZED === $key ) {
+					$paragraphs[] = array( __( 'Reconnect to PagBank', 'pagbank-for-woocommerce' ), ConnectHealth::get_settings_url() );
+				}
+
+				$paragraphs[] = MerchantEmail::get_order_link( $order );
+				$paragraphs[] = __( 'The details are in the "pagbank_order_errors" log under WooCommerce > Status > Logs.', 'pagbank-for-woocommerce' );
+
+				return array( self::get_email_title( $key ), $paragraphs );
+			},
+			$order
 		);
 	}
 

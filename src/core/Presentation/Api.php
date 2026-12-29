@@ -297,8 +297,11 @@ class Api {
 
 			return new WP_Error(
 				'pagbank_request_error',
-				/* translators: 1: HTTP status code, 2: PagBank error code */
-				sprintf( __( 'PagBank answered with HTTP status %1$d (%2$s).', 'pagbank-for-woocommerce' ), $response_code, '' !== $error_code ? $error_code : '-' ),
+				'' !== $error_code
+					/* translators: 1: HTTP status code, 2: PagBank error code */
+					? sprintf( __( 'PagBank answered with HTTP status %1$d (%2$s).', 'pagbank-for-woocommerce' ), $response_code, $error_code )
+					/* translators: %d: HTTP status code */
+					: sprintf( __( 'PagBank answered with HTTP status %d.', 'pagbank-for-woocommerce' ), $response_code ),
 				array(
 					'status' => $response_code,
 					'error'  => $error_code,

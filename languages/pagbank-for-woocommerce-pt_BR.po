@@ -42,6 +42,7 @@ msgid "https://pagbank.com.br/"
 msgstr "https://pagbank.com.br/"
 
 #: src/core/Gateways/ApplePayPaymentGateway.php
+#: src/core/Presentation/PaymentGateways.php
 msgid "PagBank Apple Pay"
 msgstr "PagBank Apple Pay"
 
@@ -303,6 +304,7 @@ msgid "Some errors may be preventing the payment method from being displayed dur
 msgstr "Alguns errors podem estar impedindo o método de pagamento de ser exibido durante o checkout:"
 
 #: src/core/Gateways/BoletoPaymentGateway.php
+#: src/core/Presentation/PaymentGateways.php
 msgid "PagBank Boleto"
 msgstr "PagBank Boleto"
 
@@ -341,6 +343,7 @@ msgstr "Aguardando pagamento do boleto."
 
 #: src/core/Gateways/CheckoutPaymentGateway.php
 #: src/core/Presentation/Blocks/CheckoutBlocksSupport.php
+#: src/core/Presentation/PaymentGateways.php
 #: dist/admin/gateway-settings.js
 #: dist/admin/general-settings.js
 msgid "Checkout PagBank"
@@ -377,6 +380,7 @@ msgid "Unable to get the checkout URL. Please try again."
 msgstr "Não foi possível obter a URL de checkout. Tente novamente."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/PaymentGateways.php
 msgid "PagBank Credit Card"
 msgstr "PagBank Cartão de Crédito"
 
@@ -660,6 +664,10 @@ msgid "Unable to calculate the installments. Please try again."
 msgstr "Não foi possível calcular as parcelas. Tente novamente."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Please select the number of installments."
+msgstr "É necessário selecionar a quantidade de parcelas."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "The payment method does not support installments."
 msgstr "O método de pagamento não suporta parcelamento."
 
@@ -805,10 +813,6 @@ msgid "The payment token is invalid."
 msgstr "O token de pagamento é inválido."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "Please select the number of installments."
-msgstr "É necessário selecionar a quantidade de parcelas."
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "The number of installments is invalid."
 msgstr "A quantidade de parcelas é inválida."
 
@@ -819,14 +823,6 @@ msgstr "A autenticação 3DS é obrigatória para este cartão."
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "3DS authentication is not enabled."
 msgstr "A autenticação 3DS não está habilitada."
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "Error getting the installment plan."
-msgstr "Erro ao obter o plano de parcelamento."
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "The installment plan was not found."
-msgstr "O plano de parcelamento não foi encontrado."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "An error occurred during the payment. Please try again."
@@ -852,6 +848,14 @@ msgstr "O PagBank está analisando a transação."
 #, php-format
 msgid "<b>Charge:</b> %1$s<br><b>Installments:</b> %2$d<br><b>Card brand:</b> %3$s<br><b>Card last 4 digits:</b> %4$s<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">View payment on PagBank</a>"
 msgstr "<b>Cobrança:</b> %1$s<br><b>Parcelas:</b> %2$d<br><b>Bandeira do cartão:</b> %3$s<br><b>Últimos 4 dígitos do cartão:</b> %4$s<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">Visualizar pagamento no PagBank</a>"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Error getting the installment plan."
+msgstr "Erro ao obter o plano de parcelamento."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "The installment plan was not found."
+msgstr "O plano de parcelamento não foi encontrado."
 
 #. translators: %s: description of the 3DS outcome.
 #: src/core/Gateways/CreditCardPaymentGateway.php
@@ -901,6 +905,7 @@ msgid "PagBank renewal failed: %s"
 msgstr "Falha na renovação via PagBank: %s"
 
 #: src/core/Gateways/DebitCardPaymentGateway.php
+#: src/core/Presentation/PaymentGateways.php
 msgid "PagBank Debit Card"
 msgstr "PagBank Cartão de Débito"
 
@@ -929,6 +934,7 @@ msgid "You can only add a debit card during checkout."
 msgstr "Você só pode adicionar um cartão de débito durante o checkout."
 
 #: src/core/Gateways/GooglePayPaymentGateway.php
+#: src/core/Presentation/PaymentGateways.php
 msgid "PagBank Google Pay"
 msgstr "PagBank Google Pay"
 
@@ -984,6 +990,7 @@ msgstr "A loja precisa usar HTTPS (SSL) para aceitar pagamentos via Google Pay."
 
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Presentation/Blocks/PayWithPagBankBlocksSupport.php
+#: src/core/Presentation/PaymentGateways.php
 #: dist/admin/gateway-settings.js
 #: dist/admin/general-settings.js
 msgid "Pay with PagBank"
@@ -1006,6 +1013,7 @@ msgid "Awaiting payment via PagBank."
 msgstr "Aguardando pagamento via PagBank."
 
 #: src/core/Gateways/PixPaymentGateway.php
+#: src/core/Presentation/PaymentGateways.php
 msgid "PagBank Pix"
 msgstr "PagBank Pix"
 
@@ -1210,11 +1218,15 @@ msgstr "Status HTTP inválido."
 msgid "The application ID is invalid."
 msgstr "O ID da aplicação é inválido."
 
-#. translators: 1: HTTP status code, 2: PagBank error code
 #: src/core/Presentation/Api.php
 #, php-format
 msgid "PagBank answered with HTTP status %1$d (%2$s)."
 msgstr "O PagBank respondeu com o status HTTP %1$d (%2$s)."
+
+#: src/core/Presentation/Api.php
+#, php-format
+msgid "PagBank answered with HTTP status %d."
+msgstr "O PagBank respondeu com o status HTTP %d."
 
 #: src/core/Presentation/Api.php
 msgid "PagBank answered without the new token data."
@@ -1444,11 +1456,9 @@ msgstr "Não foi possível obter o token de pagamento do Google Pay."
 msgid "Pay with your PagBank account: balance, credit in full or in installments."
 msgstr "Pague usando sua conta PagBank: saldo, crédito à vista ou parcelado."
 
-#. translators: %s: store name.
 #: src/core/Presentation/CardCheck.php
-#, php-format
-msgid "[%s] Refund a card verification charge in PagBank"
-msgstr "[%s] Reembolse uma cobrança de verificação de cartão no PagBank"
+msgid "Refund a card verification charge in PagBank"
+msgstr "Reembolse uma cobrança de verificação de cartão no PagBank"
 
 #. translators: 1: charge amount, 2: PagBank charge id.
 #: src/core/Presentation/CardCheck.php
@@ -1477,6 +1487,44 @@ msgstr "Pagamento não aceito por falta de autenticação 3DS, mas não foi poss
 #, php-format
 msgid "Charge %s, used only to validate the card, could not be refunded. Refund it in the PagBank dashboard."
 msgstr "Não foi possível estornar a cobrança %s, usada apenas para validar o cartão. Faça o estorno no painel do PagBank."
+
+#. translators: %s: order number.
+#: src/core/Presentation/ChargeRefund.php
+#, php-format
+msgid "Cancel a PagBank charge of order #%s"
+msgstr "Cancele uma cobrança do pedido #%s no PagBank"
+
+#. translators: 1: charge ID, 2: charge amount.
+#: src/core/Presentation/ChargeRefund.php
+#, php-format
+msgid "Charge %1$s of %2$s was refused for lacking 3DS authentication, but the plugin could not cancel it at PagBank after several attempts."
+msgstr "A cobrança %1$s, de %2$s, não foi aceita por falta de autenticação 3DS, mas o plugin não conseguiu cancelá-la no PagBank depois de várias tentativas."
+
+#: src/core/Presentation/ChargeRefund.php
+msgid "The customer's money is still held. Cancel the charge in the PagBank dashboard."
+msgstr "O dinheiro do cliente continua retido. Cancele a cobrança pelo painel do PagBank."
+
+#. translators: %s: order number.
+#: src/core/Presentation/ChargeRefund.php
+#, php-format
+msgid "Refund the card validation charge of order #%s"
+msgstr "Reembolse a cobrança de validação de cartão do pedido #%s"
+
+#. translators: 1: charge ID, 2: charge amount.
+#: src/core/Presentation/ChargeRefund.php
+#, php-format
+msgid "Charge %1$s of %2$s was only used to validate the customer's card, but the plugin could not refund it after several attempts."
+msgstr "A cobrança %1$s, de %2$s, serviu apenas para validar o cartão do cliente, mas o plugin não conseguiu reembolsá-la depois de várias tentativas."
+
+#: src/core/Presentation/ChargeRefund.php
+msgid "Refund the charge in the PagBank dashboard."
+msgstr "Reembolse a cobrança pelo painel do PagBank."
+
+#. translators: %s: error of the last attempt.
+#: src/core/Presentation/ChargeRefund.php
+#, php-format
+msgid "Last attempt: %s"
+msgstr "Última tentativa: %s"
 
 #. translators: %s: charge ID.
 #: src/core/Presentation/ChargeRefund.php
@@ -1638,30 +1686,39 @@ msgid "Environment: %1$s. Error: %2$s"
 msgstr "Ambiente: %1$s. Erro: %2$s"
 
 #: src/core/Presentation/ConnectHealth.php
-#, php-format
-msgid "[%s] Action required: reconnect your PagBank account"
-msgstr "[%s] Ação necessária: reconecte a sua conta do PagBank"
+msgid "The PagBank connection has expired: reconnect your account"
+msgstr "A conexão com o PagBank expirou: reconecte a sua conta"
 
 #: src/core/Presentation/ConnectHealth.php
-#, php-format
-msgid "[%s] The PagBank connection could not be renewed"
-msgstr "[%s] Falha ao renovar a conexão com o PagBank"
-
-#. translators: %s: URL of the PagBank settings page
-#: src/core/Presentation/ConnectHealth.php
-#, php-format
-msgid "To reconnect, go to: %s"
-msgstr "Para reconectar, acesse: %s"
+msgid "Action required: reconnect your PagBank account"
+msgstr "Ação necessária: reconecte a sua conta do PagBank"
 
 #: src/core/Presentation/ConnectHealth.php
-msgid "The details are in the \"pagbank_oauth\" log under WooCommerce > Status > Logs."
-msgstr "Os detalhes ficam no log \"pagbank_oauth\" em WooCommerce > Status > Logs."
+msgid "The PagBank connection could not be renewed"
+msgstr "Não foi possível renovar a conexão com o PagBank"
+
+#. translators: %s: environment name.
+#: src/core/Presentation/ConnectHealth.php
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "Environment: %s"
+msgstr "Ambiente: %s"
+
+#. translators: %s: error message.
+#: src/core/Presentation/ConnectHealth.php
+#, php-format
+msgid "Technical error: %s"
+msgstr "Erro técnico: %s"
 
 #: src/core/Presentation/ConnectHealth.php
 #: src/core/Presentation/OrderErrorAlerts.php
 #: dist/admin/gateway-settings.js
 msgid "Reconnect to PagBank"
 msgstr "Reconectar ao PagBank"
+
+#: src/core/Presentation/ConnectHealth.php
+msgid "The details are in the \"pagbank_oauth\" log under WooCommerce > Status > Logs."
+msgstr "Os detalhes ficam no log \"pagbank_oauth\" em WooCommerce > Status > Logs."
 
 #: src/core/Presentation/DeclineReasons.php
 msgid "The payment was not authorized. Try again with another card or choose another payment method."
@@ -2234,6 +2291,12 @@ msgstr "%s é um campo obrigatório."
 msgid "No number"
 msgstr "Sem número"
 
+#. translators: %s: order number.
+#: src/core/Presentation/MerchantEmail.php
+#, php-format
+msgid "View order #%s"
+msgstr "Ver pedido #%s"
+
 #: src/core/Presentation/OrderErrorAlerts.php
 msgid "PagBank did not accept the CPF/CNPJ provided. Check the document and try again."
 msgstr "O PagBank não aceitou o CPF/CNPJ informado. Confira o documento e tente novamente."
@@ -2358,11 +2421,11 @@ msgstr "Não foi possível criar o pagamento no PagBank: %s"
 msgid "The customer paid this order twice: PagBank confirmed charge %1$s of %2$s, but charge %3$s had already paid it. Refund charge %1$s in the PagBank dashboard: refunding the other one cancels the order."
 msgstr "O cliente pagou este pedido duas vezes: o PagBank confirmou a cobrança %1$s de %2$s, mas a cobrança %3$s já o tinha pago. Reembolse a cobrança %1$s no painel do PagBank: reembolsar a outra cancela o pedido."
 
-#. translators: 1: site name, 2: order number.
+#. translators: %s: order number.
 #: src/core/Presentation/OrderErrorAlerts.php
 #, php-format
-msgid "[%1$s] Order #%2$s was paid twice in PagBank"
-msgstr "[%1$s] O pedido #%2$s foi pago duas vezes no PagBank"
+msgid "Order #%s was paid twice in PagBank"
+msgstr "O pedido #%s foi pago duas vezes no PagBank"
 
 #. translators: 1: charge ID, 2: charge amount, 3: amount the order expected.
 #: src/core/Presentation/OrderErrorAlerts.php
@@ -2382,37 +2445,65 @@ msgstr "O PagBank confirmou a cobrança %1$s de %2$s para este pedido, que agora
 msgid "PagBank confirmed charge %1$s of %2$s for this order without 3DS authentication, which the store requires for credit cards, so the order was not marked as paid. It happens, for example, when the customer uses a card on PagBank's own page. If the charge is not cancelled in a few minutes, refund it in the PagBank dashboard or mark the order as paid by hand."
 msgstr "O PagBank confirmou a cobrança %1$s de %2$s para este pedido sem autenticação 3DS, que a loja exige para cartão de crédito, então o pedido não foi marcado como pago. Isso acontece, por exemplo, quando o cliente usa um cartão na página do próprio PagBank. Se a cobrança não for cancelada em alguns minutos, reembolse-a no painel do PagBank ou marque o pedido como pago manualmente."
 
-#. translators: 1: site name, 2: order number.
+#. translators: %s: order number.
 #: src/core/Presentation/OrderErrorAlerts.php
 #, php-format
-msgid "[%1$s] Check the PagBank payment of order #%2$s"
-msgstr "[%1$s] Confira o pagamento do PagBank do pedido #%2$s"
+msgid "Check the PagBank payment of order #%s"
+msgstr "Confira o pagamento do PagBank do pedido #%s"
 
-#. translators: 1: environment name, 2: PagBank error details
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "Register a Pix key in PagBank to receive Pix payments"
+msgstr "Cadastre uma chave Pix no PagBank para receber pagamentos com Pix"
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank refused to split a payment between vendors"
+msgstr "O PagBank recusou a divisão de um pagamento entre vendedores"
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank refused the store credentials: reconnect your account"
+msgstr "O PagBank recusou as credenciais da loja: reconecte a sua conta"
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank's security filter blocked a payment"
+msgstr "O filtro de segurança do PagBank bloqueou um pagamento"
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank declined a card payment for a reason on the store's side"
+msgstr "O PagBank recusou um pagamento com cartão por um motivo do lado da loja"
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank did not allow your account to receive a payment"
+msgstr "O PagBank não permitiu que a sua conta recebesse um pagamento"
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "This order renews a subscription, and the renewal was not paid."
+msgstr "Este pedido renova uma assinatura, e a renovação não foi paga."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "At checkout, customers who get this error see a message asking them to choose another payment method."
+msgstr "Na finalização da compra, os clientes que passam por este erro veem uma mensagem pedindo que escolham outra forma de pagamento."
+
+#. translators: %s: payment method title.
 #: src/core/Presentation/OrderErrorAlerts.php
 #, php-format
-msgid "Environment: %1$s. PagBank error: %2$s"
-msgstr "Ambiente: %1$s. Erro do PagBank: %2$s"
+msgid "Payment method: %s"
+msgstr "Forma de pagamento: %s"
 
-#. translators: 1: order number, 2: order edit URL
+#. translators: %s: order number.
 #: src/core/Presentation/OrderErrorAlerts.php
 #, php-format
-msgid "Last affected order: #%1$s (%2$s)"
-msgstr "Último pedido afetado: #%1$s (%2$s)"
+msgid "Last affected order: #%s"
+msgstr "Último pedido afetado: #%s"
 
+#. translators: %s: PagBank error details.
 #: src/core/Presentation/OrderErrorAlerts.php
-msgid "Until the problem is solved, customers will see a message asking them to choose another payment method."
-msgstr "Enquanto o problema não for resolvido, os clientes verão uma mensagem pedindo que escolham outra forma de pagamento."
+#, php-format
+msgid "PagBank error: %s"
+msgstr "Erro do PagBank: %s"
 
 #: src/core/Presentation/OrderErrorAlerts.php
 msgid "The details are in the \"pagbank_order_errors\" log under WooCommerce > Status > Logs."
 msgstr "Os detalhes ficam no log \"pagbank_order_errors\" em WooCommerce > Status > Logs."
-
-#. translators: %s: site name
-#: src/core/Presentation/OrderErrorAlerts.php
-#, php-format
-msgid "[%s] Action required: PagBank payments are failing"
-msgstr "[%s] Ação necessária: pagamentos do PagBank estão falhando"
 
 #. translators: 1: environment name, 2: number of failed payments, 3: PagBank error details
 #: src/core/Presentation/OrderErrorAlerts.php
