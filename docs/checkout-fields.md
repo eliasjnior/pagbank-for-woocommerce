@@ -39,7 +39,7 @@ The “No number” checkbox, off by default, writes `S/N` in the number field a
 
 ## Address lookup by postal code
 
-Off by default. When it is on, a complete CEP fills in the street, the neighborhood, the city and the state of a Brazilian address, on both checkouts and in My Account. It never touches a field the customer changed while the answer was on its way, never clears one the answer lacks, and moves to the number only if the customer is still in the postal code. If it fails, the customer types the address as usual: no message, and nothing waits for it.
+Off by default. When it is on, a complete CEP fills in the street, the neighborhood, the city and the state of a Brazilian address, on both checkouts and in My Account. It never touches a field the customer changed while the answer was on its way, never clears one the answer lacks, and moves to the number, or to the street when the CEP has none, only if the customer is still in the postal code. If it fails, the customer types the address as usual: no message, and nothing waits for it.
 
 The store asks [ViaCEP](https://viacep.com.br/) and, when it fails or does not know the CEP, [BrasilAPI](https://brasilapi.com.br/). ViaCEP comes first because BrasilAPI answered with an address for `99999999`, which does not exist (seen on 2026-12-28).
 
@@ -50,6 +50,13 @@ The store asks [ViaCEP](https://viacep.com.br/) and, when it fails or does not k
 - One answer serves every customer: an address is kept for a day and an unknown CEP for an hour. Failures are not kept.
 - The cost is that every request leaves from one address, which the services may limit. The store therefore asks at most 60 times a minute, and each service has 3 seconds to answer.
 - It is not an open proxy: it takes eight digits, only talks to those two hosts, follows no redirect, returns only the four fields, requires the nonce of a page of the store and does not exist while the lookup is off.
+
+**The postal code comes before the street** while our lookup is on, so the customer types it first and finds the rest filled in: country, person type and documents, postal code, street, number, complement, neighborhood, city, state and phones, on both checkouts, billing and shipping, and in My Account. It has no switch of its own, because the order only makes sense with the lookup, and the other way around.
+
+- Only in Brazil. The order lives in the locale of the country (`CheckoutBlocksFields::pin_brazil_locale_priorities()`), so every other country keeps the one of WooCommerce, also when the customer changes the country in the form.
+- With the lookup off, or done by LinkNacional, nothing moves. A plugin that already chose a place for the postal code in the Brazilian locale, as Brazilian Market does, keeps it.
+- On the classic checkout the number and the neighborhood get a row each, because the complement goes between them; they still share one when the store hides the complement or another plugin has one of them.
+- On the Blocks checkout WooCommerce always writes the complement right after the street, so CSS puts the number before it. The Tab key follows the CSS (`reading-flow`) only in Chromium browsers; in Firefox and Safari it goes to the complement first, as it did before.
 
 LinkNacional has its own lookup. While it is on (`woo_better_calc_enable_auto_address_fill` or `woo_better_calc_enable_silent_address_fill`) ours does nothing and the settings say so. Brazilian Market 4 has none.
 
@@ -153,7 +160,7 @@ What LinkNacional has and this plugin does not:
 | Feature | Recommendation |
 | --- | --- |
 | Landline and cellphone modes | Leave out: the cellphone group and WooCommerce's own phone setting cover them |
-| Postal code or phone at the top of the form | Consider the postal code: with the lookup on, asking for it first saves typing. It changes the order of WooCommerce's fields, so it should be a switch of its own |
+| Phone at the top of the form | Leave out: it saves no typing. The postal code already comes before the street with the lookup on |
 | FunnelKit checkout | Wait for a request: it builds its own form |
 
 ## Who shows each group

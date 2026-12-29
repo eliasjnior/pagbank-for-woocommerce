@@ -12,6 +12,67 @@
 // Address Form Field Overrides
 // =============================================================================
 
+// The combined address component always renders the address_2 toggle ("+ Add
+// apartment…") right after address_1 in the DOM, which would wedge it between
+// the street and the number. Flex `order` moves it (and the expanded address_2
+// input) below the number: fields up to address_1 keep order 0, the number gets
+// 1, address_2 gets 2 and everything after gets 3. What a country shows before
+// address_1 stays there, such as the postal code that fills in the address.
+@mixin lines-after-street {
+	.wc-block-components-address-form__address_1 {
+		~ .wc-block-components-address-form__pagbank-address-number {
+			order: 1;
+		}
+
+		~ .wc-block-components-address-form__address_2-toggle,
+		~ .wc-block-components-address-form__address_2-hidden-input,
+		~ .wc-block-components-address-form__address_2 {
+			order: 2;
+		}
+
+		~ .wc-block-components-address-form__pagbank-neighborhood,
+		~ .wc-block-components-address-form__postcode,
+		~ .wc-block-components-address-form__city,
+		~ .wc-block-components-address-form__state,
+		~ .wc-block-components-address-form__phone,
+		~ .wc-block-components-address-form__pagbank-cellphone {
+			order: 3;
+		}
+	}
+}
+
+.wc-block-checkout__shipping-fields,
+.wc-block-checkout__billing-fields {
+	.wc-block-components-address-form {
+		// The keyboard follows `order` where the browser supports it.
+		reading-flow: flex-visual;
+
+		.wc-block-components-address-form__postcode ~ {
+			@include lines-after-street;
+
+			// The postal code left the row of the state: pair the city with it.
+			.wc-block-components-text-input.wc-block-components-address-form__pagbank-neighborhood {
+				flex: 0 0 100%;
+			}
+		}
+	}
+}
+
+// WooCommerce does not use flex this narrow, and `order` needs it.
+@container (width < 400px) {
+	.wc-block-checkout__shipping-fields,
+	.wc-block-checkout__billing-fields {
+		.wc-block-components-address-form:has(
+				.wc-block-components-address-form__postcode
+					~ .wc-block-components-address-form__address_1
+					~ .wc-block-components-address-form__pagbank-address-number
+			) {
+			display: flex;
+			flex-direction: column;
+		}
+	}
+}
+
 @container (min-width: 700px) {
 	.wc-block-checkout__shipping-fields,
 	.wc-block-checkout__billing-fields {
@@ -35,30 +96,7 @@
 				flex: 1 0 calc(30% - 12px);
 			}
 
-			// The combined address component always renders the address_2
-			// toggle ("+ Add apartment…") right after address_1 in the DOM,
-			// which would wedge it between the street and the number. Flex
-			// `order` moves it (and the expanded address_2 input) below the
-			// street/number row: fields up to address_1 keep order 0, the
-			// number gets 1, address_2 gets 2 and everything after gets 3.
-			.wc-block-components-text-input.wc-block-components-address-form__pagbank-address-number {
-				order: 1;
-			}
-
-			.wc-block-components-address-form__address_2-toggle,
-			.wc-block-components-address-form__address_2-hidden-input,
-			.wc-block-components-text-input.wc-block-components-address-form__address_2 {
-				order: 2;
-			}
-
-			.wc-block-components-text-input.wc-block-components-address-form__pagbank-neighborhood,
-			.wc-block-components-address-form__postcode,
-			.wc-block-components-address-form__city,
-			.wc-block-components-address-form__state,
-			.wc-block-components-address-form__phone,
-			.wc-block-components-text-input.wc-block-components-address-form__pagbank-cellphone {
-				order: 3;
-			}
+			@include lines-after-street;
 		}
 	}
 }

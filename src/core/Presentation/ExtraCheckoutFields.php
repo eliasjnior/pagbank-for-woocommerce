@@ -27,8 +27,9 @@ class ExtraCheckoutFields {
 
 	/**
 	 * The fields, by interop meta suffix. The priorities sit between the company
-	 * name (44) and the street (50) on both checkouts; RG and the taxpayer
-	 * indicator share one because nobody sees both.
+	 * name (44) and what comes first of the address (50), the street or the postal
+	 * code, on both checkouts; RG and the taxpayer indicator share one because
+	 * nobody sees both.
 	 */
 	public const FIELDS = array(
 		'ie_indicator' => array(

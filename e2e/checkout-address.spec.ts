@@ -60,6 +60,56 @@ const expectAddress = async (page: Page, address: Record<string, string>) => {
 	}
 };
 
+const ROWS = '.form-row[id$="_field"], [class*="address-form__"], [class*="select-input-pagbank-"]';
+
+/** The field of a form row, from the id of the classic checkout or the class of Blocks. */
+const rowName = ({ id, className }: { id: string; className: string }) => {
+	const [, name] =
+		id.match(/^(?:billing|shipping)_(.+)_field$/) ??
+		className.match(/(?:address-form__|select-input-)(?:pagbank-)?([\w-]+)/) ??
+		[];
+
+	return name?.replace("-toggle", "").replace("address-number", "number");
+};
+
+/** The fields of an address as the customer sees them: down, then to the right. */
+const visualOrder = async (page: Page, form: string) => {
+	const rows = await page.locator(`${form} :is(${ROWS}):visible`).evaluateAll((elements) =>
+		elements
+			.map((element) => ({
+				id: element.id,
+				className: element.className,
+				box: element.getBoundingClientRect(),
+			}))
+			.sort((a, b) => Math.round(a.box.bottom - b.box.bottom) || a.box.x - b.box.x)
+			.map(({ id, className }) => ({ id, className })),
+	);
+
+	return rows.map(rowName);
+};
+
+/** The fields the Tab key goes through after the postal code. */
+const keyboardOrder = async (page: Page, steps: number) => {
+	const order = [];
+
+	await billingField(page, "postcode").focus();
+
+	for (let step = 0; step < steps; step++) {
+		await page.keyboard.press("Tab");
+		order.push(
+			rowName(
+				await page.evaluate((rows) => {
+					const { id = "", className = "" } = document.activeElement?.closest(rows) ?? {};
+
+					return { id, className };
+				}, ROWS),
+			),
+		);
+	}
+
+	return order;
+};
+
 /** The services the store asked, in order. */
 const asked = async () =>
 	(await mock<Array<{ path: string }>>("GET", "log"))
@@ -129,6 +179,11 @@ test.describe("address lookup", () => {
 				"viacep 13920000",
 				"viacep 20040002",
 			]);
+
+			await billingField(page, "address_1").fill("");
+			await typePostcode(page, PEDREIRA.cep);
+			await expectAddress(page, PEDREIRA);
+			await expect(billingField(page, "address_1")).toBeFocused();
 		});
 
 		test(`${kind} checkout keeps what the customer types and sells without the services`, async ({
@@ -184,6 +239,93 @@ test.describe("address lookup", () => {
 			});
 		});
 	}
+
+	// The rows of a Brazilian address, from the country to the state.
+	const LINES = ["address_1", "number", "address_2", "neighborhood", "city", "state"];
+	const POSTCODE_FIRST = ["postcode", ...LINES];
+
+	for (const kind of KINDS) {
+		const form = (type: "billing" | "shipping") =>
+			kind === "blocks" ? `#${type}-fields` : `.woocommerce-${type}-fields__field-wrapper`;
+
+		test(`${kind} checkout asks for the postal code before the street, only for Brazil`, async ({
+			page,
+		}) => {
+			const checkout = new Checkout(page, kind);
+			const open = async (settings: Parameters<typeof setCheckoutFields>[0]) => {
+				setCheckoutFields(settings);
+				await checkout.open("test-50");
+				await editAddress(page, kind);
+				await expect(billingField(page, "number")).toBeVisible();
+
+				if (kind === "blocks") {
+					// WooCommerce moves the focus there a moment after opening the form.
+					await expect(page.locator("#billing-first_name")).toBeFocused();
+				}
+			};
+			const foreignOrder = async () => {
+				await setCountry(page, kind, "US");
+				await expect(page.locator('[id^="billing"][id$="number"]:visible')).toHaveCount(0);
+
+				return visualOrder(page, form("billing"));
+			};
+
+			await open({ postcode_lookup: false });
+			await expect
+				.poll(async () => (await visualOrder(page, form("billing"))).join())
+				.toContain("state,postcode");
+
+			const foreign = await foreignOrder();
+
+			await open({ postcode_lookup: true });
+
+			for (const width of [1280, 600, 390]) {
+				await page.setViewportSize({ width, height: 1000 });
+				await expect
+					.poll(async () => (await visualOrder(page, form("billing"))).join(), {
+						message: `at ${width}px`,
+					})
+					.toContain(["country", "persontype", "cpf", ...POSTCODE_FIRST].join());
+				expect(await keyboardOrder(page, LINES.length), `at ${width}px`).toEqual(LINES);
+			}
+
+			expect(await foreignOrder()).toEqual(foreign);
+			await setCountry(page, kind, "BR");
+			await expect
+				.poll(async () => (await visualOrder(page, form("billing"))).join())
+				.toContain(POSTCODE_FIRST.join());
+		});
+
+		test(`${kind} checkout asks for the postal code of the delivery first`, async ({
+			page,
+		}) => {
+			setCheckoutFields({ postcode_lookup: true });
+			await new Checkout(page, kind).open("woo-beanie");
+
+			if (kind === "blocks") {
+				await page
+					.locator("#shipping-fields .wc-block-components-address-card__edit")
+					.click();
+			} else {
+				await page.locator("#ship-to-different-address-checkbox").check();
+			}
+
+			await expect
+				.poll(async () => (await visualOrder(page, form("shipping"))).join())
+				.toContain(POSTCODE_FIRST.join());
+		});
+	}
+
+	test("my account asks for the postal code before the street", async ({ page }) => {
+		setCheckoutFields({ postcode_lookup: true });
+
+		for (const type of ["billing", "shipping"]) {
+			await page.goto(`/my-account/edit-address/${type}/`);
+			await expect
+				.poll(async () => (await visualOrder(page, ".woocommerce-address-fields")).join())
+				.toContain(POSTCODE_FIRST.join());
+		}
+	});
 
 	test("blocks checkout fills in the shipping address on its own", async ({ page }) => {
 		setCheckoutFields({ postcode_lookup: true });

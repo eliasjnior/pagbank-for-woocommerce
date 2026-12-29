@@ -8,7 +8,9 @@
 namespace PagBank_WooCommerce\Tests\Presentation;
 
 use PagBank_WooCommerce\Presentation\Blocks\CheckoutBlocksFields;
+use PagBank_WooCommerce\Presentation\CheckoutFieldsSettings;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 
 /**
  * Class CheckoutBlocksFieldsTest.
@@ -84,5 +86,74 @@ class CheckoutBlocksFieldsTest extends TestCase {
 	public function test_blocks_meta_key(): void {
 		$this->assertSame( '_wc_billing/pagbank/cpf', CheckoutBlocksFields::blocks_meta_key( 'billing', 'pagbank/cpf' ) );
 		$this->assertSame( '_wc_shipping/pagbank/neighborhood', CheckoutBlocksFields::blocks_meta_key( 'shipping', 'pagbank/neighborhood' ) );
+	}
+
+	/**
+	 * The postal code goes right before the street in Brazil, only while it fills
+	 * in the address, and never over the place another plugin gave it.
+	 *
+	 * @dataProvider locale_cases
+	 *
+	 * @param bool               $has_lookup Whether the lookup is on.
+	 * @param array              $brazil     What other plugins set for Brazil.
+	 * @param array<string,int>  $expected   The priorities of the address lines.
+	 */
+	public function test_brazil_locale_priorities( bool $has_lookup, array $brazil, array $expected ): void {
+		$GLOBALS['pagbank_test_options'] = array( CheckoutFieldsSettings::OPTION => array( 'postcode_lookup' => $has_lookup ) );
+
+		$others = array( 'US' => array( 'postcode' => array( 'label' => 'ZIP Code' ) ) );
+		$fields = ( new ReflectionClass( CheckoutBlocksFields::class ) )->newInstanceWithoutConstructor();
+		$locale = $fields->pin_brazil_locale_priorities( $others + array( 'BR' => $brazil ) );
+
+		$GLOBALS['pagbank_test_options'] = array();
+
+		$this->assertSame( $others['US'], $locale['US'] );
+		$this->assertSame( $expected, array_map( static fn( string $key ): int => $locale['BR'][ $key ]['priority'], array_combine( array_keys( $expected ), array_keys( $expected ) ) ) );
+	}
+
+	/**
+	 * Cases of test_brazil_locale_priorities().
+	 */
+	public static function locale_cases(): array {
+		return array(
+			'lookup off'                    => array(
+				false,
+				array(),
+				array(
+					'postcode'  => 90,
+					'address_1' => 50,
+					'address_2' => 60,
+					'city'      => 70,
+					'state'     => 80,
+				),
+			),
+			'lookup on'                     => array(
+				true,
+				array(),
+				array(
+					'postcode'  => 50,
+					'address_1' => 51,
+					'address_2' => 56,
+					'city'      => 70,
+					'state'     => 80,
+				),
+			),
+			'postal code of another plugin' => array(
+				true,
+				array( 'postcode' => array( 'priority' => 45 ) ),
+				array(
+					'postcode'  => 45,
+					'address_1' => 51,
+				),
+			),
+			'street of another plugin'      => array(
+				true,
+				array( 'address_1' => array( 'priority' => 35 ) ),
+				array(
+					'postcode'  => 34,
+					'address_1' => 35,
+				),
+			),
+		);
 	}
 }

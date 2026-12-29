@@ -90,6 +90,10 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, LegacyCheckoutFields::resolve_lookup_provider( array( 'linknacional' => true ) + $on ) );
 		// Its options stay in the database after it is deactivated.
 		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, LegacyCheckoutFields::resolve_lookup_provider( array( 'linknacional_lookup' => true ) + $on ) );
+
+		$this->assertTrue( LegacyCheckoutFields::is_postcode_first( $on ) );
+		$this->assertFalse( LegacyCheckoutFields::is_postcode_first( array() ) );
+		$this->assertFalse( LegacyCheckoutFields::is_postcode_first( $others + $on ) );
 	}
 
 	/**

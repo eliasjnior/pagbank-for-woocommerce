@@ -98,7 +98,10 @@ export const createAddressLookup = (config: LookupConfig) => {
 		}
 
 		if (isCurrent() && document.activeElement === form.postcode) {
-			form.field("number")?.focus();
+			// A postal code of a whole city leaves the street to the customer.
+			const street = form.field("address_1");
+
+			(street && !street.value ? street : form.field("number"))?.focus();
 		}
 	};
 
