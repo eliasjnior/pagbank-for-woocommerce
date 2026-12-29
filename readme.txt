@@ -365,6 +365,10 @@ How it works:
 * Fixed declined subscription renewals, which left the order pending: it now fails, and WooCommerce Subscriptions can notify the customer and try again.
 * Fixed subscriptions that kept charging the old card after the customer paid a declined renewal with another one.
 * Fixed subscriptions with a free trial being refused when the store passes the installment interest on to the customer.
+* Fixed the classic checkout offering installments for subscriptions, which are always charged in a single payment.
+* Fixed the installment interest staying on the order after PagBank declined or cancelled the payment, which charged it again on the next one.
+* Fixed credit card payments accepting installments from a tampered request in stores that have them turned off.
+* Fixed the address number missing from the 3DS authentication in the block checkout when the "Calculadora de Frete e Campos Checkout para o Brasil" plugin provides that field.
 * Fixed refunded orders being moved to Cancelled by the webhook.
 * Fixed partial refunds shown as errors even when approved by PagBank, and a second refund of the same amount being refused.
 * Fixed payments refused because of long names and addresses, HTML in product names, digits in the customer name, "+" in the e-mail or discounts that do not divide evenly by the quantity.
@@ -375,6 +379,8 @@ How it works:
 * Fixed links to PagBank pages that changed address: the sign-up page and the payment in the order note.
 * Fixed the size of the payment method icons at checkout in some themes.
 * Fixed a PHP warning in the admin when a payment method title is read outside a screen.
+* Fixed the card security code and the encrypted card being written to the WooCommerce logs. Logs from earlier versions may still contain them: delete them in WooCommerce > Status > Logs.
+* Fixed the PagBank connection log, which recorded access and refresh tokens in clear text.
 * Fixed texts that could not be translated, including the payment method settings screen.
 * Updated dependencies with security fixes.
 * Updated the declared compatibility to WordPress 7.2 and WooCommerce 11.4.
