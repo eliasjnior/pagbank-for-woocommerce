@@ -146,7 +146,8 @@ export class Checkout {
 
 		await field("holder", "holder").fill("Cliente Teste");
 		await field("number", "number").fill(number);
-		await field("expiry", "expiry").fill("12/30");
+		// Without the slash, which LinkNacional refuses in every `tel` input, this one included.
+		await field("expiry", "expiry").fill("1230");
 		await field("cvc", "cvc").fill("123");
 	}
 

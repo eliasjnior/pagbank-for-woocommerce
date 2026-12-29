@@ -1,3 +1,4 @@
+import { readPhoneWithCountry } from "@/shared/linknacional-phone";
 import { toPagBankCompanyName, toPagBankCustomerName } from "@/shared/pagbank-name";
 
 type BillingData = Record<string, string | undefined>;
@@ -20,25 +21,17 @@ export const getThreeDSCustomerName = (billing: BillingData, cardHolder: string)
  */
 const getBillingForm = () => (document.querySelector("#billing") ? "billing" : "shipping");
 
-/** What was typed in LinkNacional's cellphone, or in its phone, with the country beside it. */
+/** What was typed in LinkNacional's cellphone, or in its phone. */
 const getLinkNacionalPhone = (): string => {
 	const form = getBillingForm();
 
-	for (const field of ["cellphone", "phone"]) {
-		const input = document.querySelector<HTMLInputElement>(
-			// The second one is its highlighted field, a single one for both addresses.
-			`#${form}_${field}, #billing_shipping_${field}`,
-		);
-		const phone = input?.value.trim();
-
-		if (phone) {
-			const country = input?.closest(".iti")?.querySelector(".iti__selected-dial-code");
-
-			return phone.startsWith("+") ? phone : `${country?.textContent ?? ""}${phone}`;
-		}
-	}
-
-	return "";
+	// The second of each is its highlighted field, a single one for both addresses.
+	return (
+		readPhoneWithCountry(`${form}_cellphone`) ||
+		readPhoneWithCountry("billing_shipping_cellphone") ||
+		readPhoneWithCountry(`${form}_phone`) ||
+		readPhoneWithCountry("billing_shipping_phone")
+	);
 };
 
 /** The cellphone, or the phone of WooCommerce or of the plugin that manages it. */

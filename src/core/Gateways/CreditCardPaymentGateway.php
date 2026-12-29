@@ -837,23 +837,12 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			return true;
 		}
 
-		return Helpers::is_valid_cellphone( self::get_customer_cellphone( $customer ) )
+		return Helpers::is_valid_cellphone( ApiHelpers::get_cellphone( $customer ) )
 			&& '' !== $customer->get_billing_address_1()
 			&& '' !== (string) $customer->get_meta( 'billing_number' )
 			&& '' !== $customer->get_billing_city()
 			&& '' !== $customer->get_billing_state()
 			&& '' !== $customer->get_billing_postcode();
-	}
-
-	/**
-	 * Cellphone of the customer, from its own field or from the phone field.
-	 *
-	 * @param WC_Customer $customer Customer.
-	 */
-	private static function get_customer_cellphone( WC_Customer $customer ): string {
-		$cellphone = (string) $customer->get_meta( 'billing_cellphone' );
-
-		return '' !== $cellphone ? $cellphone : $customer->get_billing_phone();
 	}
 
 	/**
@@ -986,7 +975,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			}
 
 			$email         = $customer ? $customer->get_billing_email() : '';
-			$phone         = $customer ? self::get_customer_cellphone( $customer ) : '';
+			$phone         = $customer ? ApiHelpers::get_cellphone( $customer ) : '';
 			$street        = $customer ? $customer->get_billing_address_1() : '';
 			$number        = $customer ? (string) $customer->get_meta( 'billing_number' ) : '';
 			$state         = $customer ? $customer->get_billing_state() : '';
@@ -1001,8 +990,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 			$customer_name = $order ? ApiHelpers::get_order_customer_name( $order ) : '';
 			$email         = $order ? $order->get_billing_email() : '';
-			$cellphone     = $order ? (string) $order->get_meta( '_billing_cellphone' ) : '';
-			$phone         = $order && '' === $cellphone ? $order->get_billing_phone() : $cellphone;
+			$phone         = $order ? ApiHelpers::get_cellphone( $order ) : '';
 			$street        = $order ? $order->get_billing_address_1() : '';
 			$number        = $order ? (string) $order->get_meta( '_billing_number' ) : '';
 			$state         = $order ? $order->get_billing_state() : '';

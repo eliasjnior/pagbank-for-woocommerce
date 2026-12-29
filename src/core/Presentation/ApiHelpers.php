@@ -21,6 +21,7 @@ use PagBank_WooCommerce\Gateways\GooglePayPaymentGateway;
 use PagBank_WooCommerce\Gateways\ApplePayPaymentGateway;
 use PagBank_WooCommerce\Gateways\PayWithPagBankGateway;
 use PagBank_WooCommerce\Gateways\PixPaymentGateway;
+use WC_Customer;
 use WC_Order;
 use WC_Payment_Tokens;
 use WP_Error;
@@ -403,6 +404,36 @@ class ApiHelpers {
 		}
 
 		return $names[0] ?? '';
+	}
+
+	/**
+	 * Get the phone the 3DS authentication uses: the cellphone or, without it, the phone.
+	 *
+	 * LinkNacional's plugin stores the number and the code of its country apart.
+	 *
+	 * @param WC_Order|WC_Customer $wc_object Order or customer.
+	 */
+	public static function get_cellphone( $wc_object ): string {
+		$prefix    = $wc_object instanceof WC_Order ? '_billing_' : 'billing_';
+		$cellphone = (string) $wc_object->get_meta( $prefix . 'cellphone' );
+		$phone     = $wc_object->get_billing_phone();
+		$number    = '' !== $cellphone ? $cellphone : $phone;
+		$code      = '' !== $cellphone ? (string) $wc_object->get_meta( $prefix . 'cellphone_country_code' ) : '';
+
+		// The code of the phone says nothing about another number.
+		if ( '' === $code && ( '' === $phone || Helpers::filter_only_numbers( $number ) === Helpers::filter_only_numbers( $phone ) ) ) {
+			$code = (string) $wc_object->get_meta( $prefix . 'phone_country_code' );
+		}
+
+		$code = Helpers::filter_only_numbers( $code );
+
+		if ( '' === $number || '+' === $number[0] || in_array( $code, array( '', '55' ), true ) ) {
+			return $number;
+		}
+
+		$international = "+$code $number";
+
+		return Helpers::is_valid_cellphone( $international ) ? $international : $number;
 	}
 
 	/**

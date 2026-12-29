@@ -108,7 +108,7 @@ class OrderPayFields {
 			$missing[] = 'document';
 		}
 
-		if ( $needs_cellphone && ( ! self::is_valid( 'cellphone', self::get_cellphone( $order ) ) || in_array( 'cellphone', $refused, true ) ) ) {
+		if ( $needs_cellphone && ( ! self::is_valid( 'cellphone', ApiHelpers::get_cellphone( $order ) ) || in_array( 'cellphone', $refused, true ) ) ) {
 			$missing[] = 'cellphone';
 		}
 
@@ -207,17 +207,6 @@ class OrderPayFields {
 		}
 
 		return in_array( $phone_util->getNumberType( $number ), array( PhoneNumberType::MOBILE, PhoneNumberType::FIXED_LINE_OR_MOBILE ), true );
-	}
-
-	/**
-	 * The phone 3DS uses: the cellphone or, without it, the phone.
-	 *
-	 * @param WC_Order $order Order.
-	 */
-	private static function get_cellphone( WC_Order $order ): string {
-		$cellphone = (string) $order->get_meta( '_billing_cellphone' );
-
-		return '' !== $cellphone ? $cellphone : $order->get_billing_phone();
 	}
 
 	/**
@@ -384,7 +373,7 @@ class OrderPayFields {
 		if ( 'document' === $field ) {
 			$value = ApiHelpers::get_order_tax_id_api_data( $order );
 		} elseif ( 'cellphone' === $field ) {
-			$value = self::get_cellphone( $order );
+			$value = ApiHelpers::get_cellphone( $order );
 		} else {
 			$value = self::get_stored_value( $order, '_billing_' . $field );
 		}
