@@ -723,4 +723,42 @@ test.describe("change of card", () => {
 			setGatewaySettings(GATEWAY, { threeds_enabled: "no" });
 		}
 	});
+
+	test("asks for the cellphone 3DS needs and the subscription does not have", async ({
+		page,
+	}) => {
+		const { subscription } = await subscribe(page);
+		const cellphone = page.locator("#billing_cellphone");
+
+		php(
+			`$s = wcs_get_subscription( ${subscription} ); $s->set_billing_phone( '' ); foreach ( array( '_billing_cellphone', '_wc_billing/pagbank/cellphone', '_billing_number', '_wc_billing/pagbank/address-number' ) as $k ) { $s->delete_meta_data( $k ); } $s->save();`,
+		);
+
+		// Without 3DS the R$ 1 needs no phone and no address.
+		await openCardChange(page, subscription);
+		await expect(page.locator(".pagbank-order-pay-fields")).toHaveCount(0);
+
+		setGatewaySettings(GATEWAY, { threeds_enabled: "yes" });
+
+		try {
+			await page.reload();
+			await page.locator(`label[for="payment_method_${GATEWAY}"]`).click();
+			await newCard(page, CARDS.frictionless);
+			await cellphone.fill("(11) 3333-4444");
+			await page.locator("#billing_number").fill("10");
+			await page.locator("#place_order").click();
+			await expect(page.locator(".woocommerce-error, .is-error").first()).toBeVisible();
+			await expect(page.locator(".blockUI.blockOverlay")).toHaveCount(0);
+
+			await cellphone.fill("(11) 91234-5678");
+			await page.locator("#place_order").click();
+			await expectChanged(page);
+			expect(orderMeta(subscription, "_billing_cellphone")).toBe("(11) 91234-5678");
+			expect(orderMeta(subscription, "_billing_number")).toBe("10");
+			expect(await authenticatedAmount()).toBe(CARD_CHECK);
+			expect(cardOf(subscription).last4).toBe(CARDS.frictionless.slice(-4));
+		} finally {
+			setGatewaySettings(GATEWAY, { threeds_enabled: "no" });
+		}
+	});
 });
