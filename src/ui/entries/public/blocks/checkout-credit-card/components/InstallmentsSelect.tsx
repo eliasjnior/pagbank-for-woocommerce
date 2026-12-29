@@ -42,7 +42,10 @@ export const InstallmentsSelect = ({
 						</option>
 					))
 				) : (
-					<option value="1">1x</option>
+					<>
+						<option value="1">1x</option>
+						{value !== "1" && <option value={value}>{value}x</option>}
+					</>
 				)}
 			</select>
 		</div>
