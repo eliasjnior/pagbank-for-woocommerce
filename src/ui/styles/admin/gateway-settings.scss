@@ -823,6 +823,24 @@ ul.pagbank-settings-list {
 		background: $admin-primary;
 	}
 
+	// Fields that cannot be turned off show a locked toggle.
+	.components-form-toggle.is-disabled {
+		opacity: 1;
+
+		.components-form-toggle__track {
+			background: $gray-300;
+			border-color: $gray-300;
+		}
+
+		.components-form-toggle__thumb {
+			background: $color-white;
+		}
+
+		.components-form-toggle__input {
+			cursor: not-allowed;
+		}
+	}
+
 	// Card header
 	.components-card__header h2 {
 		font-size: $font-size-lg;
