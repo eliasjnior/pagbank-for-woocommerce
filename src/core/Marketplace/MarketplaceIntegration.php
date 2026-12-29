@@ -58,6 +58,11 @@ abstract class MarketplaceIntegration {
 	public const SPLIT_GATEWAYS = array( 'pagbank_credit_card', 'pagbank_pix', 'pagbank_boleto' );
 
 	/**
+	 * Action Scheduler hook that books the payouts another request kept locked.
+	 */
+	public const PAYOUTS_RETRY_HOOK = 'pagbank_woocommerce_retry_vendor_payouts';
+
+	/**
 	 * Fills vendor account ids from a PagBank login.
 	 */
 	private ?VendorConnect $vendor_connect = null;
@@ -89,6 +94,7 @@ abstract class MarketplaceIntegration {
 		add_action( 'woocommerce_payment_complete', array( $this, 'maybe_record_vendor_payouts' ) );
 		add_action( 'woocommerce_order_status_processing', array( $this, 'maybe_record_vendor_payouts' ) );
 		add_action( 'woocommerce_order_status_completed', array( $this, 'maybe_record_vendor_payouts' ) );
+		add_action( self::PAYOUTS_RETRY_HOOK, array( $this, 'maybe_record_vendor_payouts' ) );
 
 		$this->vendor_connect()->register_hooks();
 	}
@@ -458,6 +464,8 @@ abstract class MarketplaceIntegration {
 
 		// The webhook and the synchronous card flow can confirm the same payment at once.
 		if ( ! $this->lock_payouts( $order_id ) ) {
+			$this->retry_later( self::PAYOUTS_RETRY_HOOK, array( $order_id ) );
+
 			return;
 		}
 
@@ -526,6 +534,18 @@ abstract class MarketplaceIntegration {
 		if ( $wpdb instanceof \wpdb ) {
 			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $this->payouts_lock_name( $order_id ) ) );
 		}
+	}
+
+	/**
+	 * Try again in the background what the lock did not let through, or the vendor's balance would stay wrong.
+	 *
+	 * There is no limit of retries: the lock ends with the request that holds it.
+	 *
+	 * @param string $hook Action Scheduler hook.
+	 * @param array  $args Arguments of the hook.
+	 */
+	protected function retry_later( string $hook, array $args ): void {
+		as_schedule_single_action( time() + MINUTE_IN_SECONDS, $hook, $args, 'pagbank-for-woocommerce' );
 	}
 
 	/**

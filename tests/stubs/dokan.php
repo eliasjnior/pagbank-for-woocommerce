@@ -225,12 +225,17 @@ if ( ! class_exists( 'PagBank_Test_Dokan_Order' ) ) {
 	}
 }
 
+if ( ! class_exists( 'WC_Order_Refund' ) ) {
+	class WC_Order_Refund {}
+}
+
 if ( ! class_exists( 'PagBank_Test_Dokan_Refund' ) ) {
 	/**
 	 * Stand-in for WC_Order_Refund.
 	 */
-	class PagBank_Test_Dokan_Refund {
+	class PagBank_Test_Dokan_Refund extends WC_Order_Refund {
 
+		public $id;
 		public $parent_id;
 		public $amount;
 		public $meta = array();
@@ -238,6 +243,13 @@ if ( ! class_exists( 'PagBank_Test_Dokan_Refund' ) ) {
 		public function __construct( $parent_id, $amount ) {
 			$this->parent_id = $parent_id;
 			$this->amount    = $amount;
+			$this->id        = 1000 + count( $GLOBALS['pagbank_test_orders'] );
+
+			$GLOBALS['pagbank_test_orders'][ $this->id ] = $this;
+		}
+
+		public function get_id() {
+			return $this->id;
 		}
 
 		public function get_parent_id() {
