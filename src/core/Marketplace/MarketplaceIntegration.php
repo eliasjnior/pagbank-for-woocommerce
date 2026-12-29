@@ -82,6 +82,7 @@ abstract class MarketplaceIntegration {
 		}
 
 		add_action( 'pagbank_order_created', array( $this, 'save_split_id' ), 10, 2 );
+		add_action( 'pagbank_order_created', array( $this, 'reopen_vendor_payouts' ) );
 		add_filter( 'woocommerce_is_purchasable', array( $this, 'filter_is_purchasable' ), 10, 2 );
 		add_filter( 'woocommerce_available_payment_gateways', array( $this, 'filter_available_payment_gateways' ) );
 		add_action( 'woocommerce_payment_complete', array( $this, 'maybe_record_vendor_payouts' ) );
@@ -384,6 +385,50 @@ abstract class MarketplaceIntegration {
 		$order->update_meta_data( self::SPLIT_ID_META, $split_id );
 		$order->save_meta_data();
 	}
+
+	/**
+	 * Let the payouts of a new split charge be recorded on an order that was paid before.
+	 *
+	 * The gateways only announce charges PagBank did not decline, so a declined attempt
+	 * leaves the history of the previous charge alone.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public function reopen_vendor_payouts( WC_Order $order ): void {
+		if ( ! $order->get_meta( self::SPLIT_META ) ) {
+			return;
+		}
+
+		$order_id = $order->get_id();
+
+		// A webhook of the new charge must not see the flags and the ledger half reset.
+		$locked = $this->lock_payouts( $order_id );
+
+		try {
+			$order = wc_get_order( $order_id );
+
+			if ( ! $order instanceof WC_Order || ! $this->forget_previous_payouts( $order ) ) {
+				return;
+			}
+
+			$order->delete_meta_data( self::PAYOUTS_RECORDED_META );
+			$order->delete_meta_data( self::PAYOUTS_NOTED_META );
+			$order->save_meta_data();
+		} finally {
+			if ( $locked ) {
+				$this->unlock_payouts( $order_id );
+			}
+		}
+	}
+
+	/**
+	 * Drop what was recorded for the previous charge of the order. The caller saves the meta.
+	 *
+	 * @param WC_Order $order Order with a new split charge.
+	 *
+	 * @return bool False when the payouts of the previous charge still stand.
+	 */
+	abstract protected function forget_previous_payouts( WC_Order $order ): bool;
 
 	/**
 	 * Record the vendor payouts once the split order is paid.
