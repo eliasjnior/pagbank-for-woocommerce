@@ -369,6 +369,31 @@ test.describe("charge the order does not have", () => {
 		expect(orderStatus(id)).toBe("processing");
 	});
 
+	test("does not complete with the amount of an old Checkout PagBank link", async ({ page }) => {
+		const checkout = new Checkout(page, "classic");
+
+		await checkout.open("test-50");
+		await checkout.choose("pagbank_checkout");
+		await checkout.submit();
+		await page.waitForURL(/\/pagamento\?code=CHEC_/);
+
+		const id = Number(
+			php(`
+				$o = wc_get_orders( array( 'limit' => 1, 'orderby' => 'id', 'order' => 'DESC' ) )[0];
+				$o->set_total( 80 );
+				$o->save();
+				echo $o->get_id();
+			`),
+		);
+
+		await page.getByRole("button", { name: "Pay", exact: true }).click();
+		expect(await waitForOrder(page)).toBe(id);
+		await expect
+			.poll(() => orderNotes(id), { timeout: 20_000 })
+			.toContain("the expected amount was");
+		expect(orderStatus(id)).toBe("pending");
+	});
+
 	test("completes with a payment whose answer was lost", async ({ page }) => {
 		test.slow();
 

@@ -54,6 +54,10 @@ export const CONTRACT: Record<string, Fact> = {
 		source: "sandbox",
 		note: "code, description and parameter_name, without the error key",
 	},
+	"Charge reference_id": {
+		source: "sandbox",
+		note: "repeats the one of the request; on the charges of Checkout PagBank it is assumed, and the docs show another than the order's",
+	},
 	"401 body": { source: "sandbox", note: "error_messages with code UNAUTHORIZED" },
 	"GET /charges/{id}": {
 		source: "sandbox",

@@ -1563,6 +1563,18 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 			$threeds_status = $is_threeds_payment ? ThreeDSAuthentication::classify( $charge, $is_threeds_unsupported ) : null;
 
+			if ( ! $is_empty_order_with_subscription && OrderErrorAlerts::is_paid_by_another_charge( $order, $charge ) ) {
+				// The answer with the card of the other charge was lost, and the renewals need one.
+				if ( $order_contains_subscription && in_array( $charge['status'], array( 'PAID', 'IN_ANALYSIS' ), true ) && isset( $charge['payment_method']['card']['id'] ) ) {
+					$this->save_subscription_card( $order, $this->save_card( $save_card ? $order->get_user_id() : 0, $charge['payment_method']['card'], $threeds_status ?? '' ) );
+				}
+
+				return array(
+					'result'   => 'success',
+					'redirect' => $this->get_return_url( $order ),
+				);
+			}
+
 			if (
 				$requires_threeds_authentication
 				&& null !== $threeds_status
@@ -1803,14 +1815,8 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		}
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 
-		if ( $payment_token && function_exists( 'wcs_get_subscriptions_for_order' ) ) {
-			$subscriptions = wcs_get_subscriptions_for_order( $order );
-
-			foreach ( $subscriptions as $subscription ) {
-				$subscription->update_meta_data( self::SUBSCRIPTION_TOKEN_META, $payment_token->get_id() );
-
-				$subscription->save();
-			}
+		if ( $payment_token ) {
+			$this->save_subscription_card( $order, $payment_token );
 		}
 
 		// A retry charges the card of the subscription, so it forgets the one of an earlier attempt.
@@ -1832,6 +1838,23 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		}
 
 		do_action( 'pagbank_order_created', $order, $response, $request );
+	}
+
+	/**
+	 * Set the card that renews the subscriptions of an order.
+	 *
+	 * @param WC_Order     $order         Order object.
+	 * @param PaymentToken $payment_token Payment token.
+	 */
+	private function save_subscription_card( WC_Order $order, PaymentToken $payment_token ): void {
+		if ( ! function_exists( 'wcs_get_subscriptions_for_order' ) ) {
+			return;
+		}
+
+		foreach ( wcs_get_subscriptions_for_order( $order ) as $subscription ) {
+			$subscription->update_meta_data( self::SUBSCRIPTION_TOKEN_META, $payment_token->get_id() );
+			$subscription->save();
+		}
 	}
 
 	/**

@@ -29,6 +29,18 @@ class WebhookHandler {
 	public const PREVIOUS_CHARGES_META = '_pagbank_previous_charge_ids';
 
 	/**
+	 * Order meta with the cents that a filter made PagBank's page charge above the order total, negative when below.
+	 *
+	 * Orders sent to PagBank by a version that did not record it lack the meta.
+	 */
+	private const PAGE_DIFFERENCE_META = '_pagbank_page_amount_difference';
+
+	/**
+	 * Methods whose charge PagBank only creates later, on its own page or app.
+	 */
+	private const PAGE_METHODS = array( 'pagbank_checkout', 'pagbank_pay_with_pagbank' );
+
+	/**
 	 * Instance.
 	 */
 	private static ?WebhookHandler $instance = null;
@@ -247,10 +259,6 @@ class WebhookHandler {
 			return 'charge_not_found';
 		}
 
-		if ( isset( $charge['reference_id'] ) && $charge['reference_id'] !== $reference_id ) {
-			return 'charge_reference_id_mismatch';
-		}
-
 		if ( null !== $amount_cents && ( $charge['amount']['value'] ?? null ) !== $amount_cents ) {
 			return 'amount_mismatch';
 		}
@@ -399,9 +407,10 @@ class WebhookHandler {
 	 *
 	 * The caller saves the order.
 	 *
-	 * @param \WC_Order $order WC order.
+	 * @param \WC_Order $order           WC order.
+	 * @param int       $requested_cents Amount the customer will be asked for.
 	 */
-	public static function forget_current_charge( \WC_Order $order ): void {
+	public static function forget_current_charge( \WC_Order $order, int $requested_cents ): void {
 		// A card declined at the checkout is only known by its decline note.
 		$charge_ids = array_merge(
 			self::get_previous_charge_ids( $order ),
@@ -416,6 +425,7 @@ class WebhookHandler {
 		$order->delete_meta_data( '_pagbank_charge_amount' );
 		ChargeRefund::forget_refunds( $order );
 		$order->delete_meta_data( '_pagbank_order_id' );
+		$order->update_meta_data( self::PAGE_DIFFERENCE_META, $requested_cents - Helpers::format_money_cents( (float) $order->get_total() ) );
 	}
 
 	/**
@@ -604,12 +614,92 @@ class WebhookHandler {
 	}
 
 	/**
-	 * Apply the payment of a charge the order does not know.
+	 * Whether the order still waits for a payment.
 	 *
-	 * It happens when the answer of PagBank to the checkout was lost, or when an earlier attempt is paid late.
+	 * @param \WC_Order $order WC order.
+	 */
+	public static function is_unpaid( \WC_Order $order ): bool {
+		// The statuses that payment_complete() takes.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook.
+		$statuses = apply_filters( 'woocommerce_valid_order_statuses_for_payment_complete', array( 'on-hold', 'pending', 'failed', 'cancelled' ), $order );
+
+		return $order->has_status( $statuses ) && ! ( $order->has_status( 'cancelled' ) && $order->get_date_paid() );
+	}
+
+	/**
+	 * Whether a charge found by its id may belong to another order.
+	 *
+	 * PagBank repeats the reference the plugin gave to a charge, but its documentation shows another one on the
+	 * charges of Checkout PagBank. So a difference asks for the PagBank order of the charge instead of refusing it.
+	 *
+	 * @param array  $charge       Charge returned by Api::get_charge().
+	 * @param string $reference_id Raw reference_id that passed the webhook signature check.
+	 */
+	public static function has_other_reference( array $charge, string $reference_id ): bool {
+		return ! in_array( (string) ( $charge['reference_id'] ?? '' ), array( '', $reference_id ), true );
+	}
+
+	/**
+	 * Interest the customer paid in a charge, or null when its amount does not pay the order.
+	 *
+	 * @param \WC_Order $order WC order.
+	 * @param array     $charge Verified charge.
+	 * @param int       $due    What the order owes, in cents and without interest.
+	 */
+	private static function get_paid_interest( \WC_Order $order, array $charge, int $due ): ?int {
+		$value    = (int) $charge['amount']['value'];
+		$interest = (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 );
+
+		if ( $value === $due + $interest ) {
+			return $interest;
+		}
+
+		if ( ! in_array( $order->get_payment_method(), self::PAGE_METHODS, true ) ) {
+			return null;
+		}
+
+		if ( $value === $due ) {
+			return 0;
+		}
+
+		// PagBank does not document that the charges of its page tell the interest of their installments.
+		if ( $value > $due && 0 === $interest && 1 < (int) ( $charge['payment_method']['installments'] ?? 1 ) ) {
+			return $value - $due;
+		}
+
+		return '' === $order->get_meta( self::PAGE_DIFFERENCE_META ) ? 0 : null;
+	}
+
+	/**
+	 * Apply a verified charge, whether or not the order has it.
 	 *
 	 * @param \WC_Order $order            WC order resolved from the webhook.
-	 * @param array     $charge           Charge verified through GET /orders/{id}.
+	 * @param array     $charge           Charge verified through the PagBank API.
+	 * @param string    $charge_id        Charge id the webhook was verified against.
+	 * @param string    $pagbank_order_id PagBank order of the charge.
+	 * @return string What was done, for logging.
+	 */
+	public static function apply_charge( \WC_Order $order, array $charge, string $charge_id, string $pagbank_order_id ): string {
+		$stored_charge_id = (string) $order->get_meta( '_pagbank_charge_id' );
+
+		if (
+			! self::has_method_of_another_plugin( $order )
+			&& ( $stored_charge_id === $charge_id || ( '' === $stored_charge_id && 'PAID' !== ( $charge['status'] ?? '' ) ) )
+		) {
+			return self::apply_charge_status( $order, $charge, $charge_id );
+		}
+
+		return self::apply_other_charge( $order, array( 'id' => $charge_id ) + $charge, $pagbank_order_id );
+	}
+
+	/**
+	 * Apply the payment of a charge the order does not know.
+	 *
+	 * It happens when PagBank creates the charge on its page, when its answer to the checkout was lost, or when an
+	 * earlier attempt is paid late.
+	 *
+	 * @param \WC_Order $order            WC order resolved from the webhook.
+	 * @param array     $charge           Charge verified through the PagBank API.
 	 * @param string    $pagbank_order_id PagBank order of the charge.
 	 * @return string What was done, for logging.
 	 */
@@ -632,10 +722,7 @@ class WebhookHandler {
 				: OrderErrorAlerts::handle_payment_of_another_method( $order, $charge );
 		}
 
-		$is_unpaid = $order->has_status( array( 'pending', 'on-hold', 'failed' ) )
-			|| ( $order->has_status( 'cancelled' ) && ! $order->get_date_paid() );
-
-		if ( ! $is_unpaid ) {
+		if ( ! self::is_unpaid( $order ) ) {
 			$paid_by = (string) $order->get_transaction_id();
 
 			// Without one, the merchant marked the order as paid by hand and this may be its only payment.
@@ -651,23 +738,35 @@ class WebhookHandler {
 
 		// Each side may carry the installment interest of its own charge. The one already paid stays on the order.
 		$unpaid_interest = $order->get_date_paid() ? 0.0 : InstallmentInterest::get_total( $order );
-		$interest        = (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 );
-		$expected        = Helpers::format_money_cents( (float) $order->get_total() - $unpaid_interest ) + $interest;
+		$due             = Helpers::format_money_cents( (float) $order->get_total() - $unpaid_interest );
+		$is_page_method  = in_array( $order->get_payment_method(), self::PAGE_METHODS, true );
 
-		if ( (int) $charge['amount']['value'] !== $expected ) {
-			return OrderErrorAlerts::handle_amount_mismatch( $order, $charge, $expected );
+		if ( $is_page_method ) {
+			$due += (int) $order->get_meta( self::PAGE_DIFFERENCE_META );
 		}
+
+		$interest = self::get_paid_interest( $order, $charge, $due );
+
+		if ( null === $interest ) {
+			return OrderErrorAlerts::handle_amount_mismatch( $order, $charge, $due + (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 ) );
+		}
+
+		// The page of PagBank takes cards without 3DS, and the requirement on the order is of an earlier card.
+		$is_page_charge = $is_page_method && '' === (string) $order->get_meta( '_pagbank_charge_id' );
 
 		// Whatever method the order has now, and without the stored status, which is of another charge.
 		if (
-			'CREDIT_CARD' === ( $charge['payment_method']['type'] ?? '' )
+			! $is_page_charge
+			&& 'CREDIT_CARD' === ( $charge['payment_method']['type'] ?? '' )
 			&& ! ThreeDSAuthentication::can_complete_from_webhook( 'pagbank_credit_card', (string) $order->get_meta( ThreeDSAuthentication::REQUIRED_META ), '', $charge )
 		) {
 			return self::refuse_unauthenticated( $order );
 		}
 
 		InstallmentInterest::replace( $order, $charge_id, __( 'Installment payments', 'pagbank-for-woocommerce' ), $interest );
-		$order->update_meta_data( '_pagbank_order_id', $pagbank_order_id );
+		if ( '' !== $pagbank_order_id ) {
+			$order->update_meta_data( '_pagbank_order_id', $pagbank_order_id );
+		}
 		$order->update_meta_data( '_pagbank_charge_amount', (int) $charge['amount']['value'] );
 		ChargeRefund::set_charge( $order, $charge_id );
 
@@ -815,6 +914,18 @@ class WebhookHandler {
 				? $this->get_charge_from_order( $api, $order, $payload, (string) $raw_reference_id, $charge_id, false )
 				: $api->get_charge( $charge_id );
 
+			if ( '' === $stored_charge_id && is_array( $charge ) && self::has_other_reference( $charge, (string) $raw_reference_id ) ) {
+				$this->log(
+					'Webhook verification: the charge has another reference, checking its order',
+					array(
+						'order_id'  => $order_id,
+						'charge_id' => $charge_id,
+					)
+				);
+
+				$charge = $this->get_charge_from_order( $api, $order, $payload, (string) $raw_reference_id, $charge_id, false );
+			}
+
 			if ( is_wp_error( $charge ) ) {
 				$this->log(
 					'Webhook verification: could not fetch charge from PagBank API, falling back to the order',
@@ -830,7 +941,8 @@ class WebhookHandler {
 					$order,
 					$payload,
 					(string) $raw_reference_id,
-					$charge_id
+					$charge_id,
+					'' !== $stored_charge_id
 				);
 			}
 
@@ -846,16 +958,12 @@ class WebhookHandler {
 
 			$canonical_status = isset( $charge['status'] ) ? (string) $charge['status'] : '';
 
-			if ( $is_other_charge ) {
-				// The checkout may have stored the charge meanwhile.
-				$fresh_order     = wc_get_order( $order_id );
-				$order           = $fresh_order instanceof \WC_Order ? $fresh_order : $order;
-				$is_other_charge = self::has_method_of_another_plugin( $order ) || (string) $order->get_meta( '_pagbank_charge_id' ) !== $charge_id;
+			// The checkout may have stored the charge meanwhile.
+			if ( $stored_charge_id !== $charge_id ) {
+				$order = Helpers::get_fresh_order( $order_id ) ?? $order;
 			}
 
-			$outcome = $is_other_charge
-				? self::apply_other_charge( $order, $charge, self::get_payload_order_id( $payload ) )
-				: self::apply_charge_status( $order, $charge, $charge_id );
+			$outcome = self::apply_charge( $order, $charge, $charge_id, self::get_payload_order_id( $payload ) );
 
 			$this->log(
 				'Webhook processed successfully',

@@ -195,7 +195,8 @@ class WebhookHandlerTest extends TestCase {
 			'missing order reference'                => array( $order( array(), array( 'reference_id' => null ) ), 'reference_id_mismatch' ),
 			'different charge id'                    => array( $order( array( 'id' => 'CHAR_2' ) ), 'charge_not_found' ),
 			'no charges'                             => array( $order( array(), array( 'charges' => array() ) ), 'charge_not_found' ),
-			'different charge reference'             => array( $order( array( 'reference_id' => 'other' ) ), 'charge_reference_id_mismatch' ),
+			// The order that lists the charge is what proves whose it is.
+			'different charge reference'             => array( $order( array( 'reference_id' => 'other' ) ), null ),
 			'different amount'                       => array( $order( array( 'amount' => array( 'value' => 1 ) ) ), 'amount_mismatch' ),
 			'amount as string'                       => array( $order( array( 'amount' => array( 'value' => '500' ) ) ), 'amount_mismatch' ),
 			'different currency'                     => array( $order( array( 'amount' => array( 'currency' => 'USD' ) ) ), 'currency_mismatch' ),
@@ -428,8 +429,8 @@ class WebhookHandlerTest extends TestCase {
 	public function test_an_earlier_charge_does_not_move_the_new_attempt( string $charge_status, array $meta ): void {
 		$order       = self::order( 'on-hold' );
 		$order->meta = $meta;
-		WebhookHandler::forget_current_charge( $order );
-		WebhookHandler::forget_current_charge( $order );
+		WebhookHandler::forget_current_charge( $order, 5000 );
+		WebhookHandler::forget_current_charge( $order, 5000 );
 
 		$this->assertSame( 'previous-charge-ignored', WebhookHandler::apply_charge_status( $order, self::charge( $charge_status ), 'CHAR_1' ) );
 		$this->assertSame( array(), $order->calls );
@@ -446,7 +447,7 @@ class WebhookHandlerTest extends TestCase {
 
 	public function test_an_earlier_charge_paid_late_still_pays_the_order(): void {
 		$order = self::order( 'on-hold' );
-		WebhookHandler::forget_current_charge( $order );
+		WebhookHandler::forget_current_charge( $order, 5000 );
 
 		$this->assertSame( 'completed', WebhookHandler::apply_charge_status( $order, self::charge( 'PAID' ), 'CHAR_1' ) );
 		$this->assertSame( 'CHAR_1', $order->get_meta( '_pagbank_charge_id' ) );
@@ -454,7 +455,7 @@ class WebhookHandlerTest extends TestCase {
 
 	public function test_a_partial_refund_of_an_earlier_charge_does_not_pay_the_order(): void {
 		$order = self::order( 'on-hold' );
-		WebhookHandler::forget_current_charge( $order );
+		WebhookHandler::forget_current_charge( $order, 5000 );
 
 		$this->assertSame( 'previous-charge-ignored', WebhookHandler::apply_charge_status( $order, self::charge( 'PAID', 1000 ), 'CHAR_1' ) );
 		$this->assertSame( array(), $order->calls );
@@ -917,5 +918,143 @@ class WebhookHandlerTest extends TestCase {
 		$this->assertSame( 'other-charge-ignored', WebhookHandler::apply_other_charge( $order, $charge, 'ORDE_1' ) );
 		$this->assertSame( array(), $order->notes );
 		$this->assertSame( array(), $GLOBALS['pagbank_test_mails'] );
+	}
+
+	/**
+	 * An order of R$ 50 without a stored charge.
+	 *
+	 * @param string $payment_method Payment method.
+	 * @param array  $meta           Order meta.
+	 */
+	private static function order_without_charge( string $payment_method, array $meta = array() ): \WC_Order {
+		$order                 = self::order( 'pending', $meta );
+		$order->payment_method = $payment_method;
+		$order->items          = array( 'line_item' => array( 1 => new \PagBank_Test_Order_Item( 10, array(), 50.0 ) ) );
+		unset( $order->meta['_pagbank_charge_id'] );
+
+		return $order;
+	}
+
+	/**
+	 * @dataProvider unstored_payment_provider
+	 *
+	 * @param string $payment_method Payment method.
+	 * @param array  $meta           Order meta.
+	 * @param array  $charge         What changes in a charge of R$ 50.
+	 * @param float  $interest       Interest the order gets.
+	 */
+	public function test_a_payment_of_an_order_without_charge_completes_it( string $payment_method, array $meta, array $charge, float $interest ): void {
+		$order  = self::order_without_charge( $payment_method, $meta );
+		$charge = array_replace_recursive( self::charge( 'PAID' ), $charge );
+
+		$this->assertSame( 'completed', WebhookHandler::apply_charge( $order, $charge, 'CHAR_1', 'ORDE_1' ) );
+		$this->assertContains( array( 'payment_complete', 'CHAR_1' ), $order->calls );
+		$this->assertSame( $interest, InstallmentInterest::get_total( $order ) );
+		$this->assertSame( 50.0 + $interest, $order->total );
+		$this->assertSame( 'CHAR_1', $order->get_meta( '_pagbank_charge_id' ) );
+		$this->assertSame( 'ORDE_1', $order->get_meta( '_pagbank_order_id' ) );
+		$this->assertSame( $charge['amount']['value'], $order->get_meta( '_pagbank_charge_amount' ) );
+	}
+
+	public function unstored_payment_provider(): array {
+		$page         = array( '_pagbank_page_amount_difference' => 0 );
+		$with_fees    = array(
+			'amount' => array(
+				'value' => 5500,
+				'fees'  => array( 'buyer' => array( 'interest' => array( 'total' => 500 ) ) ),
+			),
+		);
+		$installments = array(
+			'type'         => 'CREDIT_CARD',
+			'installments' => 3,
+		);
+
+		return array(
+			'card whose answer was lost'          => array( 'pagbank_credit_card', array(), $with_fees, 5.0 ),
+			'Checkout PagBank'                    => array( 'pagbank_checkout', $page, array(), 0.0 ),
+			'Pay with PagBank'                    => array( 'pagbank_pay_with_pagbank', $page, array(), 0.0 ),
+			'page, interest told'                 => array( 'pagbank_checkout', $page, $with_fees, 5.0 ),
+			'page, interest not told'             => array(
+				'pagbank_checkout',
+				$page,
+				array(
+					'amount'         => array( 'value' => 5500 ),
+					'payment_method' => $installments,
+				),
+				5.0,
+			),
+			'page, interest left out of the value' => array(
+				'pagbank_checkout',
+				$page,
+				array(
+					'amount'         => array( 'fees' => $with_fees['amount']['fees'] ),
+					'payment_method' => $installments,
+				),
+				0.0,
+			),
+			'page with a discount of a filter'    => array( 'pagbank_checkout', array( '_pagbank_page_amount_difference' => -500 ), array( 'amount' => array( 'value' => 4500 ) ), 0.0 ),
+			'page of an older version'            => array( 'pagbank_checkout', array(), array( 'amount' => array( 'value' => 4999 ) ), 0.0 ),
+			'page after a declined 3DS card'      => array( 'pagbank_checkout', $page + array( '_pagbank_threeds_required' => 'yes' ), array( 'payment_method' => $installments ), 0.0 ),
+		);
+	}
+
+	/**
+	 * @testWith ["pagbank_credit_card", 1000]
+	 *           ["pagbank_checkout", 1000]
+	 *           ["pagbank_checkout", 5500]
+	 *           ["pagbank_pay_with_pagbank", 1000]
+	 *
+	 * @param string $payment_method Payment method.
+	 * @param int    $cents          Amount of the charge.
+	 */
+	public function test_another_amount_does_not_pay_an_order_without_charge( string $payment_method, int $cents ): void {
+		$order                     = self::order_without_charge( $payment_method, array( '_pagbank_page_amount_difference' => 0 ) );
+		$charge                    = self::charge( 'PAID' );
+		$charge['amount']['value'] = $cents;
+
+		$this->assertSame( 'amount-mismatch-reported', WebhookHandler::apply_charge( $order, $charge, 'CHAR_1', 'ORDE_1' ) );
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( '', $order->get_meta( '_pagbank_charge_id' ) );
+	}
+
+	/**
+	 * @testWith ["DECLINED", "failed"]
+	 *           ["IN_ANALYSIS", "on-hold"]
+	 *           ["WAITING", "on-hold"]
+	 *           ["CANCELED", "cancelled"]
+	 *
+	 * @param string $status  Charge status.
+	 * @param string $outcome Expected outcome.
+	 */
+	public function test_other_statuses_still_move_an_order_without_charge( string $status, string $outcome ): void {
+		$order = self::order_without_charge( 'pagbank_checkout' );
+
+		$this->assertSame( $outcome, WebhookHandler::apply_charge( $order, self::charge( $status ), 'CHAR_1', 'ORDE_1' ) );
+		$this->assertSame( $outcome, $order->status );
+	}
+
+	public function test_a_custom_status_that_takes_payments_is_unpaid(): void {
+		$GLOBALS['pagbank_test_filters']['woocommerce_valid_order_statuses_for_payment_complete'] = static fn( array $statuses ): array => array_merge( $statuses, array( 'awaiting' ) );
+
+		$order         = self::order_without_charge( 'pagbank_checkout' );
+		$order->status = 'awaiting';
+		$outcome       = WebhookHandler::apply_charge( $order, self::charge( 'PAID' ), 'CHAR_1', 'ORDE_1' );
+
+		unset( $GLOBALS['pagbank_test_filters']['woocommerce_valid_order_statuses_for_payment_complete'] );
+
+		$this->assertSame( 'completed', $outcome );
+	}
+
+	/**
+	 * @testWith [{}, false]
+	 *           [{"reference_id": null}, false]
+	 *           [{"reference_id": "61:a"}, false]
+	 *           [{"reference_id": "62:b"}, true]
+	 *
+	 * @param array $charge   Charge found by its id.
+	 * @param bool  $expected Whether its PagBank order must be checked.
+	 */
+	public function test_a_charge_with_another_reference_needs_its_order( array $charge, bool $expected ): void {
+		$this->assertSame( $expected, WebhookHandler::has_other_reference( $charge, '61:a' ) );
 	}
 }

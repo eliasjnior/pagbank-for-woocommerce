@@ -532,6 +532,35 @@ class OrderErrorAlerts {
 	}
 
 	/**
+	 * Whether another charge paid the order while the checkout created this one, which is then reported.
+	 *
+	 * It happens when the answer of the first charge was lost and the customer tried again.
+	 *
+	 * @param WC_Order $order  The order, as read before the charge.
+	 * @param array    $charge Charge returned by create_order.
+	 */
+	public static function is_paid_by_another_charge( WC_Order $order, array $charge ): bool {
+		$fresh_order = Helpers::get_fresh_order( $order->get_id() );
+
+		if ( null === $fresh_order || WebhookHandler::is_unpaid( $fresh_order ) ) {
+			return false;
+		}
+
+		$paid_by = (string) $fresh_order->get_transaction_id();
+
+		if ( in_array( $paid_by, array( '', (string) $order->get_transaction_id(), (string) $charge['id'] ), true ) ) {
+			return false;
+		}
+
+		// One under review is reported by its webhook, if it is paid.
+		if ( 'PAID' === $charge['status'] ) {
+			self::handle_second_payment( $fresh_order, $charge, $paid_by );
+		}
+
+		return true;
+	}
+
+	/**
 	 * Tell the merchant that PagBank received another amount for an order, which stays unpaid.
 	 *
 	 * @param WC_Order $order          The order.

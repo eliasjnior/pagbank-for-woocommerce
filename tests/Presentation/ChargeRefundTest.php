@@ -241,7 +241,7 @@ class ChargeRefundTest extends TestCase {
 	public function test_a_rejected_charge_is_still_refunded_after_switching_methods(): void {
 		$order         = $this->unauthenticated_order();
 		$order->status = 'on-hold';
-		WebhookHandler::forget_current_charge( $order );
+		WebhookHandler::forget_current_charge( $order, 5000 );
 
 		$this->assertSame( 'threeds-rejected-cancelled', ChargeRefund::handle_rejected_charge_webhook( $order, 'CHAR_1', self::charge( 'CANCELED', 5000 ), 'sandbox' ) );
 		$this->assertSame( 'threeds-rejected-rescheduled', ChargeRefund::handle_rejected_charge_webhook( $order, 'CHAR_1', self::charge( 'PAID', 0 ), 'sandbox' ) );

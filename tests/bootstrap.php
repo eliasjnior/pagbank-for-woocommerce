@@ -101,6 +101,10 @@ if ( ! class_exists( 'WC_Order' ) ) {
 			return $this->meta[ $key ] ?? '';
 		}
 
+		public static function generate_meta_cache_key( $id, $cache_group ) {
+			return $cache_group . '_object_meta_' . $id;
+		}
+
 		public function get_billing_company() {
 			return $this->meta['_billing_company'] ?? '';
 		}
@@ -131,6 +135,10 @@ if ( ! class_exists( 'WC_Order' ) ) {
 
 		public function get_total() {
 			return $this->total;
+		}
+
+		public function get_currency() {
+			return 'BRL';
 		}
 
 		public function get_transaction_id() {
@@ -355,6 +363,60 @@ if ( ! function_exists( 'wp_cache_delete' ) ) {
 	}
 }
 
+if ( ! function_exists( 'clean_post_cache' ) ) {
+	function clean_post_cache( $post ) {
+		$GLOBALS['pagbank_test_cache_deletes'][] = array( $post, 'posts' );
+	}
+}
+
+/**
+ * Stands for the order cache and the data store of WooCommerce.
+ */
+class PagBank_Test_Order_Cache {
+
+	public function remove( $id ) {
+		$GLOBALS['pagbank_test_cache_deletes'][] = array( $id, 'order_objects' );
+
+		return true;
+	}
+
+	public function clear_cached_data( $order_ids ) {
+		foreach ( $order_ids as $order_id ) {
+			$GLOBALS['pagbank_test_cache_deletes'][] = array( $order_id, 'orders_data' );
+		}
+	}
+}
+
+if ( ! function_exists( 'wc_get_container' ) ) {
+	function wc_get_container() {
+		return new class() {
+			public function get( $id ) {
+				return new PagBank_Test_Order_Cache();
+			}
+		};
+	}
+}
+
+if ( ! class_exists( 'WooCommerce' ) ) {
+	class WooCommerce {
+		public static function instance() {
+			return new self();
+		}
+
+		public function api_request_url( $request ) {
+			return 'https://shop.test/wc-api/' . $request;
+		}
+	}
+}
+
+if ( ! class_exists( 'WC_Data_Store' ) ) {
+	class WC_Data_Store {
+		public static function load( $object_type ) {
+			return new PagBank_Test_Order_Cache();
+		}
+	}
+}
+
 if ( ! function_exists( 'wp_mail' ) ) {
 	function wp_mail( $to, $subject, $message ) {
 		$GLOBALS['pagbank_test_mails'][] = compact( 'to', 'subject', 'message' );
@@ -375,6 +437,12 @@ if ( ! class_exists( 'WC_Payment_Gateway' ) ) {
 	 * Stand-in for the parent class of the gateways.
 	 */
 	abstract class WC_Payment_Gateway {
+
+		public $id = '';
+
+		public function get_return_url( $order = null ) {
+			return 'https://shop.test/order-received/' . $order->get_id();
+		}
 	}
 }
 

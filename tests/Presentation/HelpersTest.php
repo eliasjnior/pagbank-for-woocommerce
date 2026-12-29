@@ -264,4 +264,18 @@ class HelpersTest extends TestCase {
 			'nothing, not a choice'  => array( false, null, 1 ),
 		);
 	}
+
+	public function test_a_fresh_order_is_read_after_clearing_every_cache(): void {
+		$GLOBALS['pagbank_test_cache_deletes'] = array();
+		$GLOBALS['pagbank_test_orders']        = array( 7 => new \WC_Order( 7 ) );
+
+		$this->assertSame( 7, Helpers::get_fresh_order( 7 )->get_id() );
+		$this->assertNull( Helpers::get_fresh_order( 8 ) );
+		$this->assertSame(
+			array( array( 7, 'posts' ), array( 'orders_object_meta_7', 'orders' ), array( 'order-items-7', 'orders' ), array( 7, 'orders_data' ), array( 7, 'order_objects' ) ),
+			array_slice( $GLOBALS['pagbank_test_cache_deletes'], 0, 5 )
+		);
+
+		unset( $GLOBALS['pagbank_test_cache_deletes'], $GLOBALS['pagbank_test_orders'] );
+	}
 }

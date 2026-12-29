@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use Automattic\WooCommerce\Caches\OrderCache;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
@@ -22,6 +23,25 @@ use PagBank_WooCommerce\Validators\AlphanumericCNPJ;
  * Class Helpers.
  */
 class Helpers {
+
+	/**
+	 * Read an order from the database, as another request may have changed it after this one loaded it.
+	 *
+	 * @param int $order_id Order id.
+	 */
+	public static function get_fresh_order( int $order_id ): ?\WC_Order {
+		// Without HPOS, the order is a post, and its status and meta stay in the caches of WordPress.
+		clean_post_cache( $order_id );
+		wp_cache_delete( \WC_Order::generate_meta_cache_key( $order_id, 'orders' ), 'orders' );
+		wp_cache_delete( 'order-items-' . $order_id, 'orders' );
+		// Only the data store of HPOS has this method; WC_Data_Store ignores the call for the other one.
+		\WC_Data_Store::load( 'order' )->clear_cached_data( array( $order_id ) ); // @phpstan-ignore method.notFound
+		wc_get_container()->get( OrderCache::class )->remove( $order_id );
+
+		$order = wc_get_order( $order_id );
+
+		return $order instanceof \WC_Order ? $order : null;
+	}
 
 	/**
 	 * Format money to cents.

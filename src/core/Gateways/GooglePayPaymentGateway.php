@@ -204,6 +204,13 @@ class GooglePayPaymentGateway extends WC_Payment_Gateway {
 
 			OrderErrorAlerts::resolve( $this->environment, $this->id, $charge );
 
+			if ( OrderErrorAlerts::is_paid_by_another_charge( $order, $charge ) ) {
+				return array(
+					'result'   => 'success',
+					'redirect' => $this->get_return_url( $order ),
+				);
+			}
+
 			// Add order details.
 			$this->save_order_meta_data( $order, $response, $data );
 

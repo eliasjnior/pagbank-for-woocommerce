@@ -249,7 +249,9 @@ class PayWithPagBankGateway extends WC_Payment_Gateway {
 	 * @param bool     $is_mobile Whether is mobile request.
 	 */
 	private function save_order_meta_data( WC_Order $order, array $response, array $request, bool $is_mobile ): void {
-		WebhookHandler::forget_current_charge( $order );
+		$payment = $request['deep_links'][0] ?? $request['qr_codes'][0] ?? array();
+
+		WebhookHandler::forget_current_charge( $order, (int) ( $payment['amount']['value'] ?? 0 ) );
 		$order->update_meta_data( '_pagbank_order_id', $response['id'] );
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 		$order->update_meta_data( '_pagbank_pay_with_pagbank_is_mobile', $is_mobile ? 'yes' : 'no' );

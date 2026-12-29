@@ -292,7 +292,13 @@ class CheckoutPaymentGateway extends WC_Payment_Gateway {
 	 * @param array    $request  Request data.
 	 */
 	private function save_order_meta_data( WC_Order $order, array $response, array $request ): void {
-		WebhookHandler::forget_current_charge( $order );
+		$requested_cents = (int) ( $request['shipping']['amount'] ?? 0 ) + (int) ( $request['additional_amount'] ?? 0 ) - (int) ( $request['discount_amount'] ?? 0 );
+
+		foreach ( $request['items'] ?? array() as $item ) {
+			$requested_cents += (int) round( $item['unit_amount'] * $item['quantity'] );
+		}
+
+		WebhookHandler::forget_current_charge( $order, $requested_cents );
 		$order->update_meta_data( '_pagbank_checkout_id', $response['id'] );
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 
