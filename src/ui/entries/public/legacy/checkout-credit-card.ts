@@ -3,6 +3,7 @@ import cardValidator from "card-validator";
 import escapeHtml from "escape-html";
 import jQuery from "jquery";
 import parsePhoneNumber from "libphonenumber-js/mobile";
+import { readPhoneWithCountry } from "@/shared/linknacional-phone";
 import {
 	sanitizePagBankName,
 	toPagBankCompanyName,
@@ -322,9 +323,11 @@ const collectThreeDSData = (
 	const email = readFieldValue("billing_email") || snapshot?.customer.email || "";
 	// Prefer the (non-standard) cellphone field added by Brazilian Market on
 	// WooCommerce; fall back to the default phone and finally the snapshot.
+	// LinkNacional can add a hidden cellphone that mirrors the phone, without its country.
+	const isMirror = readFieldValue("billing_cellphone") === readFieldValue("billing_phone");
 	const rawPhone =
-		readFieldValue("billing_cellphone") ||
-		readFieldValue("billing_phone") ||
+		(!isMirror && readPhoneWithCountry("billing_cellphone")) ||
+		readPhoneWithCountry("billing_phone") ||
 		snapshot?.customer.phone ||
 		"";
 

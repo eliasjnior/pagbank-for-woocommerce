@@ -295,12 +295,14 @@ test.describe("LinkNacional", () => {
 		});
 
 		test.describe("phone", () => {
+			// The ones scripts/checkout-fields.sh sets, so the other specs find them again.
 			const PHONE_DEFAULTS = {
 				phone_mode: "phone_and_cellphone",
 				enable_cellphone_field: "no",
 				contact_field_position: "no",
 				show_phone_country_code: "no",
-				apply_phone_mask: "yes",
+				apply_phone_mask: "no",
+				enable_cellphone_shim: "no",
 			};
 			const setPhoneFields = (options: Partial<typeof PHONE_DEFAULTS> = {}) =>
 				php(
@@ -317,6 +319,13 @@ test.describe("LinkNacional", () => {
 			test.afterEach(() => {
 				setPhoneFields();
 			});
+
+			async function pickPortugal(page: Page, id: string) {
+				const field = page.locator(".iti").filter({ has: page.locator(`#${id}`) });
+
+				await field.locator(".iti__selected-country").click();
+				await field.locator('.iti__country[data-country-code="pt"]').first().click();
+			}
 
 			async function openCheckout(page: Page, sameAddress: boolean) {
 				const checkout = new Checkout(page, "blocks");
@@ -343,7 +352,7 @@ test.describe("LinkNacional", () => {
 				test(`${gateway} authenticates the shipping phone when it is also the billing one`, async ({
 					page,
 				}) => {
-					setPhoneFields();
+					setPhoneFields({ apply_phone_mask: "yes" });
 
 					const checkout = await openCheckout(page, true);
 
@@ -358,7 +367,7 @@ test.describe("LinkNacional", () => {
 			test("authenticates the billing phone when the shipping one is another", async ({
 				page,
 			}) => {
-				setPhoneFields({ apply_phone_mask: "no" });
+				setPhoneFields();
 
 				const checkout = await openCheckout(page, false);
 
@@ -404,19 +413,51 @@ test.describe("LinkNacional", () => {
 				});
 			}
 
-			test("authenticates the country chosen outside the input", async ({ page }) => {
-				setPhoneFields({ show_phone_country_code: "yes" });
+			// With and without the code next to the flag.
+			for (const shown of ["yes", "no"]) {
+				test(`authenticates the country chosen outside the input, code shown: ${shown}`, async ({
+					page,
+				}) => {
+					setPhoneFields({ apply_phone_mask: "yes", show_phone_country_code: shown });
 
-				const checkout = await openCheckout(page, true);
+					const checkout = await openCheckout(page, true);
 
-				await page.locator("#shipping .iti__selected-country").click();
-				await page.locator('.iti__country[data-country-code="pt"]').first().click();
-				await page.locator("#shipping_phone").fill("912345678");
+					await pickPortugal(page, "shipping_phone");
+					await page.locator("#shipping_phone").fill("912345678");
 
-				expect(await authenticatedPhone(page, checkout, "pagbank_debit_card")).toBe(
-					"+351 91 2345678",
-				);
-			});
+					expect(await authenticatedPhone(page, checkout, "pagbank_debit_card")).toBe(
+						"+351 91 2345678",
+					);
+				});
+			}
+
+			for (const [name, options, field] of [
+				["phone", {}, "phone"],
+				[
+					"phone, mirrored in a hidden cellphone",
+					{ enable_cellphone_shim: "yes" },
+					"phone",
+				],
+				["only cellphone", { phone_mode: "cellphone_only" }, "cellphone"],
+			] as const) {
+				test(`classic checkout authenticates the country of its ${name}`, async ({
+					page,
+				}) => {
+					setPhoneFields({ apply_phone_mask: "yes", ...options });
+
+					const checkout = new Checkout(page, "classic");
+
+					await checkout.open("test-50");
+					await page.locator("#billing_document").fill(CPF.typed);
+					await fillExtras(page, ["rg", "birthdate", "gender"]);
+					await pickPortugal(page, `billing_${field}`);
+					await page.locator(`#billing_${field}`).fill("912345678");
+
+					expect(await authenticatedPhone(page, checkout, "pagbank_debit_card")).toBe(
+						"+351 91 2345678",
+					);
+				});
+			}
 		});
 	});
 

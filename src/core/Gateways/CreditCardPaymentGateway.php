@@ -837,23 +837,12 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			return true;
 		}
 
-		return Helpers::is_valid_cellphone( self::get_customer_cellphone( $customer ) )
+		return Helpers::is_valid_cellphone( ApiHelpers::get_cellphone( $customer ) )
 			&& '' !== $customer->get_billing_address_1()
 			&& '' !== (string) $customer->get_meta( 'billing_number' )
 			&& '' !== $customer->get_billing_city()
 			&& '' !== $customer->get_billing_state()
 			&& '' !== $customer->get_billing_postcode();
-	}
-
-	/**
-	 * Cellphone of the customer, from its own field or from the phone field.
-	 *
-	 * @param WC_Customer $customer Customer.
-	 */
-	private static function get_customer_cellphone( WC_Customer $customer ): string {
-		$cellphone = (string) $customer->get_meta( 'billing_cellphone' );
-
-		return '' !== $cellphone ? $cellphone : $customer->get_billing_phone();
 	}
 
 	/**
@@ -986,7 +975,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			}
 
 			$email         = $customer ? $customer->get_billing_email() : '';
-			$phone         = $customer ? self::get_customer_cellphone( $customer ) : '';
+			$phone         = $customer ? ApiHelpers::get_cellphone( $customer ) : '';
 			$street        = $customer ? $customer->get_billing_address_1() : '';
 			$number        = $customer ? (string) $customer->get_meta( 'billing_number' ) : '';
 			$state         = $customer ? $customer->get_billing_state() : '';
@@ -1001,8 +990,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 			$customer_name = $order ? ApiHelpers::get_order_customer_name( $order ) : '';
 			$email         = $order ? $order->get_billing_email() : '';
-			$cellphone     = $order ? (string) $order->get_meta( '_billing_cellphone' ) : '';
-			$phone         = $order && '' === $cellphone ? $order->get_billing_phone() : $cellphone;
+			$phone         = $order ? ApiHelpers::get_cellphone( $order ) : '';
 			$street        = $order ? $order->get_billing_address_1() : '';
 			$number        = $order ? (string) $order->get_meta( '_billing_number' ) : '';
 			$state         = $order ? $order->get_billing_state() : '';
@@ -1055,10 +1043,11 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			<input id="' . esc_attr( $this->id ) . '-card-cvc" class="input-text wc-credit-card-form-card-cvc" inputmode="numeric" autocomplete="cc-csc" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" maxlength="4" placeholder="123" aria-required="true" name="' . esc_attr( $this->id . '-card-cvc' ) . '" />
 		</p>';
 
+		// Text, not tel: LinkNacional's phone mask drops what a keyboard suggests with a space or a slash in every tel input.
 		$default_fields = array(
 			'card-number-field'      => '<p class="form-row pagbank-card-cell pagbank-card-cell--number">
 				<label for="' . esc_attr( $this->id ) . '-card-number">' . esc_html__( 'Card number', 'pagbank-for-woocommerce' ) . '</label>
-				<input id="' . esc_attr( $this->id ) . '-card-number" class="input-text wc-credit-card-form-card-number" inputmode="numeric" autocomplete="cc-number" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="0000 0000 0000 0000" aria-required="true" />
+				<input id="' . esc_attr( $this->id ) . '-card-number" class="input-text wc-credit-card-form-card-number" inputmode="numeric" autocomplete="cc-number" autocorrect="no" autocapitalize="no" spellcheck="no" type="text" placeholder="0000 0000 0000 0000" aria-required="true" />
 				<span class="pagbank-card-brand" aria-hidden="true"></span>
 			</p>',
 			'card-holder-field'      => '<p class="form-row pagbank-card-cell pagbank-card-cell--holder">
@@ -1067,7 +1056,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			</p>',
 			'card-expiry-field'      => '<p class="form-row pagbank-card-cell' . ( $is_paying_subscription ? '' : ' pagbank-card-cell--half' ) . '">
 				<label for="' . esc_attr( $this->id ) . '-card-expiry">' . esc_html__( 'Expiry', 'pagbank-for-woocommerce' ) . '</label>
-				<input id="' . esc_attr( $this->id ) . '-card-expiry" class="input-text wc-credit-card-form-card-expiry" inputmode="numeric" autocomplete="cc-exp" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="' . esc_attr__( 'MM/YY', 'pagbank-for-woocommerce' ) . '" aria-required="true" />
+				<input id="' . esc_attr( $this->id ) . '-card-expiry" class="input-text wc-credit-card-form-card-expiry" inputmode="numeric" autocomplete="cc-exp" autocorrect="no" autocapitalize="no" spellcheck="no" type="text" placeholder="' . esc_attr__( 'MM/YY', 'pagbank-for-woocommerce' ) . '" aria-required="true" />
 			</p>',
 			'encrypted-card-field'   => '<input id="' . esc_attr( $this->id ) . '-encrypted-card" type="hidden" name="' . esc_attr( $this->id ) . '-encrypted-card" />',
 			'card-bin-field'         => '<input id="' . esc_attr( $this->id ) . '-card-bin" type="hidden" name="' . esc_attr( $this->id ) . '-card-bin" />',

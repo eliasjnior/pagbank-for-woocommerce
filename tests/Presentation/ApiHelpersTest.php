@@ -650,4 +650,65 @@ class ApiHelpersTest extends TestCase {
 			'person with company'  => array( $cpf + array( '_billing_company' => 'Empresa Ltda' ), 'Maria Silva' ),
 		);
 	}
+
+	/**
+	 * LinkNacional's plugin keeps the country of a phone out of the number.
+	 *
+	 * @dataProvider cellphone_provider
+	 *
+	 * @param array<string,string> $meta     Order data.
+	 * @param string               $expected Phone sent to the 3DS authentication.
+	 */
+	public function test_cellphone( array $meta, string $expected ): void {
+		$this->assertSame( $expected, ApiHelpers::get_cellphone( new \WC_Order( 1, '', false, $meta ) ) );
+	}
+
+	public function cellphone_provider(): array {
+		$portugal = array( '_billing_phone_country_code' => '+351' );
+
+		return array(
+			'none'                             => array( $portugal, '' ),
+			'phone'                            => array( array( '_billing_phone' => '11987654321' ), '11987654321' ),
+			'cellphone before phone'           => array(
+				array(
+					'_billing_phone'     => '1133334444',
+					'_billing_cellphone' => '11987654321',
+				),
+				'11987654321',
+			),
+			'Brazilian code'                   => array(
+				array(
+					'_billing_phone'              => '11987654321',
+					'_billing_phone_country_code' => '+55',
+				),
+				'11987654321',
+			),
+			'foreign phone'                    => array( $portugal + array( '_billing_phone' => '912345678' ), '+351 912345678' ),
+			'foreign phone already complete'   => array( $portugal + array( '_billing_phone' => '+351912345678' ), '+351912345678' ),
+			'only a foreign cellphone'         => array( $portugal + array( '_billing_cellphone' => '912345678' ), '+351 912345678' ),
+			'cellphone mirroring the phone'    => array(
+				$portugal + array(
+					'_billing_phone'     => '912345678',
+					'_billing_cellphone' => '912 345 678',
+				),
+				'+351 912 345 678',
+			),
+			'cellphone with its own code'      => array(
+				array(
+					'_billing_phone'                  => '1133334444',
+					'_billing_cellphone'              => '912345678',
+					'_billing_cellphone_country_code' => '+351',
+				),
+				'+351 912345678',
+			),
+			'Brazilian next to a foreign one'  => array(
+				$portugal + array(
+					'_billing_phone'     => '912345678',
+					'_billing_cellphone' => '11987654321',
+				),
+				'11987654321',
+			),
+			'corrected without the other code' => array( $portugal + array( '_billing_cellphone' => '11987654321' ), '11987654321' ),
+		);
+	}
 }
