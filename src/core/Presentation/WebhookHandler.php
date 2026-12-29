@@ -593,6 +593,17 @@ class WebhookHandler {
 	}
 
 	/**
+	 * Whether the order is now to be paid with a method that is not from PagBank.
+	 *
+	 * A PagBank method that was turned off is not one: its webhooks say nothing about another payment.
+	 *
+	 * @param \WC_Order $order WC order.
+	 */
+	private static function has_method_of_another_plugin( \WC_Order $order ): bool {
+		return ! str_starts_with( $order->get_payment_method(), 'pagbank_' );
+	}
+
+	/**
 	 * Apply the payment of a charge the order does not know.
 	 *
 	 * It happens when the answer of PagBank to the checkout was lost, or when an earlier attempt is paid late.
@@ -614,6 +625,13 @@ class WebhookHandler {
 			return 'other-charge-ignored';
 		}
 
+		if ( self::has_method_of_another_plugin( $order ) ) {
+			// The merchant may have only edited the method of an order this charge had paid.
+			return (string) $order->get_transaction_id() === $charge_id
+				? 'other-charge-ignored'
+				: OrderErrorAlerts::handle_payment_of_another_method( $order, $charge );
+		}
+
 		$is_unpaid = $order->has_status( array( 'pending', 'on-hold', 'failed' ) )
 			|| ( $order->has_status( 'cancelled' ) && ! $order->get_date_paid() );
 
@@ -626,12 +644,13 @@ class WebhookHandler {
 				: 'other-charge-ignored';
 		}
 
-		// Each side may carry the installment interest of its own charge.
-		$expected = Helpers::format_money_cents( (float) $order->get_total() - InstallmentInterest::get_total( $order ) );
-		$received = (int) $charge['amount']['value'] - (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 );
+		// Each side may carry the installment interest of its own charge. The one already paid stays on the order.
+		$unpaid_interest = $order->get_date_paid() ? 0.0 : InstallmentInterest::get_total( $order );
+		$interest        = (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 );
+		$expected        = Helpers::format_money_cents( (float) $order->get_total() - $unpaid_interest ) + $interest;
 
-		if ( $received !== $expected ) {
-			return 'other-charge-amount-mismatch';
+		if ( (int) $charge['amount']['value'] !== $expected ) {
+			return OrderErrorAlerts::handle_amount_mismatch( $order, $charge, $expected );
 		}
 
 		// Whatever method the order has now, and without the stored status, which is of another charge.
@@ -642,6 +661,7 @@ class WebhookHandler {
 			return self::refuse_unauthenticated( $order );
 		}
 
+		InstallmentInterest::replace( $order, $charge_id, __( 'Installment payments', 'pagbank-for-woocommerce' ), $interest );
 		$order->update_meta_data( '_pagbank_order_id', $pagbank_order_id );
 		$order->update_meta_data( '_pagbank_charge_amount', (int) $charge['amount']['value'] );
 		ChargeRefund::set_charge( $order, $charge_id );
@@ -722,8 +742,10 @@ class WebhookHandler {
 			}
 
 			$order_id = $order->get_id();
+			// A Pix or boleto paid after the customer chose another method: the merchant must know.
+			$is_late_payment = self::has_method_of_another_plugin( $order ) && 'PAID' === ( $payload['charges'][0]['status'] ?? '' );
 
-			if ( ! in_array( $order->get_payment_method(), PaymentGateways::get_gateway_ids(), true ) ) {
+			if ( ! $is_late_payment && ! in_array( $order->get_payment_method(), PaymentGateways::get_gateway_ids(), true ) ) {
 				$this->log(
 					'Webhook validation failed: invalid payment method',
 					array(
@@ -757,7 +779,7 @@ class WebhookHandler {
 				);
 			}
 
-			$is_other_charge = '' !== $stored_charge_id && $stored_charge_id !== $webhook_charge_id;
+			$is_other_charge = $is_late_payment || ( '' !== $stored_charge_id && $stored_charge_id !== $webhook_charge_id );
 
 			// Only a payment matters from a charge the order does not know.
 			if ( $is_other_charge && 'PAID' !== ( $payload['charges'][0]['status'] ?? '' ) ) {
@@ -823,7 +845,7 @@ class WebhookHandler {
 				// The checkout may have stored the charge meanwhile.
 				$fresh_order     = wc_get_order( $order_id );
 				$order           = $fresh_order instanceof \WC_Order ? $fresh_order : $order;
-				$is_other_charge = (string) $order->get_meta( '_pagbank_charge_id' ) !== $charge_id;
+				$is_other_charge = self::has_method_of_another_plugin( $order ) || (string) $order->get_meta( '_pagbank_charge_id' ) !== $charge_id;
 			}
 
 			$outcome = $is_other_charge

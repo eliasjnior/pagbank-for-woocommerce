@@ -667,7 +667,7 @@ class WebhookHandlerTest extends TestCase {
 		$charge = self::charge( 'PAID' );
 
 		$charge['amount']['value'] = 5500;
-		$this->assertSame( 'other-charge-amount-mismatch', WebhookHandler::apply_other_charge( self::order_with_another_charge( 'pending' ), $charge, 'ORDE_1' ) );
+		$this->assertSame( 'amount-mismatch-reported', WebhookHandler::apply_other_charge( self::order_with_another_charge( 'pending' ), $charge, 'ORDE_1' ) );
 
 		$charge['amount']['fees'] = array( 'buyer' => array( 'interest' => array( 'total' => 500 ) ) );
 		$this->assertSame( 'completed', WebhookHandler::apply_other_charge( self::order_with_another_charge( 'pending' ), $charge, 'ORDE_1' ) );
@@ -748,5 +748,95 @@ class WebhookHandlerTest extends TestCase {
 
 		$this->assertSame( 'other-charge-ignored', WebhookHandler::apply_other_charge( $order, self::charge( 'PAID' ), 'ORDE_1' ) );
 		$this->assertSame( array(), $order->notes );
+	}
+
+	public function test_another_amount_leaves_the_order_unpaid_and_is_reported_once(): void {
+		$GLOBALS['pagbank_test_mails'] = array();
+
+		$order        = self::order_with_another_charge( 'pending' );
+		$order->total = 80.0;
+
+		WebhookHandler::apply_other_charge( $order, self::charge( 'PAID' ), 'ORDE_1' );
+		WebhookHandler::apply_other_charge( $order, self::charge( 'PAID' ), 'ORDE_1' );
+
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( 'CHAR_0', $order->get_meta( '_pagbank_charge_id' ) );
+		$this->assertCount( 1, $order->notes );
+		$this->assertStringContainsString( 'CHAR_1', $order->notes[0] );
+		$this->assertStringContainsString( '50,00', $order->notes[0] );
+		$this->assertStringContainsString( '80,00', $order->notes[0] );
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+	}
+
+	/**
+	 * @dataProvider other_method_order_provider
+	 *
+	 * @param string $order_status Order status.
+	 * @param string $stored_id    PagBank charge the order kept.
+	 */
+	public function test_a_late_payment_of_an_order_with_another_method_is_reported_once( string $order_status, string $stored_id ): void {
+		$GLOBALS['pagbank_test_mails'] = array();
+
+		$order                 = self::order( $order_status, array( '_pagbank_charge_id' => $stored_id ) );
+		$order->payment_method = 'bacs';
+
+		WebhookHandler::apply_other_charge( $order, self::charge( 'PAID' ), 'ORDE_1' );
+		WebhookHandler::apply_other_charge( $order, self::charge( 'PAID' ), 'ORDE_1' );
+
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( $order_status, $order->status );
+		$this->assertSame( $stored_id, $order->get_meta( '_pagbank_charge_id' ) );
+		$this->assertCount( 1, $order->notes );
+		$this->assertStringContainsString( 'another payment method', $order->notes[0] );
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+	}
+
+	public function other_method_order_provider(): array {
+		return array(
+			'paid, with the same charge'   => array( 'processing', 'CHAR_1' ),
+			'paid, after Pay with PagBank' => array( 'processing', '' ),
+			'waiting for a transfer'       => array( 'on-hold', 'CHAR_0' ),
+		);
+	}
+
+	public function test_a_charge_that_paid_the_order_is_not_a_payment_of_another_method(): void {
+		$order                 = self::order( 'processing' );
+		$order->payment_method = 'bacs';
+		$order->transaction_id = 'CHAR_1';
+
+		$this->assertSame( 'other-charge-ignored', WebhookHandler::apply_other_charge( $order, self::charge( 'PAID' ), 'ORDE_1' ) );
+		$this->assertSame( array(), $order->notes );
+	}
+
+	/**
+	 * @testWith ["CHAR_0"]
+	 *           ["CHAR_1"]
+	 *
+	 * @param string $fee_charge_id Charge of the interest on the order.
+	 */
+	public function test_the_interest_of_the_paying_charge_replaces_the_one_of_the_unpaid( string $fee_charge_id ): void {
+		$order                               = self::order_with_interest( 'on-hold' );
+		$order->items['fee'][3]->meta        = array( InstallmentInterest::CHARGE_ID_META => $fee_charge_id );
+		$total                               = $order->total - InstallmentInterest::get_total( $order );
+		$order->meta['_pagbank_charge_id']   = 'CHAR_0';
+		$charge                              = self::charge( 'PAID' );
+		$charge['amount']['value']           = (int) round( $total * 100 ) + 700;
+		$charge['amount']['fees']            = array( 'buyer' => array( 'interest' => array( 'total' => 700 ) ) );
+
+		$this->assertSame( 'completed', WebhookHandler::apply_other_charge( $order, $charge, 'ORDE_1' ) );
+		$this->assertSame( 7.0, InstallmentInterest::get_total( $order ) );
+		$this->assertSame( $total + 7.0, $order->total );
+	}
+
+	public function test_an_order_charged_again_keeps_the_interest_it_already_paid(): void {
+		$order                             = self::order_with_interest( 'pending' );
+		$order->date_paid                  = 'yesterday';
+		$order->meta['_pagbank_charge_id'] = 'CHAR_0';
+		$total                             = $order->total;
+		$charge                            = self::charge( 'PAID' );
+		$charge['amount']['value']         = (int) round( $total * 100 );
+
+		$this->assertSame( 'completed', WebhookHandler::apply_other_charge( $order, $charge, 'ORDE_1' ) );
+		$this->assertSame( $total, $order->total );
 	}
 }

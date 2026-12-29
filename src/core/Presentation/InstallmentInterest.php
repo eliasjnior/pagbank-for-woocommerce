@@ -175,4 +175,27 @@ class InstallmentInterest {
 		$order->delete_meta_data( self::REMOVED_META );
 		self::add( $order, $charge_id, $removed['name'], (float) $removed['amount'] );
 	}
+
+	/**
+	 * Leave on an order the interest of the charge that pays it, instead of the one of an unpaid charge.
+	 *
+	 * @param WC_Order $order     Order.
+	 * @param string   $charge_id Paid charge.
+	 * @param string   $name      Name of the fee.
+	 * @param int      $cents     Interest of the charge, in cents.
+	 */
+	public static function replace( WC_Order $order, string $charge_id, string $name, int $cents ): void {
+		self::remove_unpaid( $order );
+
+		$removed = $order->get_meta( self::REMOVED_META );
+
+		// Added below, so the webhook must not restore it too.
+		if ( is_array( $removed ) && $removed['charge_id'] === $charge_id ) {
+			$order->delete_meta_data( self::REMOVED_META );
+		}
+
+		if ( $cents > 0 ) {
+			self::add( $order, $charge_id, $name, Helpers::format_money_from_cents( $cents ) );
+		}
+	}
 }
