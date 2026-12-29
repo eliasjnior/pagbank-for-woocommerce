@@ -93,6 +93,30 @@ class InstallmentInterest {
 	}
 
 	/**
+	 * Interest in the total of the order.
+	 *
+	 * An order charged again keeps the interest of the earlier charge, and the new one includes it.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public static function get_total( WC_Order $order ): float {
+		$total = 0.0;
+
+		/**
+		 * Fees.
+		 *
+		 * @var WC_Order_Item_Fee $fee
+		 */
+		foreach ( $order->get_items( 'fee' ) as $fee ) {
+			if ( $fee->get_meta( self::CHARGE_ID_META ) ) {
+				$total += (float) $fee->get_total();
+			}
+		}
+
+		return $total;
+	}
+
+	/**
 	 * Remove from the order the interest of a charge that was not paid.
 	 *
 	 * @param WC_Order $order Order.

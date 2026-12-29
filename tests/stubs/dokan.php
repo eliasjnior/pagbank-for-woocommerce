@@ -213,9 +213,14 @@ if ( ! class_exists( 'PagBank_Test_Dokan_Order' ) ) {
 
 		public $parent_id = 0;
 		public $status    = 'completed';
+		public $refunds   = array();
 
 		public function get_parent_id() {
 			return $this->parent_id;
+		}
+
+		public function get_refunds() {
+			return $this->refunds;
 		}
 	}
 }

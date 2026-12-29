@@ -69,7 +69,7 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 | splits between two vendors and the store | On WCFM and on Dokan, credit card and Pix: 90% to each vendor and 10% to the store, with virtual products on the Blocks checkout |
 | offers only the methods PagBank can split | On WCFM and on Dokan, both checkouts: credit card, Pix and boleto for a product of a vendor |
 | does not sell the products of a vendor without an account | On WCFM and on Dokan |
-| dokan: a refund goes through the order of the vendor and settles the balance | A sale does not change what the vendors can withdraw, since PagBank already paid them. The parent order refuses the refund, the order of the vendor accepts it, and the balances then follow what PagBank took from each one |
+| dokan: a refund goes through the order of the vendor and settles the balance | A sale does not change what the vendors can withdraw, since PagBank already paid them. The parent order refuses the refund, the order of the vendor accepts it, and the balances then follow what PagBank took from each one. Once the orders of the vendors refunded everything, the webhook of the cancelled charge does not cancel the parent |
 
 ### Saved cards (`saved-cards.spec.ts`)
 

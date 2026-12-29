@@ -1069,6 +1069,18 @@ msgstr "PagBank: repasse de %2$s ao vendedor %1$d registrado no Dokan (pedido #%
 msgid "This order was split between vendors. Refund each vendor's order instead, so their Dokan balance follows the amount PagBank returns."
 msgstr "Este pedido foi dividido entre vendedores. Faça o reembolso nos pedidos de cada vendedor para que o saldo deles no Dokan acompanhe o valor que o PagBank devolve."
 
+#. translators: %s: amount.
+#: src/core/Marketplace/DokanIntegration.php
+#, php-format
+msgid "Only the installment interest can be refunded on this order: up to %s."
+msgstr "Neste pedido só é possível reembolsar os juros do parcelamento: até %s."
+
+#. translators: %s: amount.
+#: src/core/Marketplace/DokanIntegration.php
+#, php-format
+msgid "PagBank took %s of the refunded interest from the vendors. The amount is back in their Dokan balance, for the store to pay them."
+msgstr "O PagBank debitou %s dos juros reembolsados dos vendedores. O valor voltou para o saldo deles no Dokan, para a loja pagar."
+
 #: src/core/Marketplace/DokanIntegration.php
 msgid "Enter your PagBank account identifier later, under Settings > Payment in the dashboard."
 msgstr "Informe o identificador da conta PagBank depois, em Configurações > Pagamento do painel."

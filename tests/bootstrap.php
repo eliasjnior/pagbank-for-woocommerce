@@ -484,8 +484,10 @@ if ( ! function_exists( 'wc_get_order' ) ) {
 }
 
 if ( ! function_exists( 'apply_filters' ) ) {
-	function apply_filters( $hook_name, $value ) {
-		return $value;
+	function apply_filters( $hook_name, $value, ...$args ) {
+		$callback = $GLOBALS['pagbank_test_filters'][ $hook_name ] ?? null;
+
+		return is_callable( $callback ) ? $callback( $value, ...$args ) : $value;
 	}
 }
 
