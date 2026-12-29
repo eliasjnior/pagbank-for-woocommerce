@@ -327,6 +327,8 @@ jobs:
     env:
       PAGBANK_MODE: mock
       PAGBANK_WEBHOOK_TUNNEL: 0
+      # The runner sometimes has 443 taken already, and the tests only use HTTP.
+      WP_HTTPS_PORT: 8443
       PAGBANK_PLUGIN_DIR: ./build/e2e-package/pagbank-for-woocommerce
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -366,6 +368,8 @@ jobs:
     env:
       PAGBANK_MODE: mock
       PAGBANK_WEBHOOK_TUNNEL: 0
+      # The runner sometimes has 443 taken already, and the tests only use HTTP.
+      WP_HTTPS_PORT: 8443
       PAGBANK_PLUGIN_DIR: ./build/e2e-package/pagbank-for-woocommerce
       PAGBANK_REQUIRE_SUBSCRIPTIONS: 1
     steps:
