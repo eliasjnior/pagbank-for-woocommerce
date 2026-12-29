@@ -158,6 +158,15 @@ class Wallets {
 	}
 
 	/**
+	 * Whether a charge returned by PagBank was paid with a wallet. Its payment method type is the one of a card.
+	 *
+	 * @param array $charge Charge returned by PagBank.
+	 */
+	public static function is_wallet_charge( array $charge ): bool {
+		return in_array( $charge['payment_method']['card']['wallet']['type'] ?? '', array( 'GOOGLE_PAY', 'APPLE_PAY' ), true );
+	}
+
+	/**
 	 * Hide the wallet tokens of an order request, for logging.
 	 *
 	 * @param array $body Request body.

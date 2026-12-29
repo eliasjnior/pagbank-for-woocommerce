@@ -201,6 +201,15 @@ function chargeCard({ store }: Services, charge: Charge, method: CardMethod) {
 			expYear: stored.exp_year,
 			holder: stored.holder,
 		};
+	} else if (input.wallet) {
+		// Only Google or Apple's keys open the token, so every wallet pays with the same approved card.
+		card = {
+			number: "4539620659922097",
+			securityCode: "",
+			expMonth: "12",
+			expYear: "2030",
+			holder: "Wallet Mock",
+		};
 	} else {
 		card = decryptCard(store.state.private_key, input.encrypted ?? "");
 	}
@@ -229,6 +238,7 @@ function chargeCard({ store }: Services, charge: Charge, method: CardMethod) {
 		issuer: {},
 		country: "BRA",
 		...(input.store ? { store: true } : {}),
+		...(input.wallet ? { wallet: { type: input.wallet.type } } : {}),
 	};
 
 	if (input.id || input.store) {

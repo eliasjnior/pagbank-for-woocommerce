@@ -192,6 +192,11 @@ class ThreeDSAuthentication {
 			return true;
 		}
 
+		// A wallet never goes through the 3DS of the card form. The requirement stays, for a late charge of the earlier card.
+		if ( Wallets::is_wallet_charge( $charge ) ) {
+			return true;
+		}
+
 		$status = self::classify( $charge, false );
 
 		if ( self::UNKNOWN === $status ) {

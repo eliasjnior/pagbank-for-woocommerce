@@ -498,6 +498,24 @@ test("authenticates 3DS with a challenge and carries the result to the charge", 
 	assert.equal(json.charges[0].payment_method.authentication_method.status, "AUTHENTICATED");
 });
 
+test("tells the wallet of a charge without its key", async () => {
+	const { json } = await call(
+		"POST",
+		"/orders",
+		order({
+			payment_method: {
+				type: "CREDIT_CARD",
+				installments: 1,
+				capture: true,
+				card: { wallet: { type: "GOOGLE_PAY", key: "{}" } },
+			},
+		}),
+	);
+
+	assert.equal(json.charges[0].status, "PAID");
+	assert.deepEqual(json.charges[0].payment_method.card.wallet, { type: "GOOGLE_PAY" });
+});
+
 test("authenticates a stored card by its id", async () => {
 	const { json: session } = await call("POST", "/checkout-sdk/sessions");
 	const headers = { Authorization: session.session };

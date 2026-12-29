@@ -1200,4 +1200,48 @@ class WebhookHandlerTest extends TestCase {
 		$this->assertSame( $outcome, WebhookHandler::apply_charge( $order, $charge, 'CHAR_1', 'ORDE_1' ) );
 		$this->assertSame( 'completed' === $outcome, $order->paid );
 	}
+
+	/**
+	 * The card of the earlier attempt left its 3DS requirement on the order, which still binds a late charge of it.
+	 *
+	 * @dataProvider wallet_after_threeds_card_provider
+	 *
+	 * @param string $payment_method   Method the order has now.
+	 * @param string $stored_charge_id Charge of the order.
+	 * @param array  $details          What sets the charge apart in its payment method.
+	 * @param string $outcome          Expected outcome.
+	 */
+	public function test_only_a_wallet_completes_an_order_that_required_threeds( string $payment_method, string $stored_charge_id, array $details, string $outcome ): void {
+		$GLOBALS['pagbank_test_mails'] = array();
+
+		$order  = self::order_without_charge(
+			$payment_method,
+			array( '_pagbank_threeds_required' => 'yes' )
+		);
+		$charge = self::charge( 'PAID' ) + array( 'payment_method' => array( 'type' => 'CREDIT_CARD' ) + $details );
+
+		if ( '' !== $stored_charge_id ) {
+			$order->update_meta_data( '_pagbank_charge_id', $stored_charge_id );
+		}
+
+		$this->assertSame( $outcome, WebhookHandler::apply_charge( $order, $charge, 'CHAR_1', 'ORDE_1' ) );
+		$this->assertSame( 'completed' === $outcome, $order->paid );
+		$this->assertCount( 'completed' === $outcome ? 0 : 1, $GLOBALS['pagbank_test_mails'] );
+	}
+
+	public function wallet_after_threeds_card_provider(): iterable {
+		$google_pay = array( 'card' => array( 'wallet' => array( 'type' => 'GOOGLE_PAY' ) ) );
+		$apple_pay  = array( 'card' => array( 'wallet' => array( 'type' => 'APPLE_PAY' ) ) );
+		$late_card  = array( 'authentication_method' => array( 'status' => 'NOT_AUTHENTICATED' ) );
+		$refused    = 'threeds-unauthenticated-kept';
+
+		yield 'Google Pay' => array( 'pagbank_google_pay', '', $google_pay, 'completed' );
+		yield 'Apple Pay' => array( 'pagbank_apple_pay', '', $apple_pay, 'completed' );
+		yield 'Google Pay, with the charge of another attempt' => array( 'pagbank_google_pay', 'CHAR_0', $google_pay, 'completed' );
+		yield 'Google Pay, then a card in another tab' => array( 'pagbank_credit_card', '', $google_pay, 'completed' );
+		yield 'late card, then Google Pay' => array( 'pagbank_google_pay', '', $late_card, $refused );
+		yield 'late card, then Apple Pay' => array( 'pagbank_apple_pay', 'CHAR_0', $late_card, $refused );
+		yield 'charge that does not tell what it is' => array( 'pagbank_google_pay', '', array(), $refused );
+		yield 'unknown wallet' => array( 'pagbank_google_pay', '', array( 'card' => array( 'wallet' => array( 'type' => 'OTHER' ) ) ), $refused );
+	}
 }

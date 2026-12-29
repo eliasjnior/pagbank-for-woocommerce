@@ -83,9 +83,12 @@ const card = z
 		encrypted: z.string().min(1).optional(),
 		id: z.string().min(1).optional(),
 		store: z.boolean().optional(),
+		wallet: z
+			.looseObject({ type: z.enum(["GOOGLE_PAY", "APPLE_PAY"]), key: z.string().min(1) })
+			.optional(),
 	})
-	.refine((value) => Boolean(value.encrypted) !== Boolean(value.id), {
-		message: "Send either encrypted or id",
+	.refine(({ encrypted, id, wallet }) => [encrypted, id, wallet].filter(Boolean).length === 1, {
+		message: "Send either encrypted, id or wallet",
 	});
 
 const holder = z.looseObject({ name: z.string().min(1).optional(), tax_id: z.string().optional() });
