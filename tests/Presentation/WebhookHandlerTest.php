@@ -711,4 +711,42 @@ class WebhookHandlerTest extends TestCase {
 			),
 		);
 	}
+
+	/**
+	 * @dataProvider paid_order_provider
+	 *
+	 * @param string $order_status Order status.
+	 */
+	public function test_a_second_payment_is_reported_once( string $order_status ): void {
+		$GLOBALS['pagbank_test_mails'] = array();
+
+		$order                 = self::order_with_another_charge( $order_status );
+		$order->transaction_id = 'CHAR_0';
+
+		$this->assertSame( 'second-payment-reported', WebhookHandler::apply_other_charge( $order, self::charge( 'PAID' ), 'ORDE_1' ) );
+		$this->assertSame( 'second-payment-known', WebhookHandler::apply_other_charge( $order, self::charge( 'PAID' ), 'ORDE_1' ) );
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( 'CHAR_0', $order->get_meta( '_pagbank_charge_id' ) );
+		$this->assertCount( 1, $order->notes );
+		$this->assertStringContainsString( 'CHAR_1', $order->notes[0] );
+		$this->assertStringContainsString( '50,00', $order->notes[0] );
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+
+		$another = array( 'id' => 'CHAR_2' ) + self::charge( 'PAID' );
+		$this->assertSame( 'second-payment-reported', WebhookHandler::apply_other_charge( $order, $another, 'ORDE_2' ) );
+	}
+
+	public function paid_order_provider(): array {
+		return array(
+			'processing'    => array( 'processing' ),
+			'custom status' => array( 'shipped' ),
+		);
+	}
+
+	public function test_the_payment_of_an_order_marked_as_paid_by_hand_is_not_a_second_one(): void {
+		$order = self::order_with_another_charge( 'processing' );
+
+		$this->assertSame( 'other-charge-ignored', WebhookHandler::apply_other_charge( $order, self::charge( 'PAID' ), 'ORDE_1' ) );
+		$this->assertSame( array(), $order->notes );
+	}
 }

@@ -618,7 +618,12 @@ class WebhookHandler {
 			|| ( $order->has_status( 'cancelled' ) && ! $order->get_date_paid() );
 
 		if ( ! $is_unpaid ) {
-			return 'other-charge-ignored';
+			$paid_by = (string) $order->get_transaction_id();
+
+			// Without one, the merchant marked the order as paid by hand and this may be its only payment.
+			return '' !== $paid_by && $paid_by !== $charge_id
+				? OrderErrorAlerts::handle_second_payment( $order, $charge, $paid_by )
+				: 'other-charge-ignored';
 		}
 
 		// Each side may carry the installment interest of its own charge.

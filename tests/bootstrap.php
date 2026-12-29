@@ -67,6 +67,7 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		public $saved          = 0;
 		public $date_created   = null;
 		public $date_paid      = null;
+		public $transaction_id = '';
 
 		public function __construct( $id = 1, $payment_method = '', $paid = false, $meta = array() ) {
 			$this->id             = $id;
@@ -117,6 +118,18 @@ if ( ! class_exists( 'WC_Order' ) ) {
 
 		public function get_total() {
 			return $this->total;
+		}
+
+		public function get_transaction_id() {
+			return $this->transaction_id;
+		}
+
+		public function get_order_number() {
+			return (string) $this->id;
+		}
+
+		public function get_edit_order_url() {
+			return 'https://shop.test/wp-admin/order/' . $this->id;
 		}
 
 		public function get_total_refunded() {
