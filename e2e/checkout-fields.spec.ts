@@ -324,7 +324,10 @@ test.describe("LinkNacional", () => {
 
 				const form = sameAddress ? "shipping" : "billing";
 
-				await expect(page.locator(`#${form} #billing_document`)).toBeVisible();
+				// Its document may stay in the shipping form after the billing one shows up.
+				await expect(
+					page.locator(sameAddress ? "#shipping #billing_document" : "#billing-number"),
+				).toBeVisible();
 				await fillBuyer(page);
 				await page.locator(`#${form}-number`).fill(TYPED.number);
 				await linkNacionalSync(page, [CPF.typed, TYPED.number]);
