@@ -195,7 +195,7 @@ class ConnectAjaxApi {
 			$message,
 			array_merge(
 				array( 'source' => 'pagbank_oauth' ),
-				$context
+				Api::mask_oauth_secrets( $context )
 			)
 		);
 	}
