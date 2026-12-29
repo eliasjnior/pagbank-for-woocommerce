@@ -574,7 +574,11 @@ class WebhookHandler {
 				}
 
 				InstallmentInterest::restore_paid( $order, $canonical_charge_id );
-				$order->payment_complete( $canonical_charge_id );
+
+				if ( ! self::complete_payment( $order, $canonical_charge_id ) ) {
+					return 'already-paid';
+				}
+
 				ChargeRefund::set_charge( $order, $canonical_charge_id );
 				$order->save_meta_data();
 
@@ -618,11 +622,72 @@ class WebhookHandler {
 	 * @param \WC_Order $order WC order.
 	 */
 	public static function is_unpaid( \WC_Order $order ): bool {
-		// The statuses that payment_complete() takes.
+		return self::can_be_completed( $order ) && ! ( $order->has_status( 'cancelled' ) && $order->get_date_paid() );
+	}
+
+	/**
+	 * Whether payment_complete() takes the status of the order.
+	 *
+	 * @param \WC_Order $order WC order.
+	 */
+	private static function can_be_completed( \WC_Order $order ): bool {
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook.
 		$statuses = apply_filters( 'woocommerce_valid_order_statuses_for_payment_complete', array( 'on-hold', 'pending', 'failed', 'cancelled' ), $order );
 
-		return $order->has_status( $statuses ) && ! ( $order->has_status( 'cancelled' ) && $order->get_date_paid() );
+		return $order->has_status( $statuses );
+	}
+
+	/**
+	 * Whether this charge already paid the order.
+	 *
+	 * Not for an order cancelled after the payment, which the charge pays again when a chargeback is reversed.
+	 *
+	 * @param \WC_Order $order     WC order.
+	 * @param string    $charge_id Charge id.
+	 */
+	public static function is_paid_by( \WC_Order $order, string $charge_id ): bool {
+		return ! self::can_be_completed( $order ) && (string) $order->get_transaction_id() === $charge_id;
+	}
+
+	/**
+	 * Complete the payment of an order, unless another request already completed it with this charge.
+	 *
+	 * The checkout and the webhook of the same charge may both get here, each with its own copy of the order, and
+	 * WooCommerce would repeat the notes, the e-mails and the hooks for a copy that still looks unpaid.
+	 *
+	 * @param \WC_Order $order     WC order.
+	 * @param string    $charge_id Charge id.
+	 * @return bool Whether this request completed the payment.
+	 */
+	public static function complete_payment( \WC_Order $order, string $charge_id ): bool {
+		global $wpdb;
+
+		$lock = null;
+
+		// Reading the order again is not enough: both requests may read it before either one saves it. WooCommerce saves
+		// the status before the e-mails, so a request that gives up waiting still finds the order paid.
+		if ( $wpdb instanceof \wpdb ) {
+			// Hashed because locks are shared by the whole database server and limited to 64 characters.
+			$lock = 'pagbank_complete_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . $order->get_id() );
+
+			$wpdb->query( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) );
+		}
+
+		try {
+			$fresh_order = Helpers::get_fresh_order( $order->get_id() );
+
+			if ( null !== $fresh_order && self::is_paid_by( $fresh_order, $charge_id ) ) {
+				return false;
+			}
+
+			$order->payment_complete( $charge_id );
+
+			return true;
+		} finally {
+			if ( null !== $lock ) {
+				$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+			}
+		}
 	}
 
 	/**

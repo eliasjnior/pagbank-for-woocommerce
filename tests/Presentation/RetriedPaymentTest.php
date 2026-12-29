@@ -15,6 +15,7 @@ use PagBank_WooCommerce\Gateways\GooglePayPaymentGateway;
 use PagBank_WooCommerce\Gateways\PayWithPagBankGateway;
 use PagBank_WooCommerce\Gateways\PixPaymentGateway;
 use PagBank_WooCommerce\Presentation\Api;
+use PagBank_WooCommerce\Presentation\PaymentToken;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
 use PHPUnit\Framework\TestCase;
 use WC_Order;
@@ -202,8 +203,9 @@ class RetriedPaymentTest extends TestCase {
 		$stale->total = 50.0;
 		$fresh        = clone $stale;
 
-		$GLOBALS['pagbank_test_orders'] = array( 7 => $stale );
-		$GLOBALS['pagbank_test_mails']  = array();
+		$GLOBALS['pagbank_test_orders']  = array( 7 => $stale );
+		$GLOBALS['pagbank_test_mails']   = array();
+		$GLOBALS['pagbank_test_actions'] = array();
 		$_POST                          = array(
 			'pagbank_google_pay-token'           => '{"a":1}',
 			'pagbank_apple_pay-token'            => '{"a":1}',
@@ -263,8 +265,15 @@ class RetriedPaymentTest extends TestCase {
 
 		$this->assertSame( 'success', $result['result'], $result['message'] ?? '' );
 		$this->assertCount( $reports, $GLOBALS['pagbank_test_mails'] );
-		$this->assertSame( $is_kept ? 'CHAR_0' : 'CHAR_2', $stale->get_meta( '_pagbank_charge_id' ) );
-		$this->assertSame( ! $is_kept, in_array( array( 'payment_complete', 'CHAR_2' ), $stale->calls, true ) );
+		$this->assertSame( $is_kept ? 'CHAR_0' : 'CHAR_2', $fresh->get_meta( '_pagbank_charge_id' ) );
+		// The copy read before the charge would undo what the webhook saved.
+		$this->assertSame( 'CHAR_0', $stale->get_meta( '_pagbank_charge_id' ) );
+		$this->assertSame( array(), $stale->calls );
+		$this->assertSame( '' === $paid_by ? array( array( 'payment_complete', 'CHAR_2' ) ) : array(), $fresh->calls );
+		$this->assertSame(
+			'' === $paid_by && CreditCardPaymentGateway::class === $gateway_class,
+			in_array( 'pagbank_order_completed', $GLOBALS['pagbank_test_actions'], true )
+		);
 	}
 
 	public function second_charge_provider(): iterable {
@@ -273,6 +282,7 @@ class RetriedPaymentTest extends TestCase {
 
 			yield "$name, not paid" => array( $gateway_class, '', 'PAID', false, 0 );
 			yield "$name, paid by its own webhook" => array( $gateway_class, 'CHAR_2', 'PAID', false, 0 );
+			yield "$name, left the review before the answer" => array( $gateway_class, 'CHAR_2', 'IN_ANALYSIS', false, 0 );
 			yield "$name, paid twice" => array( $gateway_class, 'CHAR_1', 'PAID', true, 1 );
 			yield "$name, second one under review" => array( $gateway_class, 'CHAR_1', 'IN_ANALYSIS', true, 0 );
 			yield "$name, second one declined" => array( $gateway_class, 'CHAR_1', 'DECLINED', true, 0 );
@@ -496,6 +506,63 @@ class RetriedPaymentTest extends TestCase {
 				'pending',
 			),
 		);
+	}
+
+	/**
+	 * The webhook of a renewal gets to the order before the answer to the charge.
+	 *
+	 * @testWith ["PAID", false]
+	 *           ["PAID", true]
+	 *           ["IN_ANALYSIS", true]
+	 *
+	 * @param string $status  Status of the charge in the answer.
+	 * @param bool   $is_paid Whether the webhook already completed the payment.
+	 */
+	public function test_a_renewal_is_completed_once( string $status, bool $is_paid ): void {
+		$stale        = new WC_Order( 7, 'pagbank_credit_card', false, array( '_pagbank_payment_token_id' => 3 ) );
+		$stale->total = 50.0;
+		$fresh        = clone $stale;
+		$charge       = array(
+			'id'             => 'CHAR_1',
+			'status'         => $status,
+			'amount'         => array( 'value' => 5000 ),
+			'payment_method' => array( 'card' => array( 'brand' => 'visa' ) ),
+		);
+
+		if ( $is_paid ) {
+			$fresh->status         = 'processing';
+			$fresh->paid           = true;
+			$fresh->transaction_id = 'CHAR_1';
+		}
+
+		$GLOBALS['pagbank_test_tokens'] = array( 3 => $this->createStub( PaymentToken::class ) );
+		$GLOBALS['pagbank_test_orders'] = array( 7 => $stale );
+
+		$gateway                    = ( new \ReflectionClass( CreditCardPaymentGateway::class ) )->newInstanceWithoutConstructor();
+		$gateway->environment       = 'sandbox';
+		$gateway->card_field_prefix = 'pagbank_credit_card';
+		$gateway->card_type         = 'CREDIT_CARD';
+		$api                        = new \ReflectionProperty( CreditCardPaymentGateway::class, 'api' );
+		$api->setAccessible( true );
+		$api->setValue(
+			$gateway,
+			new FakeSlowApi(
+				array(
+					'id'      => 'ORDE_1',
+					'charges' => array( $charge ),
+				),
+				static function () use ( $fresh ) {
+					$GLOBALS['pagbank_test_orders'][7] = $fresh;
+				}
+			)
+		);
+
+		$gateway->scheduled_subscription_payment( '50', $stale );
+		unset( $GLOBALS['pagbank_test_orders'], $GLOBALS['pagbank_test_tokens'] );
+
+		$this->assertSame( array(), $stale->calls );
+		$this->assertSame( $is_paid ? array() : array( array( 'payment_complete', 'CHAR_1' ) ), $fresh->calls );
+		$this->assertSame( 'CHAR_1', $fresh->get_meta( '_pagbank_charge_id' ) );
 	}
 
 	/**

@@ -22,6 +22,7 @@ use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\Wallets;
+use PagBank_WooCommerce\Presentation\WebhookHandler;
 use WC_Order;
 use WC_Payment_Gateway;
 use WP_Error;
@@ -211,16 +212,21 @@ class GooglePayPaymentGateway extends WC_Payment_Gateway {
 				);
 			}
 
+			// The webhook of this charge may have changed the order meanwhile.
+			$order = Helpers::get_fresh_order( $order->get_id() ) ?? $order;
+
 			// Add order details.
 			$this->save_order_meta_data( $order, $response, $data );
 
 			// Handle payment status.
 			switch ( $charge['status'] ) {
 				case 'PAID':
-					$order->payment_complete( $charge['id'] );
+					WebhookHandler::complete_payment( $order, $charge['id'] );
 					break;
 				case 'IN_ANALYSIS':
-					$order->update_status( 'on-hold', __( 'Payment under review by PagBank.', 'pagbank-for-woocommerce' ) );
+					if ( ! WebhookHandler::is_paid_by( $order, $charge['id'] ) ) {
+						$order->update_status( 'on-hold', __( 'Payment under review by PagBank.', 'pagbank-for-woocommerce' ) );
+					}
 					break;
 				case 'DECLINED':
 					OrderErrorAlerts::handle_declined_charge( $this->environment, $order, $charge );
