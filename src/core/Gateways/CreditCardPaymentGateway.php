@@ -1462,10 +1462,10 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			if ( $this->card_type === 'DEBIT_CARD' ) {
 				$installments = 1;
 			} else {
-				$installments_field = $this->card_field_prefix . '-installments';
-				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
-				$installments_post = isset( $_POST[ $installments_field ] ) ? (int) sanitize_text_field( wp_unslash( $_POST[ $installments_field ] ) ) : 1;
-				$installments      = $order_contains_subscription ? 1 : $installments_post;
+				$installments = Helpers::resolve_installments(
+					$this->installments_enabled && ! $order_contains_subscription,
+					$this->get_posted_field( $this->card_field_prefix . '-installments' )
+				);
 			}
 			$cvc_field = $this->card_field_prefix . '-card-cvc';
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.

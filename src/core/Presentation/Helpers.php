@@ -458,4 +458,15 @@ class Helpers {
 
 		return $allow_unauthenticated && ThreeDSAuthentication::AUTH_NOT_SUPPORTED === $threeds_status;
 	}
+
+	/**
+	 * Installments to charge.
+	 *
+	 * @param bool        $is_choice_allowed Whether the customer can choose installments for this order.
+	 * @param string|null $posted            Installments posted by the checkout.
+	 */
+	public static function resolve_installments( bool $is_choice_allowed, ?string $posted ): int {
+		// validate_fields() enforces the maximum, but lets an empty value or a zero pass when the cart is empty.
+		return $is_choice_allowed ? max( 1, (int) $posted ) : 1;
+	}
 }
