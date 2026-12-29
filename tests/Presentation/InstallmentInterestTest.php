@@ -322,4 +322,19 @@ class InstallmentInterestTest extends TestCase {
 
 		$this->addToAssertionCount( 1 );
 	}
+
+	/**
+	 * @dataProvider fee_name_provider
+	 *
+	 * @param array  $payment_method Payment method of the charge.
+	 * @param string $name           Expected name.
+	 */
+	public function test_the_fee_says_it_is_interest( array $payment_method, string $name ): void {
+		$this->assertSame( $name, InstallmentInterest::get_fee_name( array( 'payment_method' => $payment_method ) ) );
+	}
+
+	public function fee_name_provider(): iterable {
+		yield 'installments' => array( array( 'installments' => 12 ), 'Installment interest (12x)' );
+		yield 'unknown installments' => array( array(), 'Installment interest' );
+	}
 }

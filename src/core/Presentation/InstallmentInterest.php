@@ -76,6 +76,20 @@ class InstallmentInterest {
 	}
 
 	/**
+	 * Name of the fee, which the customer reads in the order and in the e-mails.
+	 *
+	 * @param array $charge PagBank charge.
+	 */
+	public static function get_fee_name( array $charge ): string {
+		$installments = (int) ( $charge['payment_method']['installments'] ?? 0 );
+
+		return $installments > 1
+			/* translators: %d: number of installments. */
+			? sprintf( __( 'Installment interest (%dx)', 'pagbank-for-woocommerce' ), $installments )
+			: __( 'Installment interest', 'pagbank-for-woocommerce' );
+	}
+
+	/**
 	 * Add to the order the interest of a charge, once.
 	 *
 	 * The checkout and the webhook of the same charge may both get here, each with its own copy of the order.

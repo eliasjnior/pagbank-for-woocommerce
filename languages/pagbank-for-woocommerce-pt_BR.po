@@ -402,7 +402,6 @@ msgid "Fill in your credit card details in the form below:"
 msgstr "Preencha os dados do seu cartão de crédito no formulário abaixo:"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/WebhookHandler.php
 #: dist/admin/gateway-settings.js
 msgid "Installment payments"
 msgstr "Parcelamento"
@@ -660,6 +659,10 @@ msgid "Unable to calculate the installments. Please try again."
 msgstr "Não foi possível calcular as parcelas. Tente novamente."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Please select the number of installments."
+msgstr "É necessário selecionar a quantidade de parcelas."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "The payment method does not support installments."
 msgstr "O método de pagamento não suporta parcelamento."
 
@@ -805,10 +808,6 @@ msgid "The payment token is invalid."
 msgstr "O token de pagamento é inválido."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "Please select the number of installments."
-msgstr "É necessário selecionar a quantidade de parcelas."
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "The number of installments is invalid."
 msgstr "A quantidade de parcelas é inválida."
 
@@ -819,14 +818,6 @@ msgstr "A autenticação 3DS é obrigatória para este cartão."
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "3DS authentication is not enabled."
 msgstr "A autenticação 3DS não está habilitada."
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "Error getting the installment plan."
-msgstr "Erro ao obter o plano de parcelamento."
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "The installment plan was not found."
-msgstr "O plano de parcelamento não foi encontrado."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "An error occurred during the payment. Please try again."
@@ -852,6 +843,14 @@ msgstr "O PagBank está analisando a transação."
 #, php-format
 msgid "<b>Charge:</b> %1$s<br><b>Installments:</b> %2$d<br><b>Card brand:</b> %3$s<br><b>Card last 4 digits:</b> %4$s<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">View payment on PagBank</a>"
 msgstr "<b>Cobrança:</b> %1$s<br><b>Parcelas:</b> %2$d<br><b>Bandeira do cartão:</b> %3$s<br><b>Últimos 4 dígitos do cartão:</b> %4$s<br><a href=\"%5$s\" target=\"_blank\" rel=\"noreferrer\">Visualizar pagamento no PagBank</a>"
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "Error getting the installment plan."
+msgstr "Erro ao obter o plano de parcelamento."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+msgid "The installment plan was not found."
+msgstr "O plano de parcelamento não foi encontrado."
 
 #. translators: %s: description of the 3DS outcome.
 #: src/core/Gateways/CreditCardPaymentGateway.php
@@ -2198,6 +2197,15 @@ msgstr "Configurações"
 #: dist/admin/general-settings.js
 msgid "General settings"
 msgstr "Configurações gerais"
+
+#: src/core/Presentation/InstallmentInterest.php
+#, php-format
+msgid "Installment interest (%dx)"
+msgstr "Juros do parcelamento (%dx)"
+
+#: src/core/Presentation/InstallmentInterest.php
+msgid "Installment interest"
+msgstr "Juros do parcelamento"
 
 #: src/core/Presentation/LegacyCheckoutFields.php
 #: dist/admin/general-settings.js

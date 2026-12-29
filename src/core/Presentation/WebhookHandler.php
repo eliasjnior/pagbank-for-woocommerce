@@ -763,7 +763,7 @@ class WebhookHandler {
 
 		$order->delete_meta_data( ThreeDSAuthentication::STATUS_META );
 
-		InstallmentInterest::replace( $order, $charge_id, __( 'Installment payments', 'pagbank-for-woocommerce' ), $interest );
+		InstallmentInterest::replace( $order, $charge_id, InstallmentInterest::get_fee_name( $charge ), $interest );
 		if ( '' !== $pagbank_order_id ) {
 			$order->update_meta_data( '_pagbank_order_id', $pagbank_order_id );
 		}
