@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import {
 	ADMIN_STATE,
@@ -8,6 +7,7 @@ import {
 	type CheckoutKind,
 	COMPANY_STATE,
 	CUSTOMER_STATE,
+	checkoutFields,
 	editAddress,
 	expectProviders,
 	mock,
@@ -53,9 +53,6 @@ async function fillExtras(page: Page, roles: string[]) {
 		}
 	}
 }
-
-const checkoutFields = (name: string) =>
-	execFileSync("./scripts/checkout-fields.sh", [name], { stdio: ["ignore", "pipe", "pipe"] });
 
 /** LinkNacional waits for a pause in the typing before it hands its fields to WooCommerce. */
 async function linkNacionalSync(page: Page, values: string[]) {

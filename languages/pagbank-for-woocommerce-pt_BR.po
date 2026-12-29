@@ -792,12 +792,8 @@ msgid "The cardholder is required."
 msgstr "O titular do cartão é obrigatório."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "The encrypted card could not be identified. Please contact support."
-msgstr "O cartão criptografado não foi identificado. Por favor, contate o suporte."
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "The card BIN could not be identified. Please contact support."
-msgstr "O bin do cartão não foi identificado. Por favor, contate o suporte."
+msgid "The card data did not reach the store. Wait for the page to finish loading, fill in the card again and try again."
+msgstr "Os dados do cartão não chegaram à loja. Espere a página terminar de carregar, preencha o cartão novamente e tente outra vez."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "Invalid card BIN. Please contact support."
@@ -2256,6 +2252,10 @@ msgstr "O PagBank não aceitou o nome do titular do cartão. Confira o nome e te
 #: src/core/Presentation/OrderErrorAlerts.php
 msgid "PagBank did not accept the name provided. Check the full name and try again."
 msgstr "O PagBank não aceitou o nome informado. Confira o nome completo e tente novamente."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank did not accept the address of this order. Contact the store to correct it."
+msgstr "O PagBank não aceitou o endereço deste pedido. Entre em contato com a loja para corrigi-lo."
 
 #: src/core/Presentation/OrderErrorAlerts.php
 msgid "PagBank did not accept the address provided. Check the postcode, number and neighborhood and try again."

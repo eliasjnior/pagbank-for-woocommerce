@@ -5,6 +5,7 @@ import {
 	Checkout,
 	COMPLETE_BILLING,
 	CUSTOMER_STATE,
+	checkoutFields,
 	createOrder,
 	expectOrderStatus,
 	forgetSavedCards,
@@ -111,8 +112,12 @@ test.describe("order created by the store", () => {
 		await screen.locator("button.save_order").first().click();
 		await screen.waitForURL(/action=edit/);
 		await screen.locator("select[name=wc_order_action]").selectOption("send_order_details");
+
+		// WordPress takes the message of the saved order off the URL, so there is no URL to wait for.
+		const saved = screen.waitForEvent("load");
+
 		await screen.locator("button.save_order").first().click();
-		await screen.waitForURL(/message=/);
+		await saved;
 
 		const link = await screen
 			.locator(".wc-order-status a[href*='order-pay']")
@@ -300,6 +305,37 @@ test.describe("order created by the store", () => {
 		await waitForOrder(page);
 		expect((await mockOrder(id)).customer.email).toBe("souza@example.com");
 	});
+
+	for (const [address, setup] of [
+		["delivery", "$o->set_shipping_address_1( 'Rua Outra' );"],
+		["foreign", "$o->set_billing_country( 'US' );"],
+	]) {
+		test(`sends the customer to the store when PagBank refuses a ${address} address`, async ({
+			page,
+		}) => {
+			const { url } = createOrder({ setup });
+
+			await mock("POST", "faults", {
+				status: 400,
+				body: {
+					error_messages: [
+						{
+							code: "40002",
+							description: "is invalid",
+							parameter_name: "shipping.address.postal_code",
+						},
+					],
+				},
+			});
+			await page.goto(url);
+			await payment(page).choose("pagbank_pix");
+			await payment(page).submit();
+			await expectError(page);
+			await expect(page.locator(ERROR)).toContainText(/Contact the store|com a loja/);
+			await payment(page).choose("pagbank_boleto");
+			await expect(page.locator(FIELDS)).toHaveCount(0);
+		});
+	}
 
 	test("does not ask a guest to confirm the e-mail typed on the page", async ({ page }) => {
 		// WooCommerce only asks after ten minutes.
@@ -539,6 +575,64 @@ test.describe("another try after a failure", () => {
 		}
 	});
 
+	for (const gateway of ["pagbank_pay_with_pagbank", "pagbank_checkout"]) {
+		test(`3DS refused, then paid with ${gateway}`, async ({ page }) => {
+			setGatewaySettings(CARD, {
+				threeds_enabled: "yes",
+				threeds_allow_unauthenticated: "no",
+			});
+
+			try {
+				const { id, url } = createOrder({ customer: true });
+
+				await page.goto(url);
+				await payWithCard(page, CARDS.notAuthenticated);
+				await expectError(page);
+				await expectOrderStatus(id, "failed");
+
+				await payment(page).choose(gateway);
+				await payment(page).submit();
+
+				if (gateway === "pagbank_checkout") {
+					await page.waitForURL(/\/pagamento\?code=CHEC_/);
+					await page.getByRole("button", { name: "Pay", exact: true }).click();
+					expect(await waitForOrder(page)).toBe(id);
+				} else {
+					expect(await waitForOrder(page)).toBe(id);
+					await mock("POST", `orders/${(await mockOrder(id)).id}/paid`);
+				}
+
+				await expectOrderStatus(id, "processing");
+				expect(php(`echo wc_get_order( ${id} )->get_payment_method();`)).toBe(gateway);
+				expect((await charges()).map(({ status }) => status).sort()).toEqual([
+					"CANCELED",
+					"PAID",
+				]);
+			} finally {
+				setGatewaySettings(CARD, { threeds_enabled: "no" });
+			}
+		});
+	}
+
+	test("submitted before the scripts of the page load", async ({ page }) => {
+		const { id, url } = createOrder({ customer: true });
+		const script = /\/legacy\/checkout-credit-card/;
+
+		// Never answered, as on a very slow connection.
+		await page.route(script, () => {});
+		await page.goto(url, { waitUntil: "commit" });
+		await page.locator(`#payment_method_${CARD}`).check();
+		await page.locator(`#${CARD}-card-holder`).fill("Ana Souza", { force: true });
+		await page.locator("#place_order").click({ noWaitAfter: true });
+		await expect(page.locator(ERROR)).toContainText(/finish loading|terminar de carregar/);
+		expect(await charges()).toEqual([]);
+
+		await page.unroute(script);
+		await page.goto(url);
+		await payWithCard(page, CARDS.approved);
+		expect(await waitForOrder(page)).toBe(id);
+	});
+
 	test("PagBank is down, then Pix pays after the card", async ({ page }) => {
 		const { id, url } = createOrder({ customer: true });
 
@@ -601,3 +695,64 @@ test.describe("another try after a failure", () => {
 		}
 	});
 });
+
+for (const plugin of ["linknacional", "brazilian-market"]) {
+	test.describe(`with ${plugin} active`, () => {
+		test.beforeAll(() => {
+			test.setTimeout(120_000);
+			checkoutFields(plugin);
+		});
+
+		test.afterAll(() => {
+			test.setTimeout(120_000);
+			checkoutFields("off");
+		});
+
+		test("asks for each field once, keeps them, and goes on after a refused challenge", async ({
+			page,
+		}) => {
+			test.setTimeout(90_000);
+
+			const { id, url } = createOrder({ billing: {} });
+			const values: Record<string, string> = {
+				first_name: "Ana",
+				last_name: "Souza",
+				email: "ana@example.com",
+				document: CPF,
+				cellphone: "11987654321",
+				postcode: "01310-100",
+				address_1: "Rua Augusta",
+				number: "10",
+				neighborhood: "Sé",
+				city: "São Paulo",
+				state: "SP",
+			};
+			let accept = false;
+
+			page.on("dialog", (dialog) => (accept ? dialog.accept() : dialog.dismiss()));
+			await page.goto(url);
+			await payment(page).choose(DEBIT);
+			await expect(
+				page.locator(
+					'form#order_review :is(input, select):is([name^="billing"], [name^="woo_better"]):visible',
+				),
+			).toHaveCount(Object.keys(values).length);
+			await fillFields(page, values);
+			await payment(page).fillCard(DEBIT, CARDS.challenge);
+			await payment(page).submit();
+			await expect(page.locator(ERROR).first()).toBeVisible();
+			await page.waitForLoadState();
+			expect((await charges()).filter(({ status }) => status === "PAID")).toEqual([]);
+
+			accept = true;
+			await payWithCard(page, CARDS.challenge, DEBIT);
+			expect(await waitForOrder(page)).toBe(id);
+			await expectOrderStatus(id, "processing");
+			expect((await mockOrder(id)).customer.tax_id).toBe(CPF);
+			expect(orderMeta(id, "_billing_cpf")).toBe("529.982.247-25");
+			expect(orderMeta(id, "_billing_number")).toBe("10");
+			expect(orderMeta(id, "_billing_neighborhood")).toBe("Sé");
+			expect(orderMeta(id, "_billing_cellphone").replace(/\D/g, "")).toContain("11987654321");
+		});
+	});
+}

@@ -89,4 +89,21 @@ class OrderPayFieldsTest extends TestCase {
 		$this->assertContains( 'number', $refused( 'shipping.address.number' ) );
 		$this->assertSame( array(), $refused( 'items[0].name', 'charges[0].payment_method.card.holder.name', '' ) );
 	}
+
+	/**
+	 * A refused delivery address does not ask for the billing one, which would not correct it.
+	 */
+	public function test_refused_address_the_page_cannot_correct(): void {
+		$missing = static function ( string $parameter, array $data ): array {
+			$order = new WC_Order( 1, '', false, $data + self::COMPLETE );
+
+			OrderPayFields::remember_refused_fields( $order, array( array( 'parameter_name' => $parameter ) ) );
+
+			return OrderPayFields::get_missing_fields( $order, true, true, false );
+		};
+
+		$this->assertSame( array(), $missing( 'shipping.address.postal_code', self::SHIPPING ) );
+		$this->assertContains( 'postcode', $missing( 'shipping.address.postal_code', array() ) );
+		$this->assertContains( 'postcode', $missing( 'charges[0].payment_method.boleto.holder.address.postal_code', self::SHIPPING ) );
+	}
 }

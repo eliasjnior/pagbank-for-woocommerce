@@ -1197,14 +1197,14 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_encrypted_card = isset( $_POST[ $this->card_field_prefix . '-encrypted-card' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-encrypted-card' ] );
 			if ( ! $has_encrypted_card ) {
-				wc_add_notice( __( 'The encrypted card could not be identified. Please contact support.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( 'The card data did not reach the store. Wait for the page to finish loading, fill in the card again and try again.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$has_card_bin = isset( $_POST[ $this->card_field_prefix . '-card-bin' ] ) && ! empty( $_POST[ $this->card_field_prefix . '-card-bin' ] );
 			if ( ! $has_card_bin ) {
-				wc_add_notice( __( 'The card BIN could not be identified. Please contact support.', 'pagbank-for-woocommerce' ), 'error' );
+				wc_add_notice( __( 'The card data did not reach the store. Wait for the page to finish loading, fill in the card again and try again.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
 
