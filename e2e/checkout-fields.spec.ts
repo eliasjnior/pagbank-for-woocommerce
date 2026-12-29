@@ -149,6 +149,13 @@ test.describe("LinkNacional", () => {
 		checkoutFields("linknacional");
 	});
 
+	test.afterAll(() => {
+		test.setTimeout(120_000);
+		checkoutFields("off");
+		// It can lose the state to restore when a request arrives while its phone mode changes.
+		php(`update_option( 'woocommerce_checkout_phone_field', 'optional' );`);
+	});
+
 	for (const [person, state, document, registrations] of [
 		["individual", CUSTOMER_STATE, CPF, ["rg"]],
 		["company", COMPANY_STATE, CNPJ, ["ie", "im"]],
