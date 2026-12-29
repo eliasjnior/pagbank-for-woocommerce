@@ -354,6 +354,85 @@ test.describe("order created by the store", () => {
 		});
 	}
 
+	test("sends the customer to the store when the delivery postcode is invalid", async ({
+		page,
+	}) => {
+		const { id, url } = createOrder({
+			setup: "$o->set_shipping_address_1( 'Rua Outra' ); $o->set_shipping_postcode( '0131' );",
+		});
+
+		await page.goto(url);
+		await payment(page).choose("pagbank_pix");
+		await expect(page.locator(FIELDS)).toHaveCount(0);
+		await payment(page).submit();
+		await expectError(page);
+		await expect(page.locator(ERROR)).toContainText(/Contact the store|com a loja/);
+		await expect(page.locator(FIELDS)).toHaveCount(0);
+		expect(php(`echo wc_get_order( ${id} )->get_billing_postcode();`)).toBe("01310-100");
+	});
+
+	test("asks for the company when PagBank refuses its name", async ({ page }) => {
+		const { id, url } = createOrder({
+			billing: { ...without("cpf"), cnpj: "11.222.333/0001-81" },
+			setup: "$o->set_billing_company( 'Acme' );",
+		});
+
+		await mock("POST", "faults", {
+			status: 400,
+			body: {
+				error_messages: [
+					{ code: "40002", description: "is invalid", parameter_name: "customer.name" },
+				],
+			},
+		});
+		await page.goto(url);
+		await payment(page).choose("pagbank_pix");
+		await payment(page).submit();
+		await expectError(page);
+		await expect(page.locator(`${FIELDS} .form-row:visible`)).toHaveCount(1);
+		await expect(field(page, "company")).toHaveValue("Acme");
+
+		// WooCommerce 9.9 goes back to the first method.
+		await payment(page).choose("pagbank_pix");
+		await field(page, "company").fill("Acme Ltda");
+		await payment(page).submit();
+		await waitForOrder(page);
+		expect((await mockOrder(id)).customer.name).toBe("Acme Ltda");
+	});
+
+	test("leaves the answer to PagBank when the theme does not show the fields", async ({
+		page,
+	}) => {
+		const { url } = createOrder({ billing: without("cpf") });
+
+		await page.route(/order-pay-fields/, (route) => route.abort());
+		await page.goto(url);
+		await payment(page).choose("pagbank_pix");
+		await page.locator(FIELDS).evaluate((element) => element.remove());
+		await payment(page).submit();
+		await expectError(page);
+		await expect(page.locator(ERROR)).toContainText(
+			/PagBank did not accept the CPF|PagBank não aceitou o CPF/,
+		);
+	});
+
+	test("takes the fields of a guest who confirmed the e-mail", async ({ page }) => {
+		const { id, url } = createOrder({
+			billing: without("cpf"),
+			setup: "$o->set_date_created( time() - DAY_IN_SECONDS );",
+		});
+
+		await page.goto(url);
+		await expect(page.locator(FIELDS)).toHaveCount(0);
+		await page.locator(".woocommerce-verify-email #email").fill(COMPLETE_BILLING.email);
+		await page.locator(".woocommerce-verify-email button[type=submit]").click();
+		await payment(page).choose("pagbank_pix");
+		await field(page, "document").fill(CPF);
+		await payment(page).submit();
+		await page.waitForURL(/order-received/);
+		expect((await mockOrder(id)).customer.tax_id).toBe(CPF);
+	});
+
 	test("does not ask a guest to confirm the e-mail typed on the page", async ({ page }) => {
 		// WooCommerce only asks after ten minutes.
 		const { id, url } = createOrder({

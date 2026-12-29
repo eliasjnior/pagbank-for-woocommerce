@@ -39,6 +39,19 @@ if ( ! function_exists( 'esc_html' ) ) {
 	}
 }
 
+if ( ! function_exists( 'is_email' ) ) {
+	// The rules of WordPress that filter_var() does not have.
+	function is_email( $email ) {
+		return strlen( $email ) >= 6 && preg_match( '/^[^@]+@([a-z0-9-]+\.)+[a-z0-9-]+$/i', $email ) ? $email : false;
+	}
+}
+
+if ( ! function_exists( 'is_user_logged_in' ) ) {
+	function is_user_logged_in() {
+		return false;
+	}
+}
+
 if ( ! function_exists( 'sanitize_text_field' ) ) {
 	function sanitize_text_field( $str ) {
 		return trim( (string) preg_replace( '/\s+/', ' ', strip_tags( (string) $str ) ) );
@@ -114,11 +127,19 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		}
 
 		public function __call( $name, $arguments ) {
-			if ( ! preg_match( '/^get(_(?:billing|shipping)_\w+)$/', $name, $matches ) ) {
+			if ( ! preg_match( '/^(get|set)(_(?:billing|shipping)_\w+)$/', $name, $matches ) ) {
 				throw new BadMethodCallException( $name );
 			}
 
-			return $this->meta[ $matches[1] ] ?? '';
+			if ( 'set' === $matches[1] ) {
+				if ( '_billing_email' === $matches[2] && ! is_email( $arguments[0] ) ) {
+					throw new InvalidArgumentException( 'Invalid billing email address' );
+				}
+
+				$this->meta[ $matches[2] ] = $arguments[0];
+			}
+
+			return $this->meta[ $matches[2] ] ?? '';
 		}
 
 		public function get_status() {
@@ -248,6 +269,10 @@ if ( ! class_exists( 'WC_Order' ) ) {
 
 		public function delete_meta_data( $key ) {
 			unset( $this->meta[ $key ] );
+		}
+
+		public function meta_exists( $key ) {
+			return isset( $this->meta[ $key ] );
 		}
 
 		public function save_meta_data() {
@@ -696,9 +721,25 @@ if ( ! class_exists( 'PagBank_Test_WooCommerce' ) ) {
 	class PagBank_Test_WooCommerce {
 
 		public $cart;
+		public $customer;
+		public $countries;
 
 		public function __construct() {
-			$this->cart = $GLOBALS['pagbank_test_cart'] ?? null;
+			$this->cart      = $GLOBALS['pagbank_test_cart'] ?? null;
+			$this->customer  = new WC_Order();
+			$this->countries = new class() {
+				public function get_address_fields() {
+					return array();
+				}
+			};
+		}
+
+		public function payment_gateways() {
+			return new class() {
+				public function get_available_payment_gateways() {
+					return $GLOBALS['pagbank_test_gateways'] ?? array();
+				}
+			};
 		}
 
 		public function is_store_api_request() {

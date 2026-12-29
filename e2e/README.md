@@ -85,6 +85,10 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | explains a wrong CPF and takes a CNPJ instead | The message, and the same field for both documents |
 | asks again for the e-mail PagBank refused | The field comes back although the order has an e-mail |
 | sends the customer to the store when PagBank refuses a delivery or foreign address | The page only edits a Brazilian billing address, so the message does not mention fields it does not show |
+| sends the customer to the store when the delivery postcode is invalid | No billing field is asked in its place, and the billing address stays as it was |
+| asks for the company when PagBank refuses its name | An order with a CNPJ, which goes to PagBank under the company name |
+| leaves the answer to PagBank when the theme does not show the fields | The page without our fields: the customer gets the error of PagBank, not one about fields that are not there |
+| takes the fields of a guest who confirmed the e-mail | An old order, on which WooCommerce asks for the e-mail before it shows the page |
 | does not ask a guest to confirm the e-mail typed on the page | An old order, on which WooCommerce asks who has another session to confirm the e-mail |
 | charges fees, discounts, shipping and items without a product | The total of the order |
 | card declined in another tab, with 3DS required, then paid with Pix or credit card on the hosted page | Checkout PagBank stays open while a card is declined on the order: the Pix completes it, and the card, which has no 3DS, leaves it unpaid with a note for the merchant |

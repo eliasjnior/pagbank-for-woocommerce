@@ -32,6 +32,11 @@ class OrderPayFields {
 	 */
 	private const REFUSED_META = '_pagbank_refused_fields';
 
+	/**
+	 * Hidden field that proves the page showed the fields of an order. Also the prefix of its nonce action.
+	 */
+	private const SHOWN_FIELD = 'pagbank_order_pay_fields';
+
 	private const NAME_FIELDS = array( 'first_name', 'last_name' );
 
 	/**
@@ -56,6 +61,7 @@ class OrderPayFields {
 		'number'       => 'pagbank/address-number',
 		'neighborhood' => 'pagbank/neighborhood',
 		'cellphone'    => 'pagbank/cellphone',
+		'company'      => 'pagbank/company',
 	);
 
 	/**
@@ -102,7 +108,7 @@ class OrderPayFields {
 		$missing = array();
 
 		if ( '' === ApiHelpers::get_order_customer_name( $order ) || array_intersect( self::NAME_FIELDS, $refused ) ) {
-			$missing = self::NAME_FIELDS;
+			$missing = '' !== ApiHelpers::get_order_company_name( $order ) ? array( 'company' ) : self::NAME_FIELDS;
 		}
 
 		if ( ! self::is_valid( 'email', $order->get_billing_email() ) || in_array( 'email', $refused, true ) ) {
@@ -125,9 +131,13 @@ class OrderPayFields {
 			$is_billing = $needs_billing_data || '' === $order->get_shipping_address_1();
 
 			foreach ( self::ADDRESS_FIELDS as $key => $field ) {
+				if ( 'neighborhood' === $field || ( ! $needs_billing_data && ! self::is_sent_from_billing( $order, $field ) ) ) {
+					continue;
+				}
+
 				$is_refused = $is_billing && in_array( $field, $refused, true );
 
-				if ( 'neighborhood' !== $field && ( $is_refused || ! self::is_valid( $field, (string) $address[ $key ] ) ) ) {
+				if ( $is_refused || ! self::is_valid( $field, (string) $address[ $key ] ) ) {
 					$fields[] = $field;
 				}
 			}
@@ -141,6 +151,16 @@ class OrderPayFields {
 		}
 
 		return $missing;
+	}
+
+	/**
+	 * Whether the delivery address sent to PagBank takes a field from the billing one, as ApiHelpers does when it is empty.
+	 *
+	 * @param WC_Order $order Order.
+	 * @param string   $field Field.
+	 */
+	private static function is_sent_from_billing( WC_Order $order, string $field ): bool {
+		return empty( self::get_stored_value( $order, '_shipping_' . $field ) );
 	}
 
 	/**
@@ -184,8 +204,11 @@ class OrderPayFields {
 			case 'first_name':
 			case 'last_name':
 				return '' !== ApiHelpers::sanitize_pagbank_name( $value );
+			case 'company':
+				return '' !== ApiHelpers::sanitize_pagbank_name( $value, true );
 			case 'email':
-				return false !== filter_var( trim( $value ), FILTER_VALIDATE_EMAIL );
+				// WooCommerce throws on what is_email() refuses, which is more than filter_var() does.
+				return false !== filter_var( trim( $value ), FILTER_VALIDATE_EMAIL ) && false !== is_email( trim( $value ) );
 			case 'document':
 				return Helpers::parse_cpf_or_cnpj( $value )['is_valid'];
 			case 'cellphone':
@@ -252,8 +275,14 @@ class OrderPayFields {
 	 * @param string   $parameter Lowercase name of the refused parameter.
 	 */
 	public static function can_correct_address( WC_Order $order, string $parameter ): bool {
-		return in_array( $order->get_billing_country(), array( '', 'BR' ), true )
-			&& ( str_contains( $parameter, 'holder.address' ) || '' === $order->get_shipping_address_1() );
+		if ( ! in_array( $order->get_billing_country(), array( '', 'BR' ), true ) ) {
+			return false;
+		}
+
+		$field = self::ADDRESS_FIELDS[ preg_replace( '/^.*\./', '', $parameter ) ] ?? 'address_1';
+
+		return str_contains( $parameter, 'holder.address' )
+			|| ( '' === $order->get_shipping_address_1() && self::is_sent_from_billing( $order, $field ) );
 	}
 
 	/**
@@ -312,6 +341,7 @@ class OrderPayFields {
 		);
 
 		echo '<div class="pagbank-order-pay-fields woocommerce-billing-fields">';
+		wp_nonce_field( self::SHOWN_FIELD . $order->get_id(), self::SHOWN_FIELD, false );
 		echo '<h3>' . esc_html__( 'Complete your details to pay', 'pagbank-for-woocommerce' ) . '</h3>';
 
 		foreach ( self::get_form_fields() as $field => $args ) {
@@ -345,7 +375,7 @@ class OrderPayFields {
 		$labels  += array( 'document' => __( 'CPF or CNPJ', 'pagbank-for-woocommerce' ) );
 		$fields   = array();
 
-		foreach ( array_merge( self::NAME_FIELDS, array( 'document', 'email', 'cellphone' ), array_values( self::ADDRESS_FIELDS ) ) as $field ) {
+		foreach ( array_merge( self::NAME_FIELDS, array( 'company', 'document', 'email', 'cellphone' ), array_values( self::ADDRESS_FIELDS ) ) as $field ) {
 			$source = $checkout[ 'billing_' . $field ] ?? array();
 
 			$fields[ $field ] = array(
@@ -446,10 +476,15 @@ class OrderPayFields {
 	 * Save what was typed on the order, before WooCommerce hands it to the gateway.
 	 *
 	 * Only the fields the chosen method lacks are read: whoever has the link cannot change the rest.
+	 * Without the proof that they were shown, PagBank judges the order as it is.
 	 *
 	 * @param WC_Order $order Order being paid.
 	 */
 	public function save( WC_Order $order ): void {
+		if ( ! self::can_fill_in( $order ) ) {
+			return;
+		}
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before the hook.
 		$gateway_id = isset( $_POST['payment_method'] ) ? sanitize_text_field( wp_unslash( $_POST['payment_method'] ) ) : '';
 		$fields     = self::get_missing_fields_by_gateway( $order )[ $gateway_id ] ?? array();
@@ -481,6 +516,20 @@ class OrderPayFields {
 	}
 
 	/**
+	 * Whether this visitor may fill in the order, and saw the fields.
+	 *
+	 * WooCommerce only prints the page after confirming the e-mail of a guest, so the nonce proves that too.
+	 * Asking WooCommerce again would refuse them: its older versions forget the confirmation after that request.
+	 *
+	 * @param WC_Order $order Order being paid.
+	 */
+	private static function can_fill_in( WC_Order $order ): bool {
+		$nonce = isset( $_POST[ self::SHOWN_FIELD ] ) ? sanitize_text_field( wp_unslash( $_POST[ self::SHOWN_FIELD ] ) ) : '';
+
+		return false !== wp_verify_nonce( $nonce, self::SHOWN_FIELD . $order->get_id() ) && current_user_can( 'pay_for_order', $order->get_id() );
+	}
+
+	/**
 	 * Set a valid value on the order.
 	 *
 	 * @param WC_Order $order Order.
@@ -504,6 +553,9 @@ class OrderPayFields {
 			case 'neighborhood':
 				self::set_meta( $order, $field, $value );
 				return;
+			case 'company':
+				self::update_blocks_copy( $order, $field, $value );
+				break;
 			case 'postcode':
 				$value = (string) preg_replace( '/^(\d{5})(\d{3})$/', '$1-$2', Helpers::filter_only_numbers( $value ) );
 				break;
@@ -531,7 +583,17 @@ class OrderPayFields {
 	 */
 	private static function set_meta( WC_Order $order, string $field, string $value ): void {
 		$order->update_meta_data( '_billing_' . $field, $value );
+		self::update_blocks_copy( $order, $field, $value );
+	}
 
+	/**
+	 * Update the copy of a field the Blocks checkout left on the order.
+	 *
+	 * @param WC_Order $order Order.
+	 * @param string   $field Field.
+	 * @param string   $value Value.
+	 */
+	private static function update_blocks_copy( WC_Order $order, string $field, string $value ): void {
 		$blocks_key = CheckoutBlocksFields::blocks_meta_key( 'billing', self::BLOCKS_FIELDS[ $field ] );
 
 		if ( $order->meta_exists( $blocks_key ) ) {

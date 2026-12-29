@@ -59,6 +59,10 @@ class OrderPayFieldsTest extends TestCase {
 			'only the shipping address'             => array( self::SHIPPING + $no_address, true, false, false, array() ),
 			'only the shipping address, for boleto' => array( self::SHIPPING + $no_address, true, true, false, self::ADDRESS ),
 			'address abroad'                        => array( array( '_billing_country' => 'US', '_billing_postcode' => '90210', '_billing_number' => '' ) + self::COMPLETE, true, true, false, array() ),
+			'e-mail only WordPress refuses'         => array( array( '_billing_email' => 'a@b.c' ) + self::COMPLETE, true, false, false, array( 'email' ) ),
+			// Editing the billing address would not change what PagBank gets.
+			'invalid delivery postcode'             => array( array( '_shipping_postcode' => '0131' ) + self::SHIPPING + self::COMPLETE, true, false, false, array() ),
+			'delivery address without postcode'     => array( array( '_shipping_postcode' => '', '_billing_postcode' => '0131' ) + self::SHIPPING + self::COMPLETE, true, false, false, array( 'postcode' ) ),
 			'refused e-mail'                        => array( array( '_pagbank_refused_fields' => array( 'email' ) ) + self::COMPLETE, true, true, true, array( 'email' ) ),
 		);
 	}
@@ -104,6 +108,109 @@ class OrderPayFieldsTest extends TestCase {
 
 		$this->assertSame( array(), $missing( 'shipping.address.postal_code', self::SHIPPING ) );
 		$this->assertContains( 'postcode', $missing( 'shipping.address.postal_code', array() ) );
+		$this->assertSame( array(), $missing( 'shipping.address.postal_code', array( '_shipping_postcode' => '01310-100' ) ) );
 		$this->assertContains( 'postcode', $missing( 'charges[0].payment_method.boleto.holder.address.postal_code', self::SHIPPING ) );
+	}
+
+	/**
+	 * A refused name brings back the one that was sent: the company, when it is the one that buys.
+	 */
+	public function test_refused_company_name(): void {
+		$missing = static function ( array $data ): array {
+			$order = new WC_Order( 1, '', false, $data + self::COMPLETE );
+
+			OrderPayFields::remember_refused_fields( $order, array( array( 'parameter_name' => 'customer.name' ) ) );
+
+			return OrderPayFields::get_missing_fields( $order, false, false, false );
+		};
+		$cnpj    = array( '_billing_persontype' => '2', '_billing_cnpj' => '11.222.333/0001-81' );
+
+		$this->assertSame( array( 'company' ), $missing( $cnpj + array( '_billing_company' => '3M' ) ) );
+		$this->assertSame( array( 'first_name', 'last_name' ), $missing( $cnpj ) );
+		$this->assertSame( array( 'first_name', 'last_name' ), $missing( array( '_billing_company' => 'Acme' ) ) );
+	}
+
+	/**
+	 * Submit the page to pay with Pix.
+	 *
+	 * @param WC_Order $order  Order.
+	 * @param array    $posted What was typed.
+	 * @param array    $access Whether the nonce and the capability are the right ones.
+	 */
+	private function pay( WC_Order $order, array $posted, array $access = array() ): void {
+		$GLOBALS['pagbank_test_gateways'] = array( 'pagbank_pix' => new stdClass() );
+		$GLOBALS['pagbank_test_notices']  = array();
+		$GLOBALS['pagbank_test_dokan']    = $access;
+		$_POST                            = array( 'payment_method' => 'pagbank_pix' ) + $posted;
+
+		( new OrderPayFields() )->save( $order );
+	}
+
+	/**
+	 * Leave nothing for the other tests.
+	 */
+	protected function tearDown(): void {
+		$_POST = array();
+		unset( $GLOBALS['pagbank_test_gateways'], $GLOBALS['pagbank_test_notices'], $GLOBALS['pagbank_test_dokan'] );
+	}
+
+	/**
+	 * The e-mails WooCommerce refuses with an exception get a message instead.
+	 */
+	public function test_saves_only_the_emails_woocommerce_takes(): void {
+		foreach ( array( 'a@b.c', 'joao@[127.0.0.1]' ) as $email ) {
+			$order = new WC_Order( 1, '', false, array( '_billing_email' => '' ) + self::COMPLETE );
+
+			$this->pay( $order, array( 'billing_email' => $email ) );
+			$this->assertSame( '', $order->get_billing_email() );
+			$this->assertCount( 1, $GLOBALS['pagbank_test_notices'] );
+		}
+
+		$this->pay( $order, array( 'billing_email' => 'ana@example.com' ) );
+		$this->assertSame( 'ana@example.com', $order->get_billing_email() );
+		$this->assertSame( array(), $GLOBALS['pagbank_test_notices'] );
+	}
+
+	/**
+	 * The company typed replaces the one of the order and its copy from the Blocks checkout.
+	 */
+	public function test_saves_the_company(): void {
+		$order = new WC_Order(
+			1,
+			'',
+			false,
+			array(
+				'_billing_persontype'         => '2',
+				'_billing_cnpj'               => '11.222.333/0001-81',
+				'_billing_company'            => 'Acme',
+				'_wc_billing/pagbank/company' => 'Acme',
+				'_pagbank_refused_fields'     => array( 'first_name', 'last_name' ),
+			) + self::COMPLETE
+		);
+
+		$this->pay( $order, array( 'billing_company' => 'Acme Ltda' ) );
+		$this->assertSame( 'Acme Ltda', $order->get_billing_company() );
+		$this->assertSame( 'Acme Ltda', $order->get_meta( '_wc_billing/pagbank/company' ) );
+		$this->assertSame( 'Ana Souza', $order->get_formatted_billing_full_name() );
+		$this->assertSame( '', $order->get_meta( '_pagbank_refused_fields' ) );
+	}
+
+	/**
+	 * Without the nonce of the page, or the right to pay the order, nothing is saved nor blocked.
+	 */
+	public function test_ignores_who_did_not_see_the_fields(): void {
+		foreach ( array( array( 'nonce_valid' => false ), array( 'can_manage' => false ) ) as $access ) {
+			foreach ( array( '529.982.247-25', '' ) as $document ) {
+				$order = new WC_Order( 1, '', false, array( '_billing_cpf' => '' ) + self::COMPLETE );
+
+				$this->pay( $order, array( 'billing_document' => $document ), $access );
+				$this->assertSame( '', $order->get_meta( '_billing_cpf' ) );
+				$this->assertSame( array(), $GLOBALS['pagbank_test_notices'] );
+				$this->assertSame( 0, $order->saved );
+			}
+		}
+
+		$this->pay( $order, array( 'billing_document' => '' ) );
+		$this->assertCount( 1, $GLOBALS['pagbank_test_notices'] );
 	}
 }
