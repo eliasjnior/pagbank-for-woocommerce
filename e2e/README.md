@@ -37,6 +37,7 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | checkout charges nothing when PagBank cannot calculate | The error of the installment calculation reaches the customer and no order is created, on both checkouts |
 | checkout ignores installments the store does not offer | A tampered request asking for 12 installments with them turned off, on both checkouts: the charge has one |
 | a declined review takes its interest off the order | The payment page shows the total without interest, and paying again adds a single fee |
+| an order moved out of review by hand gets its interest back when paid | The payment page shows the total without interest, another card is declined, and the approval of the first charge completes the order with the amount it charged |
 | pays again with a saved card | A card saved in one order pays the next one |
 | checkout sends the CNPJ and the name of the company | On both checkouts: the customer and the boleto holder of the order, and the 3DS authentication of a debit card. The addresses show the city and the state on one line, and the order screen shows the company |
 

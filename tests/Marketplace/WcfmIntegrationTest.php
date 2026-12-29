@@ -242,6 +242,34 @@ class WcfmIntegrationTest extends TestCase {
 		$this->assertNotSame( '', $order->get_meta( MarketplaceIntegration::PAYOUTS_RECORDED_META ) );
 	}
 
+	public function test_a_new_charge_books_the_rows_wcfm_wrote_again(): void {
+		$order                = $this->paid_split_order( 19, $this->payouts( 1000 ) );
+		$this->wcfm->rows[19] = array( 7 => array( $this->row( 1, '10.00' ) ) );
+		$this->wcfm->maybe_record_vendor_payouts( 19 );
+
+		// WCFM deletes the rows of a failed order and writes pending ones when it is saved again.
+		$this->wcfm->rows[19] = array( 7 => array( $this->row( 2, '10.00' ) ) );
+		$this->wcfm->reopen_vendor_payouts( $order );
+		$this->wcfm->maybe_record_vendor_payouts( 19 );
+		$this->wcfm->maybe_record_vendor_payouts( 19 );
+
+		$this->assertSame( array( 7 => 102 ), $order->get_meta( WcfmIntegration::WITHDRAWALS_META ) );
+		$this->assertCount( 10, $this->wcfm->wcfm->wcfmmp_withdraw->calls );
+	}
+
+	public function test_a_new_charge_leaves_the_rows_wcfm_kept_settled(): void {
+		$order                = $this->paid_split_order( 19, $this->payouts( 1000 ) );
+		$this->wcfm->rows[19] = array( 7 => array( $this->row( 1, '10.00' ) ) );
+		$this->wcfm->maybe_record_vendor_payouts( 19 );
+
+		// A cancelled order keeps its rows, and reopening it restores them as they were.
+		$this->wcfm->rows[19] = array( 7 => array( $this->row( 1, '10.00', 'completed' ) ) );
+		$this->wcfm->reopen_vendor_payouts( $order );
+		$this->wcfm->maybe_record_vendor_payouts( 19 );
+
+		$this->assertCount( 5, $this->wcfm->wcfm->wcfmmp_withdraw->calls );
+	}
+
 	public function test_payout_waits_for_the_commission_rows(): void {
 		$order = $this->paid_split_order( 13, $this->payouts( 1000 ) );
 

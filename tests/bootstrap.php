@@ -152,6 +152,10 @@ if ( ! class_exists( 'WC_Order' ) ) {
 			}
 		}
 
+		public function add_item( $item ) {
+			$this->items['fee'][ 'new:fee_lines' . count( $this->items['fee'] ?? array() ) ] = $item;
+		}
+
 		public function calculate_totals( $and_taxes = true ) {
 			$this->calls[] = array( 'calculate_totals', $and_taxes );
 			$this->total   = 0.0;
@@ -334,11 +338,16 @@ if ( ! class_exists( 'PagBank_Test_Order_Item' ) ) {
 		public $product_id;
 		public $meta;
 		public $total;
+		public $name = '';
 
 		public function __construct( $product_id = 0, $meta = array(), $total = 0.0 ) {
 			$this->product_id = $product_id;
 			$this->meta       = $meta;
 			$this->total      = $total;
+		}
+
+		public function get_name() {
+			return $this->name;
 		}
 
 		public function get_total() {
@@ -351,6 +360,36 @@ if ( ! class_exists( 'PagBank_Test_Order_Item' ) ) {
 
 		public function get_meta( $key, $single = true ) {
 			return $this->meta[ $key ] ?? '';
+		}
+	}
+}
+
+if ( ! class_exists( 'WC_Order_Item_Fee' ) ) {
+	/**
+	 * Stand-in for a fee of an order.
+	 */
+	class WC_Order_Item_Fee extends PagBank_Test_Order_Item {
+
+		public $tax_status = 'taxable';
+
+		public function set_name( $name ) {
+			$this->name = $name;
+		}
+
+		public function set_amount( $amount ) {}
+
+		public function set_tax_class( $tax_class ) {}
+
+		public function set_tax_status( $tax_status ) {
+			$this->tax_status = $tax_status;
+		}
+
+		public function set_total( $total ) {
+			$this->total = (float) $total;
+		}
+
+		public function add_meta_data( $key, $value, $unique = false ) {
+			$this->meta[ $key ] = $value;
 		}
 	}
 }
@@ -386,6 +425,51 @@ if ( ! function_exists( 'wp_parse_url' ) ) {
 if ( ! function_exists( 'esc_html__' ) ) {
 	function esc_html__( $text, $domain = 'default' ) {
 		return $text;
+	}
+}
+
+if ( ! function_exists( 'esc_html_e' ) ) {
+	function esc_html_e( $text, $domain = 'default' ) {
+		echo esc_html( $text );
+	}
+}
+
+if ( ! function_exists( 'esc_attr_e' ) ) {
+	function esc_attr_e( $text, $domain = 'default' ) {
+		echo esc_html( $text );
+	}
+}
+
+if ( ! function_exists( 'esc_url' ) ) {
+	function esc_url( $url ) {
+		return esc_html( $url );
+	}
+}
+
+if ( ! function_exists( 'esc_url_raw' ) ) {
+	function esc_url_raw( $url ) {
+		return (string) $url;
+	}
+}
+
+if ( ! function_exists( 'wc_strtoupper' ) ) {
+	function wc_strtoupper( $text ) {
+		return mb_strtoupper( (string) $text );
+	}
+}
+
+if ( ! function_exists( 'wp_date' ) ) {
+	function wp_date( $format, $timestamp = null, $timezone = null ) {
+		$timezone = $timezone ?? new DateTimeZone( get_option( 'timezone_string', 'UTC' ) );
+
+		return ( new DateTimeImmutable( '@' . ( $timestamp ?? time() ) ) )->setTimezone( $timezone )->format( $format );
+	}
+}
+
+if ( ! function_exists( 'date_i18n' ) ) {
+	// Like WordPress, takes the timestamp as already shifted to the site's timezone.
+	function date_i18n( $format, $timestamp_with_offset = false, $gmt = false ) {
+		return gmdate( $format, $timestamp_with_offset );
 	}
 }
 
