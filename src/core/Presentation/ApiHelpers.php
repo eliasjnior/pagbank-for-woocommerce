@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Exception;
 use PagBank_WooCommerce\Gateways\BoletoPaymentGateway;
 use PagBank_WooCommerce\Gateways\CheckoutPaymentGateway;
@@ -843,6 +845,22 @@ class ApiHelpers {
 	}
 
 	/**
+	 * Get the due date of a boleto, counted in calendar days from its issue.
+	 *
+	 * PagBank reads the date in Brazil's time, whatever the timezone of the site, which
+	 * WordPress leaves in UTC until the merchant changes it.
+	 *
+	 * @param int $days Days until due.
+	 * @param int $now  Issue moment as a Unix timestamp.
+	 */
+	public static function get_boleto_due_date( int $days, int $now ): string {
+		return ( new DateTimeImmutable( '@' . $now ) )
+			->setTimezone( new DateTimeZone( 'America/Sao_Paulo' ) )
+			->modify( sprintf( '%+d days', $days ) )
+			->format( 'Y-m-d' );
+	}
+
+	/**
 	 * Get Boleto payment api data.
 	 *
 	 * @param BoletoPaymentGateway $gateway Gateway.
@@ -868,7 +886,7 @@ class ApiHelpers {
 					'payment_method' => array(
 						'type'   => 'BOLETO',
 						'boleto' => array(
-							'due_date'          => gmdate( 'Y-m-d', time() + (int) $expiration_in_days * DAY_IN_SECONDS ),
+							'due_date'          => self::get_boleto_due_date( $expiration_in_days, time() ),
 							'instruction_lines' => array(
 								// translators: %s: blog name.
 								'line_1' => self::sanitize_pagbank_item_name( sprintf( __( 'Payment to %s', 'pagbank-for-woocommerce' ), get_bloginfo( 'name' ) ), 75 ),

@@ -7,6 +7,7 @@
  * online refunds fail.
  */
 
+use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 
 if ( 'development' !== wp_get_environment_type() ) {
@@ -36,7 +37,7 @@ $pix           = array(
 	'_pagbank_pix_qr_code'         => $image,
 );
 $boleto        = array(
-	'_pagbank_boleto_expiration_date' => gmdate( 'Y-m-d', time() + 3 * DAY_IN_SECONDS ),
+	'_pagbank_boleto_expiration_date' => ApiHelpers::get_boleto_due_date( 3, time() ),
 	'_pagbank_boleto_barcode'         => '03399853012970000024227020901016278150000015000',
 	'_pagbank_boleto_link_pdf'        => $image,
 	'_pagbank_boleto_link_png'        => $image,
@@ -59,7 +60,7 @@ $scenarios = array(
 		),
 	),
 	'debit-paid'              => array( 'Debit card paid', 'pagbank_debit_card', 'processing', array( '_pagbank_debit_card_brand' => 'visa' ) ),
-	'boleto-expired'          => array( 'Boleto expired', 'pagbank_boleto', 'cancelled', array( '_pagbank_boleto_expiration_date' => gmdate( 'Y-m-d', time() - DAY_IN_SECONDS ) ) + $boleto ),
+	'boleto-expired'          => array( 'Boleto expired', 'pagbank_boleto', 'cancelled', array( '_pagbank_boleto_expiration_date' => ApiHelpers::get_boleto_due_date( -1, time() ) ) + $boleto ),
 	'boleto-paid'             => array( 'Boleto paid', 'pagbank_boleto', 'completed', $boleto ),
 	'boleto-hold'             => array( 'Boleto awaiting payment', 'pagbank_boleto', 'on-hold', $boleto ),
 	'pix-expired'             => array( 'Pix expired', 'pagbank_pix', 'cancelled', array( '_pagbank_pix_expiration_date' => $yesterday ) + $pix ),
