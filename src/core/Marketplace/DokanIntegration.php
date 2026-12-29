@@ -214,21 +214,21 @@ class DokanIntegration extends MarketplaceIntegration {
 		$ledger = $this->read_ledger( $order );
 		$booked = array_filter( $ledger['vendors'], static fn( array $row ): bool => (int) $row['returned'] < (int) $row['amount'] );
 
-		if ( empty( $booked ) ) {
-			$order->delete_meta_data( self::LEDGER_META );
-
-			return true;
-		}
-
-		if ( $ledger['refunded'] < $ledger['charge'] ) {
+		if ( ! empty( $booked ) && $ledger['refunded'] < $ledger['charge'] ) {
 			return false;
 		}
 
 		// Without `charge`, read_ledger() takes the total of the new charge.
 		$order->update_meta_data(
 			self::LEDGER_META,
-			array( 'vendors' => array_map( static fn( array $row ): array => array( 'previous_charge' => true ) + $row, $booked ) )
+			array(
+				'refunded_before' => SplitPayment::to_cents( (float) $order->get_total_refunded() ),
+				'vendors'         => array_map( static fn( array $row ): array => array( 'previous_charge' => true ) + $row, $booked ),
+			)
 		);
+
+		// It would cap the refunds of the new charge.
+		$order->delete_meta_data( '_pagbank_refunded_amount' );
 
 		return true;
 	}
@@ -326,9 +326,9 @@ class DokanIntegration extends MarketplaceIntegration {
 	 * @param int      $requested_cents Refund in progress, which WooCommerce already counts as refunded.
 	 */
 	private function get_refundable_interest( WC_Order $order, int $requested_cents ): int {
-		$interest = InstallmentInterest::get_total( $order, (string) $order->get_meta( '_pagbank_charge_id' ) );
-		$refunded = max( 0, SplitPayment::to_cents( (float) $order->get_total_refunded() ) - $requested_cents );
 		$ledger   = $this->read_ledger( $order );
+		$interest = InstallmentInterest::get_total( $order );
+		$refunded = max( 0, SplitPayment::to_cents( (float) $order->get_total_refunded() ) - $requested_cents - $ledger['refunded_before'] );
 
 		return max( 0, min( SplitPayment::to_cents( $interest ) - $refunded, $ledger['charge'] - $ledger['refunded'] ) );
 	}
@@ -968,16 +968,18 @@ class DokanIntegration extends MarketplaceIntegration {
 	 *
 	 * @param WC_Order $order Paid order.
 	 *
-	 * @return array{charge: int, refunded: int, vendors: array}
+	 * @return array{charge: int, refunded: int, refunded_before: int, vendors: array}
 	 */
 	private function read_ledger( WC_Order $order ): array {
 		$ledger = $order->get_meta( self::LEDGER_META );
 		$ledger = is_array( $ledger ) ? $ledger : array();
 
 		return array(
-			'charge'   => (int) ( $ledger['charge'] ?? SplitPayment::to_cents( (float) $order->get_total() ) ),
-			'refunded' => (int) ( $ledger['refunded'] ?? 0 ),
-			'vendors'  => is_array( $ledger['vendors'] ?? null ) ? $ledger['vendors'] : array(),
+			'charge'          => (int) ( $ledger['charge'] ?? SplitPayment::to_cents( (float) $order->get_total() ) ),
+			'refunded'        => (int) ( $ledger['refunded'] ?? 0 ),
+			// What WooCommerce refunded on this order before the current charge.
+			'refunded_before' => (int) ( $ledger['refunded_before'] ?? 0 ),
+			'vendors'         => is_array( $ledger['vendors'] ?? null ) ? $ledger['vendors'] : array(),
 		);
 	}
 

@@ -24,12 +24,13 @@ class InstallmentInterest {
 	public const CHARGE_ID_META = '_pagbank_interest_charge_id';
 
 	/**
-	 * Interest the customer pays for a charge of the order.
+	 * Interest in the total of the order.
 	 *
-	 * @param WC_Order $order     Order.
-	 * @param string   $charge_id Charge ID.
+	 * An order charged again keeps the interest of the earlier charge, and the new one includes it.
+	 *
+	 * @param WC_Order $order Order.
 	 */
-	public static function get_total( WC_Order $order, string $charge_id ): float {
+	public static function get_total( WC_Order $order ): float {
 		$total = 0.0;
 
 		/**
@@ -38,7 +39,7 @@ class InstallmentInterest {
 		 * @var \WC_Order_Item_Fee $fee
 		 */
 		foreach ( $order->get_items( 'fee' ) as $fee ) {
-			if ( '' !== $charge_id && $fee->get_meta( self::CHARGE_ID_META ) === $charge_id ) {
+			if ( $fee->get_meta( self::CHARGE_ID_META ) ) {
 				$total += (float) $fee->get_total();
 			}
 		}

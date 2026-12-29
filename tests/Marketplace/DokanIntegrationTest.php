@@ -415,12 +415,48 @@ class DokanIntegrationTest extends TestCase {
 		$this->assertInstanceOf( WP_Error::class, $this->request_refund( $parent, 0.01 ) );
 	}
 
-	public function test_the_interest_of_another_charge_cannot_be_refunded(): void {
+	public function test_the_interest_of_an_order_charged_again_is_the_one_of_both_charges(): void {
 		$parent = $this->paid_multi_vendor_order_with_interest();
 
-		$parent->meta['_pagbank_charge_id'] = 'CHAR_2';
+		$this->assertTrue( $this->request_refund( $parent, 4.0 ) );
+		$this->dokan->adjust_payouts_for_refund( new PagBank_Test_Dokan_Refund( 10, '4.00' ), true );
+		$parent->update_meta_data( '_pagbank_refunded_amount', 11000 );
 
+		$this->dokan->handle_charge_cancelled( $parent );
 		$this->assertInstanceOf( WP_Error::class, $this->request_refund( $parent, 1.0 ) );
+
+		// The second charge was made for the whole total, first interest included, plus its own.
+		$parent->total          = 121.0;
+		$parent->items['fee'][] = new PagBank_Test_Order_Item( 0, array( InstallmentInterest::CHARGE_ID_META => 'CHAR_2' ), 11.0 );
+		$parent->update_meta_data( '_pagbank_charge_id', 'CHAR_2' );
+		$this->pay_again( $parent, array( 7 => 4500, 9 => 3000 ) );
+
+		$this->assertSame( '', $parent->get_meta( '_pagbank_refunded_amount' ), 'the refunds of the first charge do not cap the ones of the second' );
+		$this->assertInstanceOf( WP_Error::class, $this->request_refund( $parent, 21.01 ) );
+		$this->assertTrue( $this->request_refund( $parent, 21.0 ) );
+
+		$this->dokan->adjust_payouts_for_refund( new PagBank_Test_Dokan_Refund( 10, '21.00' ), true );
+
+		// 21/121 of each payout of the second charge; the first ones were already replaced.
+		$this->assertSame( array( '0.00', '0.00', '37.20', '24.80' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+		$this->assertInstanceOf( WP_Error::class, $this->request_refund( $parent, 0.01 ) );
+	}
+
+	public function test_refunds_of_a_fully_returned_charge_do_not_use_up_the_interest_of_the_next(): void {
+		$parent = $this->paid_multi_vendor_order_with_interest();
+
+		$this->assertTrue( $this->request_refund( $parent, 10.0 ) );
+		$this->dokan->adjust_payouts_for_refund( new PagBank_Test_Dokan_Refund( 10, '10.00' ), true );
+
+		foreach ( $GLOBALS['pagbank_test_dokan']['children'][10] as $child ) {
+			$child->status = 'cancelled';
+		}
+
+		$this->dokan->handle_charge_cancelled( $parent );
+		$this->announce_new_charge( $parent, array( 7 => 4500 ) );
+
+		$this->assertTrue( $this->request_refund( $parent, 10.0 ) );
+		$this->assertInstanceOf( WP_Error::class, $this->request_refund( $parent, 0.01 ) );
 	}
 
 	public function test_the_interest_cannot_be_refunded_once_pagbank_returned_the_charge(): void {
