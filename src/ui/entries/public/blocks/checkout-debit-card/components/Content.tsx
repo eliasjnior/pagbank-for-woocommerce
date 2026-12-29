@@ -22,7 +22,11 @@ import {
 	type ThreeDSAuthenticateParams,
 	use3DS,
 } from "../../shared";
-import { getThreeDSCustomerName, getThreeDSPhone } from "../../shared/threeds-customer";
+import {
+	getThreeDSAddressNumber,
+	getThreeDSCustomerName,
+	getThreeDSPhone,
+} from "../../shared/threeds-customer";
 import { settings } from "../settings";
 
 interface ContentProps {
@@ -220,7 +224,7 @@ export const Content = ({
 					installments: 1, // Debit cards always use 1 installment
 					billingAddress: {
 						street: currentBilling.billingData.address_1,
-						number: currentBilling.billingData["pagbank/address-number"],
+						number: getThreeDSAddressNumber(currentBilling.billingData),
 						regionCode: currentBilling.billingData.state,
 						country: "BRA",
 						city: currentBilling.billingData.city,
