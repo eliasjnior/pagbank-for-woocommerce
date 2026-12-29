@@ -66,10 +66,7 @@ export const authenticatePayment = async ({
 		card,
 		amount: {
 			// The plan amount carries the interest that will be charged.
-			value:
-				(settings.transfer_of_interest_enabled && plan?.amount) ||
-				cartTotal.value ||
-				CARD_CHECK_AMOUNT,
+			value: plan?.amount || cartTotal.value || CARD_CHECK_AMOUNT,
 			currency: currency.code,
 		},
 		installments: Number.parseInt(installments, 10),
