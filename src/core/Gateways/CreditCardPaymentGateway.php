@@ -779,7 +779,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	public function is_paying_subscription(): bool {
 		return ! $this->is_adding_card()
-			&& ( $this->cart_contains_subscription() || $this->cart_contains_failed_renewal() || $this->is_changing_subscription_card() );
+			&& ( $this->is_changing_subscription_card() || $this->is_charging_subscription() );
 	}
 
 	/**
