@@ -80,6 +80,7 @@ final class ApplePayBlocksSupport extends AbstractPaymentMethodType {
 				'react-jsx-runtime',
 				'wc-blocks-registry',
 				'wc-settings',
+				'wp-data',
 				'wp-html-entities',
 				'wp-element',
 				'apple-pay-sdk',

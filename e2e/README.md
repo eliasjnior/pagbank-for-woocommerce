@@ -30,12 +30,12 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 
 ### Total right before paying (`cart-total.spec.ts`)
 
-On the Blocks checkout, a coupon applied as the last thing before paying. WooCommerce hands payment methods the total of the previous render.
+On the Blocks checkout, a coupon applied as the last thing before paying. WooCommerce hands payment methods the total of the previous render, which only the submission of the checkout refreshes.
 
 | Test | What it checks |
 | --- | --- |
 | credit card / debit card authenticates the total with the coupon | The amount of the 3DS authentication, without installments |
-| Google Pay / Apple Pay asks for the total with the coupon | The amount on the payment sheet. Apple's must open directly in the click. Both wallets are imitated in the browser, and nothing is charged |
+| Google Pay / Apple Pay asks for the total with the coupon | The amount on the payment sheet, as soon as the page shows the new total and later. Apple's must open directly in the click. Both wallets are imitated in the browser, and nothing is charged |
 
 ### Orders (`orders.spec.ts`)
 
