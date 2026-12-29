@@ -295,12 +295,13 @@ test.describe("LinkNacional", () => {
 		});
 
 		test.describe("phone", () => {
+			// The ones scripts/checkout-fields.sh sets, so the other specs find them again.
 			const PHONE_DEFAULTS = {
 				phone_mode: "phone_and_cellphone",
 				enable_cellphone_field: "no",
 				contact_field_position: "no",
 				show_phone_country_code: "no",
-				apply_phone_mask: "yes",
+				apply_phone_mask: "no",
 				enable_cellphone_shim: "no",
 			};
 			const setPhoneFields = (options: Partial<typeof PHONE_DEFAULTS> = {}) =>
@@ -351,7 +352,7 @@ test.describe("LinkNacional", () => {
 				test(`${gateway} authenticates the shipping phone when it is also the billing one`, async ({
 					page,
 				}) => {
-					setPhoneFields();
+					setPhoneFields({ apply_phone_mask: "yes" });
 
 					const checkout = await openCheckout(page, true);
 
@@ -366,7 +367,7 @@ test.describe("LinkNacional", () => {
 			test("authenticates the billing phone when the shipping one is another", async ({
 				page,
 			}) => {
-				setPhoneFields({ apply_phone_mask: "no" });
+				setPhoneFields();
 
 				const checkout = await openCheckout(page, false);
 
@@ -417,7 +418,7 @@ test.describe("LinkNacional", () => {
 				test(`authenticates the country chosen outside the input, code shown: ${shown}`, async ({
 					page,
 				}) => {
-					setPhoneFields({ show_phone_country_code: shown });
+					setPhoneFields({ apply_phone_mask: "yes", show_phone_country_code: shown });
 
 					const checkout = await openCheckout(page, true);
 
@@ -442,7 +443,7 @@ test.describe("LinkNacional", () => {
 				test(`classic checkout authenticates the country of its ${name}`, async ({
 					page,
 				}) => {
-					setPhoneFields(options);
+					setPhoneFields({ apply_phone_mask: "yes", ...options });
 
 					const checkout = new Checkout(page, "classic");
 

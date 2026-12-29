@@ -1043,10 +1043,11 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			<input id="' . esc_attr( $this->id ) . '-card-cvc" class="input-text wc-credit-card-form-card-cvc" inputmode="numeric" autocomplete="cc-csc" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" maxlength="4" placeholder="123" aria-required="true" name="' . esc_attr( $this->id . '-card-cvc' ) . '" />
 		</p>';
 
+		// Text, not tel: LinkNacional's phone mask drops what a keyboard suggests with a space or a slash in every tel input.
 		$default_fields = array(
 			'card-number-field'      => '<p class="form-row pagbank-card-cell pagbank-card-cell--number">
 				<label for="' . esc_attr( $this->id ) . '-card-number">' . esc_html__( 'Card number', 'pagbank-for-woocommerce' ) . '</label>
-				<input id="' . esc_attr( $this->id ) . '-card-number" class="input-text wc-credit-card-form-card-number" inputmode="numeric" autocomplete="cc-number" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="0000 0000 0000 0000" aria-required="true" />
+				<input id="' . esc_attr( $this->id ) . '-card-number" class="input-text wc-credit-card-form-card-number" inputmode="numeric" autocomplete="cc-number" autocorrect="no" autocapitalize="no" spellcheck="no" type="text" placeholder="0000 0000 0000 0000" aria-required="true" />
 				<span class="pagbank-card-brand" aria-hidden="true"></span>
 			</p>',
 			'card-holder-field'      => '<p class="form-row pagbank-card-cell pagbank-card-cell--holder">
@@ -1055,7 +1056,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			</p>',
 			'card-expiry-field'      => '<p class="form-row pagbank-card-cell' . ( $is_paying_subscription ? '' : ' pagbank-card-cell--half' ) . '">
 				<label for="' . esc_attr( $this->id ) . '-card-expiry">' . esc_html__( 'Expiry', 'pagbank-for-woocommerce' ) . '</label>
-				<input id="' . esc_attr( $this->id ) . '-card-expiry" class="input-text wc-credit-card-form-card-expiry" inputmode="numeric" autocomplete="cc-exp" autocorrect="no" autocapitalize="no" spellcheck="no" type="tel" placeholder="' . esc_attr__( 'MM/YY', 'pagbank-for-woocommerce' ) . '" aria-required="true" />
+				<input id="' . esc_attr( $this->id ) . '-card-expiry" class="input-text wc-credit-card-form-card-expiry" inputmode="numeric" autocomplete="cc-exp" autocorrect="no" autocapitalize="no" spellcheck="no" type="text" placeholder="' . esc_attr__( 'MM/YY', 'pagbank-for-woocommerce' ) . '" aria-required="true" />
 			</p>',
 			'encrypted-card-field'   => '<input id="' . esc_attr( $this->id ) . '-encrypted-card" type="hidden" name="' . esc_attr( $this->id ) . '-encrypted-card" />',
 			'card-bin-field'         => '<input id="' . esc_attr( $this->id ) . '-card-bin" type="hidden" name="' . esc_attr( $this->id ) . '-card-bin" />',

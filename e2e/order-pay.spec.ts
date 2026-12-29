@@ -712,11 +712,17 @@ test.describe("another try after a failure", () => {
 	});
 });
 
-for (const plugin of ["linknacional", "brazilian-market"]) {
-	test.describe(`with ${plugin} active`, () => {
+for (const [name, plugin, mask] of [
+	["linknacional", "linknacional", "no"],
+	["linknacional and its phone mask", "linknacional", "yes"],
+	["brazilian-market", "brazilian-market", "no"],
+]) {
+	test.describe(`with ${name} active`, () => {
 		test.beforeAll(() => {
 			test.setTimeout(120_000);
 			checkoutFields(plugin);
+			// The mask refuses a dash or a slash in every `tel` input of the page.
+			php(`update_option( 'woo_better_calc_apply_phone_mask', '${mask}' );`);
 		});
 
 		test.afterAll(() => {

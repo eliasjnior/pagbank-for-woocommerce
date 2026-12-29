@@ -317,7 +317,7 @@ class OrderPayFields {
 			$args['custom_attributes'] = array(
 				'required'             => 'required',
 				'data-pagbank-methods' => implode( ' ', $methods[ $field ] ),
-			);
+			) + ( $args['custom_attributes'] ?? array() );
 
 			woocommerce_form_field( 'billing_' . $field, $args, $this->get_value( $order, $field ) );
 		}
@@ -345,7 +345,6 @@ class OrderPayFields {
 				'type'         => array(
 					'email'     => 'email',
 					'cellphone' => 'tel',
-					'postcode'  => 'tel',
 					'state'     => 'state',
 				)[ $field ] ?? 'text',
 				'label'        => $source['label'] ?? $labels[ $field ] ?? $field,
@@ -353,6 +352,9 @@ class OrderPayFields {
 				'country'      => 'BR',
 			);
 		}
+
+		// Not tel, for the same reason as the card number.
+		$fields['postcode']['custom_attributes'] = array( 'inputmode' => 'numeric' );
 
 		return $fields;
 	}

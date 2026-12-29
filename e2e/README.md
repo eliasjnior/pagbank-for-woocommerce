@@ -93,7 +93,7 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | PagBank is down, then Pix pays after the card | No raw error for the customer, and another method pays |
 | review declined later, then paid from My Account | The stock moves once, and a late webhook of the refused charge does not change the paid order |
 | authenticates the country LinkNacional keeps out of the phone | An order with a foreign number and its country code in another meta: the 3DS authentication gets both |
-| with LinkNacional or Brazilian Market active: asks for each field once, keeps them, and goes on after a refused challenge | Our fields are the only ones on the page, the order keeps them, and a debit card whose 3DS challenge the customer refused is charged only after an accepted one |
+| with LinkNacional, with and without its phone mask, or Brazilian Market active: asks for each field once, keeps them, and goes on after a refused challenge | Our fields are the only ones on the page, the order keeps them, and a debit card whose 3DS challenge the customer refused is charged only after an accepted one |
 
 ### Admin (`admin.spec.ts`)
 
