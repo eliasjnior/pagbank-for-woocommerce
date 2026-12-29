@@ -22,6 +22,7 @@ use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\DeclineReasons;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
+use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\PaymentToken;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
@@ -1480,6 +1481,9 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				&& $this->threeds_enabled
 				&& ( null !== $threeds_id || $is_threeds_unsupported );
 
+			// Usually done by the webhook, which may not have arrived.
+			InstallmentInterest::remove_unpaid( $order );
+
 			$is_empty_order_with_subscription = $order_contains_subscription && Helpers::format_money_cents( $order->get_total() ) === 0;
 
 			// The charge that checks the card of a free order has no installments.
@@ -1824,9 +1828,10 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$interest_fee->set_tax_class( '' );
 			$interest_fee->set_tax_status( 'none' );
 			$interest_fee->set_total( $amount );
+			$interest_fee->add_meta_data( InstallmentInterest::CHARGE_ID_META, $charge['id'], true );
 
 			$order->add_item( $interest_fee );
-			$order->calculate_totals();
+			$order->calculate_totals( false );
 			$order->save();
 		}
 

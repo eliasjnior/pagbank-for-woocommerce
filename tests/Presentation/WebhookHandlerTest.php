@@ -7,6 +7,7 @@
 
 namespace PagBank_WooCommerce\Tests\Presentation;
 
+use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
 use PHPUnit\Framework\TestCase;
 
@@ -401,5 +402,82 @@ class WebhookHandlerTest extends TestCase {
 		);
 
 		$this->assertSame( 'cancelled', WebhookHandler::apply_charge_status( $order, self::charge( 'CANCELED', 5000 ), 'CHAR_1' ) );
+	}
+
+	/**
+	 * Build an order of R$ 1,000 with a fee of the store and the interest of its installments.
+	 *
+	 * @param string $status Order status.
+	 */
+	private static function order_with_interest( string $status ): \WC_Order {
+		$order        = self::order( $status );
+		$order->total = 1110.0;
+		$order->items = array(
+			'line_item' => array( 1 => new \PagBank_Test_Order_Item( 10, array(), 1000.0 ) ),
+			'fee'       => array(
+				2 => new \PagBank_Test_Order_Item( 0, array(), 10.0 ),
+				3 => new \PagBank_Test_Order_Item( 0, array( InstallmentInterest::CHARGE_ID_META => 'CHAR_1' ), 100.0 ),
+			),
+		);
+
+		return $order;
+	}
+
+	/**
+	 * @dataProvider unpaid_charge_provider
+	 *
+	 * @param string $charge_status Charge status.
+	 * @param string $order_status  Order status it leads to.
+	 */
+	public function test_unpaid_charge_takes_its_interest_off_the_order( string $charge_status, string $order_status ): void {
+		$order = self::order_with_interest( 'on-hold' );
+
+		$this->assertSame( $order_status, WebhookHandler::apply_charge_status( $order, self::charge( $charge_status ), 'CHAR_1' ) );
+		$this->assertSame( array( 2 ), array_keys( $order->items['fee'] ) );
+		$this->assertSame( 1010.0, $order->total );
+		// Before the status, whose e-mails show the total, and without calculating the taxes again.
+		$this->assertSame( array( array( 'calculate_totals', false ), array( 'update_status', $order_status ) ), $order->calls );
+
+		// PagBank may repeat the webhook.
+		WebhookHandler::apply_charge_status( $order, self::charge( $charge_status ), 'CHAR_1' );
+		$this->assertSame( 1010.0, $order->total );
+	}
+
+	public function unpaid_charge_provider(): array {
+		return array(
+			'DECLINED' => array( 'DECLINED', 'failed' ),
+			'CANCELED' => array( 'CANCELED', 'cancelled' ),
+		);
+	}
+
+	/**
+	 * A chargeback, or a refund made in PagBank's panel, cancels a charge the customer did pay.
+	 */
+	public function test_canceled_on_paid_order_keeps_the_interest(): void {
+		$order            = self::order_with_interest( 'processing' );
+		$order->date_paid = new \DateTime();
+
+		$this->assertSame( 'cancelled', WebhookHandler::apply_charge_status( $order, self::charge( 'CANCELED', 5000 ), 'CHAR_1' ) );
+		$this->assertSame( array( 2, 3 ), array_keys( $order->items['fee'] ) );
+		$this->assertSame( 1110.0, $order->total );
+	}
+
+	/**
+	 * @dataProvider kept_interest_provider
+	 *
+	 * @param string $charge_status Charge status.
+	 */
+	public function test_review_and_payment_keep_the_interest( string $charge_status ): void {
+		$order = self::order_with_interest( 'on-hold' );
+
+		WebhookHandler::apply_charge_status( $order, self::charge( $charge_status ), 'CHAR_1' );
+		$this->assertSame( 1110.0, $order->total );
+	}
+
+	public function kept_interest_provider(): array {
+		return array(
+			'IN_ANALYSIS' => array( 'IN_ANALYSIS' ),
+			'PAID'        => array( 'PAID' ),
+		);
 	}
 }
