@@ -230,6 +230,27 @@ class ConnectHealth {
 	}
 
 	/**
+	 * Whether an enabled PagBank gateway charges in the environment.
+	 *
+	 * @param string $environment The environment.
+	 */
+	private static function is_in_use( string $environment ): bool {
+		foreach ( PaymentGateways::get_gateway_ids() as $gateway_id ) {
+			$settings = get_option( 'woocommerce_' . $gateway_id . '_settings', array() );
+
+			if ( ! is_array( $settings ) || 'yes' !== ( $settings['enabled'] ?? '' ) ) {
+				continue;
+			}
+
+			if ( $environment === ( 'production' === ( $settings['environment'] ?? '' ) ? 'production' : 'sandbox' ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Option that stores the failure of an environment.
 	 *
 	 * @param string $environment The environment.
@@ -301,7 +322,8 @@ class ConnectHealth {
 
 		$level = self::alert_level( $failure, $now );
 
-		if ( self::should_notify( $failure, $level ) && self::send_email( $environment, $failure, $now ) ) {
+		// Left as not notified while unused, so the email is still due if the environment comes back into use.
+		if ( self::is_in_use( $environment ) && self::should_notify( $failure, $level ) && self::send_email( $environment, $failure, $now ) ) {
 			$failure['notified'] = $level;
 		}
 
@@ -420,6 +442,10 @@ class ConnectHealth {
 		$now = time();
 
 		foreach ( self::ENVIRONMENTS as $environment ) {
+			if ( ! self::is_in_use( $environment ) ) {
+				continue;
+			}
+
 			$failure = self::get_failure( $environment );
 			$level   = self::alert_level( $failure, $now );
 
@@ -456,6 +482,8 @@ class ConnectHealth {
 
 	/**
 	 * Refresh the connected tokens that are due, so a failure surfaces weeks before they expire.
+	 *
+	 * Environments no gateway uses are refreshed too, to stay connected until they are needed.
 	 */
 	public function run_check(): void {
 		foreach ( self::ENVIRONMENTS as $environment ) {
