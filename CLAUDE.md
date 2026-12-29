@@ -182,6 +182,7 @@ src/
 │   │   ├── ChargeRefund.php       # Refunds of an order, with background retries
 │   │   ├── OrderErrorAlerts.php   # Order notes and admin alerts for refused payments
 │   │   ├── OrderPayFields.php     # Missing customer data on "Pay for order"
+│   │   ├── SubscriptionAddresses.php # Our fields when My Account changes the address of a subscription
 │   │   ├── GatewayAccess.php      # Who can use each method
 │   │   ├── GeneralSettings.php    # "PagBank" tab of the WooCommerce settings
 │   │   ├── CheckoutFieldsSettings.php
@@ -234,7 +235,7 @@ src/
    - `threeds_saved_cards` (credit card only) asks for 3DS on `every_purchase` (default) or `once` per card; the token keeps the outcome in `threeds_status`, empty on cards saved before it
    - Adding a card in My Account charges R$ 1 and refunds it (`CardCheck`), because storing a card does not prove it works. The charge belongs to no order: refunds are retried through Action Scheduler with a new idempotency key each time, and the admin gets an e-mail when all of them fail
 
-10. **Pay for order**: WooCommerce prints no address fields on `order-pay`, so `OrderPayFields` asks there for what the chosen method needs and the order lacks, or for what PagBank refused before (`_pagbank_refused_fields`). The form of WooCommerce Subscriptions that changes the card asks for them too, saving them on the subscription, since My Account does not update our fields there. What is typed is only read with the nonce the fields print: it proves they were shown, and that WooCommerce had confirmed the e-mail of the guest. The fields keep the ids of the checkout, where the 3DS script reads them. Everything on that page must come from the order, never from the cart
+10. **Pay for order**: WooCommerce prints no address fields on `order-pay`, so `OrderPayFields` asks there for what the chosen method needs and the order lacks, or for what PagBank refused before (`_pagbank_refused_fields`). The form of WooCommerce Subscriptions that changes the card asks for them too, saving them on the subscription. What is typed is only read with the nonce the fields print: it proves they were shown, and that WooCommerce had confirmed the e-mail of the guest. The fields keep the ids of the checkout, where the 3DS script reads them. Everything on that page must come from the order, never from the cart
 
 ### PSR-4 Autoloading
 
@@ -348,6 +349,7 @@ Releases: create `vX.Y.Z` from `main`, bump and write the `readme.txt` changelog
 ## WooCommerce Integration Points
 
 - **Subscriptions Support**: Handles recurring payments for WooCommerce Subscriptions. A change of card (`change_subscription_card()`) charges and refunds R$ 1 like the cards added in My Account, outside the subscription: anything saved on a subscription is copied to its renewal orders. WooCommerce Subscriptions validates that form on `wp_loaded`, before `is_checkout()` works. A failed renewal paid by the customer goes through the checkout, with the order in the cart, and is charged like a first payment (`is_failed_renewal()`); its card waits in `_pagbank_renewal_payment_token_id` of the renewal order and only reaches the subscription when WooCommerce Subscriptions confirms that the order was paid
+- **Address of a subscription**: when My Account changes the address of one or all subscriptions, WooCommerce Subscriptions only copies the core fields. `SubscriptionAddresses` adds ours to each subscription it saves during `woocommerce_customer_save_address`, in the interop meta and in the Blocks copy, and fills the form of a single subscription with its own values. It leaves to WooCommerce Subscriptions which ones the customer may change. For a single one, the request ends at priority 10 of that hook, so callbacks that must run go before it
 - **HPOS Compatibility**: Declared compatible with High-Performance Order Storage
 - **Payment Tokens**: Supports saving credit cards for future use
 - **Refunds**: Online refund support (total and partial)

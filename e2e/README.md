@@ -183,6 +183,8 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | change of card reaches every subscription of the customer | The option of WooCommerce Subscriptions to update all of them at once |
 | change of card authenticates the R$ 1 with 3DS | The amount authenticated is the one charged |
 | change of card asks for the cellphone 3DS needs and the subscription does not have | The cellphone and the address number are asked in the form only with 3DS, a landline shows an error, and the subscription keeps both |
+| address changed in My Account of every subscription, bought on each checkout | The number, neighborhood and cellphone follow the street, shipping leaves the billing data alone, and the next renewal sends the new address |
+| address changed in My Account of a single subscription, whose form shows its own values | The form starts with the number of the subscription, not of the account, and only that subscription changes |
 
 ### Checkout settings (`checkout-settings.spec.ts`)
 

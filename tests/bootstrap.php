@@ -68,6 +68,7 @@ if ( ! class_exists( 'WC_Order' ) ) {
 
 		public $id;
 		public $parent_id = 0;
+		public $user_id   = 0;
 		public $payment_method;
 		public $paid;
 		public $meta;
@@ -100,6 +101,10 @@ if ( ! class_exists( 'WC_Order' ) ) {
 
 		public function get_parent_id() {
 			return $this->parent_id;
+		}
+
+		public function get_user_id() {
+			return $this->user_id;
 		}
 
 		public function get_payment_method() {
@@ -288,6 +293,42 @@ if ( ! class_exists( 'WC_Order' ) ) {
 
 			return $this->id;
 		}
+	}
+}
+
+if ( ! class_exists( 'WC_Customer' ) ) {
+	/**
+	 * Stand-in for WC_Customer, whose address fields are kept without a leading underscore.
+	 */
+	class WC_Customer {
+
+		public $meta;
+
+		public function __construct( $meta = array() ) {
+			$this->meta = $meta;
+		}
+
+		public function get_meta( $key ) {
+			return $this->meta[ $key ] ?? '';
+		}
+
+		public function get_billing_company() {
+			return $this->get_meta( 'billing_company' );
+		}
+
+		public function get_billing_country() {
+			return $this->get_meta( 'billing_country' );
+		}
+
+		public function get_shipping_country() {
+			return $this->get_meta( 'shipping_country' );
+		}
+	}
+}
+
+if ( ! function_exists( 'wcs_get_subscription' ) ) {
+	function wcs_get_subscription( $subscription_id ) {
+		return $GLOBALS['pagbank_test_subscriptions'][ $subscription_id ] ?? false;
 	}
 }
 

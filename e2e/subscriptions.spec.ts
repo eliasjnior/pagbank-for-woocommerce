@@ -14,7 +14,9 @@ import {
 	orderMeta,
 	orderNotes,
 	php,
+	restoreProfiles,
 	runRefundRetries,
+	saveProfiles,
 	setGatewaySettings,
 	waitForOrder,
 } from "./helpers.ts";
@@ -760,5 +762,126 @@ test.describe("change of card", () => {
 		} finally {
 			setGatewaySettings(GATEWAY, { threeds_enabled: "no" });
 		}
+	});
+});
+
+test.describe("address changed in My Account", () => {
+	let profiles = "";
+
+	test.beforeAll(() => {
+		profiles = saveProfiles();
+	});
+
+	// Each test buys two subscriptions.
+	test.beforeEach(() => test.slow());
+
+	test.afterEach(() => {
+		restoreProfiles(profiles);
+	});
+
+	/** The fields of each subscription, in the interop meta and in the copy of the Blocks checkout. */
+	const fieldsOf = (ids: number[]) =>
+		php(
+			`foreach ( array( ${ids.join(", ")} ) as $id ) { $s = wcs_get_subscription( $id ); $n[] = $s->get_meta( '_billing_number' ) . ' ' . $s->get_meta( '_billing_neighborhood' ) . ' ' . $s->get_meta( '_billing_cellphone' ) . ' ' . ( $s->get_meta( '_wc_billing/pagbank/address-number' ) ?: '-' ) . ' ' . ( $s->get_meta( '_shipping_number' ) ?: '-' ); } echo implode( '|', $n );`,
+		).split("|");
+
+	async function changeAddress(page: Page, path: string, values: Record<string, string>) {
+		await page.goto(`/my-account/edit-address/${path}`);
+
+		for (const [key, value] of Object.entries(values)) {
+			// The cellphone of the form is hidden behind the field with the flag.
+			await page
+				.locator(
+					key === "cellphone"
+						? "#billing_cellphone_field .pagbank-phone__number"
+						: `#${path.split("/")[0]}_${key}`,
+				)
+				.fill(value);
+		}
+
+		await page.locator('button[name="save_address"]').click();
+		await page.waitForURL(
+			(url) => !url.pathname.includes(`/edit-address/${path.split("/")[0]}`),
+		);
+	}
+
+	/** The address the last renewal sent to PagBank. */
+	async function renewedAddress(id: number) {
+		await expectOrderStatus(renew(id), "processing");
+
+		const log = await mock<
+			Array<{
+				method: string;
+				path: string;
+				request: { shipping: { address: Record<string, string> } };
+			}>
+		>("GET", "log");
+		const order = log.find(({ method, path }) => method === "POST" && path.endsWith("/orders"));
+
+		return order?.request.shipping.address;
+	}
+
+	const billing = {
+		postcode: "20040-002",
+		address_1: "Rua da Assembleia",
+		number: "77",
+		neighborhood: "Centro",
+		cellphone: "(21) 98888-7777",
+	};
+
+	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
+		test(`of every subscription, bought on the ${kind} checkout`, async ({ page }) => {
+			const { subscription: first } = await subscribe(page, "test-sub", kind);
+			const { subscription: second } = await subscribe(page, "test-sub", kind);
+
+			const shipping = fieldsOf([first, second]).map((fields) => fields.split(" ").at(-1));
+
+			await changeAddress(page, "billing/", billing);
+
+			const changed = `77 Centro (21) 98888-7777 ${kind === "blocks" ? "77" : "-"}`;
+
+			expect(fieldsOf([first, second])).toEqual(
+				shipping.map((number) => `${changed} ${number}`),
+			);
+
+			await changeAddress(page, "shipping/", {
+				postcode: "30130-010",
+				address_1: "Avenida Afonso Pena",
+				number: "88",
+				neighborhood: "Funcionários",
+			});
+
+			expect(fieldsOf([first, second])).toEqual([`${changed} 88`, `${changed} 88`]);
+			expect(await renewedAddress(first)).toMatchObject({
+				street: "Avenida Afonso Pena",
+				number: "88",
+				locality: "Funcionários",
+			});
+		});
+	}
+
+	test("of a single subscription, whose form shows its own values", async ({ page }) => {
+		const { subscription: other } = await subscribe(page);
+		const { subscription } = await subscribe(page);
+		const [previous] = fieldsOf([other]);
+
+		php(
+			`$s = wcs_get_subscription( ${subscription} ); $s->update_meta_data( '_billing_number', '55' ); $s->update_meta_data( '_wc_billing/pagbank/address-number', '55' ); $s->save();`,
+		);
+
+		await page.goto(`/my-account/edit-address/billing/?subscription=${subscription}`);
+		await expect(page.locator("#billing_number")).toHaveValue("55");
+
+		await changeAddress(page, `billing/?subscription=${subscription}`, billing);
+
+		const [changed, unchanged] = fieldsOf([subscription, other]);
+
+		expect(changed.startsWith("77 Centro (21) 98888-7777 77 ")).toBe(true);
+		expect(unchanged).toBe(previous);
+		expect(
+			php(
+				`echo get_user_meta( get_user_by( 'login', 'customer' )->ID, '_wc_billing/pagbank/address-number', true );`,
+			),
+		).toBe(billing.number);
 	});
 });
