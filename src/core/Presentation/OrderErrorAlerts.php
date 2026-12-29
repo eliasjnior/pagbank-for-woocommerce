@@ -561,6 +561,47 @@ class OrderErrorAlerts {
 	}
 
 	/**
+	 * Whether the order was paid while the checkout asked PagBank for a new code or link, which is then not offered.
+	 *
+	 * Unlike a card, nothing was charged yet, so any payment of the order wins, even one marked by hand.
+	 *
+	 * @param WC_Order $order  The order, as read before the request.
+	 * @param array    $charge Charge returned by create_order, empty when PagBank only creates it on the payment.
+	 */
+	public static function is_paid_meanwhile( WC_Order $order, array $charge = array() ): bool {
+		$fresh_order = Helpers::get_fresh_order( $order->get_id() );
+
+		if ( null === $fresh_order || WebhookHandler::is_unpaid( $fresh_order ) ) {
+			return false;
+		}
+
+		$paid_by = (string) $fresh_order->get_transaction_id();
+
+		// Another plugin may let the customer pay an order in a status of its own, which it already had.
+		if ( ! WebhookHandler::is_unpaid( $order ) && in_array( $paid_by, array( '', (string) $order->get_transaction_id() ), true ) ) {
+			return false;
+		}
+
+		$charge_id = (string) ( $charge['id'] ?? '' );
+
+		if ( '' === $charge_id ) {
+			return true;
+		}
+
+		if ( 'PAID' === ( $charge['status'] ?? '' ) && ! in_array( $paid_by, array( '', $charge_id ), true ) ) {
+			self::handle_second_payment( $fresh_order, $charge, $paid_by );
+		}
+
+		// Without a stored charge, the webhooks of this one, still waiting, would change the order.
+		if ( '' === (string) $fresh_order->get_meta( '_pagbank_charge_id' ) ) {
+			WebhookHandler::add_previous_charges( $fresh_order, array( $charge_id ) );
+			$fresh_order->save_meta_data();
+		}
+
+		return true;
+	}
+
+	/**
 	 * Tell the merchant that PagBank received another amount for an order, which stays unpaid.
 	 *
 	 * @param WC_Order $order          The order.

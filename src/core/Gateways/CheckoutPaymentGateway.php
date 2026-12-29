@@ -203,6 +203,13 @@ class CheckoutPaymentGateway extends WC_Payment_Gateway {
 
 			OrderErrorAlerts::resolve( $this->environment, $this->id );
 
+			if ( OrderErrorAlerts::is_paid_meanwhile( $order ) ) {
+				return array(
+					'result'   => 'success',
+					'redirect' => $return_url,
+				);
+			}
+
 			// Save order meta data.
 			$this->save_order_meta_data( $order, $response, $data );
 
