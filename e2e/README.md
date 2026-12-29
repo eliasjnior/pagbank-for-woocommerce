@@ -138,6 +138,7 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | Test | What it checks |
 | --- | --- |
 | charges R$ 1, gives it back and saves the card once | A card added in My Account, and the same card added again |
+| shows the row of the method only when there is another one | Alone, our method has no row and its form is open; next to another one it has, with an icon as tall as on the checkout; and another plugin's only method keeps its row |
 | does not save a declined card | The customer sees an error |
 | gives the R$ 1 back later when PagBank refuses at first | The scheduled retry refunds the charge |
 | 3DS on saved cards | The next purchase with the card is authenticated again with "On every purchase", and not with "Only once per card" |
