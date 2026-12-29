@@ -1846,9 +1846,10 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	}
 
 	/**
-	 * Reset the 3DS order meta of a previous attempt and record whether this one requires authentication.
+	 * Reset the 3DS order meta of a previous attempt and record whether this one requires authentication,
+	 * with the environment its webhooks are verified in.
 	 *
-	 * Written before the charge is created, so a webhook racing the checkout already sees it.
+	 * Written before the charge is created, so a webhook racing the checkout, or of a declined charge, already sees it.
 	 *
 	 * @param WC_Order $order    Order object.
 	 * @param bool     $required Whether the charge must be 3DS authenticated.
@@ -1862,6 +1863,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$order->delete_meta_data( ThreeDSAuthentication::REQUIRED_META );
 		}
 
+		$order->update_meta_data( '_pagbank_environment', $this->environment );
 		$order->save_meta_data();
 	}
 
@@ -1902,7 +1904,9 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$order->update_meta_data( '_pagbank_charge_amount', $cents );
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 		// Saved before the cancellation, which may take hours, so no webhook of this charge moves the order.
-		$order->update_meta_data( ThreeDSAuthentication::REJECTED_CHARGE_META, $charge_id );
+		$rejected   = array_filter( (array) $order->get_meta( ThreeDSAuthentication::REJECTED_CHARGE_META ) );
+		$rejected[] = $charge_id;
+		$order->update_meta_data( ThreeDSAuthentication::REJECTED_CHARGE_META, $rejected );
 		$order->save_meta_data();
 
 		// phpcs:disable Generic.Files.LineLength -- Translation strings cannot be split.

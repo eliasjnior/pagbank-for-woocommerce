@@ -12,6 +12,9 @@ import {
 	forgetSavedCards,
 	mock,
 	mockOrder,
+	orderMeta,
+	orderNotes,
+	orderStatus,
 	php,
 	setGatewaySettings,
 	waitForOrder,
@@ -287,6 +290,80 @@ test.describe("installments without interest", () => {
 			expect(await mock("GET", "orders")).toEqual([]);
 		});
 	}
+});
+
+test.describe("charge the order does not have", () => {
+	/** Leaves an order with a card under review and opens the page where it is paid again. */
+	async function reviewThenPayAgain(page: Page, answer?: "declined") {
+		const checkout = new Checkout(page, "classic");
+
+		await mock("POST", "faults/card-in-review");
+		await checkout.open("test-50");
+		await checkout.choose("pagbank_credit_card");
+		await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+		await checkout.submit();
+
+		const id = await waitForOrder(page);
+		const review = await mockOrder(id);
+
+		// Its own webhook would put the order on hold again.
+		await expect.poll(() => orderNotes(id), { timeout: 20_000 }).toContain("IN_ANALYSIS");
+		await expectOrderStatus(id, "on-hold");
+
+		if (answer) {
+			await mock("POST", `orders/${review.id}/${answer}`);
+			await expectOrderStatus(id, "failed");
+		} else {
+			php(`wc_get_order( ${id} )->update_status( 'pending' );`);
+		}
+
+		await page.goto(php(`echo wc_get_order( ${id} )->get_checkout_payment_url();`));
+		await page.locator('label[for="payment_method_pagbank_pix"]').click();
+
+		return { id, review };
+	}
+
+	test("tells the merchant once that an order was paid twice", async ({ page }) => {
+		const { id, review } = await reviewThenPayAgain(page);
+
+		await page.locator("#place_order").click();
+		await waitForOrder(page);
+
+		const pix = await mockOrder(id);
+
+		await mock("POST", `orders/${pix.id}/paid`);
+		await expectOrderStatus(id, "processing");
+		await mock("POST", `orders/${review.id}/paid`);
+		await expect
+			.poll(() => orderNotes(id), { timeout: 20_000 })
+			.toContain("paid this order twice");
+		await mock("POST", `orders/${review.id}/webhook`);
+
+		expect(orderNotes(id).split("paid this order twice")).toHaveLength(2);
+		expect(orderNotes(id)).toContain(review.charges?.[0].id);
+		expect(orderStatus(id)).toBe("processing");
+		expect(orderMeta(id, "_pagbank_charge_id")).toBe(pix.charges?.[0].id);
+	});
+
+	test("completes with a payment whose answer was lost", async ({ page }) => {
+		test.slow();
+
+		const { id, review } = await reviewThenPayAgain(page, "declined");
+
+		// The plugin gives up after 15 seconds, and PagBank creates the order after 20.
+		await mock("POST", "faults/timeout");
+		await page.locator("#place_order").click();
+		await expect
+			.poll(async () => (await mockOrder(id)).id, { timeout: 40_000 })
+			.not.toBe(review.id);
+
+		const pix = await mockOrder(id);
+
+		expect(orderMeta(id, "_pagbank_charge_id")).toBe(review.charges?.[0].id);
+		await mock("POST", `orders/${pix.id}/paid`);
+		await expectOrderStatus(id, "processing");
+		expect(orderMeta(id, "_pagbank_charge_id")).toBe(pix.charges?.[0].id);
+	});
 });
 
 test.describe("installments turned off", () => {

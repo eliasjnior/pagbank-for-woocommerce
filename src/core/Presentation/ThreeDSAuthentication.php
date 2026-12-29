@@ -38,7 +38,7 @@ class ThreeDSAuthentication {
 	public const REQUIRED_META = '_pagbank_threeds_required';
 
 	/**
-	 * Order meta with the charge the checkout cancelled for lacking 3DS authentication.
+	 * Order meta with the charges the checkout cancelled for lacking 3DS authentication.
 	 */
 	public const REJECTED_CHARGE_META = '_pagbank_threeds_rejected_charge_id';
 
@@ -197,13 +197,13 @@ class ThreeDSAuthentication {
 	}
 
 	/**
-	 * Whether the charge is the one the checkout cancelled for lacking 3DS authentication.
+	 * Whether the checkout cancelled the charge for lacking 3DS authentication.
 	 *
-	 * @param string $rejected_charge_id Value of REJECTED_CHARGE_META.
-	 * @param string $charge_id          Charge id.
+	 * @param mixed  $rejected_charge_ids Value of REJECTED_CHARGE_META.
+	 * @param string $charge_id           Charge id.
 	 */
-	public static function is_rejected_charge( string $rejected_charge_id, string $charge_id ): bool {
-		return '' !== $rejected_charge_id && $rejected_charge_id === $charge_id;
+	public static function is_rejected_charge( $rejected_charge_ids, string $charge_id ): bool {
+		return '' !== $charge_id && in_array( $charge_id, (array) $rejected_charge_ids, true );
 	}
 
 	/**
