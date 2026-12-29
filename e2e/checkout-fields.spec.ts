@@ -82,8 +82,13 @@ async function payBoleto(page: Page, checkout: Checkout) {
 	return { id, customer: order.customer, holder: boleto.holder };
 }
 
-/** Pays with 3DS and returns the number of the address the browser authenticated. */
-async function authenticatedNumber(
+interface Authentication {
+	customer?: { phones?: Array<{ country: string; area: string; number: string }> };
+	billingAddress?: { number?: string };
+}
+
+/** Pays with 3DS and returns what the browser authenticated. */
+async function authentication(
 	page: Page,
 	checkout: Checkout,
 	gateway: "pagbank_credit_card" | "pagbank_debit_card",
@@ -93,12 +98,20 @@ async function authenticatedNumber(
 	await checkout.submit();
 	await waitForOrder(page);
 
-	const log = await mock<
-		Array<{ path: string; request: { billingAddress?: { number?: string } } }>
-	>("GET", "log");
+	const log = await mock<Array<{ path: string; request: Authentication }>>("GET", "log");
 
-	return log.find(({ path }) => path.endsWith("/3ds/authentications"))?.request.billingAddress
-		?.number;
+	return log.find(({ path }) => path.endsWith("/3ds/authentications"))?.request;
+}
+
+async function authenticatedNumber(...payment: Parameters<typeof authentication>) {
+	return (await authentication(...payment))?.billingAddress?.number;
+}
+
+async function authenticatedPhone(...payment: Parameters<typeof authentication>) {
+	const { country, area, number } =
+		(await authentication(...payment))?.customer?.phones?.[0] ?? {};
+
+	return `+${country} ${area} ${number}`;
 }
 
 let profiles = "";
@@ -131,6 +144,13 @@ test.describe("LinkNacional", () => {
 	test.beforeAll(() => {
 		test.setTimeout(120_000);
 		checkoutFields("linknacional");
+	});
+
+	test.afterAll(() => {
+		test.setTimeout(120_000);
+		checkoutFields("off");
+		// It can lose the state to restore when a request arrives while its phone mode changes.
+		php(`update_option( 'woocommerce_checkout_phone_field', 'optional' );`);
 	});
 
 	for (const [person, state, document, registrations] of [
@@ -272,6 +292,131 @@ test.describe("LinkNacional", () => {
 			expect(await authenticatedNumber(page, checkout, "pagbank_debit_card")).toBe(
 				TYPED.number,
 			);
+		});
+
+		test.describe("phone", () => {
+			const PHONE_DEFAULTS = {
+				phone_mode: "phone_and_cellphone",
+				enable_cellphone_field: "no",
+				contact_field_position: "no",
+				show_phone_country_code: "no",
+				apply_phone_mask: "yes",
+			};
+			const setPhoneFields = (options: Partial<typeof PHONE_DEFAULTS> = {}) =>
+				php(
+					`foreach ( json_decode( '${JSON.stringify({ ...PHONE_DEFAULTS, ...options })}', true ) as $key => $value ) { update_option( "woo_better_calc_$key", $value ); }`,
+				);
+
+			// A landline: the payment only goes through with the cellphone typed on the page.
+			test.beforeEach(() => {
+				php(
+					`foreach ( array( 'billing_phone', 'shipping_phone' ) as $key ) { update_user_meta( get_user_by( 'login', 'customer' )->ID, $key, '(11) 3333-4444' ); }`,
+				);
+			});
+
+			test.afterEach(() => {
+				setPhoneFields();
+			});
+
+			async function openCheckout(page: Page, sameAddress: boolean) {
+				const checkout = new Checkout(page, "blocks");
+
+				await checkout.open("woo-beanie");
+				await page
+					.locator(".wc-block-checkout__use-address-for-billing input")
+					.setChecked(sameAddress);
+
+				const form = sameAddress ? "shipping" : "billing";
+
+				// Its document may stay in the shipping form after the billing one shows up.
+				await expect(
+					page.locator(sameAddress ? "#shipping #billing_document" : "#billing-number"),
+				).toBeVisible();
+				await fillBuyer(page);
+				await page.locator(`#${form}-number`).fill(TYPED.number);
+				await linkNacionalSync(page, [CPF.typed, TYPED.number]);
+
+				return checkout;
+			}
+
+			for (const gateway of ["pagbank_credit_card", "pagbank_debit_card"] as const) {
+				test(`${gateway} authenticates the shipping phone when it is also the billing one`, async ({
+					page,
+				}) => {
+					setPhoneFields();
+
+					const checkout = await openCheckout(page, true);
+
+					await page.locator("#shipping_phone").fill("21976543210");
+
+					expect(await authenticatedPhone(page, checkout, gateway)).toBe(
+						"+55 21 976543210",
+					);
+				});
+			}
+
+			test("authenticates the billing phone when the shipping one is another", async ({
+				page,
+			}) => {
+				setPhoneFields({ apply_phone_mask: "no" });
+
+				const checkout = await openCheckout(page, false);
+
+				await page.locator("#shipping_phone").fill("31965432109");
+				await page.locator("#billing_phone").fill("21976543210");
+
+				expect(await authenticatedPhone(page, checkout, "pagbank_debit_card")).toBe(
+					"+55 21 976543210",
+				);
+			});
+
+			for (const [name, options, field, sameAddress] of [
+				[
+					"cellphone next to a landline",
+					{ enable_cellphone_field: "yes" },
+					"billing",
+					false,
+				],
+				["only cellphone", { phone_mode: "cellphone_only" }, "shipping", true],
+				[
+					"cellphone below the e-mail",
+					{ enable_cellphone_field: "yes", contact_field_position: "yes" },
+					"billing_shipping",
+					true,
+				],
+				[
+					"cellphone next to WooCommerce's phone",
+					{ phone_mode: "disabled", enable_cellphone_field: "yes" },
+					"shipping",
+					true,
+				],
+			] as const) {
+				test(`authenticates its ${name}`, async ({ page }) => {
+					setPhoneFields(options);
+
+					const checkout = await openCheckout(page, sameAddress);
+
+					await page.locator(`#${field}_cellphone`).fill("21976543210");
+
+					expect(await authenticatedPhone(page, checkout, "pagbank_debit_card")).toBe(
+						"+55 21 976543210",
+					);
+				});
+			}
+
+			test("authenticates the country chosen outside the input", async ({ page }) => {
+				setPhoneFields({ show_phone_country_code: "yes" });
+
+				const checkout = await openCheckout(page, true);
+
+				await page.locator("#shipping .iti__selected-country").click();
+				await page.locator('.iti__country[data-country-code="pt"]').first().click();
+				await page.locator("#shipping_phone").fill("912345678");
+
+				expect(await authenticatedPhone(page, checkout, "pagbank_debit_card")).toBe(
+					"+351 91 2345678",
+				);
+			});
 		});
 	});
 

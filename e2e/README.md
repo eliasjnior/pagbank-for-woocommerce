@@ -211,6 +211,7 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 | --- | --- |
 | LinkNacional: checkout uses its fields and sends them to PagBank | A person and a company, on both checkouts: none of our fields is duplicated and PagBank receives what was typed in theirs |
 | LinkNacional: 3D Secure on the Blocks checkout | The 3DS authentication carries the number typed in its field, on credit and debit cards: from the billing form, from the shipping one when it is also the billing address, and `S/N` from its checkbox |
+| LinkNacional: phone of 3D Secure on the Blocks checkout | With a landline in the profile, the 3DS authentication carries the cellphone typed in its field: on credit and debit cards, from the billing form and from the shipping one when it is also the billing address, from its separate cellphone, its cellphone only mode, its field below the e-mail and the one next to WooCommerce's phone, and with the country chosen outside the input |
 | Brazilian Market: checkout has each field once and sends them to PagBank | The same. It has no fields on the Blocks checkout, so there ours must appear |
 | the settings show it as the provider | LinkNacional on both checkouts, Brazilian Market on the classic one only |
 | Brazilian Market: recommends deactivating it, and stays quiet once dismissed | The admin notice |
@@ -233,7 +234,7 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 - **Expiration** of a Pix or boleto that is never paid.
 - **Pay for order**: themes other than Storefront, and an order with an address abroad that is paid.
 - **Customers**: guest checkout, account creation, and adding a card in My Account without a CPF or with a 3DS challenge.
-- **Third-party checkout fields**: only with every field turned on. Partial settings (only the document, only the number, LinkNacional's phone modes) are covered by unit tests alone, and the phone typed in LinkNacional's field during a 3DS payment is not covered, My Account and the order screen are not covered with these plugins active, nor are their own address lookup and formatting: unit tests check that ours step aside.
+- **Third-party checkout fields**: only with every field turned on. Partial settings (only the document, only the number, LinkNacional's phone modes outside 3D Secure) are covered by unit tests alone, and My Account and the order screen are not covered with these plugins active, nor are their own address lookup and formatting: unit tests check that ours step aside.
 - **Country of the phone**: the 3DS authentication with a foreign cellphone.
 - **Address lookup**: the real ViaCEP and BrasilAPI, the limit of lookups per minute, and the autofill of the browser, which the formatting test imitates by writing the whole value at once.
 - **E-mails**, the settings screens of the gateways, and the notices about a lost connection or a refused order.
