@@ -424,6 +424,52 @@ if ( ! class_exists( 'WC_Cache_Helper' ) ) {
 	}
 }
 
+if ( ! class_exists( 'wpdb' ) ) {
+	/**
+	 * Records the queries, and lets something happen while one waits, such as for a lock.
+	 */
+	class wpdb { // phpcs:ignore PEAR.NamingConventions.ValidClassName -- Name of the class of WordPress.
+
+		public $prefix   = 'wp_';
+		public $queries  = array();
+		public $on_query = null;
+
+		public function prepare( $query, ...$args ) {
+			return vsprintf( $query, $args );
+		}
+
+		public function query( $query ) {
+			$this->queries[] = $query;
+
+			if ( $this->on_query ) {
+				( $this->on_query )( $query );
+			}
+		}
+	}
+}
+
+if ( ! class_exists( 'WC_Payment_Token' ) ) {
+	/**
+	 * Saved card.
+	 */
+	class WC_Payment_Token {
+
+		public function get_token() {
+			return 'CARD_1';
+		}
+	}
+
+	/**
+	 * Finds the saved cards.
+	 */
+	class WC_Payment_Tokens {
+
+		public static function get( $token_id ) {
+			return $GLOBALS['pagbank_test_tokens'][ $token_id ] ?? null;
+		}
+	}
+}
+
 if ( ! class_exists( 'WC_Data_Store' ) ) {
 	/**
 	 * Stand-in for the HPOS data store of the orders.

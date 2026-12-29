@@ -356,6 +356,67 @@ class WebhookHandlerTest extends TestCase {
 	}
 
 	/**
+	 * The checkout completed the payment after this webhook read the order.
+	 */
+	public function test_paid_on_a_stale_copy_does_not_complete_the_payment_again(): void {
+		$stale                 = self::order( 'pending' );
+		$fresh                 = self::order( 'processing' );
+		$fresh->transaction_id = 'CHAR_1';
+
+		$GLOBALS['pagbank_test_orders'] = array( 61 => $fresh );
+
+		$outcome = WebhookHandler::apply_charge_status( $stale, self::charge( 'PAID' ), 'CHAR_1' );
+		unset( $GLOBALS['pagbank_test_orders'] );
+
+		$this->assertSame( 'already-paid', $outcome );
+		$this->assertSame( array(), array_merge( $stale->calls, $fresh->calls ) );
+		$this->assertSame( array(), $GLOBALS['pagbank_test_actions'] );
+	}
+
+	/**
+	 * The checkout and the webhook read the order as unpaid at once: the second one waits for the first.
+	 */
+	public function test_a_payment_completed_while_waiting_for_the_lock_is_not_repeated(): void {
+		$stale                 = self::order( 'pending' );
+		$fresh                 = self::order( 'processing' );
+		$fresh->transaction_id = 'CHAR_1';
+
+		$GLOBALS['pagbank_test_orders'] = array( 61 => $stale );
+		$GLOBALS['wpdb']                = new \wpdb();
+		$GLOBALS['wpdb']->on_query      = static function ( string $query ) use ( $fresh ) {
+			if ( str_contains( $query, 'GET_LOCK' ) ) {
+				$GLOBALS['pagbank_test_orders'][61] = $fresh;
+			}
+		};
+
+		$is_completed = WebhookHandler::complete_payment( $stale, 'CHAR_1' );
+		$queries      = $GLOBALS['wpdb']->queries;
+		unset( $GLOBALS['wpdb'], $GLOBALS['pagbank_test_orders'] );
+
+		$this->assertFalse( $is_completed );
+		$this->assertSame( array(), $stale->calls );
+		$this->assertCount( 2, $queries );
+		$this->assertStringContainsString( 'RELEASE_LOCK', $queries[1] );
+	}
+
+	/**
+	 * A chargeback cancels the order, and the same charge pays it again when it is reversed.
+	 */
+	public function test_paid_after_a_reversed_chargeback_completes_again(): void {
+		$order                 = self::order( 'cancelled' );
+		$order->transaction_id = 'CHAR_1';
+		$order->date_paid      = '2026-01-01';
+
+		$GLOBALS['pagbank_test_orders'] = array( 61 => $order );
+
+		$outcome = WebhookHandler::apply_charge_status( $order, self::charge( 'PAID' ), 'CHAR_1' );
+		unset( $GLOBALS['pagbank_test_orders'] );
+
+		$this->assertSame( 'completed', $outcome );
+		$this->assertSame( array( array( 'payment_complete', 'CHAR_1' ) ), $order->calls );
+	}
+
+	/**
 	 * The checkout cancelled the charge for lacking 3DS authentication and failed the order; its webhooks leave it failed.
 	 *
 	 * @dataProvider card_check_status_provider

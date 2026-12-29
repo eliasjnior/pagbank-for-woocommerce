@@ -27,6 +27,7 @@ use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\OrderPayFields;
 use PagBank_WooCommerce\Presentation\PaymentToken;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
+use PagBank_WooCommerce\Presentation\WebhookHandler;
 use WC_Customer;
 use WC_Order;
 use WC_Payment_Gateway_CC;
@@ -1613,6 +1614,9 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				);
 			}
 
+			// The webhook of this charge may have changed the order meanwhile.
+			$order = Helpers::get_fresh_order( $order->get_id() ) ?? $order;
+
 			$card_payment_token = null;
 
 			if ( ( $save_card || $order_contains_subscription ) && isset( $charge['payment_method']['card']['id'] ) ) {
@@ -1629,16 +1633,19 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				$this->save_card_threeds_status( $saved_card, $threeds_status );
 			}
 
-			$charge_id = $charge['id'];
+			$charge_id    = $charge['id'];
+			$is_completed = false;
 
 			// A free order owes nothing, and the webhooks of its card check are ignored: on hold, it would never leave.
 			if ( $charge['status'] === 'IN_ANALYSIS' && ! $is_empty_order_with_subscription ) {
-				$order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
+				if ( ! WebhookHandler::is_paid_by( $order, $charge_id ) ) {
+					$order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
+				}
 			} else {
-				$order->payment_complete( $charge_id );
+				$is_completed = WebhookHandler::complete_payment( $order, $charge_id );
 			}
 
-			if ( $charge['status'] === 'PAID' ) {
+			if ( $is_completed && $charge['status'] === 'PAID' ) {
 				do_action( 'pagbank_order_completed', $order );
 			}
 
@@ -2133,16 +2140,21 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				throw new Exception( __( 'There was an error with the payment. Please contact support.', 'pagbank-for-woocommerce' ) );
 			}
 
+			// The webhook of this charge may have changed the order meanwhile.
+			$renewal_order = Helpers::get_fresh_order( $renewal_order->get_id() ) ?? $renewal_order;
+
 			$this->save_order_meta_data( $renewal_order, $response, $data, null );
 
 			if ( $charge['status'] === 'IN_ANALYSIS' ) {
 				// The webhook settles the order, and WooCommerce Subscriptions then updates the subscription.
-				$renewal_order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
+				if ( ! WebhookHandler::is_paid_by( $renewal_order, $charge['id'] ) ) {
+					$renewal_order->update_status( 'on-hold', __( 'PagBank is reviewing the transaction.', 'pagbank-for-woocommerce' ) );
+				}
 
 				return;
 			}
 
-			$renewal_order->payment_complete( $charge['id'] );
+			WebhookHandler::complete_payment( $renewal_order, $charge['id'] );
 		} catch ( Exception $ex ) {
 			// Renewals run on cron, where there is no session to carry a notice.
 			// WooCommerce Subscriptions suspends the subscription and schedules its retries when the order fails.
