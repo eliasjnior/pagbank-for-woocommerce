@@ -154,6 +154,10 @@ if ( ! class_exists( 'WC_Order' ) ) {
 			return $this->total;
 		}
 
+		public function get_currency() {
+			return 'BRL';
+		}
+
 		public function get_transaction_id() {
 			return $this->transaction_id;
 		}
@@ -384,6 +388,18 @@ if ( ! function_exists( 'wp_cache_delete' ) ) {
 	}
 }
 
+if ( ! class_exists( 'WooCommerce' ) ) {
+	class WooCommerce {
+		public static function instance() {
+			return new self();
+		}
+
+		public function api_request_url( $request ) {
+			return 'https://shop.test/wc-api/' . $request;
+		}
+	}
+}
+
 if ( ! function_exists( 'clean_post_cache' ) ) {
 	function clean_post_cache( $post ) {
 		wp_cache_delete( $post, 'posts' );
@@ -457,6 +473,12 @@ if ( ! class_exists( 'WC_Payment_Gateway' ) ) {
 	 * Stand-in for the parent class of the gateways.
 	 */
 	abstract class WC_Payment_Gateway {
+
+		public $id = '';
+
+		public function get_return_url( $order = null ) {
+			return 'https://shop.test/order-received/' . $order->get_id();
+		}
 	}
 }
 

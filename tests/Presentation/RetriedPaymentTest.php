@@ -14,8 +14,31 @@ use PagBank_WooCommerce\Gateways\CreditCardPaymentGateway;
 use PagBank_WooCommerce\Gateways\GooglePayPaymentGateway;
 use PagBank_WooCommerce\Gateways\PayWithPagBankGateway;
 use PagBank_WooCommerce\Gateways\PixPaymentGateway;
+use PagBank_WooCommerce\Presentation\Api;
 use PHPUnit\Framework\TestCase;
 use WC_Order;
+
+// phpcs:disable Generic.Files.OneObjectStructurePerFile.MultipleFound -- Test double.
+
+/**
+ * Api where something happens to the order while PagBank creates the charge.
+ */
+class FakeSlowApi extends Api {
+
+	private $answer;
+	private $meanwhile;
+
+	public function __construct( array $answer, callable $meanwhile ) {
+		$this->answer    = $answer;
+		$this->meanwhile = $meanwhile;
+	}
+
+	public function create_order( array $data, ?string $idempotency_key = null ) {
+		( $this->meanwhile )();
+
+		return $this->answer;
+	}
+}
 
 /**
  * Class RetriedPaymentTest.
@@ -152,5 +175,134 @@ class RetriedPaymentTest extends TestCase {
 
 		$this->assertSame( 'sandbox', $order->get_meta( '_pagbank_environment' ) );
 		$this->assertSame( 1, $order->saved );
+	}
+
+	/**
+	 * The webhook of a first charge, whose answer was lost, gets to the order while the checkout creates another one.
+	 *
+	 * @dataProvider second_charge_provider
+	 *
+	 * @param string $gateway_class Gateway.
+	 * @param string $paid_by       Charge that paid the order meanwhile, empty for none.
+	 * @param string $status        Status of the charge of the checkout.
+	 * @param bool   $is_kept       Whether the order keeps the payment it had.
+	 * @param int    $reports       E-mails to the merchant.
+	 */
+	public function test_a_payment_made_while_the_checkout_charges_is_kept( string $gateway_class, string $paid_by, string $status, bool $is_kept, int $reports ): void {
+		$stale        = new WC_Order( 7, '', false, array( '_pagbank_charge_id' => 'CHAR_0' ) );
+		$stale->total = 50.0;
+		$fresh        = clone $stale;
+
+		$GLOBALS['pagbank_test_orders'] = array( 7 => $stale );
+		$GLOBALS['pagbank_test_mails']  = array();
+		$_POST                          = array(
+			'pagbank_google_pay-token'           => '{"a":1}',
+			'pagbank_apple_pay-token'            => '{"a":1}',
+			'pagbank_credit_card-encrypted-card' => 'encrypted',
+			'pagbank_credit_card-card-holder'    => 'Maria Silva',
+		);
+
+		$charge = array(
+			'id'             => 'CHAR_2',
+			'status'         => $status,
+			'amount'         => array( 'value' => 5000 ),
+			'payment_method' => array(
+				'installments' => 1,
+				'card'         => array( 'brand' => 'visa' ),
+			),
+		);
+		$api    = new FakeSlowApi(
+			array(
+				'id'      => 'ORDE_2',
+				'charges' => array( $charge ),
+			),
+			static function () use ( $fresh, $paid_by ) {
+				if ( '' !== $paid_by ) {
+					$fresh->status         = 'processing';
+					$fresh->paid           = true;
+					$fresh->transaction_id = $paid_by;
+				}
+
+				$GLOBALS['pagbank_test_orders'][7] = $fresh;
+			}
+		);
+
+		$class      = new \ReflectionClass( $gateway_class );
+		$gateway    = $class->newInstanceWithoutConstructor();
+		$properties = array(
+			'environment'                   => 'sandbox',
+			'api'                           => $api,
+			'installments_enabled'          => false,
+			'transfer_of_interest_enabled'  => false,
+			'threeds_enabled'               => false,
+			'threeds_allow_unauthenticated' => false,
+			'card_field_prefix'             => 'pagbank_credit_card',
+			'card_type'                     => 'CREDIT_CARD',
+		);
+
+		foreach ( $properties as $name => $value ) {
+			if ( $class->hasProperty( $name ) ) {
+				$property = $class->getProperty( $name );
+				$property->setAccessible( true );
+				$property->setValue( $gateway, $value );
+			}
+		}
+
+		$result = $gateway->process_payment( 7 );
+		$_POST  = array();
+		unset( $GLOBALS['pagbank_test_orders'] );
+
+		$this->assertSame( 'success', $result['result'], $result['message'] ?? '' );
+		$this->assertCount( $reports, $GLOBALS['pagbank_test_mails'] );
+		$this->assertSame( $is_kept ? 'CHAR_0' : 'CHAR_2', $stale->get_meta( '_pagbank_charge_id' ) );
+		$this->assertSame( ! $is_kept, in_array( array( 'payment_complete', 'CHAR_2' ), $stale->calls, true ) );
+	}
+
+	public function second_charge_provider(): iterable {
+		foreach ( array( CreditCardPaymentGateway::class, GooglePayPaymentGateway::class, ApplePayPaymentGateway::class ) as $gateway_class ) {
+			$name = substr( strrchr( $gateway_class, '\\' ), 1 );
+
+			yield "$name, not paid" => array( $gateway_class, '', 'PAID', false, 0 );
+			yield "$name, paid by its own webhook" => array( $gateway_class, 'CHAR_2', 'PAID', false, 0 );
+			yield "$name, paid twice" => array( $gateway_class, 'CHAR_1', 'PAID', true, 1 );
+			yield "$name, second one under review" => array( $gateway_class, 'CHAR_1', 'IN_ANALYSIS', true, 0 );
+			yield "$name, second one declined" => array( $gateway_class, 'CHAR_1', 'DECLINED', true, 0 );
+		}
+	}
+
+	/**
+	 * @testWith [4000, -1000]
+	 *           [5000, 0]
+	 *
+	 * @param int $requested  Amount of the request, which a filter may change.
+	 * @param int $difference Expected difference from the order.
+	 */
+	public function test_redirect_gateways_record_the_amount_they_ask_for( int $requested, int $difference ): void {
+		$checkout = array(
+			'items'             => array(
+				array(
+					'unit_amount' => 2000,
+					'quantity'    => 2,
+				),
+			),
+			'shipping'          => array( 'amount' => 1500 ),
+			'additional_amount' => 0,
+			'discount_amount'   => 5500 - $requested,
+		);
+		$payment  = array( array( 'amount' => array( 'value' => $requested ) ) );
+
+		foreach (
+			array(
+				array( CheckoutPaymentGateway::class, $checkout ),
+				array( PayWithPagBankGateway::class, array( 'qr_codes' => $payment ) ),
+				array( PayWithPagBankGateway::class, array( 'deep_links' => $payment ) ),
+			) as list( $gateway_class, $request )
+		) {
+			$order        = new WC_Order();
+			$order->total = 50.0;
+
+			self::save( $gateway_class, $order, array( 'id' => 'ORDE_2' ), $request );
+			$this->assertSame( $difference, $order->get_meta( '_pagbank_page_amount_difference' ) );
+		}
 	}
 }
