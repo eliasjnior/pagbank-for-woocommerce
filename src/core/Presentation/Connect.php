@@ -36,6 +36,11 @@ class Connect {
 	private string $environment;
 
 	/**
+	 * Whether this request is refreshing a token: MySQL grants a lock again to the connection that holds it.
+	 */
+	private static bool $is_refreshing = false;
+
+	/**
 	 * The connect data key.
 	 *
 	 * @param string $environment The environment.
@@ -235,13 +240,15 @@ class Connect {
 			return null;
 		}
 
-		if ( ! $this->acquire_refresh_lock() ) {
+		if ( self::$is_refreshing || ! $this->acquire_refresh_lock() ) {
 			return null;
 		}
 
+		self::$is_refreshing = true;
+
 		try {
 			// PagBank invalidates a refresh token once used, so reusing a copy another request already rotated would fail as invalid_grant.
-			$current = $this->get_stored_data_uncached();
+			$current = $this->get_stored_data_uncached( $data );
 
 			if ( ! $current || ( $current['refresh_token'] ?? '' ) !== $data['refresh_token'] ) {
 				$is_usable = $current && self::parse_expiration_date( (string) ( $current['expiration_date'] ?? '' ) ) > time();
@@ -249,7 +256,7 @@ class Connect {
 				return $is_usable ? $current : null;
 			}
 
-			$refreshed = $this->refresh_token( $data );
+			$refreshed = $this->refresh_token( $current );
 
 			if ( is_wp_error( $refreshed ) ) {
 				ConnectHealth::record_refresh_failure( $this->environment, $refreshed, $expires_at );
@@ -259,48 +266,58 @@ class Connect {
 
 			return $refreshed;
 		} finally {
-			delete_option( $this->get_refresh_lock_key() );
+			self::$is_refreshing = false;
+			$this->release_refresh_lock();
 		}
 	}
 
 	/**
-	 * Lock option that keeps concurrent requests from refreshing at the same time.
-	 */
-	private function get_refresh_lock_key(): string {
-		return 'pagbank_connect_refresh_lock_' . $this->environment;
-	}
-
-	/**
-	 * Take the refresh lock; add_option is atomic thanks to the option name's unique key.
+	 * Take the refresh lock without waiting. The database frees it by itself if the request dies.
+	 *
+	 * @return bool False when another request holds it.
 	 */
 	private function acquire_refresh_lock(): bool {
-		$key = $this->get_refresh_lock_key();
+		global $wpdb;
 
-		if ( add_option( $key, time(), '', false ) ) {
-			return true;
-		}
-
-		if ( (int) get_option( $key ) > time() - MINUTE_IN_SECONDS ) {
-			return false;
-		}
-
-		delete_option( $key );
-
-		return add_option( $key, time(), '', false );
+		// Null is an error, such as a cluster without GET_LOCK: go on, or the token would never be refreshed there.
+		return '0' !== $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $this->get_refresh_lock_name() ) );
 	}
 
 	/**
-	 * Read the stored data past this request's option cache, which may predate another request's refresh.
+	 * Release the lock taken by acquire_refresh_lock().
+	 */
+	private function release_refresh_lock(): void {
+		global $wpdb;
+
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $this->get_refresh_lock_name() ) );
+	}
+
+	/**
+	 * Lock name, hashed because locks are shared by the whole database server and limited to 64 characters.
+	 */
+	private function get_refresh_lock_name(): string {
+		global $wpdb;
+
+		return 'pagbank_refresh_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . $this->environment );
+	}
+
+	/**
+	 * Read the stored data straight from the database, dropping the cached copy when it is outdated.
+	 *
+	 * @param array $cached The data get_option() returned.
 	 *
 	 * @return array|null
 	 */
-	private function get_stored_data_uncached(): ?array {
-		if ( ! wp_using_ext_object_cache() ) {
-			wp_cache_delete( $this->get_connect_data_key(), 'options' );
+	private function get_stored_data_uncached( array $cached ): ?array {
+		global $wpdb;
+
+		$key  = $this->get_connect_data_key();
+		$data = maybe_unserialize( $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $key ) ) );
+
+		if ( $data !== $cached ) {
+			wp_cache_delete( $key, 'options' );
 			wp_cache_delete( 'alloptions', 'options' );
 		}
-
-		$data = get_option( $this->get_connect_data_key(), null );
 
 		return is_array( $data ) ? $data : null;
 	}

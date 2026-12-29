@@ -8,13 +8,26 @@
 namespace PagBank_WooCommerce\Tests\Presentation;
 
 use PagBank_WooCommerce\Presentation\Api;
+use PagBank_WooCommerce\Presentation\ConnectAjaxApi;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use ReflectionMethod;
 
 /**
  * Tests for the PagBank API client.
  */
 class ApiTest extends TestCase {
+
+	private const APPLICATION_ID = 'fa1553af-5f0c-4ff2-92c3-a0dd8984b6a1';
+
+	private const TOKEN_RESPONSE = '{"token_type":"Bearer","access_token":"new/access+token","refresh_token":"new-refresh","expires_in":31536000,"scope":"payments.read","account_id":"ACCO_1"}';
+
+	protected function setUp(): void {
+		$GLOBALS['pagbank_test_logs']           = array();
+		$GLOBALS['pagbank_test_transients']     = array();
+		$GLOBALS['pagbank_test_http_requests']  = array();
+		$GLOBALS['pagbank_test_http_responses'] = array();
+	}
 
 	/**
 	 * PagBank refuses a verifier outside RFC 7636, or a challenge that is not its unpadded S256 hash.
@@ -114,5 +127,172 @@ class ApiTest extends TestCase {
 		);
 
 		$this->assertSame( $body, $this->get_logs_of( 'create_order', $body )[0][2]['body'] );
+	}
+
+	/**
+	 * The refresh log keeps what diagnoses a failure, and the plugin still gets the real tokens.
+	 */
+	public function test_masks_the_tokens_of_a_successful_refresh_in_the_log(): void {
+		$GLOBALS['pagbank_test_http_responses'] = array( array( 200, self::TOKEN_RESPONSE ) );
+
+		$tokens = ( new Api( 'sandbox' ) )->refresh_access_token( 'old-refresh', 'sandbox', self::APPLICATION_ID );
+
+		$this->assertSame( 'new/access+token', $tokens['access_token'] );
+		$this->assertSame( 'new-refresh', $tokens['refresh_token'] );
+		$this->assertSame(
+			'{"grant_type":"refresh_token","refresh_token":"old-refresh"}',
+			$GLOBALS['pagbank_test_http_requests'][0][1]['body']
+		);
+
+		list( $request, $response ) = $this->logged_contexts();
+
+		$this->assertSame( 'https://sandbox.api.pagseguro.com/oauth2/refresh', $request['url'] );
+		$this->assertSame(
+			array(
+				'grant_type'    => 'refresh_token',
+				'refresh_token' => '*****',
+			),
+			$request['body']
+		);
+		$this->assertSame( 200, $response['response_code'] );
+		$this->assertSame(
+			array(
+				'token_type'    => 'Bearer',
+				'access_token'  => '*****',
+				'refresh_token' => '*****',
+				'expires_in'    => 31536000,
+				'scope'         => 'payments.read',
+				'account_id'    => 'ACCO_1',
+			),
+			$response['response_body']
+		);
+	}
+
+	public function test_logs_the_whole_error_of_a_refused_refresh(): void {
+		$error = array( 'error_messages' => array( array( 'code' => 'invalid_grant', 'description' => 'Invalid refresh token' ) ) );
+
+		$GLOBALS['pagbank_test_http_responses'] = array( array( 400, json_encode( $error ) ) );
+
+		$result = ( new Api( 'sandbox' ) )->refresh_access_token( 'old-refresh', 'sandbox', self::APPLICATION_ID );
+
+		$this->assertTrue( is_wp_error( $result ) );
+
+		list( $request, $response ) = $this->logged_contexts();
+
+		$this->assertSame( '*****', $request['body']['refresh_token'] );
+		$this->assertSame( 400, $response['response_code'] );
+		$this->assertSame( $error, $response['response_body'] );
+	}
+
+	/**
+	 * A body cut short is not JSON, so it is logged as text.
+	 */
+	public function test_masks_the_tokens_of_a_malformed_response_in_the_log(): void {
+		$GLOBALS['pagbank_test_http_responses'] = array( array( 200, '{"access_token": "new-access","expires_in":10,"refresh_token":"new-ref' ) );
+
+		( new Api( 'sandbox' ) )->refresh_access_token( 'old-refresh', 'sandbox', self::APPLICATION_ID );
+
+		$this->assertSame(
+			'{"access_token": "*****","expires_in":10,"refresh_token":"*****',
+			$this->logged_contexts()[1]['response_body']
+		);
+	}
+
+	public function test_masks_the_verifier_and_the_state_of_the_oauth_url_in_the_log(): void {
+		$url = ( new Api( 'sandbox' ) )->get_oauth_url( 'https://example.com/callback?a=1', 'sandbox', 'nonce123', self::APPLICATION_ID );
+
+		$this->assertStringContainsString( '&state=nonce123&', $url );
+
+		$context = $this->logged_contexts()[0];
+
+		$this->assertSame( str_replace( 'state=nonce123', 'state=*****', $url ), $context['url'] );
+		$this->assertSame( '*****', $context['code_verifier'] );
+	}
+
+	public function test_masks_the_callback_url_logged_with_an_oauth_error(): void {
+		$method = new ReflectionMethod( ConnectAjaxApi::class, 'log_oauth_error' );
+		$method->setAccessible( true );
+		$method->invoke(
+			( new ReflectionClass( ConnectAjaxApi::class ) )->newInstanceWithoutConstructor(),
+			'OAuth error from PagBank',
+			array(
+				'error_code'   => 'access_denied',
+				'callback_url' => '/wp-admin/admin-ajax.php?code=abc&state=nonce123&error=access_denied',
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'source'       => 'pagbank_oauth',
+				'error_code'   => 'access_denied',
+				'callback_url' => '/wp-admin/admin-ajax.php?code=*****&state=*****&error=access_denied',
+			),
+			$GLOBALS['pagbank_test_logs'][0][1][1]
+		);
+	}
+
+	/**
+	 * PAGBANK_LOG_OAUTH_REQUEST only adds the code exchange to the log; the values stay masked.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_masks_the_code_exchange_when_it_is_logged(): void {
+		define( 'PAGBANK_LOG_OAUTH_REQUEST', true );
+
+		$this->exchange_code();
+
+		list( $request, $response ) = $this->logged_contexts();
+
+		$this->assertSame(
+			array(
+				'grant_type'    => 'authorization_code',
+				'code'          => '*****',
+				'redirect_uri'  => 'https://example.com',
+				'code_verifier' => '*****',
+			),
+			$request['body']
+		);
+		$this->assertSame( '*****', $response['response_body']['access_token'] );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_logs_the_real_values_when_the_safe_log_is_off(): void {
+		define( 'PAGBANK_LOG_OAUTH_REQUEST', true );
+		define( 'PAGBANK_SAFE_REQUEST_LOG', false );
+
+		$this->exchange_code();
+
+		list( $request, $response ) = $this->logged_contexts();
+
+		$this->assertSame( 'the-code', $request['body']['code'] );
+		$this->assertSame( 'new-refresh', $response['response_body']['refresh_token'] );
+	}
+
+	private function exchange_code(): void {
+		set_transient( 'pagbank_oauth_code_verifier', 'the-verifier' );
+		set_transient( 'pagbank_oauth_application_id', self::APPLICATION_ID );
+		set_transient( 'pagbank_oauth_environment', 'sandbox' );
+
+		$GLOBALS['pagbank_test_http_responses'] = array( array( 200, self::TOKEN_RESPONSE ) );
+
+		$tokens = ( new Api( 'sandbox' ) )->get_access_token_from_oauth_code( 'https://example.com', 'the-code' );
+
+		$this->assertSame( 'new/access+token', $tokens['access_token'] );
+	}
+
+	/**
+	 * Contexts the API client sent to the logger.
+	 */
+	private function logged_contexts(): array {
+		return array_map(
+			static function ( array $log ): array {
+				return $log[1][2];
+			},
+			$GLOBALS['pagbank_test_logs']
+		);
 	}
 }

@@ -1016,6 +1016,10 @@ class Api {
 	private function log( string $message, ?string $log_id = null, array $context = array(), string $level = 'debug' ): void {
 		$id = $log_id ?? $this->log_id;
 		if ( $id ) {
+			if ( 'pagbank_oauth' === $id ) {
+				$context = self::mask_oauth_secrets( $context );
+			}
+
 			$log_context = array_merge( array( 'source' => $id ), self::mask_card_data( $context ) );
 			$this->logger->log( $level, $message, $log_context );
 		}
@@ -1038,6 +1042,39 @@ class Api {
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Hide the OAuth credentials of a log context, unless PAGBANK_SAFE_REQUEST_LOG is false.
+	 *
+	 * @param array $context Log context.
+	 */
+	public static function mask_oauth_secrets( array $context ): array {
+		if ( false === Helpers::get_constant_value( 'PAGBANK_SAFE_REQUEST_LOG' ) ) {
+			return $context;
+		}
+
+		$secrets = array( 'access_token', 'refresh_token', 'code_verifier' );
+
+		// PagBank's errors also have a `code`, which has to stay readable.
+		if ( isset( $context['grant_type'] ) ) {
+			$secrets[] = 'code';
+		}
+
+		foreach ( $context as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$context[ $key ] = self::mask_oauth_secrets( $value );
+			} elseif ( is_string( $value ) && '' !== $value ) {
+				// URLs, and response bodies that are not valid JSON, are logged as text.
+				$context[ $key ] = in_array( $key, $secrets, true ) ? '*****' : (string) preg_replace(
+					array( '/([?&](?:code|state)=)[^&\s]+/', '/("(?:access|refresh)_token"\s*:\s*")[^"]+/' ),
+					'$1*****',
+					$value
+				);
+			}
+		}
+
+		return $context;
 	}
 
 	/**

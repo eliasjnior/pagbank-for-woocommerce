@@ -784,10 +784,6 @@ msgid "MM/YY"
 msgstr "MM/AA"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-msgid "Installments apply only to the initial payment. Subsequent charges will not be split into installments."
-msgstr "O parcelamento ocorrerá somente para o pagamento inicial. As cobranças subsequentes não serão parceladas."
-
-#: src/core/Gateways/CreditCardPaymentGateway.php
 msgid "The card security code is required for subscriptions."
 msgstr "O código de segurança do cartão é necessário para assinaturas."
 
