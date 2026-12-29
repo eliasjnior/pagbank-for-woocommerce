@@ -507,4 +507,53 @@ class WebhookHandlerTest extends TestCase {
 			'PAID'        => array( 'PAID' ),
 		);
 	}
+
+	/**
+	 * Paid only after the order left the review without the webhook, by hand, and lost its interest.
+	 *
+	 * @dataProvider late_payment_provider
+	 *
+	 * @param bool   $paid    Whether the merchant also marked the order as paid.
+	 * @param string $outcome Expected outcome.
+	 */
+	public function test_late_payment_gives_the_interest_back_once( bool $paid, string $outcome ): void {
+		$order                         = self::order_with_interest( 'on-hold' );
+		$order->items['fee'][3]->name = 'Installment payments';
+
+		InstallmentInterest::remove_unpaid( $order );
+		$this->assertSame( 1010.0, $order->total );
+
+		$order->paid  = $paid;
+		$order->calls = array();
+
+		$this->assertSame( $outcome, WebhookHandler::apply_charge_status( $order, self::charge( 'PAID' ), 'CHAR_1' ) );
+		$this->assertSame( 1110.0, $order->total );
+		// Before the payment, whose e-mails show the total, and without calculating the taxes again.
+		$this->assertSame( array( 'calculate_totals', false ), $order->calls[0] );
+
+		$fee = end( $order->items['fee'] );
+		$this->assertSame( 'Installment payments', $fee->get_name() );
+		$this->assertSame( 'none', $fee->tax_status );
+		$this->assertSame( 'CHAR_1', $fee->get_meta( InstallmentInterest::CHARGE_ID_META ) );
+
+		WebhookHandler::apply_charge_status( $order, self::charge( 'PAID' ), 'CHAR_1' );
+		$this->assertSame( 1110.0, $order->total );
+		$this->assertCount( 2, $order->items['fee'] );
+	}
+
+	public function late_payment_provider(): array {
+		return array(
+			'order waiting for payment'     => array( false, 'completed' ),
+			'order marked as paid by hand' => array( true, 'already-paid' ),
+		);
+	}
+
+	public function test_payment_of_another_charge_does_not_bring_the_interest_back(): void {
+		$order = self::order_with_interest( 'on-hold' );
+
+		InstallmentInterest::remove_unpaid( $order );
+		WebhookHandler::apply_charge_status( $order, array( 'id' => 'CHAR_2' ) + self::charge( 'PAID' ), 'CHAR_2' );
+
+		$this->assertSame( 1010.0, $order->total );
+	}
 }

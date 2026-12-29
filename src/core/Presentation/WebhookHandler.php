@@ -469,6 +469,9 @@ class WebhookHandler {
 			case 'completed':
 				// A partial refund keeps the charge PAID; completing again repeats notes and pagbank_order_completed.
 				if ( $order->is_paid() ) {
+					// Marked as paid by hand before this webhook.
+					InstallmentInterest::restore_paid( $order, $canonical_charge_id );
+
 					return 'already-paid';
 				}
 
@@ -487,6 +490,7 @@ class WebhookHandler {
 					return 'threeds-unauthenticated-kept';
 				}
 
+				InstallmentInterest::restore_paid( $order, $canonical_charge_id );
 				$order->payment_complete( $canonical_charge_id );
 				$order->update_meta_data( '_pagbank_charge_id', $canonical_charge_id );
 				$order->save_meta_data();

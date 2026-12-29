@@ -138,6 +138,13 @@ test.describe("installments with interest", () => {
 		});
 	}
 
+	const totals = (id: number) =>
+		JSON.parse(
+			php(
+				`$o = wc_get_order( ${id} ); echo wp_json_encode( array( 'total' => (int) round( $o->get_total() * 100 ), 'fees' => count( $o->get_fees() ) ) );`,
+			),
+		);
+
 	test("blocks checkout waits for the plans of the new total", async ({ page }) => {
 		const checkout = new Checkout(page, "blocks");
 		const installments = page.locator(INSTALLMENTS);
@@ -177,12 +184,6 @@ test.describe("installments with interest", () => {
 	});
 
 	test("a declined review takes its interest off the order", async ({ page }) => {
-		const totals = (id: number) =>
-			JSON.parse(
-				php(
-					`$o = wc_get_order( ${id} ); echo wp_json_encode( array( 'total' => (int) round( $o->get_total() * 100 ), 'fees' => count( $o->get_fees() ) ) );`,
-				),
-			);
 		const installments = page.locator(INSTALLMENTS);
 		const checkout = new Checkout(page, "blocks");
 
@@ -216,6 +217,42 @@ test.describe("installments with interest", () => {
 		await waitForOrder(page);
 		await expectOrderStatus(id, "processing");
 		expect((await mockOrder(id)).charges?.[0].amount.value).toBe(withInterest);
+		expect(totals(id)).toEqual({ total: withInterest, fees: 1 });
+	});
+
+	test("an order moved out of review by hand gets its interest back when paid", async ({
+		page,
+	}) => {
+		const checkout = new Checkout(page, "blocks");
+
+		await mock("POST", "faults/card-in-review");
+		await checkout.open("test-1200");
+		await checkout.choose("pagbank_credit_card");
+		await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+		await page.locator(INSTALLMENTS).selectOption("10");
+		await checkout.submit();
+
+		const id = await waitForOrder(page);
+		const reviewed = await mockOrder(id);
+		const withInterest = reviewed.charges?.[0].amount.value;
+
+		await expectOrderStatus(id, "on-hold");
+		expect(totals(id)).toEqual({ total: withInterest, fees: 1 });
+
+		php(`wc_get_order( ${id} )->update_status( 'pending' );`);
+		expect(totals(id)).toEqual({ total: 120_000, fees: 0 });
+
+		const payment = new Checkout(page, "classic");
+
+		await page.goto(php(`echo wc_get_order( ${id} )->get_checkout_payment_url();`));
+		await expect(page.locator(".shop_table tfoot")).toContainText(/1[.,]200[.,]00/);
+		await payment.choose("pagbank_credit_card");
+		await payment.fillCard("pagbank_credit_card", CARDS.declined);
+		await payment.submit();
+		await expect(payment.error.first()).toBeVisible();
+
+		await mock("POST", `orders/${reviewed.id}/paid`);
+		await expectOrderStatus(id, "processing");
 		expect(totals(id)).toEqual({ total: withInterest, fees: 1 });
 	});
 });

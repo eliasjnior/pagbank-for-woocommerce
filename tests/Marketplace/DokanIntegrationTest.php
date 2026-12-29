@@ -482,6 +482,151 @@ class DokanIntegrationTest extends TestCase {
 		$this->assertSame( array(), $this->table( 'dokan_vendor_balance' ) );
 	}
 
+	/**
+	 * Charge the order again with a split, the way the gateways announce it, and pay it.
+	 */
+	private function pay_again( PagBank_Test_Dokan_Order $order, array $amounts ): void {
+		$this->announce_new_charge( $order, $amounts );
+		$this->dokan->maybe_record_vendor_payouts( $order->get_id() );
+		$this->dokan->maybe_record_vendor_payouts( $order->get_id() );
+	}
+
+	private function announce_new_charge( PagBank_Test_Dokan_Order $order, array $amounts ): void {
+		$accounts = array( 7 => self::VENDOR_A, 9 => self::VENDOR_B );
+		$payouts  = array();
+
+		foreach ( $amounts as $vendor_id => $cents ) {
+			$payouts[ $vendor_id ] = array( 'account' => $accounts[ $vendor_id ], 'amount' => $cents );
+		}
+
+		$order->update_meta_data( MarketplaceIntegration::SPLIT_META, $payouts );
+		$this->dokan->reopen_vendor_payouts( $order );
+	}
+
+	private function single_vendor_order_paid_and_cancelled(): PagBank_Test_Dokan_Order {
+		$order = $this->order( 1, array( '_dokan_vendor_id' => 7 ), 0, array( 100 ) );
+		$order->update_meta_data( MarketplaceIntegration::SPLIT_META, array( 7 => array( 'account' => self::VENDOR_A, 'amount' => 4500 ) ) );
+		$this->dokan->maybe_record_vendor_payouts( 1 );
+
+		$order->status = 'cancelled';
+		$this->dokan->handle_charge_cancelled( $order );
+
+		return $order;
+	}
+
+	public function test_an_order_paid_again_after_a_cancelled_charge_books_the_new_payout(): void {
+		$order         = $this->single_vendor_order_paid_and_cancelled();
+		$order->status = 'completed';
+
+		$this->pay_again( $order, array( 7 => 4000 ) );
+
+		$this->assertSame( array( '0.00', '40.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+		$this->assertSame( array( '0.00', '40.00' ), array_column( $this->table( 'dokan_withdraw' ), 'amount' ) );
+
+		// The refund of the new charge only touches the new payout.
+		$this->dokan->adjust_payouts_for_refund( new PagBank_Test_Dokan_Refund( 1, '50.00' ), true );
+
+		$this->assertSame( array( '0.00', '20.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+
+		// A cancelled second charge can be followed by a third one.
+		$order->status = 'cancelled';
+		$this->dokan->handle_charge_cancelled( $order );
+		$order->status = 'completed';
+		$this->pay_again( $order, array( 7 => 4500 ) );
+
+		$this->assertSame( array( '0.00', '0.00', '45.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+	}
+
+	public function test_a_charge_cancelled_before_it_was_booked_does_not_hide_the_payout_of_the_next_one(): void {
+		$order = $this->order( 1, array( '_dokan_vendor_id' => 7 ), 0, array( 100 ) );
+		$order->update_meta_data( MarketplaceIntegration::SPLIT_META, array( 7 => array( 'account' => self::VENDOR_A, 'amount' => 4500 ) ) );
+
+		$order->status = 'cancelled';
+		$this->dokan->handle_charge_cancelled( $order );
+		$order->status = 'completed';
+		$this->pay_again( $order, array( 7 => 4500 ) );
+
+		$this->assertSame( array( '45.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+	}
+
+	public function test_a_declined_new_charge_keeps_the_history_of_the_cancelled_one(): void {
+		$order  = $this->single_vendor_order_paid_and_cancelled();
+		$ledger = $order->get_meta( DokanIntegration::LEDGER_META );
+
+		// The gateways store the split before the charge, and do not announce a declined one.
+		$order->update_meta_data( MarketplaceIntegration::SPLIT_META, array( 7 => array( 'account' => self::VENDOR_A, 'amount' => 4000 ) ) );
+		$order->status = 'completed';
+		$this->dokan->maybe_record_vendor_payouts( 1 );
+
+		$this->assertSame( $ledger, $order->get_meta( DokanIntegration::LEDGER_META ) );
+		$this->assertSame( array( '0.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+	}
+
+	public function test_sub_orders_left_cancelled_get_the_new_payout_once_reopened(): void {
+		$parent                 = $this->paid_multi_vendor_order();
+		list( $first, $second ) = $GLOBALS['pagbank_test_dokan']['children'][10];
+
+		$parent->update_meta_data( MarketplaceIntegration::PAYOUTS_RECORDED_META, time() );
+		$second->status = 'cancelled';
+		$this->dokan->handle_charge_cancelled( $parent );
+
+		$this->announce_new_charge( $parent, array( 7 => 4000, 9 => 2500 ) );
+
+		$this->assertSame( array( '45.00', '0.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ), 'the completed sub-order stays offset until the new payment' );
+
+		// Dokan does not reopen a cancelled sub-order with its parent.
+		$this->dokan->maybe_record_vendor_payouts( 10 );
+		$this->assertSame( array( '0.00', '0.00', '40.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+
+		$second->status = 'completed';
+		$this->dokan->retry_vendor_payouts( 12 );
+		$this->dokan->retry_vendor_payouts( 11 );
+
+		$this->assertSame( array( '0.00', '0.00', '40.00', '25.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+		$this->assertSame( 'completed', $first->status );
+	}
+
+	public function test_a_refund_before_the_new_payout_is_booked_leaves_the_previous_one_alone(): void {
+		$parent = $this->paid_multi_vendor_order();
+		$first  = $GLOBALS['pagbank_test_dokan']['children'][10][0];
+
+		$this->dokan->handle_charge_cancelled( $parent );
+		$this->announce_new_charge( $parent, array( 7 => 4000 ) );
+
+		$first->status = 'processing';
+		$this->dokan->maybe_record_vendor_payouts( 10 );
+		$this->dokan->adjust_payouts_for_refund( new PagBank_Test_Dokan_Refund( 11, '20.00' ), true );
+
+		$this->assertSame( '45.00', $this->table( 'dokan_vendor_balance' )[0]['credit'] );
+
+		$first->status = 'completed';
+		$this->dokan->retry_vendor_payouts( 11 );
+
+		$this->assertSame( array( '0.00', '30.00', '32.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+	}
+
+	public function test_a_new_charge_keeps_the_payouts_of_one_pagbank_did_not_return(): void {
+		$parent = $this->paid_multi_vendor_order();
+		$parent->update_meta_data( MarketplaceIntegration::PAYOUTS_RECORDED_META, time() );
+		$ledger = $parent->get_meta( DokanIntegration::LEDGER_META );
+
+		$this->pay_again( $parent, array( 7 => 4500, 9 => 3000 ) );
+
+		$this->assertSame( $ledger, $parent->get_meta( DokanIntegration::LEDGER_META ) );
+		$this->assertSame( array( '45.00', '30.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+	}
+
+	public function test_refund_of_a_sub_order_follows_the_parent_to_its_new_charge(): void {
+		$parent    = $this->order( 10, array( '_pagbank_charge_id' => 'CHAR_FIRST' ) );
+		$sub_order = $this->order( 11, array( '_dokan_vendor_id' => 7 ), 10 );
+
+		$this->dokan->filter_should_process_order_refund( true, $sub_order );
+		$parent->update_meta_data( '_pagbank_charge_id', 'CHAR_SECOND' );
+		$this->dokan->filter_should_process_order_refund( true, $sub_order );
+
+		$this->assertSame( 'CHAR_SECOND', $sub_order->get_meta( '_pagbank_charge_id' ) );
+	}
+
 	public function test_a_refund_is_only_adjusted_once(): void {
 		$this->paid_multi_vendor_order();
 		$refund = new PagBank_Test_Dokan_Refund( 11, '20.00' );

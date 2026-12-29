@@ -28,7 +28,6 @@ use PagBank_WooCommerce\Presentation\PaymentToken;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 use WC_Customer;
 use WC_Order;
-use WC_Order_Item_Fee;
 use WC_Payment_Gateway_CC;
 use WC_Payment_Token;
 use WC_Payment_Tokens;
@@ -1496,7 +1495,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				&& $this->threeds_enabled
 				&& ( null !== $threeds_id || $is_threeds_unsupported );
 
-			// Usually done by the webhook, which may not have arrived.
+			// Usually done when the order left the review.
 			InstallmentInterest::remove_unpaid( $order );
 
 			$is_empty_order_with_subscription = $order_contains_subscription && Helpers::format_money_cents( $order->get_total() ) === 0;
@@ -1835,19 +1834,12 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$order->save_meta_data();
 
 		if ( isset( $charge['amount']['fees'] ) ) {
-			$interest_fee = new WC_Order_Item_Fee();
-			$amount       = $charge['amount']['fees']['buyer']['interest']['total'] / 100;
-
-			$interest_fee->set_name( __( 'Installment payments', 'pagbank-for-woocommerce' ) );
-			$interest_fee->set_amount( $amount );
-			$interest_fee->set_tax_class( '' );
-			$interest_fee->set_tax_status( 'none' );
-			$interest_fee->set_total( $amount );
-			$interest_fee->add_meta_data( InstallmentInterest::CHARGE_ID_META, $charge['id'], true );
-
-			$order->add_item( $interest_fee );
-			$order->calculate_totals( false );
-			$order->save();
+			InstallmentInterest::add(
+				$order,
+				$charge['id'],
+				__( 'Installment payments', 'pagbank-for-woocommerce' ),
+				$charge['amount']['fees']['buyer']['interest']['total'] / 100
+			);
 		}
 
 		do_action( 'pagbank_order_created', $order, $response, $request );
