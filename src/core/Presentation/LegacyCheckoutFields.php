@@ -50,6 +50,12 @@ class LegacyCheckoutFields {
 	public const UNAVAILABLE = 'unavailable';
 
 	/**
+	 * Priority of the complement when the postal code comes first: between the
+	 * number and the neighborhood, see stack_address_lines().
+	 */
+	public const ADDRESS_2_PRIORITY = 56;
+
+	/**
 	 * User meta key storing the timestamp of the last Brazilian Market
 	 * deprecation notice dismissal. The notice is snoozed for 24 hours and
 	 * then shown again while the plugin remains active.
@@ -417,6 +423,27 @@ class LegacyCheckoutFields {
 	}
 
 	/**
+	 * Whether the postal code comes before the street in Brazil: only while this
+	 * plugin fills in the address from it, so the order is never fought over with
+	 * the plugin that does it instead.
+	 *
+	 * @param array $state Detected plugin state and settings, see plugin_state().
+	 */
+	public static function is_postcode_first( array $state ): bool {
+		return self::PROVIDED_BY_PAGBANK === self::resolve_lookup_provider( $state );
+	}
+
+	/**
+	 * Whether the number and the neighborhood of the classic checkout are both
+	 * ours, so the complement can go between them.
+	 *
+	 * @param array $provides Which field groups to leave out, see resolve_provides().
+	 */
+	public static function has_own_address_lines( array $provides ): bool {
+		return empty( $provides['number'] ) && empty( $provides['neighborhood'] );
+	}
+
+	/**
 	 * Who formats each field while the customer types: the plugin that shows it,
 	 * except for WooCommerce's own postal code and phone, which both plugins may
 	 * take over.
@@ -651,8 +678,9 @@ class LegacyCheckoutFields {
 	 * @param array $provides Which field groups to leave out, see resolve_provides().
 	 * @param bool  $required Whether the fields should be required (billing country is Brazil).
 	 * @param array $settings The CheckoutFieldsSettings.
+	 * @param bool  $postcode_first Whether the postal code comes before the street, see is_postcode_first().
 	 */
-	public static function insert_billing_fields( array $fields, array $provides, bool $required, array $settings = array() ): array {
+	public static function insert_billing_fields( array $fields, array $provides, bool $required, array $settings = array(), bool $postcode_first = false ): array {
 		$new_fields = array();
 		$settings   = CheckoutFieldsSettings::normalize( $settings );
 		$labels     = CheckoutFieldsSettings::labels( $settings );
@@ -735,7 +763,8 @@ class LegacyCheckoutFields {
 			unset( $new_fields['billing_persontype']['options'], $new_fields[ '1' === $person_type ? 'billing_cnpj' : 'billing_cpf' ] );
 		}
 
-		$inserted = array();
+		$new_fields = self::stack_address_lines( $new_fields, 'billing', $postcode_first && isset( $fields['billing_address_2'] ) && self::has_own_address_lines( $provides ) );
+		$inserted   = array();
 
 		foreach ( $new_fields as $key => $field ) {
 			if ( ! isset( $fields[ $key ] ) ) {
@@ -825,6 +854,24 @@ class LegacyCheckoutFields {
 	}
 
 	/**
+	 * Give the number and the neighborhood a row each when the complement goes
+	 * between them, instead of the row they share without it.
+	 *
+	 * @param array  $fields The fields to insert.
+	 * @param string $type   Either `billing` or `shipping`.
+	 * @param bool   $stack  Whether the complement goes between them.
+	 */
+	private static function stack_address_lines( array $fields, string $type, bool $stack ): array {
+		if ( $stack ) {
+			$fields[ $type . '_number' ]['class'][0]       = 'form-row-wide';
+			$fields[ $type . '_neighborhood' ]['class'][0] = 'form-row-wide';
+			$fields[ $type . '_neighborhood' ]['priority'] = self::ADDRESS_2_PRIORITY + 1;
+		}
+
+		return $fields;
+	}
+
+	/**
 	 * Insert the native shipping fields into a WooCommerce shipping fields array.
 	 *
 	 * Pure transform (no WordPress state) so it can be unit tested.
@@ -833,8 +880,9 @@ class LegacyCheckoutFields {
 	 * @param array $provides Which field groups to leave out, see resolve_provides().
 	 * @param bool  $required Whether the fields should be required (country is Brazil).
 	 * @param array $settings The CheckoutFieldsSettings.
+	 * @param bool  $postcode_first Whether the postal code comes before the street, see is_postcode_first().
 	 */
-	public static function insert_shipping_fields( array $fields, array $provides, bool $required, array $settings = array() ): array {
+	public static function insert_shipping_fields( array $fields, array $provides, bool $required, array $settings = array(), bool $postcode_first = false ): array {
 		$new_fields = array();
 		$settings   = CheckoutFieldsSettings::normalize( $settings );
 		$labels     = CheckoutFieldsSettings::labels( $settings );
@@ -859,6 +907,8 @@ class LegacyCheckoutFields {
 			);
 		}
 
+		$new_fields = self::stack_address_lines( $new_fields, 'shipping', $postcode_first && isset( $fields['shipping_address_2'] ) && self::has_own_address_lines( $provides ) );
+
 		foreach ( $new_fields as $key => $field ) {
 			if ( ! isset( $fields[ $key ] ) ) {
 				$fields[ $key ] = $field;
@@ -878,7 +928,7 @@ class LegacyCheckoutFields {
 		$state    = self::plugin_state();
 		$provides = self::resolve_provides( $state );
 
-		$result = self::insert_billing_fields( $fields, $provides, self::is_brazil( $country ), $state['settings'] );
+		$result = self::insert_billing_fields( $fields, $provides, self::is_brazil( $country ), $state['settings'], self::is_postcode_first( $state ) );
 
 		$this->registered_document     = isset( $result['billing_persontype'] ) && ! isset( $fields['billing_persontype'] );
 		$this->registered_number       = isset( $result['billing_number'] ) && ! isset( $fields['billing_number'] );
@@ -905,7 +955,7 @@ class LegacyCheckoutFields {
 	public function add_shipping_fields( array $fields, $country = '' ): array {
 		$state = self::plugin_state();
 
-		return self::insert_shipping_fields( $fields, self::resolve_provides( $state ), self::is_brazil( $country ), $state['settings'] );
+		return self::insert_shipping_fields( $fields, self::resolve_provides( $state ), self::is_brazil( $country ), $state['settings'], self::is_postcode_first( $state ) );
 	}
 
 	/**

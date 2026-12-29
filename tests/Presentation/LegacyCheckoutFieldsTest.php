@@ -563,6 +563,59 @@ class LegacyCheckoutFieldsTest extends TestCase {
 	}
 
 	/**
+	 * With the postal code first, the complement goes between the number and the
+	 * neighborhood, which no longer share a row.
+	 *
+	 * @dataProvider address_line_cases
+	 *
+	 * @param bool   $postcode_first Whether the postal code comes before the street.
+	 * @param bool   $has_address_2  Whether the store shows the complement.
+	 * @param string $third_party    The group another plugin provides, if any.
+	 * @param bool   $is_stacked     Whether each one gets its own row.
+	 */
+	public function test_address_lines_with_postcode_first( bool $postcode_first, bool $has_address_2, string $third_party, bool $is_stacked ): void {
+		$provides = array(
+			'document'     => false,
+			'number'       => 'number' === $third_party,
+			'neighborhood' => 'neighborhood' === $third_party,
+			'cellphone'    => false,
+		);
+
+		foreach ( array( 'billing', 'shipping' ) as $type ) {
+			$existing = $has_address_2 ? array( $type . '_address_2' => array( 'priority' => LegacyCheckoutFields::ADDRESS_2_PRIORITY ) ) : array();
+			$fields   = 'billing' === $type
+				? LegacyCheckoutFields::insert_billing_fields( $existing, $provides, true, array(), $postcode_first )
+				: LegacyCheckoutFields::insert_shipping_fields( $existing, $provides, true, array(), $postcode_first );
+
+			$this->assertSame( 'number' !== $third_party, isset( $fields[ $type . '_number' ] ) );
+			$this->assertSame( 'neighborhood' !== $third_party, isset( $fields[ $type . '_neighborhood' ] ) );
+
+			if ( isset( $fields[ $type . '_number' ] ) ) {
+				$this->assertSame( array( $is_stacked ? 'form-row-wide' : 'form-row-first', 'address-field' ), $fields[ $type . '_number' ]['class'] );
+				$this->assertSame( 55, $fields[ $type . '_number' ]['priority'] );
+			}
+
+			if ( isset( $fields[ $type . '_neighborhood' ] ) ) {
+				$this->assertSame( array( $is_stacked ? 'form-row-wide' : 'form-row-last', 'address-field' ), $fields[ $type . '_neighborhood' ]['class'] );
+				$this->assertSame( $is_stacked ? 57 : 56, $fields[ $type . '_neighborhood' ]['priority'] );
+			}
+		}
+	}
+
+	/**
+	 * Cases of test_address_lines_with_postcode_first().
+	 */
+	public static function address_line_cases(): array {
+		return array(
+			'postal code first'             => array( true, true, '', true ),
+			'postal code last'              => array( false, true, '', false ),
+			'no complement'                 => array( true, false, '', false ),
+			'number of another plugin'      => array( true, true, 'number', false ),
+			'neighborhood of another plugin' => array( true, true, 'neighborhood', false ),
+		);
+	}
+
+	/**
 	 * Build the shipping provides map used by insert_shipping_fields().
 	 *
 	 * @param bool $provided Whether both address groups come from a third party.

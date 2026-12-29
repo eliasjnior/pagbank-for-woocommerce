@@ -194,6 +194,10 @@ class CheckoutBlocksFields {
 	 * scale stable in every scenario; existing overrides (e.g. the BM
 	 * postcode at 45) are preserved.
 	 *
+	 * When the postal code fills in the address, it comes right before the
+	 * street. The classic checkout and My Account sort by the same locale, in
+	 * PHP and in address-i18n.js.
+	 *
 	 * @param array|mixed $locale Country locales.
 	 *
 	 * @return array|mixed
@@ -215,6 +219,17 @@ class CheckoutBlocksFields {
 			'postcode'   => 90,
 			'phone'      => 100,
 		);
+
+		$state = LegacyCheckoutFields::plugin_state();
+
+		if ( LegacyCheckoutFields::is_postcode_first( $state ) ) {
+			$anchors['address_1'] = 51;
+			$anchors['postcode']  = (int) ( $locale['BR']['address_1']['priority'] ?? $anchors['address_1'] ) - 1;
+
+			if ( LegacyCheckoutFields::has_own_address_lines( LegacyCheckoutFields::resolve_provides( $state ) ) ) {
+				$anchors['address_2'] = LegacyCheckoutFields::ADDRESS_2_PRIORITY;
+			}
+		}
 
 		foreach ( $anchors as $key => $priority ) {
 			if ( ! isset( $locale['BR'][ $key ]['priority'] ) ) {
@@ -382,11 +397,11 @@ class CheckoutBlocksFields {
 		$this->register_extra_fields( $labels );
 
 		if ( self::is_ours( 'number' ) ) {
-			// Billing number - between address_1 (50) and address_2 (60).
+			// Billing number - between address_1 (50, or 51 after the postal code) and address_2.
 			woocommerce_register_additional_checkout_field(
 				array(
 					'id'                         => 'pagbank/address-number',
-					'index'                      => 51,
+					'index'                      => 52,
 					'label'                      => $labels['number'],
 					'location'                   => 'address',
 					'type'                       => 'text',
@@ -402,7 +417,7 @@ class CheckoutBlocksFields {
 			woocommerce_register_additional_checkout_field(
 				array(
 					'id'                         => 'pagbank/neighborhood',
-					'index'                      => 52,
+					'index'                      => 53,
 					'label'                      => $labels['neighborhood'],
 					'location'                   => 'address',
 					'type'                       => 'text',
