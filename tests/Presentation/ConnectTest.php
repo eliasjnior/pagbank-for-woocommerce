@@ -28,7 +28,6 @@ class ConnectTest extends TestCase {
 
 		$connect  = ( new ReflectionClass( Connect::class ) )->newInstanceWithoutConstructor();
 		$property = new ReflectionProperty( Connect::class, 'environment' );
-		$property->setAccessible( true );
 		$property->setValue( $connect, 'sandbox' );
 
 		return $connect->get_data();

@@ -8,7 +8,7 @@ PagBank for WooCommerce is a WordPress plugin that integrates PagBank payment ga
 
 ## Technology Stack
 
-- **Backend**: PHP 8.1-8.3 with WordPress/WooCommerce
+- **Backend**: PHP 8.1-8.6 with WordPress/WooCommerce
 - **Frontend**: TypeScript with Vite
 - **Package Management**: pnpm for Node.js, Composer for PHP
 - **Development Environment**: Docker Compose with WordPress, MariaDB, and PHPMyAdmin
@@ -297,7 +297,6 @@ that proves the contract is loose.
 ### PHP
 - `jakeasmith/http_build_url`: URL manipulation
 - `giggsey/libphonenumber-for-php`: Phone validation
-- `wilkques/pkce-php`: OAuth PKCE flow for PagBank connection
 
 ### TypeScript
 - `autonumeric`: Currency input formatting
@@ -323,12 +322,12 @@ that proves the contract is loose.
 
 `.github/workflows/ci.yml` runs on every pull request (and is reused by the release). The `changes` job maps the changed files to the php, ui and plugin areas and pull requests skip the jobs of untouched areas; `CI result` aggregates every job and is the only required check, so a new job must be added to its `needs`, and a new path that affects a job must be added to the `changes` patterns:
 
-- PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on PHP 8.1–8.3, Biome, `tsc`, the mock's tests
+- PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on PHP 8.1–8.6, Biome, `tsc`, the mock's tests
 - commitlint on every commit and on the PR title, which becomes the squash commit on `main`; commit body lines are limited to 100 characters
 - Branch name: pull requests into a `vX.Y.Z` release branch must come from `<type>/<name>` (Conventional Commits types, lowercase) or `renovate/...`, and pull requests into `main` only from a `vX.Y.Z` branch. Name new branches that way; a layer of a stack must be typed too, since its base is the typed branch below it
 - Package: `check:version`, a production build with the compiled translations, `scripts/check-translations.ts` against a fresh `make-pot` (every string translated in the pt_BR `.po`, with references that still place it in the right `.mo`/JSON files), then the zip and its verification
 - Plugin Check on the zip. It also scans `src/templates/`, which `.phpcs.xml` leaves out
-- Smoke test on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and the latest one
+- Smoke test on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and the latest one (PHP 8.6)
 - End-to-end tests with the zip installed and PagBank mocked
 
 What this means when changing code:
@@ -408,6 +407,7 @@ My Account address pages: WooCommerce adds every address-location Blocks field t
 
 - WordPress runs on PHP 8.3 from the image in `docker/wordpress/` (WP-CLI pinned to the version CI installs, since `make-pot` output differs between releases; msmtp; no Xdebug); `pnpm wp` runs WP-CLI inside it as `www-data`, which the entrypoint maps to the host user's UID/GID; Apache logs go to `docker compose logs wordpress`
 - Development mode: `WP_ENVIRONMENT_TYPE=development`, `WP_DEBUG`, `WP_DEBUG_DISPLAY` and `SCRIPT_DEBUG` on, `WP_DEBUG_LOG` at `logs/debug.log`
+- To try PHP 8.6, change the `FROM` of `docker/wordpress/Dockerfile` and turn `WP_DEBUG_DISPLAY` off: the deprecations WooCommerce 11.4 prints before the headers break the login
 - Database: MariaDB; PHPMyAdmin on port 8081 (or `PHPMYADMIN_PORT` in a worktree)
 - Plugin mounted as volume for hot-reload
 - PHP settings in `docker/wordpress/php.ini`; Apache vhosts in `docker/wordpress/apache.conf` and `apache-ports.conf`, which listen inside the container on the published ports so loopback requests to `WP_URL` work

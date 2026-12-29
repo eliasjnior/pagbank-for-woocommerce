@@ -131,7 +131,7 @@ jobs:
       fail-fast: false
       matrix:
         # Every version the plugin header and composer.json accept.
-        php: ["8.1", "8.2", "8.3"]
+        php: ["8.1", "8.2", "8.3", "8.4", "8.5", "8.6"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-php
@@ -253,7 +253,7 @@ jobs:
             wordpress: '"https://wordpress.org/wordpress-6.7.zip"'
             woocommerce: https://downloads.wordpress.org/plugin/woocommerce.9.9.0.zip
           - stack: latest
-            php: "8.3"
+            php: "8.6"
             wordpress: "null"
             woocommerce: woocommerce
     env:

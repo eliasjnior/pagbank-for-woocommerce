@@ -21,7 +21,7 @@ This README covers development. The store-facing description, installation guide
 
 | | Version |
 | --- | --- |
-| PHP | 8.1 to 8.3 |
+| PHP | 8.1 to 8.6 |
 | WordPress | 6.7+ |
 | WooCommerce | 9.9+ |
 
@@ -288,12 +288,12 @@ wordpress_org_assets/  Banners, icons and screenshots for WordPress.org
 
 Every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). A pull request only runs the jobs its files can affect (a docs or template change skips the PHP, UI and package jobs; a workflow change runs everything), and **CI result**, the one required check, passes when no job failed:
 
-- PHPCS, PHPStan, and PHPUnit on PHP 8.1 to 8.3
+- PHPCS, PHPStan, and PHPUnit on PHP 8.1 to 8.6
 - Biome, TypeScript and the tests of the PagBank mock
 - Conventional Commits on every commit and on the PR title (the squash commit on `main`)
 - A package build that checks version consistency, fails when the pt_BR catalog misses a string of the current code, and verifies that the zip has every asset the PHP enqueues and nothing from development
 - [Plugin Check](https://wordpress.org/plugins/plugin-check/), the WordPress.org review tool, on the built zip: errors fail the job, warnings are annotated
-- A smoke test that installs the zip with WooCommerce on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and on the latest one, then checks that every gateway registers, the storefront and the gateway settings screens render, and the plugin logs no PHP errors. `scripts/smoke-test.sh` runs the same checks against any local wp-env site (on `WP_ENV_PORT`, 8888 by default, or `BASE_URL`)
+- A smoke test that installs the zip with WooCommerce on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and on the latest one (PHP 8.6), then checks that every gateway registers, the storefront and the gateway settings screens render, and the plugin logs no PHP errors. `scripts/smoke-test.sh` runs the same checks against any local wp-env site (on `WP_ENV_PORT`, 8888 by default, or `BASE_URL`)
 - The [end-to-end tests](#end-to-end-tests), with the zip installed and PagBank mocked
 - The end-to-end tests of WooCommerce Subscriptions, in a job of their own. The plugin comes from the private repository `eliasjnior/woocommerce-subscriptions`, opened by the read-only deploy key in the `WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY` secret; push a new version to its `main` branch to test with it. Pull requests from forks have no access to secrets and skip the job, which uploads no traces because they would publish files of the plugin
 

@@ -130,7 +130,7 @@ To install PagBank for WooCommerce, you need:
 
 * WordPress 6.7 or later (installed)
 * WooCommerce 9.9 or later (installed and activated)
-* PHP 8.1 to 8.3
+* PHP 8.1 to 8.6
 * A PagBank account ([sign up](https://cadastro.pagbank.com.br/))
 * Works with the classic checkout (shortcode) and with WooCommerce Checkout Blocks
 
@@ -348,6 +348,7 @@ How it works:
 * Added split payments with Dokan, including refunds and subscription renewals.
 * Added "Connect with PagBank" to the vendor payment settings of Dokan and WCFM, so the vendor does not have to copy the account identifier.
 * Added alerts, by e-mail and in the admin, when the PagBank connection cannot be renewed or when PagBank refuses payments for a reason only the store can solve, such as a missing Pix key.
+* Added support for PHP 8.4, 8.5 and 8.6.
 * Improved split payments with WCFM Marketplace: the shares follow its commission rules, the payouts are recorded in it, and refunds and subscription renewals are supported.
 * Improved the card form at checkout, with an illustrated card, and the list of saved cards, with the brand and the expiry date.
 * Improved the messages of declined cards, which now tell the customer what to do, with the full reason in an order note.
