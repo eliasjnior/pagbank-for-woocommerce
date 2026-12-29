@@ -92,7 +92,8 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | submitted before the scripts of the page load | The message asks to wait for the page, and the order can still be paid |
 | PagBank is down, then Pix pays after the card | No raw error for the customer, and another method pays |
 | review declined later, then paid from My Account | The stock moves once, and a late webhook of the refused charge does not change the paid order |
-| with LinkNacional or Brazilian Market active: asks for each field once, keeps them, and goes on after a refused challenge | Our fields are the only ones on the page, the order keeps them, and a debit card whose 3DS challenge the customer refused is charged only after an accepted one |
+| authenticates the country LinkNacional keeps out of the phone | An order with a foreign number and its country code in another meta: the 3DS authentication gets both |
+| with LinkNacional, with and without its phone mask, or Brazilian Market active: asks for each field once, keeps them, and goes on after a refused challenge | Our fields are the only ones on the page, the order keeps them, and a debit card whose 3DS challenge the customer refused is charged only after an accepted one |
 
 ### Admin (`admin.spec.ts`)
 
@@ -222,7 +223,7 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 | --- | --- |
 | LinkNacional: checkout uses its fields and sends them to PagBank | A person and a company, on both checkouts: none of our fields is duplicated and PagBank receives what was typed in theirs |
 | LinkNacional: 3D Secure on the Blocks checkout | The 3DS authentication carries the number typed in its field, on credit and debit cards: from the billing form, from the shipping one when it is also the billing address, and `S/N` from its checkbox |
-| LinkNacional: phone of 3D Secure on the Blocks checkout | With a landline in the profile, the 3DS authentication carries the cellphone typed in its field: on credit and debit cards, from the billing form and from the shipping one when it is also the billing address, from its separate cellphone, its cellphone only mode, its field below the e-mail and the one next to WooCommerce's phone, and with the country chosen outside the input |
+| LinkNacional: phone of 3D Secure on the Blocks checkout | With a landline in the profile, the 3DS authentication carries the cellphone typed in its field: on credit and debit cards, from the billing form and from the shipping one when it is also the billing address, from its separate cellphone, its cellphone only mode, its field below the e-mail and the one next to WooCommerce's phone, and with the country chosen outside the input, whether its code is shown or not. On the classic checkout, the country of its phone, of its hidden copy and of its cellphone only mode |
 | Brazilian Market: checkout has each field once and sends them to PagBank | The same. It has no fields on the Blocks checkout, so there ours must appear |
 | the settings show it as the provider | LinkNacional on both checkouts, Brazilian Market on the classic one only |
 | Brazilian Market: recommends deactivating it, and stays quiet once dismissed | The admin notice |

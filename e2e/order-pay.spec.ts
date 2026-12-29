@@ -42,7 +42,7 @@ async function authentication() {
 			request: {
 				amount: { value: number };
 				paymentMethod: { installments: number };
-				customer: { phones: Array<{ number: string }> };
+				customer: { phones: Array<{ country: string; area: string; number: string }> };
 				billingAddress: { number: string };
 			};
 		}>
@@ -89,6 +89,22 @@ test.beforeEach(async () => {
 });
 
 test.describe("order created by the store", () => {
+	test("authenticates the country LinkNacional keeps out of the phone", async ({ page }) => {
+		const { id, url } = createOrder({
+			billing: { ...COMPLETE_BILLING, phone: "912345678" },
+			setup: "$o->update_meta_data( '_billing_phone_country_code', '+351' );",
+		});
+
+		await page.goto(url);
+		await payWithCard(page, CARDS.frictionless, DEBIT);
+		expect(await waitForOrder(page)).toBe(id);
+		expect((await authentication())?.customer.phones[0]).toMatchObject({
+			country: "351",
+			area: "91",
+			number: "2345678",
+		});
+	});
+
 	test("goes from the order screen to the e-mail, and a guest pays it", async ({
 		browser,
 		page,
@@ -696,11 +712,17 @@ test.describe("another try after a failure", () => {
 	});
 });
 
-for (const plugin of ["linknacional", "brazilian-market"]) {
-	test.describe(`with ${plugin} active`, () => {
+for (const [name, plugin, mask] of [
+	["linknacional", "linknacional", "no"],
+	["linknacional and its phone mask", "linknacional", "yes"],
+	["brazilian-market", "brazilian-market", "no"],
+]) {
+	test.describe(`with ${name} active`, () => {
 		test.beforeAll(() => {
 			test.setTimeout(120_000);
 			checkoutFields(plugin);
+			// The mask refuses a dash or a slash in every `tel` input of the page.
+			php(`update_option( 'woo_better_calc_apply_phone_mask', '${mask}' );`);
 		});
 
 		test.afterAll(() => {
