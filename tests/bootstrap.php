@@ -545,6 +545,12 @@ if ( ! class_exists( 'WC_Order_Item_Fee' ) ) {
 		public function add_meta_data( $key, $value, $unique = false ) {
 			$this->meta[ $key ] = $value;
 		}
+
+		public function delete_meta_data( $key ) {
+			unset( $this->meta[ $key ] );
+		}
+
+		public function save_meta_data() {}
 	}
 }
 
