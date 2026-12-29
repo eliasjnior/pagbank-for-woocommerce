@@ -69,6 +69,7 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | asks for nothing when the order is complete, and only for what is missing | The cellphone is only asked for 3DS, a neighborhood alone is not, and an empty field is stopped in the browser |
 | explains a wrong CPF and takes a CNPJ instead | The message, and the same field for both documents |
 | asks again for the e-mail PagBank refused | The field comes back although the order has an e-mail |
+| sends the customer to the store when PagBank refuses a delivery or foreign address | The page only edits a Brazilian billing address, so the message does not mention fields it does not show |
 | does not ask a guest to confirm the e-mail typed on the page | An old order, on which WooCommerce asks who has another session to confirm the e-mail |
 | charges fees, discounts, shipping and items without a product | The total of the order |
 | follows who can use each method | A method for administrators only |
@@ -76,8 +77,11 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | installments and 3DS follow the order, not the cart, for new and saved cards | With a more expensive cart: the plan with interest, the amount authenticated and the amount charged, and the cart is kept |
 | declined at the checkout, then declined and paid from My Account | Three charges on one order, each with its own installments, and the order keeps the one that paid |
 | 3DS refused by the bank and by the card, then accepted | The unauthenticated charge is cancelled, and the same form goes on after an error in the browser |
+| 3DS refused, then paid with Pay with PagBank or Checkout PagBank | The unauthenticated charge is cancelled, and the order is completed with the other method |
+| submitted before the scripts of the page load | The message asks to wait for the page, and the order can still be paid |
 | PagBank is down, then Pix pays after the card | No raw error for the customer, and another method pays |
 | review declined later, then paid from My Account | The stock moves once, and a late webhook of the refused charge does not change the paid order |
+| with LinkNacional or Brazilian Market active: asks for each field once, keeps them, and goes on after a refused challenge | Our fields are the only ones on the page, the order keeps them, and a debit card whose 3DS challenge the customer refused is charged only after an accepted one |
 
 ### Admin (`admin.spec.ts`)
 
@@ -227,7 +231,7 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 - **Pay with PagBank**: the mobile deep link. The answer after a real payment was never captured either.
 - **Refunds** of anything but a credit card.
 - **Expiration** of a Pix or boleto that is never paid.
-- **Pay for order**: an order paid with Pay with PagBank or Checkout PagBank after a refused 3DS card, themes other than Storefront, and an order with an address abroad.
+- **Pay for order**: themes other than Storefront, and an order with an address abroad that is paid.
 - **Customers**: guest checkout, account creation, and adding a card in My Account without a CPF or with a 3DS challenge.
 - **Third-party checkout fields**: only with every field turned on. Partial settings (only the document, only the number, LinkNacional's phone modes) are covered by unit tests alone, and the phone typed in LinkNacional's field during a 3DS payment is not covered, My Account and the order screen are not covered with these plugins active, nor are their own address lookup and formatting: unit tests check that ours step aside.
 - **Country of the phone**: the 3DS authentication with a foreign cellphone.

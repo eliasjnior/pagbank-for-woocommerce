@@ -191,6 +191,10 @@ export const billingField = (page: Page, role: string) =>
 		`:is(input, select):is([id^="billing"], [id^="woo_better"]):is([id$="${role}"], [id$="${role.replace("-", "_")}"]):visible`,
 	);
 
+/** Activates a plugin that adds Brazilian checkout fields, with every field on, or none (`off`). */
+export const checkoutFields = (name: string) =>
+	execFileSync("./scripts/checkout-fields.sh", [name], { stdio: ["ignore", "pipe", "pipe"] });
+
 /** Blocks shows a complete address as a summary: the fields are behind its edit button. */
 export async function editAddress(page: Page, kind: CheckoutKind) {
 	if (kind === "classic") {

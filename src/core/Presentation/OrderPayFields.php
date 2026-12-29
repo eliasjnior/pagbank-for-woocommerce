@@ -250,13 +250,33 @@ class OrderPayFields {
 	}
 
 	/**
+	 * Whether the page can correct an address PagBank refused. It only edits the billing one, in Brazil.
+	 *
+	 * @param WC_Order $order     Order.
+	 * @param string   $parameter Lowercase name of the refused parameter.
+	 */
+	public static function can_correct_address( WC_Order $order, string $parameter ): bool {
+		return in_array( $order->get_billing_country(), array( '', 'BR' ), true )
+			&& ( str_contains( $parameter, 'holder.address' ) || '' === $order->get_shipping_address_1() );
+	}
+
+	/**
 	 * Remember what PagBank refused, so the page asks for it again.
 	 *
 	 * @param WC_Order $order  Order.
 	 * @param array    $errors Errors from OrderErrorAlerts::parse_errors().
 	 */
 	public static function remember_refused_fields( WC_Order $order, array $errors ): void {
-		$fields = self::get_refused_fields( $errors );
+		$fields = self::get_refused_fields(
+			array_filter(
+				$errors,
+				static function ( array $error ) use ( $order ): bool {
+					$parameter = strtolower( $error['parameter_name'] ?? '' );
+
+					return ! str_contains( $parameter, 'address' ) || self::can_correct_address( $order, $parameter );
+				}
+			)
+		);
 
 		if ( $fields ) {
 			$order->update_meta_data( self::REFUSED_META, $fields );

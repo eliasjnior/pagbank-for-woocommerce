@@ -125,7 +125,23 @@ class OrderErrorAlertsTest extends TestCase {
 		$this->assertStringContainsString( 'name provided', $message( 'customer.name' ) );
 		$this->assertStringContainsString( 'address provided', $message( 'shipping.address.postal_code' ) );
 		$this->assertNull( $message( 'charges[0].amount.value' ) );
+		$this->assertNull( $message( 'items[0].name' ) );
 		$this->assertNull( OrderErrorAlerts::get_customer_fixable_message( array() ) );
+	}
+
+	/**
+	 * On the page of an order, an address it cannot edit is a matter for the store.
+	 */
+	public function test_address_message_on_the_order_pay_page(): void {
+		$message = static function ( string $parameter, array $data ): ?string {
+			return OrderErrorAlerts::get_customer_fixable_message( array( array( 'parameter_name' => $parameter ) ), new WC_Order( 1, '', false, $data ) );
+		};
+		$boleto  = 'charges[0].payment_method.boleto.holder.address.postal_code';
+
+		$this->assertStringContainsString( 'Check the postcode', $message( 'shipping.address.postal_code', array( '_billing_country' => 'BR' ) ) );
+		$this->assertStringContainsString( 'Contact the store', $message( 'shipping.address.postal_code', array( '_shipping_address_1' => 'Rua Augusta' ) ) );
+		$this->assertStringContainsString( 'Check the postcode', $message( $boleto, array( '_shipping_address_1' => 'Rua Augusta' ) ) );
+		$this->assertStringContainsString( 'Contact the store', $message( $boleto, array( '_billing_country' => 'US' ) ) );
 	}
 
 	/**

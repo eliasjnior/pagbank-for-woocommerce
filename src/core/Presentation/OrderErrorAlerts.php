@@ -173,13 +173,15 @@ class OrderErrorAlerts {
 	/**
 	 * Message for a customer who sent data PagBank rejected, when the field tells what to fix.
 	 *
-	 * @param array $errors Parsed errors.
+	 * @param array         $errors       Parsed errors.
+	 * @param WC_Order|null $order_to_pay Order being paid on its own page, which cannot edit every address.
 	 */
-	public static function get_customer_fixable_message( array $errors ): ?string {
+	public static function get_customer_fixable_message( array $errors, ?WC_Order $order_to_pay = null ): ?string {
 		foreach ( $errors as $error ) {
 			$parameter = strtolower( $error['parameter_name'] ?? '' );
 
-			if ( '' === $parameter ) {
+			// The products are not something the customer can correct.
+			if ( '' === $parameter || str_starts_with( $parameter, 'items' ) ) {
 				continue;
 			}
 
@@ -204,6 +206,10 @@ class OrderErrorAlerts {
 			}
 
 			if ( str_contains( $parameter, 'address' ) ) {
+				if ( $order_to_pay && ! OrderPayFields::can_correct_address( $order_to_pay, $parameter ) ) {
+					return __( 'PagBank did not accept the address of this order. Contact the store to correct it.', 'pagbank-for-woocommerce' );
+				}
+
 				return __( 'PagBank did not accept the address provided. Check the postcode, number and neighborhood and try again.', 'pagbank-for-woocommerce' );
 			}
 		}
@@ -462,7 +468,7 @@ class OrderErrorAlerts {
 
 			OrderPayFields::remember_refused_fields( $order, $errors );
 
-			return self::get_customer_fixable_message( $errors ) ?? $fallback;
+			return self::get_customer_fixable_message( $errors, is_wc_endpoint_url( 'order-pay' ) ? $order : null ) ?? $fallback;
 		}
 
 		$order->add_order_note(
