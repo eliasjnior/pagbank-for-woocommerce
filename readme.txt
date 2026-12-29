@@ -369,6 +369,8 @@ How it works:
 * Fixed the installment interest staying on the order after PagBank declined or cancelled the payment, which charged it again on the next one.
 * Fixed credit card payments accepting installments from a tampered request in stores that have them turned off.
 * Fixed the block checkout charging a number of installments different from the one shown after the total or the card changed. Installments below R$ 5.00 without interest are now refused.
+* Fixed the block checkout going back to a single installment without telling the customer when the installments with interest could not be calculated again.
+* Fixed the classic checkout getting stuck when the installments with interest could not be calculated, and showing the installments of the card typed before.
 * Fixed the 3DS authentication ignoring the address number, the phone and the country of the phone typed in the fields of the "Calculadora de Frete e Campos Checkout para o Brasil" plugin.
 * Fixed card numbers and expiry dates suggested by the keyboard being dropped in the classic checkout when the phone mask of that plugin is on.
 * Fixed refunded orders being moved to Cancelled by the webhook.
@@ -378,6 +380,7 @@ How it works:
 * Fixed orders that stayed unpaid when the customer paid with Pay with PagBank or Checkout PagBank after a card payment under review was declined.
 * Fixed payments confirmed by PagBank being ignored when the store did not receive the answer of the checkout and the order had an earlier payment attempt.
 * Fixed payments that nobody noticed: the store is now told, by an order note and an e-mail, when an order is paid twice, with a different amount or after changing to another payment method.
+* Fixed orders completed by a payment of another amount, such as the one of an old Checkout PagBank link, and orders missing the installment interest when the store did not receive the answer of the checkout.
 * Fixed the payment link of an order, which now asks for the customer data PagBank needs when it is missing or was refused, and asks for the card security code based on the order and not on the cart.
 * Fixed other payment methods that process the card in the browser failing on the payment link of an order when the PagBank credit or debit card is active.
 * Fixed the message shown when the card form is sent before the page finishes loading, which told the customer to contact support.
