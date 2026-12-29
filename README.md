@@ -193,6 +193,14 @@ pnpm test:e2e --grep "classic checkout" # part of it; --ui opens Playwright's ow
 
 `pnpm test:e2e:package` runs them against the newest zip in `build/`, which is what CI does.
 
+### WordPress.org screenshots
+
+```bash
+pnpm pagbank mock && pnpm screenshots   # -g "saved credit" takes only some of them
+```
+
+It takes every `wordpress_org_assets/screenshot-*.png` again, in Portuguese, from the running site. Meanwhile the site has another name, language, settings and products, which are restored at the end. Run it when a screen of the plugin changes, look at the images, and keep the captions of `readme.txt` in the same order. The screenshots are in `e2e/wordpress-org.screenshots.ts`.
+
 ## Marketplace testing
 
 Split payments (credit card, Pix and boleto) are tested with Dokan or WCFM. `pnpm run setup` installs both and seeds the test data, but leaves them inactive. Pick one:
@@ -305,6 +313,17 @@ The workflow reads the version from `package.json`, reruns CI, tags the commit a
 Run the **Deploy to WordPress.org** workflow (Actions → Deploy to WordPress.org → Run workflow) from the ref whose `package.json` holds the version to ship. It downloads that version's GitHub release zip, verifies its provenance attestation, and imports it into `tags/X.Y.Z` of the plugin's SVN repository. It refuses when the release is missing or still a draft, and when the SVN tag already exists. `trunk/` and `assets/` are never touched.
 
 `dry-run` is on by default: the run does every check and lists the files it would import, but writes nothing. Untick it to deploy. The SVN write runs in the `wordpress-org` environment, which holds the `SVN_USERNAME` and `SVN_PASSWORD` secrets and can require a reviewer's approval.
+
+`assets/` holds what `wordpress_org_assets/` has: banners, icons and screenshots. WordPress.org shows them as soon as they are committed there, with the captions of the `readme.txt` of the stable tag, so commit both together:
+
+```bash
+svn checkout https://plugins.svn.wordpress.org/pagbank-for-woocommerce/assets /tmp/pagbank-assets
+cp wordpress_org_assets/*.png /tmp/pagbank-assets/
+cd /tmp/pagbank-assets
+svn add --force *.png
+svn propset svn:mime-type image/png *.png
+svn commit -m "Update the assets"
+```
 
 WordPress.org serves the version named by `Stable tag` in `trunk/readme.txt`, so a new tag is not the default download until trunk is updated to point at it.
 

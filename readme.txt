@@ -16,7 +16,7 @@ PagBank is a company of the UOL group.
 
 It is a pioneer and leader in the Brazilian online payments market, with a complete portfolio for your business.
 
-[Click here](https://pagseguro.uol.com.br/campanhas/contato/?parceiro=woocommerce) to contact our sales team for more information and negotiations.
+[Click here](https://pagbank.com.br/para-seu-negocio/online/contato-comercial) to contact our sales team for more information and negotiations.
 
 The plugin is translated into Brazilian Portuguese out of the box.
 
@@ -131,7 +131,7 @@ To install PagBank for WooCommerce, you need:
 * WordPress 6.7 or later (installed)
 * WooCommerce 9.9 or later (installed and activated)
 * PHP 8.1 to 8.3
-* A PagBank account ([sign up](https://cadastro.pagseguro.uol.com.br/))
+* A PagBank account ([sign up](https://cadastro.pagbank.com.br/))
 * Works with the classic checkout (shortcode) and with WooCommerce Checkout Blocks
 
 The plugin natively adds the CPF/CNPJ, number, neighborhood and cellphone fields to the checkout, with support for the new alphanumeric CNPJ. Brazilian Market on WooCommerce is no longer required. If you use [Brazilian Market on WooCommerce](https://wordpress.org/plugins/woocommerce-extra-checkout-fields-for-brazil/) or [Calculadora de Frete e Campos Checkout para o Brasil](https://wordpress.org/plugins/woo-better-shipping-calculator-for-brazil/), their fields are used automatically, without duplicates.
@@ -164,8 +164,11 @@ Follow the steps below to connect the plugin to your PagBank account:
 3. The list of payment methods includes: PagBank Credit Card, PagBank Debit Card, PagBank Boleto, PagBank Pix, Pay with PagBank and Checkout PagBank.
 4. Click the payment method you want to enable.
 5. Click **Connect to PagBank** to link your account. Once you connect it in any payment method, every other payment method uses the same account, but none of them is enabled automatically.
-6. After connecting your PagBank account, configure the other options of each method, such as installments and payment deadline.
+6. After connecting your PagBank account, configure the other options of each method, such as installments, 3D Secure authentication and payment deadline.
 7. Click **Save changes**.
+8. Go to **WooCommerce > Settings > PagBank** to review the checkout fields: their names, the optional ones and the address lookup by postal code.
+
+To test a method in your store before offering it to everyone, set **Who can use it** to *Administrators only (testing)*, or to *People with an access link* to share it with whoever you choose. Then place an order with it, and change the option back to *Everyone* when you are done. In the *Production* environment these are real payments, which you can refund from the order.
 
 = Split payments =
 
@@ -186,13 +189,18 @@ How it works:
 
 == Screenshots ==
 
-1. Payment with a saved credit card.
-2. Payment with a new credit card.
-3. Payment via Pix.
-4. Payment via boleto.
-5. Payment settings.
-6. Customer identifier setup in the marketplace.
-7. Payment history for the marketplace vendor.
+1. Payment with a new credit card, in installments.
+2. Payment with a saved credit card.
+3. Brazilian checkout fields: CPF or CNPJ, number, neighborhood and cellphone.
+4. Payment instructions for Pix.
+5. Payment instructions for boleto.
+6. Saved credit cards in My Account.
+7. Settings of a payment method and connection with the PagBank account.
+8. Installments and 3D Secure settings.
+9. Checkout fields settings.
+10. Address lookup by postal code, phone country and formatting settings.
+11. PagBank account of a marketplace vendor.
+12. Payment history of a marketplace vendor.
 
 == Changelog ==
 
