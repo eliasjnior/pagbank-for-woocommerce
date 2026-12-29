@@ -93,6 +93,9 @@ for page in cart checkout; do
 	wp post meta update "$(wp option get "woocommerce_${page}_page_id")" _wp_page_template template-fullwidth.php
 done
 
+# The widgets of a new WordPress land in Storefront's sidebar, which every other page would show
+wp widget reset sidebar-1
+
 # Checkout is the Blocks one; the shortcode checkout stays reachable for testing the classic flow
 if [ -z "$(wp post list --post_type=page --name=legacy-checkout --field=ID)" ]; then
 	wp post create --post_type=page --post_status=publish --post_title='Legacy checkout' --post_name=legacy-checkout \
