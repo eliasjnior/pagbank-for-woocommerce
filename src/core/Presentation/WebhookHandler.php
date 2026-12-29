@@ -412,20 +412,32 @@ class WebhookHandler {
 	 */
 	public static function forget_current_charge( \WC_Order $order, int $requested_cents ): void {
 		// A card declined at the checkout is only known by its decline note.
-		$charge_ids = array_merge(
-			self::get_previous_charge_ids( $order ),
+		self::add_previous_charges(
+			$order,
 			array(
 				(string) $order->get_meta( '_pagbank_charge_id' ),
 				(string) $order->get_meta( DeclineReasons::NOTE_META_KEY ),
 			)
 		);
-
-		$order->update_meta_data( self::PREVIOUS_CHARGES_META, array_values( array_unique( array_filter( $charge_ids ) ) ) );
 		$order->delete_meta_data( '_pagbank_charge_id' );
 		$order->delete_meta_data( '_pagbank_charge_amount' );
 		ChargeRefund::forget_refunds( $order );
 		$order->delete_meta_data( '_pagbank_order_id' );
 		$order->update_meta_data( self::PAGE_DIFFERENCE_META, $requested_cents - Helpers::format_money_cents( (float) $order->get_total() ) );
+	}
+
+	/**
+	 * Remember charges whose webhooks only matter to the order when they are paid.
+	 *
+	 * The caller saves the order.
+	 *
+	 * @param \WC_Order     $order      WC order.
+	 * @param array<string> $charge_ids Charge ids, empty ones are left out.
+	 */
+	public static function add_previous_charges( \WC_Order $order, array $charge_ids ): void {
+		$charge_ids = array_merge( self::get_previous_charge_ids( $order ), $charge_ids );
+
+		$order->update_meta_data( self::PREVIOUS_CHARGES_META, array_values( array_unique( array_filter( $charge_ids ) ) ) );
 	}
 
 	/**
@@ -631,10 +643,19 @@ class WebhookHandler {
 	 *
 	 * @param \WC_Order $order WC order.
 	 * @param array     $charge Verified charge.
-	 * @param int       $due    What the order owes, in cents and without interest.
+	 * @param int       $due    What the order owes, in cents and without the interest of a charge that did not pay it.
+	 * @param int       $known  Interest of this charge that the order already has, in cents and part of what it owes.
 	 */
-	private static function get_paid_interest( \WC_Order $order, array $charge, int $due ): ?int {
-		$value    = (int) $charge['amount']['value'];
+	private static function get_paid_interest( \WC_Order $order, array $charge, int $due, int $known ): ?int {
+		$value = (int) $charge['amount']['value'];
+
+		if ( $known > 0 ) {
+			// The page of an older version is not held to the amount.
+			$is_older_page = in_array( $order->get_payment_method(), self::PAGE_METHODS, true ) && '' === $order->get_meta( self::PAGE_DIFFERENCE_META );
+
+			return $value === $due || $is_older_page ? $known : null;
+		}
+
 		$interest = (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 );
 
 		if ( $value === $due + $interest ) {
@@ -649,7 +670,7 @@ class WebhookHandler {
 			return 0;
 		}
 
-		// PagBank does not document that the charges of its page tell the interest of their installments.
+		// The charges of PagBank's page tell their interest in production, but its documentation does not promise it.
 		if ( $value > $due && 0 === $interest && 1 < (int) ( $charge['payment_method']['installments'] ?? 1 ) ) {
 			return $value - $due;
 		}
@@ -732,10 +753,14 @@ class WebhookHandler {
 			$due += (int) $order->get_meta( self::PAGE_DIFFERENCE_META );
 		}
 
-		$interest = self::get_paid_interest( $order, $charge, $due );
+		// The charge may have paid the order before, as when a chargeback is won.
+		$known_interest = Helpers::format_money_cents( InstallmentInterest::get_paid_total( $order, $charge_id ) );
+		$interest       = self::get_paid_interest( $order, $charge, $due, $known_interest );
 
 		if ( null === $interest ) {
-			return OrderErrorAlerts::handle_amount_mismatch( $order, $charge, $due + (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 ) );
+			$missing_interest = $known_interest > 0 ? 0 : (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 );
+
+			return OrderErrorAlerts::handle_amount_mismatch( $order, $charge, $due + $missing_interest );
 		}
 
 		// The page of PagBank takes cards without 3DS, and the requirement on the order is of an earlier card.
@@ -750,7 +775,7 @@ class WebhookHandler {
 
 		$order->delete_meta_data( ThreeDSAuthentication::STATUS_META );
 
-		InstallmentInterest::replace( $order, $charge_id, __( 'Installment payments', 'pagbank-for-woocommerce' ), $interest );
+		InstallmentInterest::replace( $order, $charge_id, InstallmentInterest::get_fee_name( $charge ), $interest );
 		if ( '' !== $pagbank_order_id ) {
 			$order->update_meta_data( '_pagbank_order_id', $pagbank_order_id );
 		}

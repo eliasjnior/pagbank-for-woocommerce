@@ -24,6 +24,7 @@ use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
+use PagBank_WooCommerce\Presentation\OrderPayFields;
 use PagBank_WooCommerce\Presentation\PaymentToken;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 use WC_Customer;
@@ -624,20 +625,27 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	/**
 	 * Charge and refund a card to know that it works.
 	 *
-	 * @param array $data         Request from ApiHelpers::get_card_check_payment_data().
-	 * @param bool  $uses_threeds Whether the charge must be authenticated.
+	 * @param array         $data         Request from ApiHelpers::get_card_check_payment_data().
+	 * @param bool          $uses_threeds Whether the charge must be authenticated.
+	 * @param WC_Order|null $subscription Subscription the data comes from, whose form can correct it.
 	 *
 	 * @return array{card: array, threeds_status: string} Card returned by PagBank and its 3DS outcome.
 	 *
 	 * @throws Exception With the customer message, when the card cannot be used.
 	 */
-	private function check_card( array $data, bool $uses_threeds ): array {
+	private function check_card( array $data, bool $uses_threeds, ?WC_Order $subscription = null ): array {
 		$response = $this->api->create_order( $data, ApiHelpers::get_create_order_idempotency_key( $data ) );
 
 		if ( is_wp_error( $response ) ) {
+			$errors = OrderErrorAlerts::parse_errors( $response->get_error_data() );
+
+			if ( $subscription ) {
+				OrderPayFields::remember_refused_fields( $subscription, $errors );
+			}
+
 			throw new Exception(
 				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Only shown through wc_add_notice().
-				OrderErrorAlerts::get_customer_fixable_message( OrderErrorAlerts::parse_errors( $response->get_error_data() ) )
+				OrderErrorAlerts::get_customer_fixable_message( $errors )
 					?? __( 'We could not verify this card. Please try again or use another card.', 'pagbank-for-woocommerce' )
 			);
 		}
@@ -700,7 +708,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$data['charges'][0]['recurring'] = array( 'type' => 'INITIAL' );
 
 		try {
-			$check = $this->check_card( $data, $uses_threeds );
+			$check = $this->check_card( $data, $uses_threeds, $subscription );
 		} catch ( Exception $ex ) {
 			wc_add_notice( $ex->getMessage(), 'error' );
 
@@ -1833,7 +1841,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			InstallmentInterest::add(
 				$order,
 				$charge['id'],
-				__( 'Installment payments', 'pagbank-for-woocommerce' ),
+				InstallmentInterest::get_fee_name( $charge ),
 				$charge['amount']['fees']['buyer']['interest']['total'] / 100
 			);
 		}

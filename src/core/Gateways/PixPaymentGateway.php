@@ -203,6 +203,13 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 				throw new Exception( $api_error );
 			}
 
+			if ( OrderErrorAlerts::is_paid_meanwhile( $order, $charge ) ) {
+				return array(
+					'result'   => 'success',
+					'redirect' => $this->get_return_url( $order ),
+				);
+			}
+
 			$charge_status       = isset( $charge['status'] ) ? (string) $charge['status'] : '';
 			$unavailable_message = __( 'Unable to generate the Pix. Please try again.', 'pagbank-for-woocommerce' );
 

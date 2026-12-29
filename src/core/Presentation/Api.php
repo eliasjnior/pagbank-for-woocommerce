@@ -68,6 +68,27 @@ class Api {
 	}
 
 	/**
+	 * Client for the environment an order was paid in, which the gateway may have left since then.
+	 *
+	 * @param \WC_Order $order The order.
+	 */
+	public function for_order( \WC_Order $order ): self {
+		$environment = $order->get_meta( '_pagbank_environment' );
+
+		// The sub-orders of a marketplace share the charge of their parent, and only the parent has the environment.
+		if ( ! $environment && $order->get_parent_id() ) {
+			$parent      = wc_get_order( $order->get_parent_id() );
+			$environment = $parent instanceof \WC_Order ? $parent->get_meta( '_pagbank_environment' ) : '';
+		}
+
+		if ( ! in_array( $environment, array( 'production', 'sandbox' ), true ) || ( 'sandbox' === $environment ) === $this->is_sandbox ) {
+			return $this;
+		}
+
+		return new self( $environment, $this->log_id );
+	}
+
+	/**
 	 * Get the API URL.
 	 *
 	 * @param string $path The path to append to the API URL.
@@ -297,8 +318,11 @@ class Api {
 
 			return new WP_Error(
 				'pagbank_request_error',
-				/* translators: 1: HTTP status code, 2: PagBank error code */
-				sprintf( __( 'PagBank answered with HTTP status %1$d (%2$s).', 'pagbank-for-woocommerce' ), $response_code, '' !== $error_code ? $error_code : '-' ),
+				'' !== $error_code
+					/* translators: 1: HTTP status code, 2: PagBank error code */
+					? sprintf( __( 'PagBank answered with HTTP status %1$d (%2$s).', 'pagbank-for-woocommerce' ), $response_code, $error_code )
+					/* translators: %d: HTTP status code */
+					: sprintf( __( 'PagBank answered with HTTP status %d.', 'pagbank-for-woocommerce' ), $response_code ),
 				array(
 					'status' => $response_code,
 					'error'  => $error_code,

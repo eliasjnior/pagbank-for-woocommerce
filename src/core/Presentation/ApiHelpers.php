@@ -1420,7 +1420,7 @@ class ApiHelpers {
 		);
 
 		try {
-			$refund = ChargeRefund::refund( $api, $order, $pagbank_charge_id, $amount );
+			$refund = ChargeRefund::refund( $api->for_order( $order ), $order, $pagbank_charge_id, $amount );
 
 			if ( is_wp_error( $refund ) ) {
 				if ( 'http_request_failed' === $refund->get_error_code() ) {

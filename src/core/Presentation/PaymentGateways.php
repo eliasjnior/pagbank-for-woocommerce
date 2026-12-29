@@ -55,6 +55,26 @@ class PaymentGateways {
 	}
 
 	/**
+	 * Admin title of a gateway in the current language, which may not be the one its instance was built with.
+	 *
+	 * @param string $gateway_id Gateway ID.
+	 */
+	public static function get_method_title( string $gateway_id ): string {
+		$titles = array(
+			'pagbank_credit_card'      => __( 'PagBank Credit Card', 'pagbank-for-woocommerce' ),
+			'pagbank_debit_card'       => __( 'PagBank Debit Card', 'pagbank-for-woocommerce' ),
+			'pagbank_pix'              => __( 'PagBank Pix', 'pagbank-for-woocommerce' ),
+			'pagbank_boleto'           => __( 'PagBank Boleto', 'pagbank-for-woocommerce' ),
+			'pagbank_pay_with_pagbank' => __( 'Pay with PagBank', 'pagbank-for-woocommerce' ),
+			'pagbank_checkout'         => __( 'Checkout PagBank', 'pagbank-for-woocommerce' ),
+			'pagbank_google_pay'       => __( 'PagBank Google Pay', 'pagbank-for-woocommerce' ),
+			'pagbank_apple_pay'        => __( 'PagBank Apple Pay', 'pagbank-for-woocommerce' ),
+		);
+
+		return $titles[ $gateway_id ] ?? $gateway_id;
+	}
+
+	/**
 	 * Init.
 	 */
 	public function __construct() {

@@ -69,6 +69,11 @@ class CheckoutBlocksFields {
 	);
 
 	/**
+	 * Document of the orders older than the person type, no longer registered but still read by ApiHelpers.
+	 */
+	public const OLD_DOCUMENT_FIELD = 'pagbank/tax-id';
+
+	/**
 	 * Instance.
 	 */
 	private static ?CheckoutBlocksFields $instance = null;
@@ -92,6 +97,7 @@ class CheckoutBlocksFields {
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
 		add_action( 'woocommerce_set_additional_field_value', array( $this, 'save_field_to_legacy_meta' ), 10, 4 );
 		add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( $this, 'clear_hidden_order_fields' ), 10, 2 );
+		add_action( 'woocommerce_checkout_create_order', array( $this, 'update_order_copies' ), 10, 2 );
 		add_action( 'woocommerce_blocks_validate_location_address_fields', array( $this, 'validate_state_registration' ), 10, 3 );
 		add_action( 'wp', array( $this, 'maybe_deregister_on_my_account' ) );
 		add_filter( 'woocommerce_my_account_edit_address_field_value', array( $this, 'fill_edit_address_value' ), 10, 2 );
@@ -754,6 +760,39 @@ class CheckoutBlocksFields {
 			}
 		} catch ( \Throwable $e ) {
 			return;
+		}
+	}
+
+	/**
+	 * Give the fields the Blocks checkout left on an order what the classic checkout received.
+	 *
+	 * A renewal carries the ones of its subscription, and ApiHelpers reads them first.
+	 *
+	 * @param mixed $order The order being placed.
+	 * @param mixed $data  The posted data.
+	 */
+	public function update_order_copies( $order = null, $data = array() ): void {
+		if ( ! $order instanceof WC_Order || ! is_array( $data ) ) {
+			return;
+		}
+
+		foreach ( array_keys( $data ) as $key ) {
+			$field    = self::blocks_field_for_legacy_key( (string) $key );
+			$meta_key = $field ? self::blocks_meta_key( $field['group'], $field['id'] ) : '';
+
+			if ( $field && $order->meta_exists( $meta_key ) ) {
+				$order->update_meta_data( $meta_key, self::from_legacy_value( $field['id'], (string) $order->get_meta( '_' . $key ) ) );
+			}
+		}
+
+		$company_key = self::blocks_meta_key( 'billing', 'pagbank/company' );
+
+		if ( isset( $data['billing_company'] ) && $order->meta_exists( $company_key ) ) {
+			$order->update_meta_data( $company_key, $order->get_billing_company() );
+		}
+
+		if ( isset( $data['billing_cpf'] ) || isset( $data['billing_cnpj'] ) ) {
+			$order->delete_meta_data( self::blocks_meta_key( 'billing', self::OLD_DOCUMENT_FIELD ) );
 		}
 	}
 

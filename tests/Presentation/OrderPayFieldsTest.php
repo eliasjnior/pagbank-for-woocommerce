@@ -151,7 +151,7 @@ class OrderPayFieldsTest extends TestCase {
 	 */
 	protected function tearDown(): void {
 		$_POST = array();
-		unset( $GLOBALS['pagbank_test_gateways'], $GLOBALS['pagbank_test_notices'], $GLOBALS['pagbank_test_dokan'] );
+		unset( $GLOBALS['pagbank_test_gateways'], $GLOBALS['pagbank_test_notices'], $GLOBALS['pagbank_test_dokan'], $GLOBALS['pagbank_test_session'] );
 	}
 
 	/**
@@ -193,6 +193,27 @@ class OrderPayFieldsTest extends TestCase {
 		$this->assertSame( 'Acme Ltda', $order->get_meta( '_wc_billing/pagbank/company' ) );
 		$this->assertSame( 'Ana Souza', $order->get_formatted_billing_full_name() );
 		$this->assertSame( '', $order->get_meta( '_pagbank_refused_fields' ) );
+	}
+
+	/**
+	 * The form to change the card asks again for what PagBank refused, leaving nothing on the subscription.
+	 */
+	public function test_refused_fields_of_a_subscription(): void {
+		$subscription = new WC_Subscription( 7, '', false, self::COMPLETE );
+		$missing      = static fn( WC_Order $order ) => OrderPayFields::get_missing_fields( $order, false, false, false );
+
+		OrderPayFields::remember_refused_fields( $subscription, array( array( 'parameter_name' => 'customer.tax_id' ) ) );
+
+		$this->assertSame( self::COMPLETE, $subscription->meta );
+		$this->assertSame( array( 'document' ), $missing( $subscription ) );
+		$this->assertSame( array(), $missing( new WC_Subscription( 8, '', false, self::COMPLETE ) ) );
+
+		$this->pay( $subscription, array( 'billing_document' => '111.111.111-11' ) );
+		$this->assertSame( array( 'document' ), $missing( $subscription ) );
+
+		$this->pay( $subscription, array( 'billing_document' => '111.444.777-35' ) );
+		$this->assertSame( '111.444.777-35', $subscription->get_meta( '_billing_cpf' ) );
+		$this->assertSame( array(), $missing( $subscription ) );
 	}
 
 	/**

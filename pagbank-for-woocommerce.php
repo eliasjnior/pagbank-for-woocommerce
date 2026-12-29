@@ -50,6 +50,7 @@ use PagBank_WooCommerce\Presentation\OrderPayFields;
 use PagBank_WooCommerce\Presentation\OrderStatusApi;
 use PagBank_WooCommerce\Presentation\PaymentGateways;
 use PagBank_WooCommerce\Presentation\PostcodeLookup;
+use PagBank_WooCommerce\Presentation\RenewalCorrections;
 use PagBank_WooCommerce\Presentation\SettingsApi;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
@@ -92,6 +93,7 @@ add_action(
 	ConnectHealth::get_instance();
 	OrderErrorAlerts::get_instance();
 	OrderPayFields::get_instance();
+	RenewalCorrections::get_instance();
 	ChargeRefund::get_instance();
 	WebhookHandler::get_instance();
 	InstallmentInterest::get_instance();

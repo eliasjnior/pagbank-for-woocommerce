@@ -28,9 +28,10 @@ use WC_Order;
 class OrderPayFields {
 
 	/**
-	 * Order meta with the fields PagBank refused, asked again although they are filled in.
+	 * Order meta with the fields PagBank refused, asked again although they are filled in. In the session of
+	 * the customer for a subscription, whose meta would reach the renewals.
 	 */
-	private const REFUSED_META = '_pagbank_refused_fields';
+	public const REFUSED_META = '_pagbank_refused_fields';
 
 	/**
 	 * Hidden field that proves the page showed the fields of an order. Also the prefix of its nonce action.
@@ -54,7 +55,7 @@ class OrderPayFields {
 	/**
 	 * Blocks checkout copies of the fields, which ApiHelpers reads before the interop meta.
 	 */
-	private const BLOCKS_FIELDS = array(
+	public const BLOCKS_FIELDS = array(
 		'persontype'   => 'pagbank/persontype',
 		'cpf'          => 'pagbank/cpf',
 		'cnpj'         => 'pagbank/cnpj',
@@ -103,8 +104,7 @@ class OrderPayFields {
 	 * @return string[]
 	 */
 	public static function get_missing_fields( WC_Order $order, bool $needs_address, bool $needs_billing_data, bool $needs_cellphone ): array {
-		$refused = $order->get_meta( self::REFUSED_META );
-		$refused = is_array( $refused ) ? $refused : array();
+		$refused = self::get_remembered_fields( $order );
 		$missing = array();
 
 		if ( '' === ApiHelpers::get_order_customer_name( $order ) || array_intersect( self::NAME_FIELDS, $refused ) ) {
@@ -159,7 +159,7 @@ class OrderPayFields {
 	 * @param WC_Order $order Order.
 	 * @param string   $field Field.
 	 */
-	private static function is_sent_from_billing( WC_Order $order, string $field ): bool {
+	public static function is_sent_from_billing( WC_Order $order, string $field ): bool {
 		return empty( self::get_stored_value( $order, '_shipping_' . $field ) );
 	}
 
@@ -177,7 +177,7 @@ class OrderPayFields {
 		);
 		$fields   = array();
 		// Changing the card of a subscription only checks it, without sending an address outside 3DS.
-		$is_card_change = function_exists( 'wcs_is_subscription' ) && wcs_is_subscription( $order );
+		$is_card_change = self::is_subscription( $order );
 
 		foreach ( $gateways as $id => $gateway ) {
 			$uses_threeds = ! empty( $gateway->threeds_enabled );
@@ -279,10 +279,19 @@ class OrderPayFields {
 			return false;
 		}
 
-		$field = self::ADDRESS_FIELDS[ preg_replace( '/^.*\./', '', $parameter ) ] ?? 'address_1';
+		$field = self::get_address_field( $parameter );
 
 		return str_contains( $parameter, 'holder.address' )
 			|| ( '' === $order->get_shipping_address_1() && self::is_sent_from_billing( $order, $field ) );
+	}
+
+	/**
+	 * The field behind a parameter of an address.
+	 *
+	 * @param string $parameter Lowercase name of the refused parameter.
+	 */
+	public static function get_address_field( string $parameter ): string {
+		return self::ADDRESS_FIELDS[ preg_replace( '/^.*\./', '', $parameter ) ] ?? 'address_1';
 	}
 
 	/**
@@ -303,10 +312,41 @@ class OrderPayFields {
 			)
 		);
 
-		if ( $fields ) {
-			$order->update_meta_data( self::REFUSED_META, $fields );
-			$order->save_meta_data();
+		if ( ! $fields ) {
+			return;
 		}
+
+		if ( self::is_subscription( $order ) ) {
+			WC()->session->set( self::REFUSED_META . $order->get_id(), $fields );
+			return;
+		}
+
+		$order->update_meta_data( self::REFUSED_META, $fields );
+		$order->save_meta_data();
+	}
+
+	/**
+	 * The fields PagBank refused, not corrected yet.
+	 *
+	 * @param WC_Order $order Order or subscription.
+	 *
+	 * @return string[]
+	 */
+	private static function get_remembered_fields( WC_Order $order ): array {
+		$fields = self::is_subscription( $order )
+			? WC()->session->get( self::REFUSED_META . $order->get_id() )
+			: $order->get_meta( self::REFUSED_META );
+
+		return is_array( $fields ) ? $fields : array();
+	}
+
+	/**
+	 * Whether the page changes the card of a subscription, instead of paying an order.
+	 *
+	 * @param WC_Order $order Order or subscription.
+	 */
+	private static function is_subscription( WC_Order $order ): bool {
+		return function_exists( 'wcs_is_subscription' ) && wcs_is_subscription( $order );
 	}
 
 	/**
@@ -508,6 +548,8 @@ class OrderPayFields {
 		if ( $invalid ) {
 			/* translators: %s: names of the fields */
 			wc_add_notice( sprintf( __( 'To pay with this method, fill in correctly: %s.', 'pagbank-for-woocommerce' ), esc_html( implode( ', ', $invalid ) ) ), 'error' );
+		} elseif ( self::is_subscription( $order ) ) {
+			WC()->session->set( self::REFUSED_META . $order->get_id(), null );
 		} else {
 			$order->delete_meta_data( self::REFUSED_META );
 		}
@@ -545,6 +587,7 @@ class OrderPayFields {
 				self::set_meta( $order, 'persontype', $is_cpf ? '1' : '2' );
 				self::set_meta( $order, 'cpf', $is_cpf ? Helpers::format_cpf( $value ) : '' );
 				self::set_meta( $order, 'cnpj', $is_cpf ? '' : Helpers::format_cnpj( $value ) );
+				$order->delete_meta_data( CheckoutBlocksFields::blocks_meta_key( 'billing', CheckoutBlocksFields::OLD_DOCUMENT_FIELD ) );
 				return;
 			case 'cellphone':
 				self::set_meta( $order, $field, Helpers::format_cellphone( $value ) );

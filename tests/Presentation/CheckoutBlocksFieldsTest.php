@@ -156,4 +156,39 @@ class CheckoutBlocksFieldsTest extends TestCase {
 			),
 		);
 	}
+
+	/**
+	 * What the classic checkout receives replaces only the copies the order has.
+	 */
+	public function test_update_order_copies(): void {
+		$order = new \WC_Order(
+			1,
+			'',
+			false,
+			array(
+				'_billing_cpf'                  => '111.444.777-35',
+				'_billing_number'               => '20',
+				'_billing_company'              => 'Acme',
+				'_wc_billing/pagbank/cpf'       => '529.982.247-25',
+				'_wc_billing/pagbank/tax-id'    => '529.982.247-25',
+				'_wc_billing/pagbank/company'   => 'Old',
+				'_wc_billing/pagbank/cellphone' => '(11) 98765-4321',
+			)
+		);
+
+		( new CheckoutBlocksFields() )->update_order_copies(
+			$order,
+			array(
+				'billing_cpf'     => '111.444.777-35',
+				'billing_number'  => '20',
+				'billing_company' => 'Acme',
+			)
+		);
+
+		$this->assertSame( '111.444.777-35', $order->get_meta( '_wc_billing/pagbank/cpf' ) );
+		$this->assertSame( 'Acme', $order->get_meta( '_wc_billing/pagbank/company' ) );
+		$this->assertSame( '(11) 98765-4321', $order->get_meta( '_wc_billing/pagbank/cellphone' ) );
+		$this->assertFalse( $order->meta_exists( '_wc_billing/pagbank/address-number' ) );
+		$this->assertFalse( $order->meta_exists( '_wc_billing/pagbank/tax-id' ) );
+	}
 }

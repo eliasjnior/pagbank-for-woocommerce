@@ -21,6 +21,11 @@ class ConnectHealth {
 	public const STATUS_TRANSIENT  = 'transient';
 	public const STATUS_DEFINITIVE = 'definitive';
 
+	/**
+	 * What the merchant is told once the connection expires, whatever the cause.
+	 */
+	private const LEVEL_EXPIRED = 'expired';
+
 	public const PHASE_VALID       = 'valid';
 	public const PHASE_REFRESH_DUE = 'refresh_due';
 	public const PHASE_EXPIRED     = 'expired';
@@ -214,19 +219,39 @@ class ConnectHealth {
 	}
 
 	/**
-	 * Whether an email is due: once per incident, plus once more if it escalates to definitive.
+	 * Which email the recorded failure calls for, if any.
+	 *
+	 * @param array|null $failure Recorded failure.
+	 * @param int        $now     Current Unix timestamp.
+	 *
+	 * @return string|null transient, definitive, expired or null.
+	 */
+	public static function email_level( ?array $failure, int $now ): ?string {
+		return $failure && (int) ( $failure['expires_at'] ?? 0 ) <= $now ? self::LEVEL_EXPIRED : self::alert_level( $failure, $now );
+	}
+
+	/**
+	 * Whether an email is due: once per incident, plus once more each time it gets worse.
 	 *
 	 * @param array       $failure Recorded failure.
-	 * @param string|null $level   Current alert level.
+	 * @param string|null $level   Current email level.
 	 */
 	public static function should_notify( array $failure, ?string $level ): bool {
 		$rank = array(
 			''                      => 0,
 			self::STATUS_TRANSIENT  => 1,
 			self::STATUS_DEFINITIVE => 2,
+			self::LEVEL_EXPIRED     => 3,
 		);
 
-		return null !== $level && $rank[ $level ] > ( $rank[ $failure['notified'] ?? '' ] ?? 0 );
+		$notified = $failure['notified'] ?? '';
+
+		// Records of earlier versions say definitive for the email about an expired connection too.
+		if ( self::STATUS_DEFINITIVE === $notified && (int) ( $failure['first_failed_at'] ?? 0 ) >= (int) ( $failure['expires_at'] ?? PHP_INT_MAX ) ) {
+			$notified = self::LEVEL_EXPIRED;
+		}
+
+		return null !== $level && $rank[ $level ] > ( $rank[ $notified ] ?? 0 );
 	}
 
 	/**
@@ -324,7 +349,9 @@ class ConnectHealth {
 			)
 		);
 
-		$level = self::alert_level( $failure, $now );
+		$level = self::email_level( $failure, $now );
+
+		$failure['expiry_email_tried'] = self::LEVEL_EXPIRED === $level;
 
 		// Left as not notified while unused, so the email is still due if the environment comes back into use.
 		if ( self::is_in_use( $environment ) && self::should_notify( $failure, $level ) && self::send_email( $environment, $failure, $now ) ) {
@@ -332,6 +359,52 @@ class ConnectHealth {
 		}
 
 		update_option( self::option_key( $environment ), $failure, false );
+	}
+
+	/**
+	 * Whether the connection expired after its refresh was refused and the merchant was not told yet.
+	 *
+	 * A transient failure is retried within minutes, and that attempt sends the email.
+	 *
+	 * @param string $environment The environment.
+	 */
+	public static function is_expiry_email_due( string $environment ): bool {
+		$failure = self::get_failure( $environment );
+
+		return null !== $failure
+			&& self::STATUS_DEFINITIVE === ( $failure['status'] ?? '' )
+			&& empty( $failure['expiry_email_tried'] )
+			&& self::LEVEL_EXPIRED === self::email_level( $failure, time() )
+			&& self::should_notify( $failure, self::LEVEL_EXPIRED )
+			&& self::is_in_use( $environment );
+	}
+
+	/**
+	 * Email the merchant that the connection expired, once per incident. The caller holds the refresh lock.
+	 *
+	 * @param string $environment The environment.
+	 */
+	public static function notify_expiry( string $environment ): void {
+		$key = self::option_key( $environment );
+
+		// Another request may have sent it since this one read the option.
+		wp_cache_delete( $key, 'options' );
+		wp_cache_delete( 'alloptions', 'options' );
+
+		if ( ! self::is_expiry_email_due( $environment ) ) {
+			return;
+		}
+
+		$failure = (array) self::get_failure( $environment );
+
+		// Saved before sending: with a broken mail server, each request would try again. The next failed refresh does.
+		$failure['expiry_email_tried'] = true;
+		update_option( $key, $failure, false );
+
+		if ( self::send_email( $environment, $failure, time() ) ) {
+			$failure['notified'] = self::LEVEL_EXPIRED;
+			update_option( $key, $failure, false );
+		}
 	}
 
 	/**
@@ -351,13 +424,12 @@ class ConnectHealth {
 	}
 
 	/**
-	 * Explain the failure to the admin, the same way in the email and in the notice.
+	 * Explain what happened to the connection and what to do, the same way in the email and in the notice.
 	 *
-	 * @param string $environment The environment.
-	 * @param array  $failure     Recorded failure.
-	 * @param int    $now         Current Unix timestamp.
+	 * @param array $failure Recorded failure.
+	 * @param int   $now     Current Unix timestamp.
 	 */
-	private static function get_message( string $environment, array $failure, int $now ): string {
+	private static function get_explanation( array $failure, int $now ): string {
 		$expires_at = (int) ( $failure['expires_at'] ?? 0 );
 		$date       = wp_date( (string) get_option( 'date_format' ), $expires_at );
 
@@ -383,39 +455,62 @@ class ConnectHealth {
 			);
 		}
 
-		/* translators: 1: environment name, 2: error message */
-		$sentences[] = sprintf( __( 'Environment: %1$s. Error: %2$s', 'pagbank-for-woocommerce' ), self::get_environment_label( $environment ), $failure['error'] ?? '' );
-
 		return implode( ' ', $sentences );
 	}
 
 	/**
-	 * Email the store admin about the failure.
+	 * Text of the notice about the failure.
+	 *
+	 * @param string $environment The environment.
+	 * @param array  $failure     Recorded failure.
+	 * @param int    $now         Current Unix timestamp.
+	 */
+	private static function get_message( string $environment, array $failure, int $now ): string {
+		/* translators: 1: environment name, 2: error message */
+		$details = sprintf( __( 'Environment: %1$s. Error: %2$s', 'pagbank-for-woocommerce' ), self::get_environment_label( $environment ), $failure['error'] ?? '' );
+
+		return self::get_explanation( $failure, $now ) . ' ' . $details;
+	}
+
+	/**
+	 * Email the merchant about the failure.
 	 *
 	 * @param string $environment The environment.
 	 * @param array  $failure     Recorded failure.
 	 * @param int    $now         Current Unix timestamp.
 	 */
 	private static function send_email( string $environment, array $failure, int $now ): bool {
-		$site_name = wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES );
+		return MerchantEmail::send(
+			static function () use ( $environment, $failure, $now ): array {
+				switch ( self::email_level( $failure, $now ) ) {
+					case self::LEVEL_EXPIRED:
+						$title = __( 'The PagBank connection has expired: reconnect your account', 'pagbank-for-woocommerce' );
+						break;
+					case self::STATUS_DEFINITIVE:
+						$title = __( 'Action required: reconnect your PagBank account', 'pagbank-for-woocommerce' );
+						break;
+					default:
+						$title = __( 'The PagBank connection could not be renewed', 'pagbank-for-woocommerce' );
+				}
 
-		$subject = self::STATUS_DEFINITIVE === self::alert_level( $failure, $now )
-			/* translators: %s: site name */
-			? sprintf( __( '[%s] Action required: reconnect your PagBank account', 'pagbank-for-woocommerce' ), $site_name )
-			/* translators: %s: site name */
-			: sprintf( __( '[%s] The PagBank connection could not be renewed', 'pagbank-for-woocommerce' ), $site_name );
+				$details = array(
+					/* translators: %s: environment name. */
+					sprintf( __( 'Environment: %s', 'pagbank-for-woocommerce' ), self::get_environment_label( $environment ) ),
+					/* translators: %s: error message. */
+					sprintf( __( 'Technical error: %s', 'pagbank-for-woocommerce' ), $failure['error'] ?? '' ),
+				);
 
-		$body = implode(
-			"\n\n",
-			array(
-				self::get_message( $environment, $failure, $now ),
-				/* translators: %s: URL of the PagBank settings page */
-				sprintf( __( 'To reconnect, go to: %s', 'pagbank-for-woocommerce' ), self::get_settings_url() ),
-				__( 'The details are in the "pagbank_oauth" log under WooCommerce > Status > Logs.', 'pagbank-for-woocommerce' ),
-			)
+				return array(
+					$title,
+					array(
+						self::get_explanation( $failure, $now ),
+						implode( "\n", $details ),
+						array( __( 'Reconnect to PagBank', 'pagbank-for-woocommerce' ), self::get_settings_url() ),
+						__( 'The details are in the "pagbank_oauth" log under WooCommerce > Status > Logs.', 'pagbank-for-woocommerce' ),
+					),
+				);
+			}
 		);
-
-		return wp_mail( (string) get_option( 'admin_email' ), $subject, $body );
 	}
 
 	/**

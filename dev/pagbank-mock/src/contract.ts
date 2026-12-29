@@ -75,6 +75,10 @@ export const CONTRACT: Record<string, Fact> = {
 		source: "sandbox",
 		note: "201 (the docs say 200), and 401 for a token without Bearer",
 	},
+	"Interest on the charges of Checkout PagBank": {
+		source: "production",
+		note: "installments and fees.buyer.interest, as on the charges of the card form; the page of the mock only charges in one installment",
+	},
 	"POST /public-keys": { source: "sandbox", note: "200; the docs say 201" },
 	"POST /checkout-sdk/sessions": { source: "sandbox", note: "201; the docs say 200" },
 	"Card not authenticated by 3DS": {
@@ -88,6 +92,10 @@ export const CONTRACT: Record<string, Fact> = {
 	"3DS authentications": {
 		source: "sandbox",
 		note: "every path but CHANGE_PAYMENT_METHOD, which no test card gives and is assumed",
+	},
+	"Wallet charge": {
+		source: "docs",
+		note: "type CREDIT_CARD and card.wallet.type, without the key; assumed to be in the reads and webhooks too",
 	},
 	"3DS of a stored card": {
 		source: "plugin",
