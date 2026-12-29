@@ -256,3 +256,123 @@ test.describe("another card", () => {
 		});
 	}
 });
+
+test.describe("order-pay page after a failed payment", () => {
+	test.afterEach(() => {
+		forgetSavedCards();
+	});
+
+	for (const hasInterest of [true, false]) {
+		const interest = hasInterest ? "with" : "without";
+
+		test(`keeps the installments ${interest} interest, only for that order`, async ({
+			page,
+		}) => {
+			test.setTimeout(120_000);
+			forgetSavedCards();
+			enableInstallments(hasInterest);
+
+			const checkout = new Checkout(page, "classic");
+			const installments = page.locator(INSTALLMENTS);
+			const savedCard = page.locator(
+				`input[name="wc-${CARD}-payment-token"]:not([value="new"])`,
+			);
+			const newCard = page.locator(`#wc-${CARD}-payment-token-new`);
+			const open = async () => {
+				const order = createOrder({ customer: true, sku: "test-1200" });
+
+				await page.goto(order.url);
+				await checkout.choose(CARD);
+
+				return order.id;
+			};
+			/** Returns the saved cards whose plans the page asks for after the refusal. */
+			const submitRefused = async () => {
+				const cards: Array<string | null> = [];
+				const listen = (request: { url: () => string }) => {
+					if (request.url().includes("pagbank_credit_card_installments")) {
+						cards.push(new URL(request.url()).searchParams.get("payment_token"));
+					}
+				};
+
+				await expect(checkout.error).toHaveCount(0);
+				page.on("request", listen);
+
+				const answer = page.waitForResponse(
+					(response) =>
+						response.request().method() === "POST" &&
+						response.request().isNavigationRequest(),
+				);
+
+				await checkout.submit();
+				await answer;
+				await expect(checkout.error.first()).toBeVisible({ timeout: 20_000 });
+				await page.waitForLoadState("networkidle");
+				page.off("request", listen);
+
+				return cards;
+			};
+
+			// A new card, refused and then replaced.
+			const first = await open();
+
+			await checkout.fillCard(CARD, CARDS.frictionless);
+			await expectPlan(page, 12, 1);
+			await installments.selectOption("6");
+			await mock("POST", "faults/card-no-funds");
+			await submitRefused();
+			await page.locator(`#wc-${CARD}-new-payment-method`).check();
+			await checkout.fillCard(CARD, CARDS.frictionless);
+			await expectPlan(page, 12, 6);
+
+			const paid = await payShowing(
+				page,
+				"classic",
+				await installments.locator("option:checked").innerText(),
+			);
+
+			expect(await waitForOrder(page)).toBe(first);
+			expect(paid?.payment_method.installments).toBe(6);
+
+			// Another order starts over, now with the card saved by the first one.
+			await open();
+			await expect(savedCard).toBeChecked();
+			await expectPlan(page, 12, 1);
+			await installments.selectOption("5");
+			await mock("POST", "faults/card-no-funds");
+			await submitRefused();
+			await expect(savedCard).toBeChecked();
+			await expectPlan(page, 12, 5);
+
+			// A new card is refused, and the saved one is selected again: the plans are its own.
+			await page.goto(page.url());
+			await checkout.choose(CARD);
+			await newCard.check();
+			await checkout.fillCard(CARD, CARDS.frictionless);
+			await expectPlan(page, 12, 1);
+			await installments.selectOption("10");
+			await mock("POST", "faults/card-no-funds");
+
+			const cards = await submitRefused();
+
+			await expect(savedCard).toBeChecked();
+			await expectPlan(page, 12, 10);
+			expect(cards).toEqual(hasInterest ? [await savedCard.inputValue()] : []);
+
+			// The store lowers the limit meanwhile, so the number chosen is refused.
+			await page.goto(page.url());
+			await checkout.choose(CARD);
+			await expectPlan(page, 12, 1);
+			await installments.selectOption("10");
+			setGatewaySettings(CARD, { maximum_installments: "4" });
+			await submitRefused();
+			await expectPlan(page, 4, 4);
+
+			// The checkout does not inherit it.
+			setGatewaySettings(CARD, { maximum_installments: "12" });
+			await checkout.open("test-1200");
+			await checkout.choose(CARD);
+			await expectPlan(page, 12, 1);
+		});
+	}
+});

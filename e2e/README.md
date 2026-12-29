@@ -69,6 +69,7 @@ On the Blocks checkout, a coupon applied as the last thing before paying. WooCom
 | selects the chosen installments, or the closest ones | The rule both checkouts share, without a browser |
 | another shipping method: checkout keeps the installments with / without interest | On both checkouts: the same number with the plan of the new total, the closest one when the total allows fewer, and the chosen one again once the total goes back up. The plan stays on the screen during 3DS, which authenticates it, and is what PagBank charges |
 | another card: blocks checkout / classic checkout / order-pay page keeps the installments | With interest, from a saved card to a new one, to a new one of another number, and back to the saved one, whose plan stays on the screen during 3DS |
+| order-pay page after a failed payment: keeps the installments with / without interest, only for that order | A new and a saved card declined: the page comes back with the same number, or the closest one when the store lowered the limit meanwhile, and with the plans of the card it selects. Another order, a new visit to the page and the checkout start at a single installment |
 
 ### Unusual orders (`unusual-orders.spec.ts`)
 
