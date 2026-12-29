@@ -107,6 +107,14 @@ if ( ! class_exists( 'WC_Order' ) ) {
 			return '';
 		}
 
+		public function __call( $name, $arguments ) {
+			if ( ! preg_match( '/^get(_(?:billing|shipping)_\w+)$/', $name, $matches ) ) {
+				throw new BadMethodCallException( $name );
+			}
+
+			return $this->meta[ $matches[1] ] ?? '';
+		}
+
 		public function get_status() {
 			return $this->status;
 		}

@@ -181,6 +181,7 @@ src/
 │   │   ├── WebhookHandler.php
 │   │   ├── ChargeRefund.php       # Refunds of an order, with background retries
 │   │   ├── OrderErrorAlerts.php   # Order notes and admin alerts for refused payments
+│   │   ├── OrderPayFields.php     # Missing customer data on "Pay for order"
 │   │   ├── GatewayAccess.php      # Who can use each method
 │   │   ├── GeneralSettings.php    # "PagBank" tab of the WooCommerce settings
 │   │   ├── CheckoutFieldsSettings.php
@@ -230,6 +231,8 @@ src/
 9. **Card Form and Saved Cards**: the classic checkout and My Account print the form in `Gateways/Traits/CardFormTrait`, the Blocks checkout in `blocks/shared/components/CardForm.tsx`; both must keep the same markup, since they share `styles/public/card-form.scss`. Its selectors repeat an ID inside `:is()` to beat the `#payment` rules of themes. WooCommerce overwrites `wc-{gateway}-new-payment-method` on the Blocks checkout, so the form sends its own `pagbank_credit_card-save-card`. The label of a saved card on Blocks is WooCommerce's and only takes text, so `SavedCards::get_blocks_css()` adds the logo and the expiry with CSS, and `useSavedCardPanel` moves our content from the end of the list to under the selected card, falling back to the original place when the markup is not the expected one
    - `threeds_saved_cards` (credit card only) asks for 3DS on `every_purchase` (default) or `once` per card; the token keeps the outcome in `threeds_status`, empty on cards saved before it
    - Adding a card in My Account charges R$ 1 and refunds it (`CardCheck`), because storing a card does not prove it works. The charge belongs to no order: refunds are retried through Action Scheduler with a new idempotency key each time, and the admin gets an e-mail when all of them fail
+
+10. **Pay for order**: WooCommerce prints no address fields on `order-pay`, so `OrderPayFields` asks there for what the chosen method needs and the order lacks, or for what PagBank refused before (`_pagbank_refused_fields`). The fields keep the ids of the checkout, where the 3DS script reads them. Everything on that page must come from the order, never from the cart
 
 ### PSR-4 Autoloading
 

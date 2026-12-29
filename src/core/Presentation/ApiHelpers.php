@@ -155,7 +155,7 @@ class ApiHelpers {
 	 *
 	 * @param WC_Order $order Order.
 	 */
-	private static function get_order_tax_id_api_data( WC_Order $order ): string {
+	public static function get_order_tax_id_api_data( WC_Order $order ): string {
 		$data = self::get_order_person_type( $order );
 
 		return $data['tax_id'];
@@ -504,7 +504,7 @@ class ApiHelpers {
 	 * @param WC_Order $order Order.
 	 * @param array    $address Address.
 	 */
-	private static function get_order_shipping_address_api_data( WC_Order $order, array $address = array() ): array {
+	public static function get_order_shipping_address_api_data( WC_Order $order, array $address = array() ): array {
 		$number = self::first_not_empty(
 			array(
 				self::get_order_additional_field( $order, 'pagbank/address-number', 'shipping' ),
@@ -552,7 +552,7 @@ class ApiHelpers {
 	 * @param WC_Order $order Order.
 	 * @param array    $address Address.
 	 */
-	private static function get_order_billing_address_api_data( WC_Order $order, array $address = array() ): array {
+	public static function get_order_billing_address_api_data( WC_Order $order, array $address = array() ): array {
 		$number = self::first_not_empty(
 			array(
 				self::get_order_additional_field( $order, 'pagbank/address-number', 'billing' ),
@@ -789,6 +789,23 @@ class ApiHelpers {
 	}
 
 	/**
+	 * Whether the order has a product to ship.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public static function order_needs_shipping( WC_Order $order ): bool {
+		foreach ( $order->get_items() as $item ) {
+			$product = $item->get_product();
+
+			if ( $product && $product->needs_shipping() ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Get shipping data for Checkout PagBank API.
 	 *
 	 * @param WC_Order $order Order.
@@ -796,18 +813,8 @@ class ApiHelpers {
 	 * @return array|null Shipping data or null if no shipping needed.
 	 */
 	private static function get_checkout_shipping_api_data( WC_Order $order ): ?array {
-		// Check if order needs shipping.
-		$needs_shipping = false;
-		foreach ( $order->get_items() as $item ) {
-			$product = $item->get_product();
-			if ( $product && $product->needs_shipping() ) {
-				$needs_shipping = true;
-				break;
-			}
-		}
-
 		// If no shipping needed (virtual products), return null.
-		if ( ! $needs_shipping ) {
+		if ( ! self::order_needs_shipping( $order ) ) {
 			return null;
 		}
 
