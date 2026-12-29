@@ -829,6 +829,18 @@ ul.pagbank-settings-list {
 	}
 }
 
+// The modals are rendered outside the settings. A busy button keeps the animation of WordPress.
+.pagbank-gateway-settings,
+.pagbank-access-modal,
+.pagbank-connect-modal {
+	.components-button.is-primary:disabled:not(.is-busy) {
+		background: $gray-200;
+		border-color: $gray-200;
+		color: $gray-400;
+		cursor: not-allowed;
+	}
+}
+
 // =============================================================================
 // WooCommerce Form Overrides
 // =============================================================================
