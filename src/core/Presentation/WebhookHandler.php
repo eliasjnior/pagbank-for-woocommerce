@@ -460,6 +460,7 @@ class WebhookHandler {
 				return 'on-hold';
 			case 'failed':
 				OrderErrorAlerts::handle_declined_charge( self::get_order_environment( $order ), $order, $charge );
+				InstallmentInterest::remove_unpaid( $order );
 				$order->update_status( 'failed', __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
 
 				do_action( 'pagbank_order_failed', $order );
@@ -501,6 +502,7 @@ class WebhookHandler {
 					return 'refunded-kept';
 				}
 
+				InstallmentInterest::remove_unpaid( $order );
 				$order->update_status( 'cancelled', __( 'The payment was cancelled.', 'pagbank-for-woocommerce' ) );
 
 				do_action( 'pagbank_order_cancelled', $order );
