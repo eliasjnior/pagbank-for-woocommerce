@@ -15,6 +15,7 @@ use Exception;
 use PagBank_WooCommerce\Gateways\Traits\ReactSettingsTrait;
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
+use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
@@ -259,7 +260,7 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 	 */
 	public function process_refund( $order_id, $amount = null, $reason = '' ) {
 		$order                       = wc_get_order( $order_id );
-		$should_process_order_refund = apply_filters( 'pagbank_should_process_order_refund', true, $order );
+		$should_process_order_refund = apply_filters( 'pagbank_should_process_order_refund', true, $order, $amount );
 
 		if ( is_wp_error( $should_process_order_refund ) ) {
 			return $should_process_order_refund;
@@ -295,7 +296,7 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 		$charge = is_array( $response['charges'][0] ?? null ) ? $response['charges'][0] : array();
 
 		$order->update_meta_data( '_pagbank_order_id', (string) ( $response['id'] ?? '' ) );
-		$order->update_meta_data( '_pagbank_charge_id', (string) ( $charge['id'] ?? '' ) );
+		ChargeRefund::set_charge( $order, (string) ( $charge['id'] ?? '' ) );
 		if ( isset( $charge['amount']['value'] ) && is_int( $charge['amount']['value'] ) ) {
 			$order->update_meta_data( '_pagbank_charge_amount', $charge['amount']['value'] );
 		}

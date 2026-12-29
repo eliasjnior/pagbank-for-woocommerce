@@ -411,6 +411,36 @@ class ApiHelpersTest extends TestCase {
 	}
 
 	/**
+	 * The due date counts from the day in Brazil, on a site in any timezone.
+	 *
+	 * @dataProvider boleto_due_date_provider
+	 */
+	public function test_get_boleto_due_date( string $issued_at, int $days, string $expected ): void {
+		$original = $GLOBALS['pagbank_test_options'] ?? array();
+
+		try {
+			foreach ( array( 'UTC', 'America/Sao_Paulo', 'Asia/Tokyo' ) as $timezone ) {
+				$GLOBALS['pagbank_test_options'] = array( 'timezone_string' => $timezone );
+
+				$this->assertSame( $expected, ApiHelpers::get_boleto_due_date( $days, strtotime( $issued_at ) ) );
+			}
+		} finally {
+			$GLOBALS['pagbank_test_options'] = $original;
+		}
+	}
+
+	public function boleto_due_date_provider(): array {
+		return array(
+			'midday'                       => array( '2026-08-10T12:00:00-03:00', 3, '2026-08-13' ),
+			'last second before UTC turns' => array( '2026-08-10T20:59:59-03:00', 3, '2026-08-13' ),
+			'already tomorrow in UTC'      => array( '2026-08-10T21:00:00-03:00', 3, '2026-08-13' ),
+			'last second of the day'       => array( '2026-08-10T23:59:59-03:00', 1, '2026-08-11' ),
+			'first second of the day'      => array( '2026-08-11T00:00:00-03:00', 1, '2026-08-12' ),
+			'end of the year'              => array( '2026-12-31T22:00:00-03:00', 1, '2027-01-01' ),
+		);
+	}
+
+	/**
 	 * Boleto links share the SELF rel, and a split charge puts a SPLIT link among them.
 	 */
 	public function test_find_charge_link_href_by_media_ignores_rel_and_position(): void {

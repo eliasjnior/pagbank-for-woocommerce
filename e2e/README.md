@@ -23,6 +23,7 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | 3DS: challenge accepted | The charge carries `AUTHENTICATED` and the order becomes `processing` |
 | 3DS: payment without authentication is cancelled | With "allow unauthenticated" off, the charge is cancelled and the customer sees an error |
 | 3DS: card declined, then paid by Pix | The Pix pays the same order, which becomes `processing` although the card required 3DS |
+| 3DS: payment without authentication, then paid with Pay with PagBank / Checkout PagBank | The same order becomes `processing` with the new charge, and a late webhook of the refused one does not move it |
 | 3DS: cancelled later when PagBank refuses at first | PagBank refuses the cancellation in the first minute: the customer sees an error, the order is `failed` and the scheduled retry cancels the charge |
 | 3DS: debit card | An authenticated debit payment is approved |
 | 3DS: debit declined when the customer refuses the challenge | The customer sees an error and the charge is `DECLINED` |
@@ -34,8 +35,12 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | --- | --- |
 | checkout charges the plan PagBank calculated | Six installments with interest, on both checkouts |
 | checkout charges nothing when PagBank cannot calculate | The error of the installment calculation reaches the customer and no order is created, on both checkouts |
+| blocks checkout waits for the plans of the new total | A payment while the interest is being recalculated after a coupon is stopped, and the plan shown afterwards is the one charged |
+| checkout charges the plan it shows after a coupon | On both checkouts, without interest: a coupon removes the plan the customer chose, and the one shown is what 3DS authenticates and PagBank charges |
+| checkout refuses a plan it does not show | On both checkouts, without interest: a tampered request with installments below R$ 5 creates no order at PagBank |
 | checkout ignores installments the store does not offer | A tampered request asking for 12 installments with them turned off, on both checkouts: the charge has one |
 | a declined review takes its interest off the order | The payment page shows the total without interest, and paying again adds a single fee |
+| an order moved out of review by hand gets its interest back when paid | The payment page shows the total without interest, another card is declined, and the approval of the first charge completes the order with the amount it charged |
 | pays again with a saved card | A card saved in one order pays the next one |
 | checkout sends the CNPJ and the name of the company | On both checkouts: the customer and the boleto holder of the order, and the 3DS authentication of a debit card. The addresses show the city and the state on one line, and the order screen shows the company |
 
@@ -53,6 +58,27 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 | a product name PagBank's firewall blocks | The customer sees an error, nothing is charged and the order stays `pending`. Its note explains the block |
 | the order tells the merchant what PagBank refused | The order note names the refused field, a CPF here, and what to do |
 
+### Pay for order (`order-pay.spec.ts`)
+
+The payment link of an order created by the store, and the Pay button of My Account after a failure.
+
+| Test | What it checks |
+| --- | --- |
+| goes from the order screen to the e-mail, and a guest pays it | The merchant creates an order with only a fee and an e-mail address, and sends the invoice. The link of the e-mail is the one of the order screen, and a guest completes the data and pays |
+| asks for the data the order does not have | Every method, on an order with no customer data: only the fields that method needs, saved on the order and sent to PagBank. Debit also authenticates with them |
+| asks for nothing when the order is complete, and only for what is missing | The cellphone is only asked for 3DS, a neighborhood alone is not, and an empty field is stopped in the browser |
+| explains a wrong CPF and takes a CNPJ instead | The message, and the same field for both documents |
+| asks again for the e-mail PagBank refused | The field comes back although the order has an e-mail |
+| does not ask a guest to confirm the e-mail typed on the page | An old order, on which WooCommerce asks who has another session to confirm the e-mail |
+| charges fees, discounts, shipping and items without a product | The total of the order |
+| follows who can use each method | A method for administrators only |
+| suggests the data saved in the account | Document and address of the customer, but not the number of another street |
+| installments and 3DS follow the order, not the cart, for new and saved cards | With a more expensive cart: the plan with interest, the amount authenticated and the amount charged, and the cart is kept |
+| declined at the checkout, then declined and paid from My Account | Three charges on one order, each with its own installments, and the order keeps the one that paid |
+| 3DS refused by the bank and by the card, then accepted | The unauthenticated charge is cancelled, and the same form goes on after an error in the browser |
+| PagBank is down, then Pix pays after the card | No raw error for the customer, and another method pays |
+| review declined later, then paid from My Account | The stock moves once, and a late webhook of the refused charge does not change the paid order |
+
 ### Admin (`admin.spec.ts`)
 
 | Test | What it checks |
@@ -67,8 +93,9 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 | --- | --- |
 | splits between two vendors and the store | On WCFM and on Dokan, credit card and Pix: 90% to each vendor and 10% to the store, with virtual products on the Blocks checkout |
 | offers only the methods PagBank can split | On WCFM and on Dokan, both checkouts: credit card, Pix and boleto for a product of a vendor |
+| the payment link follows the items of the order, not the cart | On WCFM and on Dokan: the methods offered with a vendor's product only in the cart and only in the order, and the split of the order |
 | does not sell the products of a vendor without an account | On WCFM and on Dokan |
-| dokan: a refund goes through the order of the vendor and settles the balance | A sale does not change what the vendors can withdraw, since PagBank already paid them. The parent order refuses the refund, the order of the vendor accepts it, and the balances then follow what PagBank took from each one |
+| dokan: a refund goes through the order of the vendor and settles the balance | A sale does not change what the vendors can withdraw, since PagBank already paid them. The parent order refuses the refund, the order of the vendor accepts it, and the balances then follow what PagBank took from each one. Once the orders of the vendors refunded everything, the webhook of the cancelled charge does not cancel the parent |
 
 ### Saved cards (`saved-cards.spec.ts`)
 
@@ -78,6 +105,16 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 | does not save a declined card | The customer sees an error |
 | gives the R$ 1 back later when PagBank refuses at first | The scheduled retry refunds the charge |
 | 3DS on saved cards | The next purchase with the card is authenticated again with "On every purchase", and not with "Only once per card" |
+
+### Other gateways on the same form (`other-gateways.spec.ts`)
+
+Each test runs on the payment page of an order and on "Add payment method" in My Account, where the browser submits the form. A script injected by the test plays the other gateway.
+
+| Test | What it checks |
+| --- | --- |
+| another gateway sends the token it waited for | The form waits for a gateway that gets its token asynchronously, and the token and the clicked button reach the server |
+| our card waits for a script that holds the form before / after us | The same with our credit card chosen, as with a captcha, and the card is then charged or saved |
+| our card pays after an error of its own | An invalid number, then a valid card |
 
 ### Who can use a method (`gateway-access.spec.ts`)
 
@@ -101,6 +138,8 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | checkout starts a free trial when the store passes the interest on | On both checkouts: no installments are calculated for an order of zero |
 | checkout offers no installments and authenticates the whole charge | On both checkouts, in a store that has them: a single installment is charged, and 3DS authenticates its amount |
 | order-pay page offers installments only without a subscription | The form of the classic checkout for an order with a subscription and for one without it |
+| order-pay page requires the security code of a saved card for a subscription | With nothing in the cart, and not for an order without a subscription |
+| a subscription in the cart does not change how another order is paid | A saved card pays the order without its code |
 | renewal paid / declined / under review, then paid or declined | The `SUBSEQUENT` charge with the stored card, the status of the order and of the subscription, and the order note |
 | renewal declined, then paid when WooCommerce Subscriptions tries again | The retry reaches PagBank as another charge instead of repeating the decline |
 | failed renewal paid with a new card | On both checkouts, where the Pay button of My Account leads: an `INITIAL` charge, and the next renewal with the new card |
@@ -155,6 +194,8 @@ The mock answers for ViaCEP and BrasilAPI; nothing reaches them.
 | Test | What it checks |
 | --- | --- |
 | checkout takes a phone of another country | On both checkouts: Brazil and its format first, the search by name and by code, what the order and the next purchase keep, a pasted international number and an address abroad |
+| classic checkout follows the country picked in the dropdown | A real click in WooCommerce's dropdown: an empty phone takes the new country, one chosen by hand stays, and the person type follows a change made through jQuery |
+| my account billing / shipping address follows the country picked in the dropdown | The same click on both pages, and a Brazilian number that gets its code in a foreign address |
 | my account edits a phone of another country | An invalid number, a country that does not exist, and what is saved |
 | turns the selector off | The settings screen, where it starts on, and the plain field in My Account |
 
@@ -187,6 +228,7 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 - **Pay with PagBank**: the mobile deep link. The answer after a real payment was never captured either.
 - **Refunds** of anything but a credit card.
 - **Expiration** of a Pix or boleto that is never paid.
+- **Pay for order**: an order paid with Pay with PagBank or Checkout PagBank after a refused 3DS card, themes other than Storefront, and an order with an address abroad.
 - **Customers**: guest checkout, account creation, and adding a card in My Account without a CPF or with a 3DS challenge.
 - **Third-party checkout fields**: only with every field turned on. Partial settings (only the document, only the number, LinkNacional's phone modes outside 3D Secure) are covered by unit tests alone, and My Account and the order screen are not covered with these plugins active, nor are their own address lookup and formatting: unit tests check that ours step aside.
 - **Country of the phone**: the 3DS authentication with a foreign cellphone.

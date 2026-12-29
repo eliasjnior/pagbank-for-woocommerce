@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Exception;
 use PagBank_WooCommerce\Gateways\BoletoPaymentGateway;
 use PagBank_WooCommerce\Gateways\CheckoutPaymentGateway;
@@ -153,7 +155,7 @@ class ApiHelpers {
 	 *
 	 * @param WC_Order $order Order.
 	 */
-	private static function get_order_tax_id_api_data( WC_Order $order ): string {
+	public static function get_order_tax_id_api_data( WC_Order $order ): string {
 		$data = self::get_order_person_type( $order );
 
 		return $data['tax_id'];
@@ -502,7 +504,7 @@ class ApiHelpers {
 	 * @param WC_Order $order Order.
 	 * @param array    $address Address.
 	 */
-	private static function get_order_shipping_address_api_data( WC_Order $order, array $address = array() ): array {
+	public static function get_order_shipping_address_api_data( WC_Order $order, array $address = array() ): array {
 		$number = self::first_not_empty(
 			array(
 				self::get_order_additional_field( $order, 'pagbank/address-number', 'shipping' ),
@@ -550,7 +552,7 @@ class ApiHelpers {
 	 * @param WC_Order $order Order.
 	 * @param array    $address Address.
 	 */
-	private static function get_order_billing_address_api_data( WC_Order $order, array $address = array() ): array {
+	public static function get_order_billing_address_api_data( WC_Order $order, array $address = array() ): array {
 		$number = self::first_not_empty(
 			array(
 				self::get_order_additional_field( $order, 'pagbank/address-number', 'billing' ),
@@ -787,6 +789,23 @@ class ApiHelpers {
 	}
 
 	/**
+	 * Whether the order has a product to ship.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public static function order_needs_shipping( WC_Order $order ): bool {
+		foreach ( $order->get_items() as $item ) {
+			$product = $item->get_product();
+
+			if ( $product && $product->needs_shipping() ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Get shipping data for Checkout PagBank API.
 	 *
 	 * @param WC_Order $order Order.
@@ -794,18 +813,8 @@ class ApiHelpers {
 	 * @return array|null Shipping data or null if no shipping needed.
 	 */
 	private static function get_checkout_shipping_api_data( WC_Order $order ): ?array {
-		// Check if order needs shipping.
-		$needs_shipping = false;
-		foreach ( $order->get_items() as $item ) {
-			$product = $item->get_product();
-			if ( $product && $product->needs_shipping() ) {
-				$needs_shipping = true;
-				break;
-			}
-		}
-
 		// If no shipping needed (virtual products), return null.
-		if ( ! $needs_shipping ) {
+		if ( ! self::order_needs_shipping( $order ) ) {
 			return null;
 		}
 
@@ -843,6 +852,22 @@ class ApiHelpers {
 	}
 
 	/**
+	 * Get the due date of a boleto, counted in calendar days from its issue.
+	 *
+	 * PagBank reads the date in Brazil's time, whatever the timezone of the site, which
+	 * WordPress leaves in UTC until the merchant changes it.
+	 *
+	 * @param int $days Days until due.
+	 * @param int $now  Issue moment as a Unix timestamp.
+	 */
+	public static function get_boleto_due_date( int $days, int $now ): string {
+		return ( new DateTimeImmutable( '@' . $now ) )
+			->setTimezone( new DateTimeZone( 'America/Sao_Paulo' ) )
+			->modify( sprintf( '%+d days', $days ) )
+			->format( 'Y-m-d' );
+	}
+
+	/**
 	 * Get Boleto payment api data.
 	 *
 	 * @param BoletoPaymentGateway $gateway Gateway.
@@ -868,7 +893,7 @@ class ApiHelpers {
 					'payment_method' => array(
 						'type'   => 'BOLETO',
 						'boleto' => array(
-							'due_date'          => gmdate( 'Y-m-d', time() + (int) $expiration_in_days * DAY_IN_SECONDS ),
+							'due_date'          => self::get_boleto_due_date( $expiration_in_days, time() ),
 							'instruction_lines' => array(
 								// translators: %s: blog name.
 								'line_1' => self::sanitize_pagbank_item_name( sprintf( __( 'Payment to %s', 'pagbank-for-woocommerce' ), get_bloginfo( 'name' ) ), 75 ),
@@ -1351,7 +1376,7 @@ class ApiHelpers {
 		$amount = self::cap_refund_amount(
 			$amount,
 			$order->get_meta( '_pagbank_charge_amount' ),
-			$order->get_meta( '_pagbank_refunded_amount' )
+			$order->get_meta( ChargeRefund::REFUNDED_META )
 		);
 
 		try {
@@ -1383,7 +1408,7 @@ class ApiHelpers {
 				$refunded = $refund['amount']['summary']['refunded'] ?? null;
 
 				if ( is_numeric( $refunded ) ) {
-					$order->update_meta_data( '_pagbank_refunded_amount', (int) $refunded );
+					$order->update_meta_data( ChargeRefund::REFUNDED_META, (int) $refunded );
 					$order->save();
 				}
 

@@ -119,10 +119,9 @@ const scrollToNotices = (): void => {
 	}
 };
 
+/** Only our own error: another gateway may have just written its own in the same place. */
 const clearCheckoutErrors = (): void => {
-	const $container = jQuery(".woocommerce-notices-wrapper");
-
-	$container.empty();
+	jQuery(".woocommerce-notices-wrapper .pagbank-checkout-error").remove();
 };
 
 // PagBank sessions last 30 minutes. Treat one as expired a bit early so a
@@ -376,7 +375,7 @@ const submitCheckoutError = (errorMessage: string): void => {
 		$container.empty();
 
 		$container.append(
-			'<div class="woocommerce-NoticeGroup woocommerce-NoticeGroup-checkout">' +
+			'<div class="woocommerce-NoticeGroup woocommerce-NoticeGroup-checkout pagbank-checkout-error">' +
 				'<ul class="woocommerce-error" role="alert">' +
 				"<li>" +
 				escapeHtml(errorMessage) +
@@ -858,27 +857,59 @@ const init = (): void => {
 
 	const gatewayById = new Map(gateways.map((g) => [g.gateway_id, g]));
 
+	let isProcessing = false;
+	let isReadyToSubmit = false;
+
 	// Single submit handler dispatches to the gateway matching the chosen
 	// payment_method, so multiple PagBank card gateways can coexist without
 	// stacking duplicate preventDefault() calls.
 	getStandaloneForm()?.on("submit", async (event: JQuery.SubmitEvent) => {
-		event.preventDefault();
-
-		const selectedMethod = jQuery(
-			"input[name=payment_method]:checked",
-			event.currentTarget,
-		).val() as string | undefined;
-
+		const form = event.currentTarget as HTMLFormElement;
+		const selectedMethod = jQuery("input[name=payment_method]:checked", form).val() as
+			| string
+			| undefined;
 		const selectedGateway = selectedMethod ? gatewayById.get(selectedMethod) : undefined;
 
-		const shouldContinue = !selectedGateway || (await processEncryptedCard(selectedGateway));
+		if (!selectedGateway) {
+			clearCheckoutErrors();
+			return;
+		}
 
-		if (shouldContinue) {
-			if (!selectedGateway) {
-				clearCheckoutErrors();
+		// A prevented event belongs to a script that submits the form again when it is done.
+		if (isReadyToSubmit || event.isDefaultPrevented()) {
+			return;
+		}
+
+		event.preventDefault();
+
+		if (isProcessing) {
+			return;
+		}
+
+		isProcessing = true;
+
+		const submitter = (event.originalEvent as SubmitEvent | undefined)?.submitter;
+		const shouldContinue = await processEncryptedCard(selectedGateway);
+
+		// The browser ignores requestSubmit() while it is still dispatching this event.
+		await new Promise((resolve) => setTimeout(resolve));
+		isProcessing = false;
+
+		if (!shouldContinue) {
+			return;
+		}
+
+		// Unlike form.submit(), it runs the other submit handlers and sends the button.
+		isReadyToSubmit = true;
+		try {
+			if (typeof form.requestSubmit === "function") {
+				form.requestSubmit(submitter);
+			} else {
+				// Safari 15 and older.
+				jQuery(form).trigger("submit");
 			}
-
-			(event.currentTarget as HTMLFormElement).submit();
+		} finally {
+			isReadyToSubmit = false;
 		}
 	});
 

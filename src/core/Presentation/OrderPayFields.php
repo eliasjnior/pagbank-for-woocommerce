@@ -1,0 +1,523 @@
+<?php
+/**
+ * Asks on the "Pay for order" page for the customer data PagBank needs and the order does not have.
+ *
+ * WooCommerce prints no address fields there, so an order created by the store without a CPF, or with
+ * data PagBank refused, could not be paid nor corrected by the customer.
+ *
+ * @package PagBank_WooCommerce\Presentation
+ */
+
+namespace PagBank_WooCommerce\Presentation;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+use libphonenumber\NumberParseException;
+use libphonenumber\PhoneNumberType;
+use libphonenumber\PhoneNumberUtil;
+use PagBank_WooCommerce\Presentation\Blocks\CheckoutBlocksFields;
+use WC_Customer;
+use WC_Order;
+
+/**
+ * Class OrderPayFields.
+ */
+class OrderPayFields {
+
+	/**
+	 * Order meta with the fields PagBank refused, asked again although they are filled in.
+	 */
+	private const REFUSED_META = '_pagbank_refused_fields';
+
+	private const NAME_FIELDS = array( 'first_name', 'last_name' );
+
+	/**
+	 * Address fields, by their key in the PagBank address.
+	 */
+	private const ADDRESS_FIELDS = array(
+		'postal_code' => 'postcode',
+		'street'      => 'address_1',
+		'number'      => 'number',
+		'locality'    => 'neighborhood',
+		'city'        => 'city',
+		'region_code' => 'state',
+	);
+
+	/**
+	 * Blocks checkout copies of the fields, which ApiHelpers reads before the interop meta.
+	 */
+	private const BLOCKS_FIELDS = array(
+		'persontype'   => 'pagbank/persontype',
+		'cpf'          => 'pagbank/cpf',
+		'cnpj'         => 'pagbank/cnpj',
+		'number'       => 'pagbank/address-number',
+		'neighborhood' => 'pagbank/neighborhood',
+		'cellphone'    => 'pagbank/cellphone',
+	);
+
+	/**
+	 * Instance.
+	 */
+	private static ?OrderPayFields $instance = null;
+
+	/**
+	 * Init.
+	 */
+	public function __construct() {
+		add_action( 'woocommerce_pay_order_before_payment', array( $this, 'render' ) );
+		add_action( 'woocommerce_before_pay_action', array( $this, 'save' ) );
+	}
+
+	/**
+	 * Get instance.
+	 */
+	public static function get_instance(): OrderPayFields {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+
+		return self::$instance;
+	}
+
+	/**
+	 * The fields a payment method needs and the order does not have, or has with a value PagBank refuses.
+	 *
+	 * @param WC_Order $order              Order.
+	 * @param bool     $needs_address      Whether the method sends an address.
+	 * @param bool     $needs_billing_data Whether it must be the billing one, as boleto and 3DS require.
+	 * @param bool     $needs_cellphone    Whether the method goes through 3DS.
+	 *
+	 * @return string[]
+	 */
+	public static function get_missing_fields( WC_Order $order, bool $needs_address, bool $needs_billing_data, bool $needs_cellphone ): array {
+		$refused = $order->get_meta( self::REFUSED_META );
+		$refused = is_array( $refused ) ? $refused : array();
+		$missing = array();
+
+		if ( '' === ApiHelpers::get_order_customer_name( $order ) || array_intersect( self::NAME_FIELDS, $refused ) ) {
+			$missing = self::NAME_FIELDS;
+		}
+
+		if ( ! self::is_valid( 'email', $order->get_billing_email() ) || in_array( 'email', $refused, true ) ) {
+			$missing[] = 'email';
+		}
+
+		if ( ! self::is_valid( 'document', ApiHelpers::get_order_tax_id_api_data( $order ) ) || in_array( 'document', $refused, true ) ) {
+			$missing[] = 'document';
+		}
+
+		if ( $needs_cellphone && ( ! self::is_valid( 'cellphone', self::get_cellphone( $order ) ) || in_array( 'cellphone', $refused, true ) ) ) {
+			$missing[] = 'cellphone';
+		}
+
+		// Only Brazilian addresses have these formats; the checkouts do not ask for them abroad either.
+		if ( $needs_address && in_array( $order->get_billing_country(), array( '', 'BR' ), true ) ) {
+			$address = $needs_billing_data ? ApiHelpers::get_order_billing_address_api_data( $order ) : ApiHelpers::get_order_shipping_address_api_data( $order );
+			$fields  = array();
+			// The page only edits the billing address, which would not correct a shipping one.
+			$is_billing = $needs_billing_data || '' === $order->get_shipping_address_1();
+
+			foreach ( self::ADDRESS_FIELDS as $key => $field ) {
+				$is_refused = $is_billing && in_array( $field, $refused, true );
+
+				if ( 'neighborhood' !== $field && ( $is_refused || ! self::is_valid( $field, (string) $address[ $key ] ) ) ) {
+					$fields[] = $field;
+				}
+			}
+
+			// PagBank takes an address without neighborhood, so alone it does not stop a payment.
+			if ( $fields && in_array( $address['locality'], array( '', 'N/A' ), true ) ) {
+				$fields[] = 'neighborhood';
+			}
+
+			$missing = array_merge( $missing, $fields );
+		}
+
+		return $missing;
+	}
+
+	/**
+	 * The fields each available PagBank method needs from the customer.
+	 *
+	 * @param WC_Order $order Order.
+	 *
+	 * @return array<string,string[]> Fields by gateway id.
+	 */
+	private static function get_missing_fields_by_gateway( WC_Order $order ): array {
+		$gateways = array_intersect_key(
+			WC()->payment_gateways()->get_available_payment_gateways(),
+			array_flip( PaymentGateways::get_gateway_ids() )
+		);
+		$fields   = array();
+
+		foreach ( $gateways as $id => $gateway ) {
+			$uses_threeds = ! empty( $gateway->threeds_enabled );
+
+			$fields[ $id ] = self::get_missing_fields(
+				$order,
+				'pagbank_checkout' !== $id || ApiHelpers::order_needs_shipping( $order ),
+				$uses_threeds || 'pagbank_boleto' === $id,
+				$uses_threeds
+			);
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * Whether PagBank accepts a value.
+	 *
+	 * @param string $field Field.
+	 * @param string $value Value.
+	 */
+	public static function is_valid( string $field, string $value ): bool {
+		switch ( $field ) {
+			case 'first_name':
+			case 'last_name':
+				return '' !== ApiHelpers::sanitize_pagbank_name( $value );
+			case 'email':
+				return false !== filter_var( trim( $value ), FILTER_VALIDATE_EMAIL );
+			case 'document':
+				return Helpers::parse_cpf_or_cnpj( $value )['is_valid'];
+			case 'cellphone':
+				return self::is_mobile( $value );
+			case 'postcode':
+				return 8 === strlen( Helpers::filter_only_numbers( $value ) );
+			case 'state':
+				return 1 === preg_match( '/^[A-Z]{2}$/', $value );
+			default:
+				return '' !== trim( $value );
+		}
+	}
+
+	/**
+	 * Whether a phone is a mobile one, the only kind the 3DS authentication takes.
+	 *
+	 * @param string $phone Phone number.
+	 */
+	private static function is_mobile( string $phone ): bool {
+		$phone_util = PhoneNumberUtil::getInstance();
+
+		try {
+			$number = $phone_util->parse( $phone, 'BR' );
+		} catch ( NumberParseException $e ) {
+			return false;
+		}
+
+		return in_array( $phone_util->getNumberType( $number ), array( PhoneNumberType::MOBILE, PhoneNumberType::FIXED_LINE_OR_MOBILE ), true );
+	}
+
+	/**
+	 * The phone 3DS uses: the cellphone or, without it, the phone.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private static function get_cellphone( WC_Order $order ): string {
+		$cellphone = (string) $order->get_meta( '_billing_cellphone' );
+
+		return '' !== $cellphone ? $cellphone : $order->get_billing_phone();
+	}
+
+	/**
+	 * Fields of the page that correct what PagBank refused.
+	 *
+	 * @param array $errors Errors from OrderErrorAlerts::parse_errors().
+	 *
+	 * @return string[]
+	 */
+	public static function get_refused_fields( array $errors ): array {
+		$fields = array();
+
+		foreach ( $errors as $error ) {
+			$parameter = strtolower( $error['parameter_name'] ?? '' );
+
+			if ( str_contains( $parameter, 'tax_id' ) ) {
+				$fields[] = array( 'document' );
+			} elseif ( str_contains( $parameter, 'email' ) ) {
+				$fields[] = array( 'email' );
+			} elseif ( str_contains( $parameter, 'phones' ) ) {
+				$fields[] = array( 'cellphone' );
+			} elseif ( str_starts_with( $parameter, 'customer.name' ) || str_contains( $parameter, 'boleto.holder.name' ) ) {
+				$fields[] = self::NAME_FIELDS;
+			} elseif ( str_contains( $parameter, 'address' ) ) {
+				$fields[] = array_values( self::ADDRESS_FIELDS );
+			}
+		}
+
+		return array_values( array_unique( array_merge( ...$fields ) ) );
+	}
+
+	/**
+	 * Remember what PagBank refused, so the page asks for it again.
+	 *
+	 * @param WC_Order $order  Order.
+	 * @param array    $errors Errors from OrderErrorAlerts::parse_errors().
+	 */
+	public static function remember_refused_fields( WC_Order $order, array $errors ): void {
+		$fields = self::get_refused_fields( $errors );
+
+		if ( $fields ) {
+			$order->update_meta_data( self::REFUSED_META, $fields );
+			$order->save_meta_data();
+		}
+	}
+
+	/**
+	 * Print the missing fields.
+	 */
+	public function render(): void {
+		$order = wc_get_order( absint( get_query_var( 'order-pay' ) ) );
+
+		if ( ! $order instanceof WC_Order ) {
+			return;
+		}
+
+		$by_gateway = self::get_missing_fields_by_gateway( $order );
+		$methods    = array();
+
+		foreach ( $by_gateway as $id => $fields ) {
+			foreach ( $fields as $field ) {
+				$methods[ $field ][] = $id;
+			}
+		}
+
+		if ( ! $methods ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			'pagbank-order-pay-fields',
+			plugins_url( 'dist/public/legacy/order-pay-fields.js', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			array(),
+			PAGBANK_WOOCOMMERCE_VERSION,
+			true
+		);
+
+		echo '<div class="pagbank-order-pay-fields woocommerce-billing-fields">';
+		echo '<h3>' . esc_html__( 'Complete your details to pay', 'pagbank-for-woocommerce' ) . '</h3>';
+
+		foreach ( self::get_form_fields() as $field => $args ) {
+			if ( ! isset( $methods[ $field ] ) ) {
+				continue;
+			}
+
+			$args['class']             = array( 'form-row-wide' );
+			$args['required']          = true;
+			$args['custom_attributes'] = array(
+				'required'             => 'required',
+				'data-pagbank-methods' => implode( ' ', $methods[ $field ] ),
+			);
+
+			woocommerce_form_field( 'billing_' . $field, $args, $this->get_value( $order, $field ) );
+		}
+
+		echo '<div class="clear"></div></div>';
+	}
+
+	/**
+	 * Fields in the order they are shown, with the names the checkout of the store gives them.
+	 *
+	 * The ids are the ones of the checkout too, where the 3DS script reads them.
+	 *
+	 * @return array<string,array>
+	 */
+	private static function get_form_fields(): array {
+		$checkout = WC()->countries->get_address_fields( 'BR', 'billing_' );
+		$labels   = CheckoutFieldsSettings::labels();
+		$labels  += array( 'document' => __( 'CPF or CNPJ', 'pagbank-for-woocommerce' ) );
+		$fields   = array();
+
+		foreach ( array_merge( self::NAME_FIELDS, array( 'document', 'email', 'cellphone' ), array_values( self::ADDRESS_FIELDS ) ) as $field ) {
+			$source = $checkout[ 'billing_' . $field ] ?? array();
+
+			$fields[ $field ] = array(
+				'type'         => array(
+					'email'     => 'email',
+					'cellphone' => 'tel',
+					'postcode'  => 'tel',
+					'state'     => 'state',
+				)[ $field ] ?? 'text',
+				'label'        => $source['label'] ?? $labels[ $field ] ?? $field,
+				'autocomplete' => $source['autocomplete'] ?? '',
+				'country'      => 'BR',
+			);
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * What to show in a field: what was just typed, what the order has or what the customer saved in the account.
+	 *
+	 * @param WC_Order $order Order.
+	 * @param string   $field Field.
+	 */
+	private function get_value( WC_Order $order, string $field ): string {
+		$posted = self::get_posted_value( $field );
+
+		if ( '' !== $posted ) {
+			return $posted;
+		}
+
+		if ( 'document' === $field ) {
+			$value = ApiHelpers::get_order_tax_id_api_data( $order );
+		} elseif ( 'cellphone' === $field ) {
+			$value = self::get_cellphone( $order );
+		} else {
+			$value = self::get_stored_value( $order, '_billing_' . $field );
+		}
+
+		$user_id = $order->get_customer_id();
+
+		if ( '' !== $value || ! $user_id || get_current_user_id() !== $user_id ) {
+			return $value;
+		}
+
+		$customer = new WC_Customer( $user_id );
+
+		// The number of another street would be worse than an empty field.
+		if ( in_array( $field, self::ADDRESS_FIELDS, true ) && ! self::is_same_address( $order, $customer ) ) {
+			return '';
+		}
+
+		if ( 'document' === $field ) {
+			return (string) $customer->get_meta( '2' === $customer->get_meta( 'billing_persontype' ) ? 'billing_cnpj' : 'billing_cpf' );
+		}
+
+		return self::get_stored_value( $customer, 'billing_' . $field );
+	}
+
+	/**
+	 * Read a billing field of an order or customer, which may be a WooCommerce property or our meta.
+	 *
+	 * @param WC_Order|WC_Customer $wc_object Order or customer.
+	 * @param string               $key       Meta key.
+	 */
+	private static function get_stored_value( $wc_object, string $key ): string {
+		$getter = 'get_' . ltrim( $key, '_' );
+
+		return (string) ( is_callable( array( $wc_object, $getter ) ) ? $wc_object->$getter() : $wc_object->get_meta( $key ) );
+	}
+
+	/**
+	 * Whether the address of the order, as far as it goes, is the one saved in the account.
+	 *
+	 * @param WC_Order    $order    Order.
+	 * @param WC_Customer $customer Customer.
+	 */
+	private static function is_same_address( WC_Order $order, WC_Customer $customer ): bool {
+		$postcode = Helpers::filter_only_numbers( $order->get_billing_postcode() );
+
+		return in_array( $postcode, array( '', Helpers::filter_only_numbers( $customer->get_billing_postcode() ) ), true )
+			&& in_array( $order->get_billing_address_1(), array( '', $customer->get_billing_address_1() ), true );
+	}
+
+	/**
+	 * What the customer typed in a field.
+	 *
+	 * @param string $field Field.
+	 */
+	private static function get_posted_value( string $field ): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before the hook.
+		return isset( $_POST[ 'billing_' . $field ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'billing_' . $field ] ) ) : '';
+	}
+
+	/**
+	 * Save what was typed on the order, before WooCommerce hands it to the gateway.
+	 *
+	 * Only the fields the chosen method lacks are read: whoever has the link cannot change the rest.
+	 *
+	 * @param WC_Order $order Order being paid.
+	 */
+	public function save( WC_Order $order ): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before the hook.
+		$gateway_id = isset( $_POST['payment_method'] ) ? sanitize_text_field( wp_unslash( $_POST['payment_method'] ) ) : '';
+		$fields     = self::get_missing_fields_by_gateway( $order )[ $gateway_id ] ?? array();
+
+		if ( ! $fields ) {
+			return;
+		}
+
+		$invalid = array();
+
+		foreach ( array_intersect_key( self::get_form_fields(), array_flip( $fields ) ) as $field => $args ) {
+			$value = self::get_posted_value( $field );
+
+			if ( self::is_valid( $field, $value ) ) {
+				self::set_value( $order, $field, $value );
+			} else {
+				$invalid[] = $args['label'];
+			}
+		}
+
+		if ( $invalid ) {
+			/* translators: %s: names of the fields */
+			wc_add_notice( sprintf( __( 'To pay with this method, fill in correctly: %s.', 'pagbank-for-woocommerce' ), esc_html( implode( ', ', $invalid ) ) ), 'error' );
+		} else {
+			$order->delete_meta_data( self::REFUSED_META );
+		}
+
+		$order->save();
+	}
+
+	/**
+	 * Set a valid value on the order.
+	 *
+	 * @param WC_Order $order Order.
+	 * @param string   $field Field.
+	 * @param string   $value Value.
+	 */
+	private static function set_value( WC_Order $order, string $field, string $value ): void {
+		switch ( $field ) {
+			case 'document':
+				$document = Helpers::parse_cpf_or_cnpj( $value );
+				$is_cpf   = 'cpf' === $document['type'];
+
+				self::set_meta( $order, 'persontype', $is_cpf ? '1' : '2' );
+				self::set_meta( $order, 'cpf', $is_cpf ? Helpers::format_cpf( $value ) : '' );
+				self::set_meta( $order, 'cnpj', $is_cpf ? '' : Helpers::format_cnpj( $value ) );
+				return;
+			case 'cellphone':
+				self::set_meta( $order, $field, Helpers::format_cellphone( $value ) );
+				return;
+			case 'number':
+			case 'neighborhood':
+				self::set_meta( $order, $field, $value );
+				return;
+			case 'postcode':
+				$value = (string) preg_replace( '/^(\d{5})(\d{3})$/', '$1-$2', Helpers::filter_only_numbers( $value ) );
+				break;
+			case 'email':
+				// Otherwise WooCommerce asks a guest to confirm the e-mail that was typed right here.
+				if ( ! is_user_logged_in() ) {
+					WC()->customer->set_billing_email( $value );
+				}
+				break;
+		}
+
+		$order->{ 'set_billing_' . $field }( $value );
+
+		if ( in_array( $field, self::ADDRESS_FIELDS, true ) && '' === $order->get_billing_country() ) {
+			$order->set_billing_country( 'BR' );
+		}
+	}
+
+	/**
+	 * Set one of our fields, and its copy when the order came from the Blocks checkout.
+	 *
+	 * @param WC_Order $order Order.
+	 * @param string   $field Field.
+	 * @param string   $value Value.
+	 */
+	private static function set_meta( WC_Order $order, string $field, string $value ): void {
+		$order->update_meta_data( '_billing_' . $field, $value );
+
+		$blocks_key = CheckoutBlocksFields::blocks_meta_key( 'billing', self::BLOCKS_FIELDS[ $field ] );
+
+		if ( $order->meta_exists( $blocks_key ) ) {
+			$order->update_meta_data( $blocks_key, $value );
+		}
+	}
+}

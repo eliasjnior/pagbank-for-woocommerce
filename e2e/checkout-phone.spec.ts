@@ -41,6 +41,14 @@ const expectCountry = async (button: Locator, name: string, code: string) => {
 	await expect(button.locator("img")).toHaveAttribute("src", new RegExp(`/${code}\\.svg$`));
 };
 
+/** Clicks the dropdown drawn by SelectWoo, whose events only jQuery listeners get. */
+const pickCountry = async (page: Page, type: "billing" | "shipping", name: string) => {
+	await page.locator(`#${type}_country_field .select2-selection`).click();
+	await page.locator(".select2-container--open .select2-search__field").fill(name);
+	await page.locator(".select2-results__option").filter({ hasText: name }).first().click();
+	await expect(page.locator(`#${type}_country option:checked`)).toContainText(name);
+};
+
 let profiles = "";
 
 test.beforeAll(() => {
@@ -135,6 +143,68 @@ test.describe("customer", () => {
 			await phone.number.fill("");
 			await phone.number.fill("212345678");
 			await expect(phone.sent).toHaveValue(/^\+\d+ 212345678$/);
+		});
+	}
+
+	test("classic checkout follows the country picked in the dropdown", async ({ page }) => {
+		const checkout = new Checkout(page, "classic");
+		const phone = phoneField(page, "billing_phone");
+		const recalculated = () =>
+			page.waitForResponse((response) => response.url().includes("update_order_review"));
+
+		await checkout.open("test-50");
+		await phone.number.fill("");
+		await pickCountry(page, "billing", "United States");
+		await expectCountry(phone.country, "United States (US)", "US");
+		await phone.number.pressSequentially("2125550123");
+		await expect(phone.sent).toHaveValue("+1 2125550123");
+
+		// A country chosen by hand stays, whatever happens to the address.
+		await phone.number.fill("");
+		await phone.country.click();
+		await phone.search.fill("portugal");
+		await phone.search.press("Enter");
+		const update = recalculated();
+		await pickCountry(page, "billing", "Uruguay");
+		await update;
+		await expect(page.locator(".blockUI.blockOverlay")).toHaveCount(0);
+		await expectCountry(phone.country, "Portugal", "PT");
+
+		// A theme may draw the other selects with SelectWoo too.
+		await pickCountry(page, "billing", "Brazil");
+		await page.evaluate(() => {
+			const { jQuery } = window as unknown as {
+				jQuery: (selector: string) => {
+					val: (value: string) => { trigger: (event: string) => void };
+				};
+			};
+
+			jQuery("#billing_persontype").val("2").trigger("change");
+		});
+		await expect(page.locator("#billing_cnpj")).toBeVisible();
+		await expect(page.locator("#billing_cpf")).toBeHidden();
+	});
+
+	for (const type of ["billing", "shipping"] as const) {
+		test(`my account ${type} address follows the country picked in the dropdown`, async ({
+			page,
+		}) => {
+			await page.goto(`/my-account/edit-address/${type}/`);
+
+			const phone = phoneField(page, `${type}_phone`);
+
+			await phone.number.fill("");
+			await pickCountry(page, type, "United States");
+			await expectCountry(phone.country, "United States (US)", "US");
+			await phone.number.pressSequentially("2125550123");
+			await expect(phone.sent).toHaveValue("+1 2125550123");
+
+			// A number already typed keeps its country, and gets a code outside Brazil.
+			await pickCountry(page, type, "Brazil");
+			await phone.number.fill("+5521987654321");
+			await expect(phone.sent).toHaveValue("21987654321");
+			await pickCountry(page, type, "United States");
+			await expect(phone.sent).toHaveValue("+55 21987654321");
 		});
 	}
 

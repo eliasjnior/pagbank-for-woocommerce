@@ -7,7 +7,9 @@
 
 namespace PagBank_WooCommerce\Marketplace;
 
+use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\Helpers;
+use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use WC_Order;
 use WP_Error;
 use WP_User;
@@ -39,6 +41,11 @@ class DokanIntegration extends MarketplaceIntegration {
 	 * Refund meta set once the payouts were adjusted for it.
 	 */
 	public const REFUND_ADJUSTED_META = '_pagbank_dokan_payout_adjusted';
+
+	/**
+	 * Refund meta of a sub-order with the PagBank charge the refund was asked on.
+	 */
+	public const REFUND_CHARGE_META = '_pagbank_dokan_refund_charge_id';
 
 	/**
 	 * Order meta Dokan uses to tell a sub-order or single-vendor order's seller.
@@ -79,7 +86,8 @@ class DokanIntegration extends MarketplaceIntegration {
 	protected function register_hooks(): void {
 		parent::register_hooks();
 
-		add_filter( 'pagbank_should_process_order_refund', array( $this, 'filter_should_process_order_refund' ), 10, 2 );
+		add_filter( 'pagbank_should_process_order_refund', array( $this, 'filter_should_process_order_refund' ), 10, 3 );
+		add_filter( 'pagbank_order_refunded_cents', array( $this, 'add_sub_order_refunds' ), 10, 3 );
 		add_action( 'woocommerce_order_refunded', array( $this, 'handle_order_refunded' ), 10, 2 );
 		add_action( 'pagbank_order_cancelled', array( $this, 'handle_charge_cancelled' ) );
 		add_action( 'woocommerce_order_status_changed', array( $this, 'retry_vendor_payouts' ) );
@@ -141,8 +149,9 @@ class DokanIntegration extends MarketplaceIntegration {
 		foreach ( $payouts as $vendor_id => $payout ) {
 			$vendor_id = (int) $vendor_id;
 			$cents     = (int) ( $payout['amount'] ?? 0 );
+			$previous  = $ledger['vendors'][ $vendor_id ] ?? null;
 
-			if ( $cents <= 0 || isset( $ledger['vendors'][ $vendor_id ] ) ) {
+			if ( $cents <= 0 || ( null !== $previous && empty( $previous['previous_charge'] ) ) ) {
 				continue;
 			}
 
@@ -162,6 +171,10 @@ class DokanIntegration extends MarketplaceIntegration {
 			if ( $withdraw_id <= 0 && $cents > $returned ) {
 				$this->log_payout_failure( $order, $vendor_id );
 				continue;
+			}
+
+			if ( null !== $previous && (int) $previous['withdraw_id'] > 0 ) {
+				$this->reduce_payout_rows( $vendor_id, (int) $previous['withdraw_id'], 0 );
 			}
 
 			$ledger['vendors'][ $vendor_id ] = array(
@@ -197,6 +210,37 @@ class DokanIntegration extends MarketplaceIntegration {
 	}
 
 	/**
+	 * Start a new ledger when PagBank already took the previous charge back.
+	 *
+	 * A payout still booked offsets the earning of a sub-order Dokan kept, so it stays,
+	 * marked, until the payout of the new charge replaces it.
+	 *
+	 * @param WC_Order $order Order with a new split charge.
+	 */
+	protected function forget_previous_payouts( WC_Order $order ): bool {
+		$ledger = $this->read_ledger( $order );
+		$booked = array_filter( $ledger['vendors'], static fn( array $row ): bool => (int) $row['returned'] < (int) $row['amount'] );
+
+		if ( ! empty( $booked ) && $ledger['refunded'] < $ledger['charge'] ) {
+			return false;
+		}
+
+		// Without `charge`, read_ledger() takes the total of the new charge.
+		$order->update_meta_data(
+			self::LEDGER_META,
+			array(
+				'refunded_before' => SplitPayment::to_cents( (float) $order->get_total_refunded() ),
+				'vendors'         => array_map( static fn( array $row ): array => array( 'previous_charge' => true ) + $row, $booked ),
+			)
+		);
+
+		// It would cap the refunds of the new charge.
+		$order->delete_meta_data( '_pagbank_refunded_amount' );
+
+		return true;
+	}
+
+	/**
 	 * Book the payouts still waiting for their order to count in the vendor's balance.
 	 *
 	 * @param int $order_id Order whose status changed: the paid order or one of its sub-orders.
@@ -224,17 +268,19 @@ class DokanIntegration extends MarketplaceIntegration {
 
 	/**
 	 * Let refunds on a Dokan sub-order reach the parent's PagBank charge, and keep the
-	 * parent of a multi-vendor split from being refunded as a whole.
+	 * parent of a multi-vendor split from being refunded beyond its installment interest.
 	 *
-	 * Dokan Lite writes no vendor ledger row for a parent order's refund, so the vendors
-	 * that PagBank debits could not be settled in the ledger. Their sub-orders can.
+	 * Dokan Lite writes no vendor ledger row for a parent order's refund, so the products
+	 * must be refunded on the sub-orders, which lower the vendors' earnings. The interest is
+	 * on no sub-order and in no earning: taking back the payouts settles it.
 	 *
-	 * @param bool|WP_Error $should_process Whether PagBank processes the refund.
-	 * @param WC_Order|bool $order          Order being refunded.
+	 * @param bool|WP_Error         $should_process Whether PagBank processes the refund.
+	 * @param WC_Order|bool         $order          Order being refunded.
+	 * @param float|int|string|null $amount         Amount being refunded, when the gateway tells it.
 	 *
 	 * @return bool|WP_Error
 	 */
-	public function filter_should_process_order_refund( $should_process, $order ) {
+	public function filter_should_process_order_refund( $should_process, $order, $amount = null ) {
 		if ( true !== $should_process || ! $order instanceof WC_Order || ! in_array( $order->get_payment_method(), self::SPLIT_GATEWAYS, true ) ) {
 			return $should_process;
 		}
@@ -244,10 +290,13 @@ class DokanIntegration extends MarketplaceIntegration {
 		if ( $parent_id > 0 ) {
 			$parent = wc_get_order( $parent_id );
 
-			// The charge belongs to the order the buyer paid, not to its sub-orders.
-			if ( $parent instanceof WC_Order && '' === (string) $order->get_meta( '_pagbank_charge_id' ) ) {
-				$order->update_meta_data( '_pagbank_charge_id', (string) $parent->get_meta( '_pagbank_charge_id' ) );
+			// The charge belongs to the order the buyer paid, not to its sub-orders. A refund saves the
+			// parent's charge on the sub-order, so only a PagBank order id tells one paid on its own.
+			if ( $parent instanceof WC_Order && '' === (string) $order->get_meta( '_pagbank_order_id' ) ) {
+				ChargeRefund::set_charge( $order, (string) $parent->get_meta( '_pagbank_charge_id' ) );
 			}
+
+			$this->mark_refund_charge( $order, SplitPayment::to_cents( (float) $amount ) );
 
 			return $should_process;
 		}
@@ -255,11 +304,87 @@ class DokanIntegration extends MarketplaceIntegration {
 		$payouts = $order->get_meta( self::SPLIT_META );
 
 		if ( is_array( $payouts ) && ! empty( $payouts ) && ! empty( $this->get_child_orders( $order ) ) ) {
+			$cents     = SplitPayment::to_cents( (float) $amount );
+			$remaining = $this->get_refundable_interest( $order, $cents );
+
+			if ( $cents > 0 && $cents <= $remaining ) {
+				return $should_process;
+			}
+
 			// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
-			return new WP_Error( 'pagbank_dokan_parent_refund', __( 'This order was split between vendors. Refund each vendor\'s order instead, so their Dokan balance follows the amount PagBank returns.', 'pagbank-for-woocommerce' ) );
+			$message = __( 'This order was split between vendors. Refund each vendor\'s order instead, so their Dokan balance follows the amount PagBank returns.', 'pagbank-for-woocommerce' );
+
+			if ( $remaining > 0 ) {
+				$message .= ' ' . sprintf(
+					/* translators: %s: amount. */
+					__( 'Only the installment interest can be refunded on this order: up to %s.', 'pagbank-for-woocommerce' ),
+					Helpers::format_money( $remaining / 100 )
+				);
+			}
+
+			return new WP_Error( 'pagbank_dokan_parent_refund', $message );
 		}
 
 		return $should_process;
+	}
+
+	/**
+	 * Keep on the refund in progress the charge it returns.
+	 *
+	 * Done before PagBank is called, since the webhook may arrive before the refund ends.
+	 * WooCommerce deletes the refund when PagBank refuses it.
+	 *
+	 * @param WC_Order $order Sub-order being refunded.
+	 * @param int      $cents Amount being refunded.
+	 */
+	private function mark_refund_charge( WC_Order $order, int $cents ): void {
+		foreach ( $order->get_refunds() as $refund ) {
+			if ( $refund->get_refunded_payment() || SplitPayment::to_cents( (float) $refund->get_amount() ) !== $cents ) {
+				continue;
+			}
+
+			$refund->update_meta_data( self::REFUND_CHARGE_META, (string) $order->get_meta( '_pagbank_charge_id' ) );
+			$refund->save_meta_data();
+
+			return;
+		}
+	}
+
+	/**
+	 * Count what the sub-orders returned of a charge as refunded on the parent.
+	 *
+	 * @param int      $cents     Refunded on the parent, in cents.
+	 * @param WC_Order $order     Order the buyer paid.
+	 * @param string   $charge_id Charge ID.
+	 */
+	public function add_sub_order_refunds( int $cents, WC_Order $order, string $charge_id ): int {
+		if ( '' === $charge_id ) {
+			return $cents;
+		}
+
+		foreach ( $this->get_child_orders( $order ) as $child ) {
+			foreach ( $child->get_refunds() as $refund ) {
+				if ( $refund->get_meta( self::REFUND_CHARGE_META ) === $charge_id ) {
+					$cents += SplitPayment::to_cents( (float) $refund->get_amount() );
+				}
+			}
+		}
+
+		return $cents;
+	}
+
+	/**
+	 * Installment interest of a split parent that was not refunded yet, in cents.
+	 *
+	 * @param WC_Order $order           Parent order.
+	 * @param int      $requested_cents Refund in progress, which WooCommerce already counts as refunded.
+	 */
+	private function get_refundable_interest( WC_Order $order, int $requested_cents ): int {
+		$ledger   = $this->read_ledger( $order );
+		$interest = InstallmentInterest::get_total( $order );
+		$refunded = max( 0, SplitPayment::to_cents( (float) $order->get_total_refunded() ) - $requested_cents - $ledger['refunded_before'] );
+
+		return max( 0, min( SplitPayment::to_cents( $interest ) - $refunded, $ledger['charge'] - $ledger['refunded'] ) );
 	}
 
 	/**
@@ -344,10 +469,24 @@ class DokanIntegration extends MarketplaceIntegration {
 			return;
 		}
 
-		$ledger = $this->take_back_payouts( $this->read_ledger( $root ), SplitPayment::to_cents( (float) $refund->get_amount() ) );
+		$previous = $this->read_ledger( $root );
+		$ledger   = $this->take_back_payouts( $previous, SplitPayment::to_cents( (float) $refund->get_amount() ) );
 
 		$root->update_meta_data( self::LEDGER_META, $ledger );
 		$root->save_meta_data();
+
+		$debited = array_sum( array_column( $ledger['vendors'], 'returned' ) ) - array_sum( array_column( $previous['vendors'], 'returned' ) );
+
+		// The interest is in no vendor's earning, so the store now owes them what PagBank took.
+		if ( $debited > 0 && $refunded === $root && ! empty( $this->get_child_orders( $root ) ) ) {
+			$root->add_order_note(
+				sprintf(
+					/* translators: %s: amount. */
+					__( 'PagBank took %s of the refunded interest from the vendors. The amount is back in their Dokan balance, for the store to pay them.', 'pagbank-for-woocommerce' ),
+					Helpers::format_money( $debited / 100 )
+				)
+			);
+		}
 
 		$refund->update_meta_data( self::REFUND_ADJUSTED_META, time() );
 		$refund->save_meta_data();
@@ -883,16 +1022,18 @@ class DokanIntegration extends MarketplaceIntegration {
 	 *
 	 * @param WC_Order $order Paid order.
 	 *
-	 * @return array{charge: int, refunded: int, vendors: array}
+	 * @return array{charge: int, refunded: int, refunded_before: int, vendors: array}
 	 */
 	private function read_ledger( WC_Order $order ): array {
 		$ledger = $order->get_meta( self::LEDGER_META );
 		$ledger = is_array( $ledger ) ? $ledger : array();
 
 		return array(
-			'charge'   => (int) ( $ledger['charge'] ?? SplitPayment::to_cents( (float) $order->get_total() ) ),
-			'refunded' => (int) ( $ledger['refunded'] ?? 0 ),
-			'vendors'  => is_array( $ledger['vendors'] ?? null ) ? $ledger['vendors'] : array(),
+			'charge'          => (int) ( $ledger['charge'] ?? SplitPayment::to_cents( (float) $order->get_total() ) ),
+			'refunded'        => (int) ( $ledger['refunded'] ?? 0 ),
+			// What WooCommerce refunded on this order before the current charge.
+			'refunded_before' => (int) ( $ledger['refunded_before'] ?? 0 ),
+			'vendors'         => is_array( $ledger['vendors'] ?? null ) ? $ledger['vendors'] : array(),
 		);
 	}
 
@@ -908,9 +1049,14 @@ class DokanIntegration extends MarketplaceIntegration {
 		$ledger['refunded'] += $refund_cents;
 
 		foreach ( $ledger['vendors'] as $vendor_id => $row ) {
-			// PagBank rounds each receiver down and leaves the remainder to the store.
+			if ( ! empty( $row['previous_charge'] ) ) {
+				continue;
+			}
+
+			// PagBank rounds each receiver down and leaves the remainder to the store, until nothing is left.
 			$debited = intdiv( $refund_cents * (int) $row['amount'], (int) $ledger['charge'] );
-			$debited = min( $debited, (int) $row['amount'] - (int) $row['returned'] );
+			$left    = (int) $row['amount'] - (int) $row['returned'];
+			$debited = $ledger['refunded'] >= $ledger['charge'] ? $left : min( $debited, $left );
 
 			if ( $debited <= 0 ) {
 				continue;

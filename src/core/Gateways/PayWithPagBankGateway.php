@@ -19,6 +19,7 @@ use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
+use PagBank_WooCommerce\Presentation\WebhookHandler;
 use WC_Order;
 use WC_Payment_Gateway;
 use WP_Error;
@@ -248,6 +249,7 @@ class PayWithPagBankGateway extends WC_Payment_Gateway {
 	 * @param bool     $is_mobile Whether is mobile request.
 	 */
 	private function save_order_meta_data( WC_Order $order, array $response, array $request, bool $is_mobile ): void {
+		WebhookHandler::forget_current_charge( $order );
 		$order->update_meta_data( '_pagbank_order_id', $response['id'] );
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 		$order->update_meta_data( '_pagbank_pay_with_pagbank_is_mobile', $is_mobile ? 'yes' : 'no' );

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
 	ADMIN_STATE,
 	CARDS,
@@ -18,6 +18,64 @@ import {
 
 /** The seeded company. */
 const COMPANY = "Empresa de Teste Ltda";
+
+const INSTALLMENTS = 'select[id^="pagbank"][id$="installments"]:visible';
+
+/** The seeded coupon of 10%. */
+async function applyCoupon(page: Page, kind: CheckoutKind) {
+	if (kind === "blocks") {
+		await page.evaluate(() =>
+			(
+				window as unknown as {
+					wp: {
+						data: {
+							dispatch: (store: string) => {
+								applyCoupon: (code: string) => Promise<unknown>;
+							};
+						};
+					};
+				}
+			).wp.data
+				.dispatch("wc/store/cart")
+				.applyCoupon("teste10"),
+		);
+		return;
+	}
+
+	await page.locator(".showcoupon").click();
+	await page.locator("#coupon_code").fill("teste10");
+	await page.locator('[name="apply_coupon"]').click();
+	await expect(page.locator(".cart-discount")).toBeVisible();
+}
+
+/** Asks for 12 installments whatever the form has. Tells whether a request was changed. */
+async function tamperInstallments(page: Page, kind: CheckoutKind) {
+	let isTampered = false;
+
+	await page.route(
+		(url) => /wc\/store\/v1\/checkout|wc-ajax=checkout/.test(decodeURIComponent(url.href)),
+		async (route) => {
+			const body = route.request().postData() ?? "";
+			const postData =
+				kind === "blocks"
+					? body.replace(
+							/("key":"pagbank_credit_card-installments","value":)"1"/,
+							'$1"12"',
+						)
+					: `${body}&pagbank_credit_card-installments=12`;
+
+			if (postData === body) {
+				await route.continue();
+				return;
+			}
+
+			isTampered = true;
+			await route.continue({ postData });
+		},
+	);
+
+	return () => isTampered;
+}
 
 test.use({ storageState: CUSTOMER_STATE });
 
@@ -46,9 +104,7 @@ test.describe("installments with interest", () => {
 			await checkout.open("test-1200");
 			await checkout.choose("pagbank_credit_card");
 			await checkout.fillCard("pagbank_credit_card", CARDS.approved);
-			await page
-				.locator('select[id^="pagbank"][id$="installments"]:visible')
-				.selectOption("6");
+			await page.locator(INSTALLMENTS).selectOption("6");
 			await checkout.submit();
 
 			const [charge] = (await mockOrder(await waitForOrder(page))).charges ?? [];
@@ -82,14 +138,53 @@ test.describe("installments with interest", () => {
 		});
 	}
 
+	const totals = (id: number) =>
+		JSON.parse(
+			php(
+				`$o = wc_get_order( ${id} ); echo wp_json_encode( array( 'total' => (int) round( $o->get_total() * 100 ), 'fees' => count( $o->get_fees() ) ) );`,
+			),
+		);
+
+	test("blocks checkout waits for the plans of the new total", async ({ page }) => {
+		const checkout = new Checkout(page, "blocks");
+		const installments = page.locator(INSTALLMENTS);
+		let answer = () => {};
+		const isAnswered = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+
+		await checkout.open("test-1200");
+		await checkout.choose("pagbank_credit_card");
+		await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+		await installments.selectOption("6");
+		await page.route(/pagbank_credit_card_installments/, async (route) => {
+			await isAnswered;
+			await route.continue();
+		});
+		await applyCoupon(page, "blocks");
+		await expect(installments).toBeDisabled();
+		await checkout.submit();
+		await expect(checkout.error.first()).toBeVisible();
+		expect(await mock("GET", "orders")).toEqual([]);
+
+		answer();
+		await expect(installments).toBeEnabled();
+		await expect(installments).toHaveValue("6");
+
+		// "6x of R$ 189,00 with interest (R$ 1.134,00)": the total is what is charged.
+		const shown = await installments.locator("option:checked").innerText();
+
+		await checkout.submit();
+
+		const [charge] = (await mockOrder(await waitForOrder(page))).charges ?? [];
+
+		expect(charge.payment_method.installments).toBe(6);
+		expect(charge.amount.value).toBeGreaterThan(108_000);
+		expect(shown.replace(/\D/g, "")).toMatch(new RegExp(`${charge.amount.value}$`));
+	});
+
 	test("a declined review takes its interest off the order", async ({ page }) => {
-		const totals = (id: number) =>
-			JSON.parse(
-				php(
-					`$o = wc_get_order( ${id} ); echo wp_json_encode( array( 'total' => (int) round( $o->get_total() * 100 ), 'fees' => count( $o->get_fees() ) ) );`,
-				),
-			);
-		const installments = page.locator('select[id^="pagbank"][id$="installments"]:visible');
+		const installments = page.locator(INSTALLMENTS);
 		const checkout = new Checkout(page, "blocks");
 
 		await mock("POST", "faults/card-in-review");
@@ -124,36 +219,107 @@ test.describe("installments with interest", () => {
 		expect((await mockOrder(id)).charges?.[0].amount.value).toBe(withInterest);
 		expect(totals(id)).toEqual({ total: withInterest, fees: 1 });
 	});
+
+	test("an order moved out of review by hand gets its interest back when paid", async ({
+		page,
+	}) => {
+		const checkout = new Checkout(page, "blocks");
+
+		await mock("POST", "faults/card-in-review");
+		await checkout.open("test-1200");
+		await checkout.choose("pagbank_credit_card");
+		await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+		await page.locator(INSTALLMENTS).selectOption("10");
+		await checkout.submit();
+
+		const id = await waitForOrder(page);
+		const reviewed = await mockOrder(id);
+		const withInterest = reviewed.charges?.[0].amount.value;
+
+		await expectOrderStatus(id, "on-hold");
+		expect(totals(id)).toEqual({ total: withInterest, fees: 1 });
+
+		php(`wc_get_order( ${id} )->update_status( 'pending' );`);
+		expect(totals(id)).toEqual({ total: 120_000, fees: 0 });
+
+		const payment = new Checkout(page, "classic");
+
+		await page.goto(php(`echo wc_get_order( ${id} )->get_checkout_payment_url();`));
+		await expect(page.locator(".shop_table tfoot")).toContainText(/1[.,]200[.,]00/);
+		await payment.choose("pagbank_credit_card");
+		await payment.fillCard("pagbank_credit_card", CARDS.declined);
+		await payment.submit();
+		await expect(payment.error.first()).toBeVisible();
+
+		await mock("POST", `orders/${reviewed.id}/paid`);
+		await expectOrderStatus(id, "processing");
+		expect(totals(id)).toEqual({ total: withInterest, fees: 1 });
+	});
+});
+
+test.describe("installments without interest", () => {
+	test.beforeAll(() => {
+		setGatewaySettings("pagbank_credit_card", {
+			installments_enabled: "yes",
+			maximum_installments: "12",
+			transfer_of_interest_enabled: "no",
+			threeds_enabled: "yes",
+		});
+	});
+
+	test.afterAll(() => {
+		setGatewaySettings("pagbank_credit_card", {
+			installments_enabled: "no",
+			threeds_enabled: "no",
+		});
+	});
+
+	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
+		test(`${kind} checkout charges the plan it shows after a coupon`, async ({ page }) => {
+			const checkout = new Checkout(page, kind);
+			const installments = page.locator(INSTALLMENTS);
+
+			await checkout.open("test-50");
+			await checkout.choose("pagbank_credit_card");
+			await installments.selectOption("10");
+			await applyCoupon(page, kind);
+
+			// R$ 45 in installments of at least R$ 5.
+			await expect(installments.locator("option")).toHaveCount(9);
+			await expect(installments).toHaveValue("1");
+			await checkout.fillCard("pagbank_credit_card", CARDS.frictionless);
+			await checkout.submit();
+
+			const [charge] = (await mockOrder(await waitForOrder(page))).charges ?? [];
+			const log = await mock<Array<{ path: string; request: unknown }>>("GET", "log");
+
+			expect(charge.payment_method.installments).toBe(1);
+			expect(charge.amount.value).toBe(4500);
+			expect(
+				log.find(({ path }) => path.endsWith("/3ds/authentications"))?.request,
+			).toMatchObject({ amount: { value: 4500 }, paymentMethod: { installments: 1 } });
+		});
+
+		test(`${kind} checkout refuses a plan it does not show`, async ({ page }) => {
+			const checkout = new Checkout(page, kind);
+			const isTampered = await tamperInstallments(page, kind);
+
+			await checkout.open("test-50");
+			await checkout.choose("pagbank_credit_card");
+			await checkout.fillCard("pagbank_credit_card", CARDS.frictionless);
+			await checkout.submit();
+			await expect(checkout.error.first()).toBeVisible({ timeout: 20_000 });
+			expect(isTampered()).toBe(true);
+			expect(await mock("GET", "orders")).toEqual([]);
+		});
+	}
 });
 
 test.describe("installments turned off", () => {
 	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
 		test(`${kind} checkout ignores installments the store does not offer`, async ({ page }) => {
 			const checkout = new Checkout(page, kind);
-			let tampered = false;
-
-			await page.route(
-				(url) =>
-					/wc\/store\/v1\/checkout|wc-ajax=checkout/.test(decodeURIComponent(url.href)),
-				async (route) => {
-					const body = route.request().postData() ?? "";
-					const postData =
-						kind === "blocks"
-							? body.replace(
-									/("key":"pagbank_credit_card-installments","value":)"1"/,
-									'$1"12"',
-								)
-							: `${body}&pagbank_credit_card-installments=12`;
-
-					if (postData === body) {
-						await route.continue();
-						return;
-					}
-
-					tampered = true;
-					await route.continue({ postData });
-				},
-			);
+			const isTampered = await tamperInstallments(page, kind);
 
 			await checkout.open("test-1200");
 			await checkout.choose("pagbank_credit_card");
@@ -162,7 +328,7 @@ test.describe("installments turned off", () => {
 
 			const [charge] = (await mockOrder(await waitForOrder(page))).charges ?? [];
 
-			expect(tampered).toBe(true);
+			expect(isTampered()).toBe(true);
 			expect(charge.payment_method.installments).toBe(1);
 			expect(charge.amount.value).toBe(120_000);
 		});

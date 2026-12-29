@@ -35,11 +35,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<li><?php esc_html_e( 'Paste the code above and complete the payment', 'pagbank-for-woocommerce' ); ?></li>
 </ol>
 
-<?php if ( ! empty( $pix_expiration_date ) ) : ?>
+<?php $pagbank_pix_expires_at = strtotime( (string) $pix_expiration_date ); ?>
+<?php if ( false !== $pagbank_pix_expires_at ) : ?>
 	<p style="color: #d63638; font-weight: bold;">
 		<?php
 		// translators: %s is the expiration date.
-		printf( esc_html__( 'Attention: This Pix code expires on %s.', 'pagbank-for-woocommerce' ), esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $pix_expiration_date ) ) ) );
+		printf( esc_html__( 'Attention: This Pix code expires on %s.', 'pagbank-for-woocommerce' ), esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $pagbank_pix_expires_at ) ) );
 		?>
 	</p>
 <?php endif; ?>

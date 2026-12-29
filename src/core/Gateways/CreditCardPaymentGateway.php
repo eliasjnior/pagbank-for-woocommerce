@@ -28,7 +28,6 @@ use PagBank_WooCommerce\Presentation\PaymentToken;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 use WC_Customer;
 use WC_Order;
-use WC_Order_Item_Fee;
 use WC_Payment_Gateway_CC;
 use WC_Payment_Token;
 use WC_Payment_Tokens;
@@ -779,7 +778,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	public function is_paying_subscription(): bool {
 		return ! $this->is_adding_card()
-			&& ( $this->cart_contains_subscription() || $this->cart_contains_failed_renewal() || $this->is_changing_subscription_card() );
+			&& ( $this->is_changing_subscription_card() || $this->is_charging_subscription() );
 	}
 
 	/**
@@ -788,6 +787,20 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	private function takes_installments(): bool {
 		return $this->installments_enabled && ! $this->is_adding_card() && ! $this->is_changing_subscription_card() && ! $this->is_charging_subscription() && $this->get_total_to_pay() > 0;
+	}
+
+	/**
+	 * Whether the checkout shows a plan with this many installments for the total being paid.
+	 *
+	 * @param int $installments Installments.
+	 */
+	private function is_plan_offered( int $installments ): bool {
+		// PagBank calculates the plans with interest: get_transfer_of_interest_fee() looks for the chosen one.
+		if ( $this->transfer_of_interest_enabled || ! $this->takes_installments() ) {
+			return true;
+		}
+
+		return $installments <= count( ApiHelpers::get_installments_plan_no_interest( $this->get_total_to_pay(), $this->maximum_installments ) );
 	}
 
 	/**
@@ -1226,7 +1239,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$installments = $has_installments ? (int) sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-installments' ] ) ) : 1;
-			if ( $installments > $this->maximum_installments || $installments < 1 ) {
+			if ( $installments > $this->maximum_installments || $installments < 1 || ! $this->is_plan_offered( $installments ) ) {
 				wc_add_notice( __( 'The number of installments is invalid.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}
@@ -1482,7 +1495,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				&& $this->threeds_enabled
 				&& ( null !== $threeds_id || $is_threeds_unsupported );
 
-			// Usually done by the webhook, which may not have arrived.
+			// Usually done when the order left the review.
 			InstallmentInterest::remove_unpaid( $order );
 
 			$is_empty_order_with_subscription = $order_contains_subscription && Helpers::format_money_cents( $order->get_total() ) === 0;
@@ -1790,7 +1803,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$charge = $response['charges'][0];
 
 		$order->update_meta_data( '_pagbank_order_id', $response['id'] );
-		$order->update_meta_data( '_pagbank_charge_id', $charge['id'] );
+		ChargeRefund::set_charge( $order, $charge['id'] );
 		if ( isset( $charge['amount']['value'] ) && is_int( $charge['amount']['value'] ) ) {
 			$order->update_meta_data( '_pagbank_charge_amount', $charge['amount']['value'] );
 		}
@@ -1821,19 +1834,12 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$order->save_meta_data();
 
 		if ( isset( $charge['amount']['fees'] ) ) {
-			$interest_fee = new WC_Order_Item_Fee();
-			$amount       = $charge['amount']['fees']['buyer']['interest']['total'] / 100;
-
-			$interest_fee->set_name( __( 'Installment payments', 'pagbank-for-woocommerce' ) );
-			$interest_fee->set_amount( $amount );
-			$interest_fee->set_tax_class( '' );
-			$interest_fee->set_tax_status( 'none' );
-			$interest_fee->set_total( $amount );
-			$interest_fee->add_meta_data( InstallmentInterest::CHARGE_ID_META, $charge['id'], true );
-
-			$order->add_item( $interest_fee );
-			$order->calculate_totals( false );
-			$order->save();
+			InstallmentInterest::add(
+				$order,
+				$charge['id'],
+				__( 'Installment payments', 'pagbank-for-woocommerce' ),
+				$charge['amount']['fees']['buyer']['interest']['total'] / 100
+			);
 		}
 
 		do_action( 'pagbank_order_created', $order, $response, $request );
@@ -1892,7 +1898,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		$order->update_meta_data( ThreeDSAuthentication::STATUS_META, $status );
 		$order->update_meta_data( '_pagbank_order_id', $response['id'] );
-		$order->update_meta_data( '_pagbank_charge_id', $charge_id );
+		ChargeRefund::set_charge( $order, $charge_id );
 		$order->update_meta_data( '_pagbank_charge_amount', $cents );
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 		// Saved before the cancellation, which may take hours, so no webhook of this charge moves the order.
@@ -1932,7 +1938,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	 */
 	public function process_refund( $order_id, $amount = null, $reason = '' ) {
 		$order                       = wc_get_order( $order_id );
-		$should_process_order_refund = apply_filters( 'pagbank_should_process_order_refund', true, $order );
+		$should_process_order_refund = apply_filters( 'pagbank_should_process_order_refund', true, $order, $amount );
 
 		if ( is_wp_error( $should_process_order_refund ) ) {
 			return $should_process_order_refund;

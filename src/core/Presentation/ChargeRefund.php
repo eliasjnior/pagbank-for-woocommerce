@@ -37,6 +37,11 @@ class ChargeRefund {
 	public const ATTEMPT_META = '_pagbank_refund_attempt';
 
 	/**
+	 * Cents PagBank already refunded from the current charge of the order.
+	 */
+	public const REFUNDED_META = '_pagbank_refunded_amount';
+
+	/**
 	 * Seconds before each retry. PagBank refuses to refund a charge in its first minute.
 	 */
 	private const RETRY_DELAYS = array( 60, 120, 300, 900, 3600, 21600 );
@@ -67,6 +72,22 @@ class ChargeRefund {
 	}
 
 	/**
+	 * Set the charge that pays the order, forgetting what was refunded from another one.
+	 *
+	 * The caller saves the order.
+	 *
+	 * @param WC_Order $order     Order.
+	 * @param string   $charge_id Charge ID.
+	 */
+	public static function set_charge( WC_Order $order, string $charge_id ): void {
+		if ( (string) $order->get_meta( '_pagbank_charge_id' ) !== $charge_id ) {
+			$order->delete_meta_data( self::REFUNDED_META );
+		}
+
+		$order->update_meta_data( '_pagbank_charge_id', $charge_id );
+	}
+
+	/**
 	 * Refund a charge.
 	 *
 	 * PagBank keeps the idempotency key of a refused refund, so each answer moves the order on to a new
@@ -89,7 +110,8 @@ class ChargeRefund {
 
 		if ( self::is_key_in_use( $response ) ) {
 			// The orders of a marketplace share one charge, so its total says nothing about this one.
-			$charge  = $order->get_parent_id() ? null : self::find_charge( $api, $order, $charge_id );
+			$shared  = $order->get_parent_id() || $order->get_meta( 'has_sub_order' );
+			$charge  = $shared ? null : self::find_charge( $api, $order, $charge_id );
 			$settled = null !== $charge ? self::settle( $order, $charge, $amount ) : null;
 
 			// The key stays, so the same refund cannot be made twice.
@@ -248,7 +270,7 @@ class ChargeRefund {
 
 		// A charge under review cannot be refunded until PagBank approves it, which may outlast the retries.
 		if ( $order->has_status( 'on-hold' ) && 'PAID' === $status ) {
-			self::schedule( $order->get_id(), $charge_id, (int) $order->get_meta( '_pagbank_charge_amount' ), self::REASON_THREEDS, $environment, 0 );
+			self::schedule( $order->get_id(), $charge_id, (int) $charge['amount']['value'], self::REASON_THREEDS, $environment, 0 );
 
 			return 'threeds-rejected-rescheduled';
 		}
@@ -400,7 +422,7 @@ class ChargeRefund {
 	 */
 	private static function settle( WC_Order $order, array $charge, float $amount ) {
 		$refunded = (int) ( $charge['amount']['summary']['refunded'] ?? 0 );
-		$known    = (int) $order->get_meta( '_pagbank_refunded_amount' );
+		$known    = (int) $order->get_meta( self::REFUNDED_META );
 
 		if ( $refunded - $known === Helpers::format_money_cents( $amount ) ) {
 			return $charge;
