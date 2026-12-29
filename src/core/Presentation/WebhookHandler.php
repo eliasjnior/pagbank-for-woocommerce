@@ -472,6 +472,7 @@ class WebhookHandler {
 				}
 
 				$can_complete = ThreeDSAuthentication::can_complete_from_webhook(
+					$order->get_payment_method(),
 					(string) $order->get_meta( ThreeDSAuthentication::REQUIRED_META ),
 					(string) $order->get_meta( ThreeDSAuthentication::STATUS_META ),
 					$charge

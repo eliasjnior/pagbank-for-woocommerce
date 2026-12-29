@@ -176,12 +176,14 @@ class ThreeDSAuthentication {
 	/**
 	 * Whether a webhook may mark the order paid for this charge.
 	 *
-	 * @param string $required      Value of REQUIRED_META.
-	 * @param string $stored_status Value of STATUS_META, used when the charge carries no status.
-	 * @param array  $charge        Canonical charge fetched from PagBank.
+	 * @param string $payment_method Payment method of the order.
+	 * @param string $required       Value of REQUIRED_META.
+	 * @param string $stored_status  Value of STATUS_META, used when the charge carries no status.
+	 * @param array  $charge         Canonical charge fetched from PagBank.
 	 */
-	public static function can_complete_from_webhook( string $required, string $stored_status, array $charge ): bool {
-		if ( 'yes' !== $required ) {
+	public static function can_complete_from_webhook( string $payment_method, string $required, string $stored_status, array $charge ): bool {
+		// A declined card leaves its requirement behind when the customer then pays with another method.
+		if ( self::GATEWAY_ID !== $payment_method || 'yes' !== $required ) {
 			return true;
 		}
 

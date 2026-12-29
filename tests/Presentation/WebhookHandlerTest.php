@@ -379,6 +379,33 @@ class WebhookHandlerTest extends TestCase {
 		$this->assertSame( array(), $GLOBALS['pagbank_test_actions'] );
 	}
 
+	/**
+	 * A declined 3DS card leaves its requirement on the order the customer then pays with another method.
+	 *
+	 * @dataProvider other_payment_method_provider
+	 *
+	 * @param string $payment_method Payment method of the order.
+	 * @param string $charge_type    Payment method type of the charge.
+	 */
+	public function test_paid_with_another_method_after_a_declined_threeds_card_completes( string $payment_method, string $charge_type ): void {
+		$order                 = self::order( 'on-hold', array( '_pagbank_threeds_required' => 'yes' ) );
+		$order->payment_method = $payment_method;
+		$charge                = self::charge( 'PAID' ) + array( 'payment_method' => array( 'type' => $charge_type ) );
+
+		$this->assertSame( 'completed', WebhookHandler::apply_charge_status( $order, $charge, 'CHAR_1' ) );
+		$this->assertSame( array( array( 'payment_complete', 'CHAR_1' ) ), $order->calls );
+		$this->assertSame( array( 'pagbank_order_completed' ), $GLOBALS['pagbank_test_actions'] );
+	}
+
+	public function other_payment_method_provider(): array {
+		return array(
+			'Pix'              => array( 'pagbank_pix', 'PIX' ),
+			'boleto'           => array( 'pagbank_boleto', 'BOLETO' ),
+			'Checkout PagBank' => array( 'pagbank_checkout', 'CREDIT_CARD' ),
+			'Google Pay'       => array( 'pagbank_google_pay', 'CREDIT_CARD' ),
+		);
+	}
+
 	public function test_paid_with_threeds_authentication_completes(): void {
 		$order  = self::order( 'pending', array( '_pagbank_threeds_required' => 'yes' ) );
 		$charge = self::charge( 'PAID' ) + array(
