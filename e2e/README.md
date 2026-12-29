@@ -84,6 +84,16 @@ Orders created by hand and paid through their payment link. The mock refuses wha
 | gives the R$ 1 back later when PagBank refuses at first | The scheduled retry refunds the charge |
 | 3DS on saved cards | The next purchase with the card is authenticated again with "On every purchase", and not with "Only once per card" |
 
+### Other gateways on the same form (`other-gateways.spec.ts`)
+
+Each test runs on the payment page of an order and on "Add payment method" in My Account, where the browser submits the form. A script injected by the test plays the other gateway.
+
+| Test | What it checks |
+| --- | --- |
+| another gateway sends the token it waited for | The form waits for a gateway that gets its token asynchronously, and the token and the clicked button reach the server |
+| our card waits for a script that holds the form before / after us | The same with our credit card chosen, as with a captcha, and the card is then charged or saved |
+| our card pays after an error of its own | An invalid number, then a valid card |
+
 ### Who can use a method (`gateway-access.spec.ts`)
 
 Each test runs on both checkouts, with Pix.
