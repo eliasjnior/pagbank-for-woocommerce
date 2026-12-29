@@ -13,6 +13,7 @@ import {
 	mock,
 	mockOrder,
 	orderMeta,
+	orderNotes,
 	orderStatus,
 	php,
 	setGatewaySettings,
@@ -389,6 +390,53 @@ test.describe("order created by the store", () => {
 		await waitForOrder(page);
 		expect((await mockOrder(id)).charges?.[0].amount.value).toBe(8_827);
 		await expectOrderStatus(id, "processing");
+	});
+
+	test.describe("card declined in another tab, with 3DS required", () => {
+		test.beforeAll(() => {
+			setGatewaySettings(CARD, {
+				threeds_enabled: "yes",
+				threeds_allow_unauthenticated: "no",
+			});
+		});
+
+		test.afterAll(() => {
+			setGatewaySettings(CARD, { threeds_enabled: "no" });
+		});
+
+		for (const method of ["PIX", "CREDIT_CARD"]) {
+			test(`then paid with ${method} on the hosted page`, async ({ page }) => {
+				const { id, url } = createOrder();
+
+				await page.goto(url);
+				await payment(page).choose("pagbank_checkout");
+				await payment(page).submit();
+				await page.waitForURL(/\/pagamento\?code=CHEC_/);
+
+				const tab = await page.context().newPage();
+
+				await mock("POST", "faults/card-no-funds");
+				await tab.goto(url);
+				await payWithCard(tab, CARDS.frictionless);
+				await expectError(tab);
+				expect(orderMeta(id, "_pagbank_threeds_required")).toBe("yes");
+
+				await page.locator("select[name=method]").selectOption(method);
+				await page.getByRole("button", { name: "Pay", exact: true }).click();
+
+				if (method === "PIX") {
+					await expectOrderStatus(id, "processing");
+					return;
+				}
+
+				await expect
+					.poll(() => orderNotes(id), { timeout: 20_000 })
+					.toMatch(/without 3DS authentication|sem autenticação 3DS/);
+				expect(
+					php(`echo wc_get_order( ${id} )->get_date_paid() ? "paid" : "unpaid";`),
+				).toBe("unpaid");
+			});
+		}
 	});
 
 	test("follows who can use each method", async ({ browser, page }) => {

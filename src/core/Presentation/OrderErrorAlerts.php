@@ -576,6 +576,31 @@ class OrderErrorAlerts {
 	}
 
 	/**
+	 * Tell the merchant that PagBank received a card payment without the 3DS authentication the store requires.
+	 *
+	 * The webhook may arrive before the checkout cancels the charge, so the message cannot say that nobody will.
+	 *
+	 * @param WC_Order $order  The order.
+	 * @param array    $charge Verified charge.
+	 *
+	 * @return string What was done, for logging.
+	 */
+	public static function handle_unauthenticated_payment( WC_Order $order, array $charge ): string {
+		// phpcs:disable Generic.Files.LineLength -- Translation string cannot be split.
+		$message = sprintf(
+			/* translators: 1: charge ID, 2: charge amount. */
+			__( 'PagBank confirmed charge %1$s of %2$s for this order without 3DS authentication, which the store requires for credit cards, so the order was not marked as paid. It happens, for example, when the customer uses a card on PagBank\'s own page. If the charge is not cancelled in a few minutes, refund it in the PagBank dashboard or mark the order as paid by hand.', 'pagbank-for-woocommerce' ),
+			(string) $charge['id'],
+			self::format_cents( (int) ( $charge['amount']['value'] ?? 0 ) )
+		);
+		// phpcs:enable Generic.Files.LineLength
+
+		self::report_payment( $order, (string) $charge['id'], self::get_check_payment_subject(), $message );
+
+		return 'threeds-unauthenticated-kept';
+	}
+
+	/**
 	 * Subject of the e-mail about a payment that did not change its order.
 	 */
 	private static function get_check_payment_subject(): string {

@@ -410,6 +410,96 @@ class WebhookHandlerTest extends TestCase {
 		$this->assertSame( array( 'pagbank_order_completed' ), $GLOBALS['pagbank_test_actions'] );
 	}
 
+	/**
+	 * The charge is what was paid: the order may already have the card the customer tried in another tab.
+	 *
+	 * @dataProvider charge_without_threeds_provider
+	 *
+	 * @param string $charge_type Payment method type of the charge.
+	 */
+	public function test_paid_in_another_tab_after_a_declined_threeds_card_completes( string $charge_type ): void {
+		$order  = self::order(
+			'pending',
+			array(
+				'_pagbank_charge_id'        => '',
+				'_pagbank_threeds_required' => 'yes',
+			)
+		);
+		$charge = self::charge( 'PAID' ) + array( 'payment_method' => array( 'type' => $charge_type ) );
+
+		$this->assertSame( 'completed', WebhookHandler::apply_charge_status( $order, $charge, 'CHAR_1' ) );
+		$this->assertSame( array( array( 'payment_complete', 'CHAR_1' ) ), $order->calls );
+	}
+
+	/**
+	 * @dataProvider charge_without_threeds_provider
+	 *
+	 * @param string $charge_type Payment method type of the charge.
+	 */
+	public function test_paid_after_a_card_rejected_by_threeds_completes( string $charge_type ): void {
+		$order  = self::order_with_another_charge(
+			'failed',
+			array(
+				'_pagbank_threeds_required'           => 'yes',
+				'_pagbank_threeds_status'             => 'NOT_AUTHENTICATED',
+				'_pagbank_threeds_rejected_charge_id' => array( 'CHAR_0' ),
+			)
+		);
+		$charge = self::charge( 'PAID' ) + array( 'payment_method' => array( 'type' => $charge_type ) );
+
+		$this->assertSame( 'completed', WebhookHandler::apply_other_charge( $order, $charge, 'ORDE_1' ) );
+		$this->assertSame( array( array( 'payment_complete', 'CHAR_1' ) ), $order->calls );
+		// Or the order screen would ask the merchant to review a payment that has no 3DS.
+		$this->assertSame( '', $order->get_meta( '_pagbank_threeds_status' ) );
+	}
+
+	public function charge_without_threeds_provider(): array {
+		return array(
+			'Pix'         => array( 'PIX' ),
+			'boleto'      => array( 'BOLETO' ),
+			'PagBank app' => array( 'PAGBANK' ),
+		);
+	}
+
+	/**
+	 * A card used on PagBank's own page looks like a card of our form whose answer was lost.
+	 *
+	 * @testWith ["", "CREDIT_CARD"]
+	 *           ["", ""]
+	 *           ["CHAR_0", "CREDIT_CARD"]
+	 *           ["CHAR_0", ""]
+	 *
+	 * @param string $stored_charge_id Charge the order had before the webhook.
+	 * @param string $charge_type      Payment method type of the charge, or empty when PagBank does not tell it.
+	 */
+	public function test_a_card_without_threeds_is_refused_and_reported_once( string $stored_charge_id, string $charge_type ): void {
+		$GLOBALS['pagbank_test_mails'] = array();
+
+		$order  = self::order(
+			'pending',
+			array(
+				'_pagbank_charge_id'        => $stored_charge_id,
+				'_pagbank_threeds_required' => 'yes',
+			)
+		);
+		$charge = self::charge( 'PAID' ) + array( 'payment_method' => array_filter( array( 'type' => $charge_type ) ) );
+
+		foreach ( array( 1, 2 ) as $delivery ) {
+			$outcome = '' === $stored_charge_id
+				? WebhookHandler::apply_charge_status( $order, $charge, 'CHAR_1' )
+				: WebhookHandler::apply_other_charge( $order, $charge, 'ORDE_1' );
+
+			$this->assertSame( 'threeds-unauthenticated-kept', $outcome, "Delivery $delivery" );
+		}
+
+		$reports = preg_grep( '/CHAR_1 .*50,00.*3DS/', $order->notes );
+
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( $stored_charge_id, $order->get_meta( '_pagbank_charge_id' ) );
+		$this->assertCount( 1, $reports );
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+	}
+
 	public function other_payment_method_provider(): array {
 		return array(
 			'Pix'              => array( 'pagbank_pix', 'PIX' ),

@@ -84,6 +84,7 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | sends the customer to the store when PagBank refuses a delivery or foreign address | The page only edits a Brazilian billing address, so the message does not mention fields it does not show |
 | does not ask a guest to confirm the e-mail typed on the page | An old order, on which WooCommerce asks who has another session to confirm the e-mail |
 | charges fees, discounts, shipping and items without a product | The total of the order |
+| card declined in another tab, with 3DS required, then paid with Pix or credit card on the hosted page | Checkout PagBank stays open while a card is declined on the order: the Pix completes it, and the card, which has no 3DS, leaves it unpaid with a note for the merchant |
 | follows who can use each method | A method for administrators only |
 | suggests the data saved in the account | Document and address of the customer, but not the number of another street |
 | installments and 3DS follow the order, not the cart, for new and saved cards | With a more expensive cart: the plan with interest, the amount authenticated and the amount charged, and the cart is kept |

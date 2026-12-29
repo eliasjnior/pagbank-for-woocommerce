@@ -548,7 +548,7 @@ class WebhookHandler {
 				);
 
 				if ( ! $can_complete ) {
-					return self::refuse_unauthenticated( $order );
+					return OrderErrorAlerts::handle_unauthenticated_payment( $order, array( 'id' => $canonical_charge_id ) + $charge );
 				}
 
 				InstallmentInterest::restore_paid( $order, $canonical_charge_id );
@@ -577,19 +577,6 @@ class WebhookHandler {
 			default:
 				return 'ignored';
 		}
-	}
-
-	/**
-	 * Leave an order unpaid because its charge has no 3DS authentication.
-	 *
-	 * @param \WC_Order $order WC order.
-	 */
-	private static function refuse_unauthenticated( \WC_Order $order ): string {
-		$order->add_order_note(
-			__( 'The order was not marked as paid: the charge has no 3DS authentication and the store does not accept payments without it.', 'pagbank-for-woocommerce' )
-		);
-
-		return 'threeds-unauthenticated-kept';
 	}
 
 	/**
@@ -659,12 +646,13 @@ class WebhookHandler {
 		}
 
 		// Whatever method the order has now, and without the stored status, which is of another charge.
-		if (
-			'CREDIT_CARD' === ( $charge['payment_method']['type'] ?? '' )
-			&& ! ThreeDSAuthentication::can_complete_from_webhook( 'pagbank_credit_card', (string) $order->get_meta( ThreeDSAuthentication::REQUIRED_META ), '', $charge )
-		) {
-			return self::refuse_unauthenticated( $order );
+		$payment_method = 'CREDIT_CARD' === ( $charge['payment_method']['type'] ?? '' ) ? 'pagbank_credit_card' : $order->get_payment_method();
+
+		if ( ! ThreeDSAuthentication::can_complete_from_webhook( $payment_method, (string) $order->get_meta( ThreeDSAuthentication::REQUIRED_META ), '', $charge ) ) {
+			return OrderErrorAlerts::handle_unauthenticated_payment( $order, $charge );
 		}
+
+		$order->delete_meta_data( ThreeDSAuthentication::STATUS_META );
 
 		InstallmentInterest::replace( $order, $charge_id, __( 'Installment payments', 'pagbank-for-woocommerce' ), $interest );
 		$order->update_meta_data( '_pagbank_order_id', $pagbank_order_id );

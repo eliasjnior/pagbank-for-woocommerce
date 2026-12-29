@@ -187,6 +187,11 @@ class ThreeDSAuthentication {
 			return true;
 		}
 
+		// The order may have been paid with something else in another tab. A charge without a type may be a card.
+		if ( ! in_array( $charge['payment_method']['type'] ?? '', array( '', 'CREDIT_CARD' ), true ) ) {
+			return true;
+		}
+
 		$status = self::classify( $charge, false );
 
 		if ( self::UNKNOWN === $status ) {
