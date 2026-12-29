@@ -684,7 +684,7 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 			`${prefix}-card-number`,
 		) as HTMLInputElement | null;
 
-		// Not printed when only the card is checked: free trials and changes of card.
+		// Not printed for subscriptions, nor when only the card is checked.
 		if (installmentsSelect === null) {
 			return;
 		}
