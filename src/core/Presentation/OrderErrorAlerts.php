@@ -30,9 +30,9 @@ class OrderErrorAlerts {
 	private const OPTION = 'woocommerce_pagbank_order_error_alerts';
 
 	/**
-	 * Order meta with the second payments the merchant already knows about.
+	 * Order meta with the charges the merchant was told the order did not take.
 	 */
-	private const SECOND_PAYMENTS_META = '_pagbank_second_payment_charge_ids';
+	private const REPORTED_PAYMENTS_META = '_pagbank_reported_charge_ids';
 
 	private const DISMISS_ACTION = 'pagbank_dismiss_order_error_alert';
 
@@ -507,7 +507,7 @@ class OrderErrorAlerts {
 	}
 
 	/**
-	 * Tell the merchant, once per charge, that the customer paid an order that another charge had already paid.
+	 * Tell the merchant that the customer paid an order that another charge had already paid.
 	 *
 	 * @param WC_Order $order   The order.
 	 * @param array    $charge  Verified charge.
@@ -516,41 +516,111 @@ class OrderErrorAlerts {
 	 * @return string What was done, for logging.
 	 */
 	public static function handle_second_payment( WC_Order $order, array $charge, string $paid_by ): string {
-		$charge_id = (string) $charge['id'];
-		$reported  = array_filter( (array) $order->get_meta( self::SECOND_PAYMENTS_META ) );
-
-		if ( in_array( $charge_id, $reported, true ) ) {
-			return 'second-payment-known';
-		}
-
-		$reported[] = $charge_id;
-		$order->update_meta_data( self::SECOND_PAYMENTS_META, $reported );
-		$order->save_meta_data();
-
 		// phpcs:disable Generic.Files.LineLength -- Translation string cannot be split.
 		$message = sprintf(
 			/* translators: 1: charge ID, 2: charge amount, 3: ID of the charge that paid the order. */
 			__( 'The customer paid this order twice: PagBank confirmed charge %1$s of %2$s, but charge %3$s had already paid it. Refund charge %1$s in the PagBank dashboard: refunding the other one cancels the order.', 'pagbank-for-woocommerce' ),
-			$charge_id,
-			Helpers::format_money( Helpers::format_money_from_cents( (int) $charge['amount']['value'] ) ),
+			(string) $charge['id'],
+			self::format_cents( (int) $charge['amount']['value'] ),
 			$paid_by
 		);
 		// phpcs:enable Generic.Files.LineLength
+		/* translators: 1: site name, 2: order number. */
+		$subject = __( '[%1$s] Order #%2$s was paid twice in PagBank', 'pagbank-for-woocommerce' );
 
+		return self::report_payment( $order, (string) $charge['id'], $subject, $message ) ? 'second-payment-reported' : 'second-payment-known';
+	}
+
+	/**
+	 * Tell the merchant that PagBank received another amount for an order, which stays unpaid.
+	 *
+	 * @param WC_Order $order          The order.
+	 * @param array    $charge         Verified charge.
+	 * @param int      $expected_cents Amount that would have paid the order.
+	 *
+	 * @return string What was done, for logging.
+	 */
+	public static function handle_amount_mismatch( WC_Order $order, array $charge, int $expected_cents ): string {
+		// phpcs:disable Generic.Files.LineLength -- Translation string cannot be split.
+		$message = sprintf(
+			/* translators: 1: charge ID, 2: charge amount, 3: amount the order expected. */
+			__( 'PagBank confirmed charge %1$s of %2$s for this order, but the expected amount was %3$s, so the order was not marked as paid. Check it, then refund the charge in the PagBank dashboard or mark the order as paid by hand.', 'pagbank-for-woocommerce' ),
+			(string) $charge['id'],
+			self::format_cents( (int) $charge['amount']['value'] ),
+			self::format_cents( $expected_cents )
+		);
+		// phpcs:enable Generic.Files.LineLength
+
+		return self::report_payment( $order, (string) $charge['id'], self::get_check_payment_subject(), $message ) ? 'amount-mismatch-reported' : 'amount-mismatch-known';
+	}
+
+	/**
+	 * Tell the merchant that PagBank received a payment for an order that now has a method of another plugin.
+	 *
+	 * @param WC_Order $order  The order.
+	 * @param array    $charge Verified charge.
+	 *
+	 * @return string What was done, for logging.
+	 */
+	public static function handle_payment_of_another_method( WC_Order $order, array $charge ): string {
+		// phpcs:disable Generic.Files.LineLength -- Translation string cannot be split.
+		$message = sprintf(
+			/* translators: 1: charge ID, 2: charge amount. */
+			__( 'PagBank confirmed charge %1$s of %2$s for this order, which now has another payment method. The order was not changed. If the customer also paid with that method, refund the charge in the PagBank dashboard.', 'pagbank-for-woocommerce' ),
+			(string) $charge['id'],
+			self::format_cents( (int) $charge['amount']['value'] )
+		);
+		// phpcs:enable Generic.Files.LineLength
+
+		return self::report_payment( $order, (string) $charge['id'], self::get_check_payment_subject(), $message ) ? 'other-method-reported' : 'other-method-known';
+	}
+
+	/**
+	 * Subject of the e-mail about a payment that did not change its order.
+	 */
+	private static function get_check_payment_subject(): string {
+		/* translators: 1: site name, 2: order number. */
+		return __( '[%1$s] Check the PagBank payment of order #%2$s', 'pagbank-for-woocommerce' );
+	}
+
+	/**
+	 * Format an amount in cents for a note or e-mail.
+	 *
+	 * @param int $cents Amount in cents.
+	 */
+	private static function format_cents( int $cents ): string {
+		return Helpers::format_money( Helpers::format_money_from_cents( $cents ) );
+	}
+
+	/**
+	 * Add a note and email the admin about a payment the order did not take, once per charge.
+	 *
+	 * @param WC_Order $order     The order.
+	 * @param string   $charge_id Charge ID.
+	 * @param string   $subject   Subject of the e-mail, with the site name and the order number.
+	 * @param string   $message   What happened and what to do.
+	 *
+	 * @return bool Whether the merchant was told now.
+	 */
+	private static function report_payment( WC_Order $order, string $charge_id, string $subject, string $message ): bool {
+		$reported = array_filter( (array) $order->get_meta( self::REPORTED_PAYMENTS_META ) );
+
+		if ( in_array( $charge_id, $reported, true ) ) {
+			return false;
+		}
+
+		$reported[] = $charge_id;
+		$order->update_meta_data( self::REPORTED_PAYMENTS_META, $reported );
+		$order->save_meta_data();
 		$order->add_order_note( $message );
 
 		wp_mail(
 			(string) get_option( 'admin_email' ),
-			sprintf(
-				/* translators: 1: site name, 2: order number. */
-				__( '[%1$s] Order #%2$s was paid twice in PagBank', 'pagbank-for-woocommerce' ),
-				wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES ),
-				$order->get_order_number()
-			),
+			sprintf( $subject, wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES ), $order->get_order_number() ),
 			$message . "\n\n" . $order->get_edit_order_url()
 		);
 
-		return 'second-payment-reported';
+		return true;
 	}
 
 	/**

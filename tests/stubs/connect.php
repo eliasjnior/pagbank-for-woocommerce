@@ -33,14 +33,6 @@ if ( ! function_exists( 'delete_option' ) ) {
 	}
 }
 
-if ( ! function_exists( 'wp_cache_delete' ) ) {
-	function wp_cache_delete( $key, $group = '' ) {
-		$GLOBALS['pagbank_test_cache_deletes'][] = array( $key, $group );
-
-		return true;
-	}
-}
-
 if ( ! function_exists( 'maybe_unserialize' ) ) {
 	function maybe_unserialize( $data ) {
 		$value = is_string( $data ) ? @unserialize( $data ) : false; // phpcs:ignore

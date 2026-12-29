@@ -70,7 +70,9 @@ class InstallmentInterest {
 	}
 
 	/**
-	 * Add to the order the interest of a charge.
+	 * Add to the order the interest of a charge, once.
+	 *
+	 * The checkout and the webhook of the same charge may both get here, each with its own copy of the order.
 	 *
 	 * @param WC_Order $order     Order.
 	 * @param string   $charge_id Charge id.
@@ -78,18 +80,103 @@ class InstallmentInterest {
 	 * @param float    $amount    Interest in reais.
 	 */
 	public static function add( WC_Order $order, string $charge_id, string $name, float $amount ): void {
-		$fee = new WC_Order_Item_Fee();
+		self::lock( $order );
 
-		$fee->set_name( $name );
-		$fee->set_amount( (string) $amount );
-		$fee->set_tax_class( '' );
-		$fee->set_tax_status( 'none' );
-		$fee->set_total( (string) $amount );
-		$fee->add_meta_data( self::CHARGE_ID_META, $charge_id, true );
+		try {
+			if ( ! self::reload_fees( $order, $charge_id ) ) {
+				$fee = new WC_Order_Item_Fee();
 
-		$order->add_item( $fee );
-		// The interest is not taxed, and today's rates may not be the ones of the order. Also saves the order.
-		$order->calculate_totals( false );
+				$fee->set_name( $name );
+				$fee->set_amount( (string) $amount );
+				$fee->set_tax_class( '' );
+				$fee->set_tax_status( 'none' );
+				$fee->set_total( (string) $amount );
+				$fee->add_meta_data( self::CHARGE_ID_META, $charge_id, true );
+
+				$order->add_item( $fee );
+			}
+
+			// The interest is not taxed, and today's rates may not be the ones of the order. Also saves the order.
+			$order->calculate_totals( false );
+		} finally {
+			self::unlock( $order );
+		}
+	}
+
+	/**
+	 * Bring to this copy of the order the interest fees another request added or removed.
+	 *
+	 * @param WC_Order $order     Order.
+	 * @param string   $charge_id Charge id.
+	 * @return bool Whether the order already has the interest of the charge.
+	 */
+	private static function reload_fees( WC_Order $order, string $charge_id ): bool {
+		wp_cache_delete( 'order-items-' . $order->get_id(), 'orders' );
+
+		/**
+		 * Data store of the order, which the stubs of WooCommerce leave untyped.
+		 *
+		 * @var \WC_Order_Data_Store_CPT $data_store
+		 */
+		$data_store = $order->get_data_store();
+		$stored     = array_filter( $data_store->read_items( $order, 'fee' ) );
+		$loaded     = $order->get_items( 'fee' );
+		$is_added   = false;
+
+		foreach ( $loaded as $item_id => $fee ) {
+			if ( $fee->get_meta( self::CHARGE_ID_META ) && ! isset( $stored[ $item_id ] ) ) {
+				$order->remove_item( $item_id );
+			}
+		}
+
+		foreach ( $stored as $item_id => $fee ) {
+			$fee_charge_id = $fee->get_meta( self::CHARGE_ID_META );
+
+			if ( $fee_charge_id && ! isset( $loaded[ $item_id ] ) ) {
+				$order->add_item( $fee );
+			}
+
+			$is_added = $is_added || $fee_charge_id === $charge_id;
+		}
+
+		return $is_added;
+	}
+
+	/**
+	 * Wait for another request that is adding interest to the order. Without the lock, go on.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private static function lock( WC_Order $order ): void {
+		global $wpdb;
+
+		if ( $wpdb instanceof \wpdb ) {
+			$wpdb->query( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', self::get_lock_name( $order ) ) );
+		}
+	}
+
+	/**
+	 * Release the lock taken by lock().
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private static function unlock( WC_Order $order ): void {
+		global $wpdb;
+
+		if ( $wpdb instanceof \wpdb ) {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', self::get_lock_name( $order ) ) );
+		}
+	}
+
+	/**
+	 * Lock name, hashed because locks are shared by the whole database server and limited to 64 characters.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private static function get_lock_name( WC_Order $order ): string {
+		global $wpdb;
+
+		return 'pagbank_interest_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . $order->get_id() );
 	}
 
 	/**
@@ -174,5 +261,28 @@ class InstallmentInterest {
 		// PagBank may repeat the webhook.
 		$order->delete_meta_data( self::REMOVED_META );
 		self::add( $order, $charge_id, $removed['name'], (float) $removed['amount'] );
+	}
+
+	/**
+	 * Leave on an order the interest of the charge that pays it, instead of the one of an unpaid charge.
+	 *
+	 * @param WC_Order $order     Order.
+	 * @param string   $charge_id Paid charge.
+	 * @param string   $name      Name of the fee.
+	 * @param int      $cents     Interest of the charge, in cents.
+	 */
+	public static function replace( WC_Order $order, string $charge_id, string $name, int $cents ): void {
+		self::remove_unpaid( $order );
+
+		$removed = $order->get_meta( self::REMOVED_META );
+
+		// Added below, so the webhook must not restore it too.
+		if ( is_array( $removed ) && $removed['charge_id'] === $charge_id ) {
+			$order->delete_meta_data( self::REMOVED_META );
+		}
+
+		if ( $cents > 0 ) {
+			self::add( $order, $charge_id, $name, Helpers::format_money_from_cents( $cents ) );
+		}
 	}
 }

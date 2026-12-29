@@ -345,6 +345,30 @@ test.describe("charge the order does not have", () => {
 		expect(orderMeta(id, "_pagbank_charge_id")).toBe(pix.charges?.[0].id);
 	});
 
+	test("tells the merchant about a Pix paid after another method", async ({ page }) => {
+		const checkout = new Checkout(page, "classic");
+
+		await checkout.open("test-50");
+		await checkout.choose("pagbank_pix");
+		await checkout.submit();
+
+		const id = await waitForOrder(page);
+		const pix = await mockOrder(id);
+
+		php(
+			`$o = wc_get_order( ${id} ); $o->set_payment_method( 'bacs' ); $o->save(); $o->payment_complete();`,
+		);
+		await mock("POST", `orders/${pix.id}/paid`);
+		await expect
+			.poll(() => orderNotes(id), { timeout: 20_000 })
+			.toContain("now has another payment method");
+		await mock("POST", `orders/${pix.id}/webhook`);
+
+		expect(orderNotes(id).split("now has another payment method")).toHaveLength(2);
+		expect(orderNotes(id)).toContain(pix.charges?.[0].id);
+		expect(orderStatus(id)).toBe("processing");
+	});
+
 	test("completes with a payment whose answer was lost", async ({ page }) => {
 		test.slow();
 

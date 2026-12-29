@@ -51,6 +51,7 @@ On the Blocks checkout, a coupon applied as the last thing before paying. WooCom
 | a declined review takes its interest off the order | The payment page shows the total without interest, and paying again adds a single fee |
 | an order moved out of review by hand gets its interest back when paid | The payment page shows the total without interest, another card is declined, and the approval of the first charge completes the order with the amount it charged |
 | tells the merchant once that an order was paid twice | A card under review and a Pix that are both paid: one note, and the order stays with the Pix |
+| tells the merchant about a Pix paid after another method | An order paid by bank transfer whose Pix is then paid too: one note, and the order does not move |
 | completes with a payment whose answer was lost | A declined review, then a Pix whose creation times out: its webhook completes the order |
 | pays again with a saved card | A card saved in one order pays the next one |
 | checkout sends the CNPJ and the name of the company | On both checkouts: the customer and the boleto holder of the order, and the 3DS authentication of a debit card. The addresses show the city and the state on one line, and the order screen shows the company |
