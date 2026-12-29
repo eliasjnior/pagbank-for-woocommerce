@@ -16,6 +16,23 @@ class ConnectHealthTest extends TestCase {
 	private const NOW = 1800000000;
 	private const DAY = 86400;
 
+	private const HEALTH_KEY = 'woocommerce_pagbank_connect_health_sandbox';
+
+	/**
+	 * Start without options or e-mails.
+	 */
+	protected function setUp(): void {
+		$GLOBALS['pagbank_test_options'] = array();
+		$GLOBALS['pagbank_test_mails']   = array();
+	}
+
+	/**
+	 * Leave the globals as the other tests expect them.
+	 */
+	protected function tearDown(): void {
+		unset( $GLOBALS['pagbank_test_options'], $GLOBALS['pagbank_test_mails'] );
+	}
+
 	/**
 	 * Token phases around the refresh window and expiry.
 	 */
@@ -148,5 +165,131 @@ class ConnectHealthTest extends TestCase {
 		$this->assertTrue( ConnectHealth::should_notify( array( 'notified' => ConnectHealth::STATUS_TRANSIENT ), ConnectHealth::STATUS_DEFINITIVE ) );
 		$this->assertFalse( ConnectHealth::should_notify( array( 'notified' => ConnectHealth::STATUS_DEFINITIVE ), ConnectHealth::STATUS_DEFINITIVE ) );
 		$this->assertFalse( ConnectHealth::should_notify( array( 'notified' => ConnectHealth::STATUS_DEFINITIVE ), ConnectHealth::STATUS_TRANSIENT ) );
+	}
+
+	/**
+	 * A sandbox connection nobody charges with fails in silence, but its state is kept for the Connect screen.
+	 *
+	 * @dataProvider unused_sandbox_provider
+	 *
+	 * @param array $gateways Settings per gateway id.
+	 */
+	public function test_stays_quiet_about_an_environment_no_gateway_uses( array $gateways ): void {
+		$this->set_gateways( $gateways );
+		$this->fail_refresh();
+
+		$this->assertSame( array(), $GLOBALS['pagbank_test_mails'] );
+		$this->assertSame( '', $this->render_notice() );
+		$this->assertSame( '', $GLOBALS['pagbank_test_options'][ self::HEALTH_KEY ]['notified'] );
+		$this->assertSame( ConnectHealth::STATUS_DEFINITIVE, ConnectHealth::get_status( 'sandbox' )['alert'] );
+	}
+
+	/**
+	 * Gateways that leave the sandbox unused.
+	 */
+	public static function unused_sandbox_provider(): array {
+		return array(
+			'nothing configured' => array( array() ),
+			'disabled gateway'   => array( array( 'pagbank_pix' => array( 'enabled' => 'no', 'environment' => 'sandbox' ) ) ),
+			'only production'    => array(
+				array(
+					'pagbank_credit_card' => array( 'enabled' => 'yes', 'environment' => 'production' ),
+					'pagbank_pix'         => array( 'enabled' => 'no', 'environment' => 'sandbox' ),
+				),
+			),
+		);
+	}
+
+	/**
+	 * One enabled gateway is enough, and a gateway saved without an environment charges in the sandbox.
+	 */
+	public function test_alerts_about_an_environment_in_use(): void {
+		foreach ( array( array( 'environment' => 'sandbox' ), array() ) as $settings ) {
+			$this->setUp();
+			$this->set_gateways(
+				array(
+					'pagbank_credit_card' => array( 'enabled' => 'yes', 'environment' => 'production' ),
+					'pagbank_checkout'    => array_merge( array( 'enabled' => 'yes' ), $settings ),
+				)
+			);
+			$this->fail_refresh();
+
+			$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+			$this->assertStringContainsString( 'Reconnect to PagBank', $this->render_notice() );
+		}
+	}
+
+	/**
+	 * A disabled production gateway still renews subscriptions and refunds old orders.
+	 */
+	public function test_alerts_about_production_even_when_its_gateway_is_disabled(): void {
+		$this->set_gateways( array( 'pagbank_credit_card' => array( 'enabled' => 'no', 'environment' => 'production' ) ) );
+		$this->fail_refresh( 'production' );
+
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+		$this->assertStringContainsString( 'Reconnect to PagBank', $this->render_notice() );
+	}
+
+	/**
+	 * A production connection stays quiet while no gateway is configured for it.
+	 */
+	public function test_stays_quiet_about_production_when_no_gateway_is_configured_for_it(): void {
+		foreach ( array( array(), array( 'pagbank_pix' => array( 'enabled' => 'yes', 'environment' => 'sandbox' ) ) ) as $gateways ) {
+			$this->setUp();
+			$this->set_gateways( $gateways );
+			$this->fail_refresh( 'production' );
+
+			$this->assertSame( array(), $GLOBALS['pagbank_test_mails'] );
+			$this->assertSame( '', $this->render_notice() );
+		}
+	}
+
+	/**
+	 * The notice shows as soon as the environment is used again, and the next failure sends the e-mail.
+	 */
+	public function test_alerts_once_the_environment_comes_back_into_use(): void {
+		$this->fail_refresh();
+		$this->set_gateways( array( 'pagbank_pix' => array( 'enabled' => 'yes', 'environment' => 'sandbox' ) ) );
+
+		$this->assertStringContainsString( 'Reconnect to PagBank', $this->render_notice() );
+
+		$this->fail_refresh();
+		$this->fail_refresh();
+
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+	}
+
+	/**
+	 * Save the settings of the gateways.
+	 *
+	 * @param array $gateways Settings per gateway id.
+	 */
+	private function set_gateways( array $gateways ): void {
+		foreach ( $gateways as $gateway_id => $settings ) {
+			$GLOBALS['pagbank_test_options'][ 'woocommerce_' . $gateway_id . '_settings' ] = $settings;
+		}
+	}
+
+	/**
+	 * Record a definitive failure to refresh the token.
+	 *
+	 * @param string $environment The environment.
+	 */
+	private function fail_refresh( string $environment = 'sandbox' ): void {
+		ConnectHealth::record_refresh_failure(
+			$environment,
+			new WP_Error( 'pagbank_request_error', 'HTTP 400', array( 'status' => 400, 'error' => 'invalid_grant' ) ),
+			time() + 10 * self::DAY
+		);
+	}
+
+	/**
+	 * The admin notices, as printed.
+	 */
+	private function render_notice(): string {
+		ob_start();
+		( new ConnectHealth() )->render_admin_notice();
+
+		return (string) ob_get_clean();
 	}
 }

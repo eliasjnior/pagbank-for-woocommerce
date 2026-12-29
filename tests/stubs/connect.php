@@ -13,6 +13,18 @@ if ( ! function_exists( 'update_option' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_date' ) ) {
+	function wp_date( $format, $timestamp = null ) {
+		return gmdate( '' === $format ? 'Y-m-d' : $format, $timestamp ?? time() );
+	}
+}
+
+if ( ! function_exists( 'esc_url' ) ) {
+	function esc_url( $url ) {
+		return htmlspecialchars( (string) $url, ENT_QUOTES );
+	}
+}
+
 if ( ! function_exists( 'delete_option' ) ) {
 	function delete_option( $option ) {
 		unset( $GLOBALS['pagbank_test_options'][ $option ] );
