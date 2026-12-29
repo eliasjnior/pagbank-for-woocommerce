@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import {
 	ADMIN_STATE,
 	billingField,
+	CARDS,
 	Checkout,
 	type CheckoutKind,
 	COMPANY_STATE,
@@ -16,6 +17,7 @@ import {
 	restoreProfiles,
 	saveProfiles,
 	setCheckoutFields,
+	setGatewaySettings,
 	waitForOrder,
 } from "./helpers.ts";
 
@@ -81,6 +83,25 @@ async function payBoleto(page: Page, checkout: Checkout) {
 	};
 
 	return { id, customer: order.customer, holder: boleto.holder };
+}
+
+/** Pays with 3DS and returns the number of the address the browser authenticated. */
+async function authenticatedNumber(
+	page: Page,
+	checkout: Checkout,
+	gateway: "pagbank_credit_card" | "pagbank_debit_card",
+) {
+	await checkout.choose(gateway);
+	await checkout.fillCard(gateway, CARDS.frictionless);
+	await checkout.submit();
+	await waitForOrder(page);
+
+	const log = await mock<
+		Array<{ path: string; request: { billingAddress?: { number?: string } } }>
+	>("GET", "log");
+
+	return log.find(({ path }) => path.endsWith("/3ds/authentications"))?.request.billingAddress
+		?.number;
 }
 
 let profiles = "";
@@ -169,6 +190,91 @@ test.describe("LinkNacional", () => {
 			}
 		});
 	}
+
+	test.describe("3D Secure on the Blocks checkout", () => {
+		test.use({ storageState: CUSTOMER_STATE });
+
+		test.beforeAll(() => {
+			setGatewaySettings("pagbank_credit_card", { threeds_enabled: "yes" });
+		});
+
+		test.afterAll(() => {
+			setGatewaySettings("pagbank_credit_card", { threeds_enabled: "no" });
+		});
+
+		// 3DS needs a cellphone, and the one of the seeded profile is in a field of ours.
+		test.beforeEach(() => {
+			php(
+				`foreach ( array( 'billing_phone', 'shipping_phone' ) as $key ) { update_user_meta( get_user_by( 'login', 'customer' )->ID, $key, '(11) 99876-5432' ); }`,
+			);
+		});
+
+		async function fillBuyer(page: Page, form: "billing" | "shipping") {
+			// LinkNacional moves them between the two forms.
+			await page.locator(`#${form} #billing_document`).fill(CPF.typed);
+			await fillExtras(page, ["rg", "birthdate", "gender"]);
+		}
+
+		for (const gateway of ["pagbank_credit_card", "pagbank_debit_card"] as const) {
+			test(`${gateway} authenticates the number typed in its field`, async ({ page }) => {
+				const checkout = new Checkout(page, "blocks");
+
+				await checkout.open("test-50");
+				await editAddress(page, "blocks");
+				await fillBuyer(page, "billing");
+				await page.locator("#billing-number").fill(TYPED.number);
+				await linkNacionalSync(page, [CPF.typed, TYPED.number]);
+
+				expect(await authenticatedNumber(page, checkout, gateway)).toBe(TYPED.number);
+			});
+		}
+
+		test("authenticates S/N when its checkbox is on", async ({ page }) => {
+			const checkout = new Checkout(page, "blocks");
+
+			await checkout.open("test-50");
+			await editAddress(page, "blocks");
+			await fillBuyer(page, "billing");
+			await page.locator("#wc-billing-better-checkbox").check();
+			await linkNacionalSync(page, [CPF.typed, "S/N"]);
+
+			expect(await authenticatedNumber(page, checkout, "pagbank_debit_card")).toBe("S/N");
+		});
+
+		test("authenticates the shipping number when it is also the billing one", async ({
+			page,
+		}) => {
+			const checkout = new Checkout(page, "blocks");
+
+			await checkout.open("woo-beanie");
+			await page.locator(".wc-block-checkout__use-address-for-billing input").check();
+			await fillBuyer(page, "shipping");
+			await page.locator("#shipping-number").fill(TYPED.number);
+			await expect(page.locator("#billing-number")).toHaveCount(0);
+			await linkNacionalSync(page, [CPF.typed, TYPED.number]);
+
+			expect(await authenticatedNumber(page, checkout, "pagbank_debit_card")).toBe(
+				TYPED.number,
+			);
+		});
+
+		test("authenticates the billing number when the shipping one is another", async ({
+			page,
+		}) => {
+			const checkout = new Checkout(page, "blocks");
+
+			await checkout.open("woo-beanie");
+			await page.locator(".wc-block-checkout__use-address-for-billing input").uncheck();
+			await fillBuyer(page, "billing");
+			await page.locator("#shipping-number").fill("3099");
+			await page.locator("#billing-number").fill(TYPED.number);
+			await linkNacionalSync(page, [CPF.typed, "3099", TYPED.number]);
+
+			expect(await authenticatedNumber(page, checkout, "pagbank_debit_card")).toBe(
+				TYPED.number,
+			);
+		});
+	});
 
 	test.describe("admin", () => {
 		test.use({ storageState: ADMIN_STATE });

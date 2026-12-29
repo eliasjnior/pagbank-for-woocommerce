@@ -7,7 +7,11 @@
 import type { BillingDataProps } from "@woocommerce/types";
 import parsePhoneNumber from "libphonenumber-js/mobile";
 import type { InstallmentPlan, ThreeDSAuthenticateParams, ThreeDSResult } from "../shared";
-import { getThreeDSCustomerName, getThreeDSPhone } from "../shared/threeds-customer";
+import {
+	getThreeDSAddressNumber,
+	getThreeDSCustomerName,
+	getThreeDSPhone,
+} from "../shared/threeds-customer";
 import { settings } from "./settings";
 
 /**
@@ -71,7 +75,7 @@ export const authenticatePayment = async ({
 		installments: Number.parseInt(installments, 10),
 		billingAddress: {
 			street: billingData.address_1,
-			number: billingData["pagbank/address-number"],
+			number: getThreeDSAddressNumber(billingData),
 			regionCode: billingData.state,
 			country: "BRA",
 			city: billingData.city,
