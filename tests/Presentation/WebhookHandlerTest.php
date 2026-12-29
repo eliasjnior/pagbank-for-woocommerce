@@ -407,6 +407,73 @@ class WebhookHandlerTest extends TestCase {
 		);
 	}
 
+	/**
+	 * @dataProvider previous_charge_provider
+	 *
+	 * @param string $charge_status Status of the charge of the earlier attempt.
+	 * @param array  $meta          Where the order kept that charge.
+	 */
+	public function test_an_earlier_charge_does_not_move_the_new_attempt( string $charge_status, array $meta ): void {
+		$order       = self::order( 'on-hold' );
+		$order->meta = $meta;
+		WebhookHandler::forget_current_charge( $order );
+		WebhookHandler::forget_current_charge( $order );
+
+		$this->assertSame( 'previous-charge-ignored', WebhookHandler::apply_charge_status( $order, self::charge( $charge_status ), 'CHAR_1' ) );
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( array(), $order->notes );
+	}
+
+	public function previous_charge_provider(): array {
+		return array(
+			'declined review'          => array( 'DECLINED', array( '_pagbank_charge_id' => 'CHAR_1' ) ),
+			'cancelled'                => array( 'CANCELED', array( '_pagbank_charge_id' => 'CHAR_1' ) ),
+			'declined at the checkout' => array( 'DECLINED', array( '_pagbank_decline_note_charge_id' => 'CHAR_1' ) ),
+		);
+	}
+
+	public function test_an_earlier_charge_paid_late_still_pays_the_order(): void {
+		$order = self::order( 'on-hold' );
+		WebhookHandler::forget_current_charge( $order );
+
+		$this->assertSame( 'completed', WebhookHandler::apply_charge_status( $order, self::charge( 'PAID' ), 'CHAR_1' ) );
+		$this->assertSame( 'CHAR_1', $order->get_meta( '_pagbank_charge_id' ) );
+	}
+
+	public function test_a_partial_refund_of_an_earlier_charge_does_not_pay_the_order(): void {
+		$order = self::order( 'on-hold' );
+		WebhookHandler::forget_current_charge( $order );
+
+		$this->assertSame( 'previous-charge-ignored', WebhookHandler::apply_charge_status( $order, self::charge( 'PAID', 1000 ), 'CHAR_1' ) );
+		$this->assertSame( array(), $order->calls );
+	}
+
+	/**
+	 * @dataProvider refunded_amount_provider
+	 *
+	 * @param string $stored_charge_id Charge the order had before the webhook.
+	 * @param mixed  $expected         Refunded amount the order keeps.
+	 */
+	public function test_the_refunded_amount_follows_the_charge_of_the_webhook( string $stored_charge_id, $expected ): void {
+		$order = self::order(
+			'pending',
+			array(
+				'_pagbank_charge_id'       => $stored_charge_id,
+				'_pagbank_refunded_amount' => 2000,
+			)
+		);
+
+		$this->assertSame( 'completed', WebhookHandler::apply_charge_status( $order, self::charge( 'PAID' ), 'CHAR_1' ) );
+		$this->assertSame( $expected, $order->get_meta( '_pagbank_refunded_amount' ) );
+	}
+
+	public function refunded_amount_provider(): array {
+		return array(
+			'same charge' => array( 'CHAR_1', 2000 ),
+			'new charge'  => array( '', '' ),
+		);
+	}
+
 	public function test_paid_with_threeds_authentication_completes(): void {
 		$order  = self::order( 'pending', array( '_pagbank_threeds_required' => 'yes' ) );
 		$charge = self::charge( 'PAID' ) + array(

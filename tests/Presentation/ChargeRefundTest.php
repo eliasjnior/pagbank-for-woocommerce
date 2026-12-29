@@ -11,6 +11,7 @@ use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
+use PagBank_WooCommerce\Presentation\WebhookHandler;
 use PHPUnit\Framework\TestCase;
 use WC_Order;
 use WP_Error;
@@ -54,7 +55,10 @@ class ChargeRefundTest extends TestCase {
 		return array(
 			'id'     => 'CHAR_1',
 			'status' => $status,
-			'amount' => array( 'summary' => array( 'refunded' => $refunded ) ),
+			'amount' => array(
+				'value'   => 5000,
+				'summary' => array( 'refunded' => $refunded ),
+			),
 		);
 	}
 
@@ -229,6 +233,25 @@ class ChargeRefundTest extends TestCase {
 			'cancelled in the dashboard'    => array( 'on-hold', 'CANCELED', 'threeds-rejected-cancelled', 'failed', 0 ),
 			'approved after a long review' => array( 'on-hold', 'PAID', 'threeds-rejected-rescheduled', 'on-hold', 1 ),
 		);
+	}
+
+	/**
+	 * The order then waits for Pay with PagBank, which clears the stored charge and its amount.
+	 */
+	public function test_a_rejected_charge_is_still_refunded_after_switching_methods(): void {
+		$order         = $this->unauthenticated_order();
+		$order->status = 'on-hold';
+		WebhookHandler::forget_current_charge( $order );
+
+		$this->assertSame( 'threeds-rejected-cancelled', ChargeRefund::handle_rejected_charge_webhook( $order, 'CHAR_1', self::charge( 'CANCELED', 5000 ), 'sandbox' ) );
+		$this->assertSame( 'threeds-rejected-rescheduled', ChargeRefund::handle_rejected_charge_webhook( $order, 'CHAR_1', self::charge( 'PAID', 0 ), 'sandbox' ) );
+		$this->assertSame( 5000, $GLOBALS['pagbank_test_scheduled'][0]['args'][2] );
+
+		$api = new FakeRefundApi( array( self::charge( 'CANCELED', 5000 ) ) );
+		ChargeRefund::run_retry( $api, $order, 'CHAR_1', 5000, ChargeRefund::REASON_THREEDS, 'sandbox', 0 );
+
+		$this->assertCount( 1, $api->keys );
+		$this->assertSame( 'on-hold', $order->status );
 	}
 
 	public function test_retries_stop_with_the_order_on_hold_for_the_merchant(): void {

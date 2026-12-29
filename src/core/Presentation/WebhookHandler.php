@@ -24,6 +24,11 @@ use WooCommerce;
 class WebhookHandler {
 
 	/**
+	 * Order meta with the charges of earlier attempts to pay the order.
+	 */
+	public const PREVIOUS_CHARGES_META = '_pagbank_previous_charge_ids';
+
+	/**
 	 * Instance.
 	 */
 	private static ?WebhookHandler $instance = null;
@@ -378,6 +383,42 @@ class WebhookHandler {
 	}
 
 	/**
+	 * Prepare the order for a payment whose charge PagBank only creates later, on its own page or app.
+	 *
+	 * The caller saves the order.
+	 *
+	 * @param \WC_Order $order WC order.
+	 */
+	public static function forget_current_charge( \WC_Order $order ): void {
+		// A card declined at the checkout is only known by its decline note.
+		$charge_ids = array_merge(
+			self::get_previous_charge_ids( $order ),
+			array(
+				(string) $order->get_meta( '_pagbank_charge_id' ),
+				(string) $order->get_meta( DeclineReasons::NOTE_META_KEY ),
+			)
+		);
+
+		$order->update_meta_data( self::PREVIOUS_CHARGES_META, array_values( array_unique( array_filter( $charge_ids ) ) ) );
+		$order->delete_meta_data( '_pagbank_charge_id' );
+		$order->delete_meta_data( '_pagbank_charge_amount' );
+		$order->delete_meta_data( ChargeRefund::REFUNDED_META );
+		$order->delete_meta_data( '_pagbank_order_id' );
+	}
+
+	/**
+	 * Charges of earlier attempts to pay the order.
+	 *
+	 * @param \WC_Order $order WC order.
+	 * @return array<string>
+	 */
+	private static function get_previous_charge_ids( \WC_Order $order ): array {
+		$charge_ids = $order->get_meta( self::PREVIOUS_CHARGES_META );
+
+		return is_array( $charge_ids ) ? $charge_ids : array();
+	}
+
+	/**
 	 * Whether a CANCELED charge only reflects refunds already recorded on the order.
 	 *
 	 * @param \WC_Order $order  WC order.
@@ -443,6 +484,17 @@ class WebhookHandler {
 			return ChargeRefund::handle_rejected_charge_webhook( $order, $canonical_charge_id, $charge, self::get_order_environment( $order ) );
 		}
 
+		// Only a payment still counts, such as a Pix whose code the customer kept. A refunded charge also reports PAID.
+		$is_payment = 'PAID' === $canonical_status && empty( $charge['amount']['summary']['refunded'] );
+
+		if (
+			! $is_payment
+			&& (string) $order->get_meta( '_pagbank_charge_id' ) !== $canonical_charge_id
+			&& in_array( $canonical_charge_id, self::get_previous_charge_ids( $order ), true )
+		) {
+			return 'previous-charge-ignored';
+		}
+
 		$order->add_order_note(
 			sprintf(
 				/* translators: 1: charge status from API, 2: charge ID. */
@@ -494,7 +546,7 @@ class WebhookHandler {
 
 				InstallmentInterest::restore_paid( $order, $canonical_charge_id );
 				$order->payment_complete( $canonical_charge_id );
-				$order->update_meta_data( '_pagbank_charge_id', $canonical_charge_id );
+				ChargeRefund::set_charge( $order, $canonical_charge_id );
 				$order->save_meta_data();
 
 				do_action( 'pagbank_order_completed', $order );

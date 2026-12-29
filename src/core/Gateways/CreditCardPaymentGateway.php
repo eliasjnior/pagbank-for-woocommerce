@@ -1803,7 +1803,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$charge = $response['charges'][0];
 
 		$order->update_meta_data( '_pagbank_order_id', $response['id'] );
-		$order->update_meta_data( '_pagbank_charge_id', $charge['id'] );
+		ChargeRefund::set_charge( $order, $charge['id'] );
 		if ( isset( $charge['amount']['value'] ) && is_int( $charge['amount']['value'] ) ) {
 			$order->update_meta_data( '_pagbank_charge_amount', $charge['amount']['value'] );
 		}
@@ -1898,7 +1898,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		$order->update_meta_data( ThreeDSAuthentication::STATUS_META, $status );
 		$order->update_meta_data( '_pagbank_order_id', $response['id'] );
-		$order->update_meta_data( '_pagbank_charge_id', $charge_id );
+		ChargeRefund::set_charge( $order, $charge_id );
 		$order->update_meta_data( '_pagbank_charge_amount', $cents );
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 		// Saved before the cancellation, which may take hours, so no webhook of this charge moves the order.

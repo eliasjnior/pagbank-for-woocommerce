@@ -7,6 +7,7 @@
 
 namespace PagBank_WooCommerce\Marketplace;
 
+use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use WC_Order;
@@ -292,7 +293,7 @@ class DokanIntegration extends MarketplaceIntegration {
 			// The charge belongs to the order the buyer paid, not to its sub-orders. A refund saves the
 			// parent's charge on the sub-order, so only a PagBank order id tells one paid on its own.
 			if ( $parent instanceof WC_Order && '' === (string) $order->get_meta( '_pagbank_order_id' ) ) {
-				$order->update_meta_data( '_pagbank_charge_id', (string) $parent->get_meta( '_pagbank_charge_id' ) );
+				ChargeRefund::set_charge( $order, (string) $parent->get_meta( '_pagbank_charge_id' ) );
 			}
 
 			$this->mark_refund_charge( $order, SplitPayment::to_cents( (float) $amount ) );

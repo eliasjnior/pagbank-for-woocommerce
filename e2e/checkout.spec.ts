@@ -5,6 +5,7 @@ import {
 	type CheckoutKind,
 	CUSTOMER_STATE,
 	expectOrderStatus,
+	type MockOrder,
 	mock,
 	mockOrder,
 	orderMeta,
@@ -217,6 +218,48 @@ for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
 				await mock("POST", `orders/${(await mockOrder(id)).id}/paid`);
 				await expectOrderStatus(id, "processing");
 			});
+
+			for (const gateway of ["pagbank_pay_with_pagbank", "pagbank_checkout"]) {
+				test(`payment without authentication, then paid with ${gateway}`, async ({
+					page,
+				}) => {
+					const checkout = new Checkout(page, kind);
+
+					page.on("dialog", (dialog) => dialog.accept());
+					await checkout.open("test-50");
+					await checkout.choose("pagbank_credit_card");
+					await checkout.fillCard("pagbank_credit_card", CARDS.notAuthenticated);
+					await checkout.submit();
+					await expect(checkout.error.first()).toBeVisible({ timeout: 20_000 });
+
+					const [refused] = await mock<MockOrder[]>("GET", "orders");
+					const id = Number.parseInt(refused.reference_id, 10);
+
+					await expectOrderStatus(id, "failed");
+					await checkout.choose(gateway);
+					await checkout.submit();
+
+					if (gateway === "pagbank_checkout") {
+						await page.waitForURL(/\/pagamento\?code=CHEC_/);
+						await expectOrderStatus(id, "pending");
+						await mock("POST", `orders/${refused.id}/webhook`);
+						await expectOrderStatus(id, "pending");
+						await page.getByRole("button", { name: "Pay", exact: true }).click();
+						expect(await waitForOrder(page)).toBe(id);
+					} else {
+						expect(await waitForOrder(page)).toBe(id);
+						await expectOrderStatus(id, "on-hold");
+						await mock("POST", `orders/${refused.id}/webhook`);
+						await expectOrderStatus(id, "on-hold");
+						await mock("POST", `orders/${(await mockOrder(id)).id}/paid`);
+					}
+
+					await expectOrderStatus(id, "processing");
+					expect(orderMeta(id, "_pagbank_charge_id")).toBe(
+						(await mockOrder(id)).charges?.[0].id,
+					);
+				});
+			}
 
 			// Production refuses to refund a charge in its first minute.
 			test("payment without authentication is cancelled later when PagBank refuses at first", async ({
