@@ -229,6 +229,29 @@ class InstallmentInterest {
 	}
 
 	/**
+	 * Interest a charge left in the total of the order when it paid the order before, as before a chargeback.
+	 *
+	 * @param WC_Order $order     Order.
+	 * @param string   $charge_id Charge id.
+	 */
+	public static function get_paid_total( WC_Order $order, string $charge_id ): float {
+		$total = 0.0;
+
+		/**
+		 * Fees that some payment covered.
+		 *
+		 * @var WC_Order_Item_Fee $fee
+		 */
+		foreach ( array_diff_key( $order->get_items( 'fee' ), self::get_unpaid_fees( $order ) ) as $fee ) {
+			if ( $fee->get_meta( self::CHARGE_ID_META ) === $charge_id ) {
+				$total += (float) $fee->get_total();
+			}
+		}
+
+		return $total;
+	}
+
+	/**
 	 * Interest fees of a charge that was not paid.
 	 *
 	 * After a refund or a chargeback, the interest the customer did pay stays on the order.

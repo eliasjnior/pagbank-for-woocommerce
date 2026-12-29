@@ -631,10 +631,19 @@ class WebhookHandler {
 	 *
 	 * @param \WC_Order $order WC order.
 	 * @param array     $charge Verified charge.
-	 * @param int       $due    What the order owes, in cents and without interest.
+	 * @param int       $due    What the order owes, in cents and without the interest of a charge that did not pay it.
+	 * @param int       $known  Interest of this charge that the order already has, in cents and part of what it owes.
 	 */
-	private static function get_paid_interest( \WC_Order $order, array $charge, int $due ): ?int {
-		$value    = (int) $charge['amount']['value'];
+	private static function get_paid_interest( \WC_Order $order, array $charge, int $due, int $known ): ?int {
+		$value = (int) $charge['amount']['value'];
+
+		if ( $known > 0 ) {
+			// The page of an older version is not held to the amount.
+			$is_older_page = in_array( $order->get_payment_method(), self::PAGE_METHODS, true ) && '' === $order->get_meta( self::PAGE_DIFFERENCE_META );
+
+			return $value === $due || $is_older_page ? $known : null;
+		}
+
 		$interest = (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 );
 
 		if ( $value === $due + $interest ) {
@@ -732,10 +741,14 @@ class WebhookHandler {
 			$due += (int) $order->get_meta( self::PAGE_DIFFERENCE_META );
 		}
 
-		$interest = self::get_paid_interest( $order, $charge, $due );
+		// The charge may have paid the order before, as when a chargeback is won.
+		$known_interest = Helpers::format_money_cents( InstallmentInterest::get_paid_total( $order, $charge_id ) );
+		$interest       = self::get_paid_interest( $order, $charge, $due, $known_interest );
 
 		if ( null === $interest ) {
-			return OrderErrorAlerts::handle_amount_mismatch( $order, $charge, $due + (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 ) );
+			$missing_interest = $known_interest > 0 ? 0 : (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 );
+
+			return OrderErrorAlerts::handle_amount_mismatch( $order, $charge, $due + $missing_interest );
 		}
 
 		// The page of PagBank takes cards without 3DS, and the requirement on the order is of an earlier card.
