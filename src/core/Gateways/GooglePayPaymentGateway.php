@@ -268,11 +268,15 @@ class GooglePayPaymentGateway extends WC_Payment_Gateway {
 	private function save_order_meta_data( WC_Order $order, array $response, array $request ): void {
 		$charge = $response['charges'][0];
 
-		$order->update_meta_data( '_pagbank_order_id', $response['id'] );
-		$order->update_meta_data( '_pagbank_charge_id', $charge['id'] );
-		if ( isset( $charge['amount']['value'] ) && is_int( $charge['amount']['value'] ) ) {
-			$order->update_meta_data( '_pagbank_charge_amount', $charge['amount']['value'] );
+		// The order may still be paid with another charge, whose webhooks a declined one would block.
+		if ( 'DECLINED' !== $charge['status'] ) {
+			$order->update_meta_data( '_pagbank_order_id', $response['id'] );
+			$order->update_meta_data( '_pagbank_charge_id', $charge['id'] );
+			if ( isset( $charge['amount']['value'] ) && is_int( $charge['amount']['value'] ) ) {
+				$order->update_meta_data( '_pagbank_charge_amount', $charge['amount']['value'] );
+			}
 		}
+
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 		$order->update_meta_data( '_pagbank_payment_method', 'google_pay' );
 

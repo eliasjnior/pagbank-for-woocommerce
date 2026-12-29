@@ -23,6 +23,7 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | 3DS: challenge accepted | The charge carries `AUTHENTICATED` and the order becomes `processing` |
 | 3DS: payment without authentication is cancelled | With "allow unauthenticated" off, the charge is cancelled and the customer sees an error |
 | 3DS: card declined, then paid by Pix | The Pix pays the same order, which becomes `processing` although the card required 3DS |
+| 3DS: payment without authentication, then paid with Pay with PagBank / Checkout PagBank | The same order becomes `processing` with the new charge, and a late webhook of the refused one does not move it |
 | 3DS: cancelled later when PagBank refuses at first | PagBank refuses the cancellation in the first minute: the customer sees an error, the order is `failed` and the scheduled retry cancels the charge |
 | 3DS: debit card | An authenticated debit payment is approved |
 | 3DS: debit declined when the customer refuses the challenge | The customer sees an error and the charge is `DECLINED` |

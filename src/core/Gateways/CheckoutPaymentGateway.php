@@ -21,6 +21,7 @@ use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
+use PagBank_WooCommerce\Presentation\WebhookHandler;
 use WC_Order;
 use WC_Payment_Gateway;
 use WP_Error;
@@ -291,6 +292,7 @@ class CheckoutPaymentGateway extends WC_Payment_Gateway {
 	 * @param array    $request  Request data.
 	 */
 	private function save_order_meta_data( WC_Order $order, array $response, array $request ): void {
+		WebhookHandler::forget_current_charge( $order );
 		$order->update_meta_data( '_pagbank_checkout_id', $response['id'] );
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 

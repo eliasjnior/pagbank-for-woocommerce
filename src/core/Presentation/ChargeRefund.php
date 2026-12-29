@@ -248,7 +248,7 @@ class ChargeRefund {
 
 		// A charge under review cannot be refunded until PagBank approves it, which may outlast the retries.
 		if ( $order->has_status( 'on-hold' ) && 'PAID' === $status ) {
-			self::schedule( $order->get_id(), $charge_id, (int) $order->get_meta( '_pagbank_charge_amount' ), self::REASON_THREEDS, $environment, 0 );
+			self::schedule( $order->get_id(), $charge_id, (int) $charge['amount']['value'], self::REASON_THREEDS, $environment, 0 );
 
 			return 'threeds-rejected-rescheduled';
 		}
