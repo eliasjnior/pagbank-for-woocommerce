@@ -456,14 +456,16 @@ test.describe("failed renewal paid by the customer", () => {
 	});
 
 	test("declined with 3DS, then retried automatically under review", async ({ page }) => {
+		// The card of the first payment has no 3DS, so only the attempt of the customer requires it.
+		const { subscription, renewal, checkout } = await payFailedRenewal(page);
+
 		setGatewaySettings(GATEWAY, {
 			threeds_enabled: "yes",
 			threeds_allow_unauthenticated: "no",
 		});
 
 		try {
-			const { subscription, renewal, checkout } = await payFailedRenewal(page);
-
+			await page.reload();
 			await mock("POST", "faults/card-no-funds");
 			await payWithNewCard(checkout, CARDS.frictionless);
 			await expect(checkout.error.first()).toBeVisible({ timeout: 20_000 });
