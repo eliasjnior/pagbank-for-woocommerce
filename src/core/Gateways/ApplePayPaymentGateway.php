@@ -16,6 +16,7 @@ use PagBank_WooCommerce\Gateways\Traits\ReactSettingsTrait;
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\ApplePaySetup;
+use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\DeclineReasons;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
@@ -257,7 +258,7 @@ class ApplePayPaymentGateway extends WC_Payment_Gateway {
 		// The order may still be paid with another charge, whose webhooks a declined one would block.
 		if ( 'DECLINED' !== $charge['status'] ) {
 			$order->update_meta_data( '_pagbank_order_id', $response['id'] );
-			$order->update_meta_data( '_pagbank_charge_id', $charge['id'] );
+			ChargeRefund::set_charge( $order, $charge['id'] );
 			if ( isset( $charge['amount']['value'] ) && is_int( $charge['amount']['value'] ) ) {
 				$order->update_meta_data( '_pagbank_charge_amount', $charge['amount']['value'] );
 			}

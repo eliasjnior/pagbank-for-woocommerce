@@ -15,6 +15,7 @@ use Exception;
 use PagBank_WooCommerce\Gateways\Traits\ReactSettingsTrait;
 use PagBank_WooCommerce\Presentation\Api;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
+use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
@@ -249,7 +250,7 @@ class BoletoPaymentGateway extends WC_Payment_Gateway {
 		$charge = $response['charges'][0];
 
 		$order->update_meta_data( '_pagbank_order_id', $response['id'] );
-		$order->update_meta_data( '_pagbank_charge_id', $charge['id'] );
+		ChargeRefund::set_charge( $order, $charge['id'] );
 		if ( isset( $charge['amount']['value'] ) && is_int( $charge['amount']['value'] ) ) {
 			$order->update_meta_data( '_pagbank_charge_amount', $charge['amount']['value'] );
 		}

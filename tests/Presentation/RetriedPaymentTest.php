@@ -8,9 +8,12 @@
 namespace PagBank_WooCommerce\Tests\Presentation;
 
 use PagBank_WooCommerce\Gateways\ApplePayPaymentGateway;
+use PagBank_WooCommerce\Gateways\BoletoPaymentGateway;
 use PagBank_WooCommerce\Gateways\CheckoutPaymentGateway;
+use PagBank_WooCommerce\Gateways\CreditCardPaymentGateway;
 use PagBank_WooCommerce\Gateways\GooglePayPaymentGateway;
 use PagBank_WooCommerce\Gateways\PayWithPagBankGateway;
+use PagBank_WooCommerce\Gateways\PixPaymentGateway;
 use PHPUnit\Framework\TestCase;
 use WC_Order;
 
@@ -20,16 +23,24 @@ use WC_Order;
 class RetriedPaymentTest extends TestCase {
 
 	private const EARLIER_ATTEMPT = array(
-		'_pagbank_order_id'      => 'ORDE_1',
-		'_pagbank_charge_id'     => 'CHAR_1',
-		'_pagbank_charge_amount' => 5000,
+		'_pagbank_order_id'        => 'ORDE_1',
+		'_pagbank_charge_id'       => 'CHAR_1',
+		'_pagbank_charge_amount'   => 5000,
+		'_pagbank_refunded_amount' => 2000,
 	);
 
 	private static function save( string $gateway_class, WC_Order $order, array ...$args ): void {
 		$class                = new \ReflectionClass( $gateway_class );
 		$gateway              = $class->newInstanceWithoutConstructor();
 		$gateway->environment = 'sandbox';
-		$extra                = PayWithPagBankGateway::class === $gateway_class ? array( false ) : array();
+		$extra                = array(
+			PayWithPagBankGateway::class    => array( false ),
+			CreditCardPaymentGateway::class => array( null ),
+		)[ $gateway_class ] ?? array();
+
+		if ( $gateway instanceof CreditCardPaymentGateway ) {
+			$gateway->card_field_prefix = 'pagbank_credit_card';
+		}
 
 		$class->getMethod( 'save_order_meta_data' )->invoke( $gateway, $order, ...$args, ...$extra );
 	}
@@ -44,6 +55,7 @@ class RetriedPaymentTest extends TestCase {
 
 		$this->assertSame( '', $order->get_meta( '_pagbank_charge_id' ) );
 		$this->assertSame( '', $order->get_meta( '_pagbank_charge_amount' ) );
+		$this->assertSame( '', $order->get_meta( '_pagbank_refunded_amount' ) );
 		$this->assertSame( $pagbank_order_id, $order->get_meta( '_pagbank_order_id' ) );
 	}
 
@@ -86,6 +98,47 @@ class RetriedPaymentTest extends TestCase {
 			'Google Pay under review' => array( GooglePayPaymentGateway::class, 'IN_ANALYSIS', 'CHAR_2' ),
 			'Apple Pay declined'      => array( ApplePayPaymentGateway::class, 'DECLINED', '' ),
 			'Apple Pay paid'          => array( ApplePayPaymentGateway::class, 'PAID', 'CHAR_2' ),
+		);
+	}
+
+	/**
+	 * @dataProvider charging_gateway_provider
+	 */
+	public function test_the_refunded_amount_follows_the_charge( string $gateway_class ): void {
+		$response = static fn( string $charge_id ): array => array(
+			'id'      => 'ORDE_2',
+			'charges' => array(
+				array(
+					'id'             => $charge_id,
+					'status'         => 'PAID',
+					'amount'         => array( 'value' => 5000 ),
+					'payment_method' => array(
+						'card'   => array( 'brand' => 'visa' ),
+						'boleto' => array(
+							'due_date' => '2030-01-01',
+							'barcode'  => '1',
+						),
+					),
+				),
+			),
+		);
+		$order    = new WC_Order( 1, '', false, self::EARLIER_ATTEMPT );
+
+		self::save( $gateway_class, $order, $response( 'CHAR_1' ), array() );
+		$this->assertSame( 2000, $order->get_meta( '_pagbank_refunded_amount' ) );
+
+		self::save( $gateway_class, $order, $response( 'CHAR_2' ), array() );
+		$this->assertSame( 'CHAR_2', $order->get_meta( '_pagbank_charge_id' ) );
+		$this->assertSame( '', $order->get_meta( '_pagbank_refunded_amount' ) );
+	}
+
+	public function charging_gateway_provider(): array {
+		return array(
+			'credit card' => array( CreditCardPaymentGateway::class ),
+			'Pix'         => array( PixPaymentGateway::class ),
+			'boleto'      => array( BoletoPaymentGateway::class ),
+			'Google Pay'  => array( GooglePayPaymentGateway::class ),
+			'Apple Pay'   => array( ApplePayPaymentGateway::class ),
 		);
 	}
 }

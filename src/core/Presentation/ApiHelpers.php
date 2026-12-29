@@ -1351,7 +1351,7 @@ class ApiHelpers {
 		$amount = self::cap_refund_amount(
 			$amount,
 			$order->get_meta( '_pagbank_charge_amount' ),
-			$order->get_meta( '_pagbank_refunded_amount' )
+			$order->get_meta( ChargeRefund::REFUNDED_META )
 		);
 
 		try {
@@ -1383,7 +1383,7 @@ class ApiHelpers {
 				$refunded = $refund['amount']['summary']['refunded'] ?? null;
 
 				if ( is_numeric( $refunded ) ) {
-					$order->update_meta_data( '_pagbank_refunded_amount', (int) $refunded );
+					$order->update_meta_data( ChargeRefund::REFUNDED_META, (int) $refunded );
 					$order->save();
 				}
 

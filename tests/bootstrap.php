@@ -305,6 +305,14 @@ if ( ! class_exists( 'WC_Payment_Gateway' ) ) {
 	}
 }
 
+if ( ! class_exists( 'WC_Payment_Gateway_CC' ) ) {
+	/**
+	 * Stand-in for the parent class of the card gateways.
+	 */
+	abstract class WC_Payment_Gateway_CC extends WC_Payment_Gateway {
+	}
+}
+
 if ( ! class_exists( 'WC_Product' ) ) {
 	/**
 	 * Stand-in for WC_Product: only identity and parent.

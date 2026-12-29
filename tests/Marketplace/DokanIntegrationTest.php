@@ -621,9 +621,14 @@ class DokanIntegrationTest extends TestCase {
 		$sub_order = $this->order( 11, array( '_dokan_vendor_id' => 7 ), 10 );
 
 		$this->dokan->filter_should_process_order_refund( true, $sub_order );
+		$sub_order->update_meta_data( '_pagbank_refunded_amount', 1000 );
+		$this->dokan->filter_should_process_order_refund( true, $sub_order );
+		$this->assertSame( 1000, $sub_order->get_meta( '_pagbank_refunded_amount' ) );
+
 		$parent->update_meta_data( '_pagbank_charge_id', 'CHAR_SECOND' );
 		$this->dokan->filter_should_process_order_refund( true, $sub_order );
 
+		$this->assertSame( '', $sub_order->get_meta( '_pagbank_refunded_amount' ) );
 		$this->assertSame( 'CHAR_SECOND', $sub_order->get_meta( '_pagbank_charge_id' ) );
 	}
 

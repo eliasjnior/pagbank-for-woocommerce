@@ -402,6 +402,7 @@ class WebhookHandler {
 		$order->update_meta_data( self::PREVIOUS_CHARGES_META, array_values( array_unique( array_filter( $charge_ids ) ) ) );
 		$order->delete_meta_data( '_pagbank_charge_id' );
 		$order->delete_meta_data( '_pagbank_charge_amount' );
+		$order->delete_meta_data( ChargeRefund::REFUNDED_META );
 		$order->delete_meta_data( '_pagbank_order_id' );
 	}
 
@@ -481,9 +482,11 @@ class WebhookHandler {
 			return ChargeRefund::handle_rejected_charge_webhook( $order, $canonical_charge_id, $charge, self::get_order_environment( $order ) );
 		}
 
-		// Only a payment still counts, such as a Pix whose code the customer kept.
+		// Only a payment still counts, such as a Pix whose code the customer kept. A refunded charge also reports PAID.
+		$is_payment = 'PAID' === $canonical_status && empty( $charge['amount']['summary']['refunded'] );
+
 		if (
-			'PAID' !== $canonical_status
+			! $is_payment
 			&& (string) $order->get_meta( '_pagbank_charge_id' ) !== $canonical_charge_id
 			&& in_array( $canonical_charge_id, self::get_previous_charge_ids( $order ), true )
 		) {
@@ -541,7 +544,7 @@ class WebhookHandler {
 
 				InstallmentInterest::restore_paid( $order, $canonical_charge_id );
 				$order->payment_complete( $canonical_charge_id );
-				$order->update_meta_data( '_pagbank_charge_id', $canonical_charge_id );
+				ChargeRefund::set_charge( $order, $canonical_charge_id );
 				$order->save_meta_data();
 
 				do_action( 'pagbank_order_completed', $order );
