@@ -249,6 +249,9 @@ class ThreeDSAuthenticationTest extends TestCase {
 			'required, rejected at checkout'             => array( 'yes', 'NOT_AUTHENTICATED', self::charge( 'NOT_AUTHENTICATED' ), false ),
 			'required, no status anywhere (race)'        => array( 'yes', '', self::charge(), false ),
 			'required, no status, checkout authenticated' => array( 'yes', 'AUTHENTICATED', self::charge(), true ),
+			'required, paid by Pix'                      => array( 'yes', 'NOT_AUTHENTICATED', array( 'payment_method' => array( 'type' => 'PIX' ) ), true ),
+			'required, credit card'                      => array( 'yes', '', array( 'payment_method' => array( 'type' => 'CREDIT_CARD' ) ), false ),
+			'required, empty type'                       => array( 'yes', '', array( 'payment_method' => array( 'type' => '' ) ), false ),
 			'required, charge contradicts stored status' => array( 'yes', 'AUTHENTICATED', self::charge( 'NOT_AUTHENTICATED' ), false ),
 		);
 	}

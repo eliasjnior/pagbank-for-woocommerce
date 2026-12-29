@@ -2376,6 +2376,12 @@ msgstr "O PagBank confirmou a cobrança %1$s de %2$s para este pedido, mas o val
 msgid "PagBank confirmed charge %1$s of %2$s for this order, which now has another payment method. The order was not changed. If the customer also paid with that method, refund the charge in the PagBank dashboard."
 msgstr "O PagBank confirmou a cobrança %1$s de %2$s para este pedido, que agora tem outro método de pagamento. O pedido não foi alterado. Se o cliente também pagou com esse método, reembolse a cobrança no painel do PagBank."
 
+#. translators: 1: charge ID, 2: charge amount.
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "PagBank confirmed charge %1$s of %2$s for this order without 3DS authentication, which the store requires for credit cards, so the order was not marked as paid. It happens, for example, when the customer uses a card on PagBank's own page. If the charge is not cancelled in a few minutes, refund it in the PagBank dashboard or mark the order as paid by hand."
+msgstr "O PagBank confirmou a cobrança %1$s de %2$s para este pedido sem autenticação 3DS, que a loja exige para cartão de crédito, então o pedido não foi marcado como pago. Isso acontece, por exemplo, quando o cliente usa um cartão na página do próprio PagBank. Se a cobrança não for cancelada em alguns minutos, reembolse-a no painel do PagBank ou marque o pedido como pago manualmente."
+
 #. translators: 1: site name, 2: order number.
 #: src/core/Presentation/OrderErrorAlerts.php
 #, php-format
@@ -2552,10 +2558,6 @@ msgstr "O checkout precisa usar HTTPS (SSL)."
 #, php-format
 msgid "PagBank webhook received. Status verified via API: %1$s. Charge: %2$s."
 msgstr "Webhook PagBank recebido. Status verificado via API: %1$s. Cobrança: %2$s."
-
-#: src/core/Presentation/WebhookHandler.php
-msgid "The order was not marked as paid: the charge has no 3DS authentication and the store does not accept payments without it."
-msgstr "O pedido não foi marcado como pago: a cobrança não tem autenticação 3DS e a loja não aceita pagamentos sem ela."
 
 #: src/core/Presentation/WebhookHandler.php
 msgid "PagBank reported the charge as cancelled after the order was refunded. The order status was not changed."
