@@ -11,7 +11,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use Wilkques\PKCE\Generator;
 use WP_Error;
 
 /**
@@ -324,17 +323,27 @@ class Api {
 	}
 
 	/**
-	 * Generate a code challenge.
+	 * Generate a PKCE code verifier and its S256 challenge (RFC 7636).
 	 *
 	 * @return array The code verifier and the code challenge.
 	 */
 	public function generate_code_challenge(): array {
-		$pkce = Generator::generate();
+		$code_verifier = $this->base64url_encode( random_bytes( 43 ) );
 
 		return array(
-			'code_verifier'  => $pkce->getCodeVerifier(),
-			'code_challenge' => $pkce->getCodeChallenge(),
+			'code_verifier'  => $code_verifier,
+			'code_challenge' => $this->base64url_encode( hash( 'sha256', $code_verifier, true ) ),
 		);
+	}
+
+	/**
+	 * Encode binary data as base64url without padding, the only encoding PKCE accepts.
+	 *
+	 * @param string $data Binary data.
+	 */
+	private function base64url_encode( string $data ): string {
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+		return rtrim( strtr( base64_encode( $data ), '+/', '-_' ), '=' );
 	}
 
 	/**

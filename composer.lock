@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "845726b6ac5767e09949dc1bfb57aa99",
+    "content-hash": "036e0e965dfce229408a7eeb7aa0c8de",
     "packages": [
         {
             "name": "giggsey/libphonenumber-for-php",
@@ -267,50 +267,6 @@
             ],
             "time": "2026-12-05T12:29:41+00:00",
             "published-time": "2026-12-05T15:40:28+00:00"
-        },
-        {
-            "name": "wilkques/pkce-php",
-            "version": "v2.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/wilkques/pkce-php.git",
-                "reference": "fa8ecf84371f1df9da561208c3aedbb0866d6456"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/wilkques/pkce-php/zipball/fa8ecf84371f1df9da561208c3aedbb0866d6456",
-                "reference": "fa8ecf84371f1df9da561208c3aedbb0866d6456",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^7.0|^8.0"
-            },
-            "type": "library",
-            "autoload": {
-                "files": [
-                    "src/helpers.php"
-                ],
-                "psr-4": {
-                    "Wilkques\\PKCE\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Wilkques",
-                    "email": "wilkques@gmail.com"
-                }
-            ],
-            "description": "PKCE for PHP",
-            "support": {
-                "issues": "https://github.com/wilkques/pkce-php/issues",
-                "source": "https://github.com/wilkques/pkce-php/tree/v2.0.0"
-            },
-            "time": "2022-05-18T02:56:16+00:00",
-            "published-time": "2022-05-18T02:58:51+00:00"
         }
     ],
     "packages-dev": [
@@ -3148,7 +3104,7 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.1 <=8.3"
+        "php": ">=8.1 <8.7"
     },
     "platform-dev": {},
     "platform-overrides": {
