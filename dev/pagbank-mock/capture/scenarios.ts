@@ -117,7 +117,10 @@ const pix = () => ({
 const boleto = () => ({
 	type: "BOLETO",
 	boleto: {
-		due_date: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+		// Like the plugin, the day in Brazil; en-CA formats it as YYYY-MM-DD.
+		due_date: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toLocaleDateString("en-CA", {
+			timeZone: "America/Sao_Paulo",
+		}),
 		instruction_lines: { line_1: "Linha 1", line_2: "Linha 2" },
 		holder: {
 			name: "Cliente Teste",
