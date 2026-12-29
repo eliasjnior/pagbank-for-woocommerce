@@ -64,7 +64,7 @@ interface CardRequest {
 	charges: Array<{
 		amount: { value: number };
 		recurring?: { type: string };
-		payment_method: { card: { id?: string; encrypted?: string } };
+		payment_method: { installments?: number; card: { id?: string; encrypted?: string } };
 	}>;
 }
 
@@ -78,6 +78,16 @@ async function requestedCharges() {
 	return log
 		.filter(({ method, path }) => method === "POST" && path.endsWith("/orders"))
 		.map(({ request }) => request.charges[0]);
+}
+
+/** The amount the last 3DS authentication was for. */
+async function authenticatedAmount() {
+	const log = await mock<Array<{ path: string; request: { amount?: { value: number } } }>>(
+		"GET",
+		"log",
+	);
+
+	return log.find(({ path }) => path.endsWith("/3ds/authentications"))?.request.amount?.value;
 }
 
 const subscriptionOf = (orderId: number) =>
@@ -223,7 +233,67 @@ test.describe("first payment", () => {
 				});
 			}
 		});
+
+		test(`${kind} checkout offers no installments and authenticates the whole charge`, async ({
+			page,
+		}) => {
+			setGatewaySettings(GATEWAY, {
+				installments_enabled: "yes",
+				maximum_installments: "12",
+				transfer_of_interest_enabled: "yes",
+				maximum_installments_interest_free: "3",
+				threeds_enabled: "yes",
+			});
+
+			try {
+				const checkout = new Checkout(page, kind);
+
+				await checkout.open("test-sub");
+				await checkout.choose(GATEWAY);
+				await checkout.fillCard(GATEWAY, CARDS.frictionless);
+				await expect(page.locator('[id*="installments"]:visible')).toHaveCount(0);
+				await checkout.submit();
+
+				const subscription = subscriptionOf(await waitForOrder(page));
+
+				await expectSubscriptionStatus(subscription, "active");
+
+				const [charge] = await requestedCharges();
+
+				expect(charge.amount.value).toBe(PRICE);
+				expect(charge.payment_method.installments).toBe(1);
+				expect(await authenticatedAmount()).toBe(PRICE);
+			} finally {
+				setGatewaySettings(GATEWAY, {
+					installments_enabled: "no",
+					transfer_of_interest_enabled: "no",
+					threeds_enabled: "no",
+				});
+			}
+		});
 	}
+
+	// Rendered without the browser: WooCommerce Subscriptions sends the customer from this page to the checkout.
+	test("order-pay page offers installments only without a subscription", async ({ page }) => {
+		const { order } = await subscribe(page);
+		const offersInstallments = (id: string) =>
+			php(
+				`add_filter( 'woocommerce_is_checkout', '__return_true' ); wc_load_cart(); $id = ${id}; set_query_var( 'order-pay', $id ); ob_start(); WC()->payment_gateways()->payment_gateways()['${GATEWAY}']->payment_fields(); $html = ob_get_clean(); echo str_contains( $html, '${GATEWAY}-card-number' ) ? 'form' : 'no form', ', ', str_contains( $html, '${GATEWAY}-installments' ) ? 'installments' : 'no installments';`,
+			);
+
+		setGatewaySettings(GATEWAY, { installments_enabled: "yes", maximum_installments: "12" });
+
+		try {
+			expect(offersInstallments(String(order))).toBe("form, no installments");
+			expect(
+				offersInstallments(
+					"( function () { $o = wc_create_order(); $o->set_total( 29.9 ); return $o->save(); } )()",
+				),
+			).toBe("form, installments");
+		} finally {
+			setGatewaySettings(GATEWAY, { installments_enabled: "no" });
+		}
+	});
 });
 
 test.describe("renewal", () => {
@@ -583,14 +653,7 @@ test.describe("change of card", () => {
 			await page.locator("#place_order").click();
 			await expectChanged(page);
 
-			const log = await mock<
-				Array<{ path: string; request: { amount?: { value: number } } }>
-			>("GET", "log");
-
-			expect(
-				log.find(({ path }) => path.endsWith("/3ds/authentications"))?.request.amount
-					?.value,
-			).toBe(CARD_CHECK);
+			expect(await authenticatedAmount()).toBe(CARD_CHECK);
 		} finally {
 			setGatewaySettings(GATEWAY, { threeds_enabled: "no" });
 		}

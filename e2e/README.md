@@ -96,6 +96,8 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | blocks checkout pays with a saved card and its security code | The code is asked for, and required |
 | free trial gives the R$ 1 back later when PagBank refuses at first | The refund retried in the background |
 | checkout starts a free trial when the store passes the interest on | On both checkouts: no installments are calculated for an order of zero |
+| checkout offers no installments and authenticates the whole charge | On both checkouts, in a store that has them: a single installment is charged, and 3DS authenticates its amount |
+| order-pay page offers installments only without a subscription | The form of the classic checkout for an order with a subscription and for one without it |
 | renewal paid / declined / under review, then paid or declined | The `SUBSEQUENT` charge with the stored card, the status of the order and of the subscription, and the order note |
 | renewal declined, then paid when WooCommerce Subscriptions tries again | The retry reaches PagBank as another charge instead of repeating the decline |
 | failed renewal paid with a new card | On both checkouts, where the Pay button of My Account leads: an `INITIAL` charge, and the next renewal with the new card |

@@ -783,10 +783,21 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 	/**
 	 * Whether the customer chooses installments: there are none for a card check, such as the one of a free trial,
-	 * nor for a renewal.
+	 * nor for a subscription or its renewal.
 	 */
 	private function takes_installments(): bool {
-		return $this->installments_enabled && ! $this->is_adding_card() && ! $this->is_changing_subscription_card() && ! $this->cart_contains_failed_renewal() && $this->get_total_to_pay() > 0;
+		return $this->installments_enabled && ! $this->is_adding_card() && ! $this->is_changing_subscription_card() && ! $this->is_charging_subscription() && $this->get_total_to_pay() > 0;
+	}
+
+	/**
+	 * Whether the order being paid, or the cart, is charged as a subscription, which `process_payment()` never splits.
+	 */
+	private function is_charging_subscription(): bool {
+		$order = wc_get_order( get_query_var( 'order-pay' ) );
+
+		return $order instanceof WC_Order
+			? $this->order_contains_subscription( $order ) || $this->is_failed_renewal( $order )
+			: $this->cart_contains_subscription() || $this->cart_contains_failed_renewal();
 	}
 
 	/**
@@ -895,7 +906,6 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$this->form();
 		if ( $this->takes_installments() ) {
 			$this->installments_fields();
-			$this->installments_fields_warning();
 		}
 		$this->save_payment_method_checkbox();
 		$this->close_card_form( __( 'Secure payment with', 'pagbank-for-woocommerce' ) );
@@ -1121,15 +1131,6 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'woocommerce/pagbank/',
 				PAGBANK_WOOCOMMERCE_TEMPLATES_PATH
 			);
-		}
-	}
-
-	/**
-	 * Installments fields warning.
-	 */
-	public function installments_fields_warning(): void {
-		if ( $this->cart_contains_subscription() ) {
-			echo '<small>' . esc_html__( 'Installments apply only to the initial payment. Subsequent charges will not be split into installments.', 'pagbank-for-woocommerce' ) . '</small>';
 		}
 	}
 
