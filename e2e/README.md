@@ -28,6 +28,15 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | 3DS: debit declined when the customer refuses the challenge | The customer sees an error and the charge is `DECLINED` |
 | 3DS: debit card without 3DS never reaches PagBank | A card without 3DS is stopped before an order is created |
 
+### Total right before paying (`cart-total.spec.ts`)
+
+On the Blocks checkout, a coupon applied as the last thing before paying. WooCommerce hands payment methods the total of the previous render.
+
+| Test | What it checks |
+| --- | --- |
+| credit card / debit card authenticates the total with the coupon | The amount of the 3DS authentication, without installments |
+| Google Pay / Apple Pay asks for the total with the coupon | The amount on the payment sheet. Apple's must open directly in the click. Both wallets are imitated in the browser, and nothing is charged |
+
 ### Orders (`orders.spec.ts`)
 
 | Test | What it checks |
@@ -188,7 +197,7 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 
 ### Other gaps
 
-- **Google Pay and Apple Pay**, which are behind feature flags.
+- **Google Pay and Apple Pay**, which are behind feature flags: only the amount they ask for (`cart-total.spec.ts`).
 - **Pay with PagBank**: the mobile deep link. The answer after a real payment was never captured either.
 - **Refunds** of anything but a credit card.
 - **Expiration** of a Pix or boleto that is never paid.

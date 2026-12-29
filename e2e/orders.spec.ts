@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
 	ADMIN_STATE,
+	applyCoupon,
 	CARDS,
 	Checkout,
 	type CheckoutKind,
@@ -20,33 +21,6 @@ import {
 const COMPANY = "Empresa de Teste Ltda";
 
 const INSTALLMENTS = 'select[id^="pagbank"][id$="installments"]:visible';
-
-/** The seeded coupon of 10%. */
-async function applyCoupon(page: Page, kind: CheckoutKind) {
-	if (kind === "blocks") {
-		await page.evaluate(() =>
-			(
-				window as unknown as {
-					wp: {
-						data: {
-							dispatch: (store: string) => {
-								applyCoupon: (code: string) => Promise<unknown>;
-							};
-						};
-					};
-				}
-			).wp.data
-				.dispatch("wc/store/cart")
-				.applyCoupon("teste10"),
-		);
-		return;
-	}
-
-	await page.locator(".showcoupon").click();
-	await page.locator("#coupon_code").fill("teste10");
-	await page.locator('[name="apply_coupon"]').click();
-	await expect(page.locator(".cart-discount")).toBeVisible();
-}
 
 /** Asks for 12 installments whatever the form has. Tells whether a request was changed. */
 async function tamperInstallments(page: Page, kind: CheckoutKind) {
