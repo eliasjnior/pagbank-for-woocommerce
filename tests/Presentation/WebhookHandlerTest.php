@@ -728,7 +728,7 @@ class WebhookHandlerTest extends TestCase {
 		$this->assertSame( array(), $order->calls );
 		$this->assertSame( 'CHAR_0', $order->get_meta( '_pagbank_charge_id' ) );
 		$this->assertCount( 1, $order->notes );
-		$this->assertStringContainsString( 'CHAR_1', $order->notes[0] );
+		$this->assertStringContainsString( 'Refund charge CHAR_1', $order->notes[0] );
 		$this->assertStringContainsString( '50,00', $order->notes[0] );
 		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
 

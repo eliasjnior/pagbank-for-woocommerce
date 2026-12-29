@@ -524,7 +524,7 @@ class OrderErrorAlerts {
 		// phpcs:disable Generic.Files.LineLength -- Translation string cannot be split.
 		$message = sprintf(
 			/* translators: 1: charge ID, 2: charge amount, 3: ID of the charge that paid the order. */
-			__( 'The customer paid this order twice: PagBank confirmed charge %1$s of %2$s, but charge %3$s had already paid it. Refund one of them in the PagBank dashboard.', 'pagbank-for-woocommerce' ),
+			__( 'The customer paid this order twice: PagBank confirmed charge %1$s of %2$s, but charge %3$s had already paid it. Refund charge %1$s in the PagBank dashboard: refunding the other one cancels the order.', 'pagbank-for-woocommerce' ),
 			$charge_id,
 			Helpers::format_money( Helpers::format_money_from_cents( (int) $charge['amount']['value'] ) ),
 			$paid_by

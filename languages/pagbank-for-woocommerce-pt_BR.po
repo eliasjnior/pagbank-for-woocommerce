@@ -2354,8 +2354,8 @@ msgstr "Não foi possível criar o pagamento no PagBank: %s"
 #. translators: 1: charge ID, 2: charge amount, 3: ID of the charge that paid the order.
 #: src/core/Presentation/OrderErrorAlerts.php
 #, php-format
-msgid "The customer paid this order twice: PagBank confirmed charge %1$s of %2$s, but charge %3$s had already paid it. Refund one of them in the PagBank dashboard."
-msgstr "O cliente pagou este pedido duas vezes: o PagBank confirmou a cobrança %1$s de %2$s, mas a cobrança %3$s já o tinha pago. Reembolse uma delas no painel do PagBank."
+msgid "The customer paid this order twice: PagBank confirmed charge %1$s of %2$s, but charge %3$s had already paid it. Refund charge %1$s in the PagBank dashboard: refunding the other one cancels the order."
+msgstr "O cliente pagou este pedido duas vezes: o PagBank confirmou a cobrança %1$s de %2$s, mas a cobrança %3$s já o tinha pago. Reembolse a cobrança %1$s no painel do PagBank: reembolsar a outra cancela o pedido."
 
 #. translators: 1: site name, 2: order number.
 #: src/core/Presentation/OrderErrorAlerts.php
