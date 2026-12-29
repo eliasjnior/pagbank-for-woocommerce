@@ -236,4 +236,32 @@ class HelpersTest extends TestCase {
 		$this->assertSame( '+351 912 345 678', Helpers::format_cellphone( '+351 912345678' ) );
 		$this->assertSame( '(11) 98765-4321', Helpers::format_cellphone( '+55 11987654321' ) );
 	}
+
+	/**
+	 * The posted value only counts when the customer could choose it, and is never below one.
+	 *
+	 * @dataProvider installments_provider
+	 *
+	 * @param bool        $is_choice_allowed Whether the customer chooses installments.
+	 * @param string|null $posted            Posted value.
+	 * @param int         $expected          Expected installments.
+	 */
+	public function test_resolve_installments( bool $is_choice_allowed, ?string $posted, int $expected ): void {
+		$this->assertSame( $expected, Helpers::resolve_installments( $is_choice_allowed, $posted ) );
+	}
+
+	/**
+	 * Cases for test_resolve_installments.
+	 */
+	public function installments_provider(): array {
+		return array(
+			'chosen'                 => array( true, '12', 12 ),
+			'nothing posted'         => array( true, null, 1 ),
+			'empty'                  => array( true, '', 1 ),
+			'zero'                   => array( true, '0', 1 ),
+			'negative'               => array( true, '-3', 1 ),
+			'tampered, not a choice' => array( false, '12', 1 ),
+			'nothing, not a choice'  => array( false, null, 1 ),
+		);
+	}
 }

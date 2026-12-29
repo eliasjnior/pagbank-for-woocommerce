@@ -126,6 +126,49 @@ test.describe("installments with interest", () => {
 	});
 });
 
+test.describe("installments turned off", () => {
+	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
+		test(`${kind} checkout ignores installments the store does not offer`, async ({ page }) => {
+			const checkout = new Checkout(page, kind);
+			let tampered = false;
+
+			await page.route(
+				(url) =>
+					/wc\/store\/v1\/checkout|wc-ajax=checkout/.test(decodeURIComponent(url.href)),
+				async (route) => {
+					const body = route.request().postData() ?? "";
+					const postData =
+						kind === "blocks"
+							? body.replace(
+									/("key":"pagbank_credit_card-installments","value":)"1"/,
+									'$1"12"',
+								)
+							: `${body}&pagbank_credit_card-installments=12`;
+
+					if (postData === body) {
+						await route.continue();
+						return;
+					}
+
+					tampered = true;
+					await route.continue({ postData });
+				},
+			);
+
+			await checkout.open("test-1200");
+			await checkout.choose("pagbank_credit_card");
+			await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+			await checkout.submit();
+
+			const [charge] = (await mockOrder(await waitForOrder(page))).charges ?? [];
+
+			expect(tampered).toBe(true);
+			expect(charge.payment_method.installments).toBe(1);
+			expect(charge.amount.value).toBe(120_000);
+		});
+	}
+});
+
 test.describe("saved card", () => {
 	test.afterAll(() => {
 		forgetSavedCards();
