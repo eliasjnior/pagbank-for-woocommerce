@@ -199,8 +199,10 @@ How it works:
 8. Installments and 3D Secure settings.
 9. Checkout fields settings.
 10. Address lookup by postal code, phone country and formatting settings.
-11. PagBank account of a marketplace vendor.
-12. Payment history of a marketplace vendor.
+11. PagBank account of a Dokan vendor.
+12. Payouts of a Dokan vendor.
+13. PagBank account of a WCFM Marketplace vendor.
+14. Payment history of a WCFM Marketplace vendor.
 
 == Changelog ==
 

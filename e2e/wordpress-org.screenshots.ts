@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test";
 import {
 	ADMIN_STATE,
 	CARDS,
@@ -264,18 +264,8 @@ test.describe("marketplace", () => {
 		marketplace("off");
 	});
 
-	test("11: PagBank account of a Dokan vendor", async ({ page }) => {
-		test.setTimeout(180_000);
-		marketplace("dokan");
-		await logInAsVendor(page);
-		await page.goto("/dashboard/settings/payment-manage-pagbank/");
-		await shoot(page, 11, [page.locator(".dokan-dashboard-wrap")]);
-	});
-
-	test("12: payouts of a WCFM vendor", async ({ page, browser, baseURL }) => {
-		test.setTimeout(180_000);
-		marketplace("wcfm");
-
+	/** Buys from vendor 1, so there is a payout to show. */
+	const buyFromVendor = async (browser: Browser, baseURL: string | undefined) => {
 		const customer = await browser.newContext({ storageState: CUSTOMER_STATE, baseURL });
 		const shop = await customer.newPage();
 		const checkout = new Checkout(shop, "blocks");
@@ -285,9 +275,50 @@ test.describe("marketplace", () => {
 		await checkout.submit();
 		await waitForOrder(shop);
 		await customer.close();
+	};
 
+	test("11 and 12: account and payouts of a Dokan vendor", async ({ page, browser, baseURL }) => {
+		test.setTimeout(180_000);
+		marketplace("dokan");
+		await buyFromVendor(browser, baseURL);
+		// Dokan only counts the sale, and the payout, of a completed order.
+		wp(
+			"eval",
+			"foreach ( wc_get_orders( array( 'limit' => 1, 'status' => 'processing' ) ) as $order ) { $order->update_status( 'completed' ); }",
+		);
 		await logInAsVendor(page);
+
+		const dashboard = page.locator(".dokan-dashboard-wrap");
+		await page.goto("/dashboard/settings/payment-manage-pagbank/");
+		await shoot(page, 11, [dashboard]);
+		await page.goto("/dashboard/withdraw/");
+		await page.locator('a[href*="withdraw-requests"]').first().click();
+		await page.locator('a[href*="type=approved"]').first().click();
+		await expect(dashboard.locator("table")).toBeVisible();
+		await shoot(page, 12, [dashboard]);
+	});
+
+	test("13 and 14: account and payouts of a WCFM vendor", async ({ page, browser, baseURL }) => {
+		test.setTimeout(180_000);
+		marketplace("wcfm");
+		await buyFromVendor(browser, baseURL);
+		await logInAsVendor(page);
+
+		await page.goto("/store-manager/settings/");
+		// WCFM opens the first tab by itself, and slides one tab over the other.
+		await expect(page.locator("#store_email")).toBeVisible();
+		await page.evaluate(() => {
+			(window as unknown as { jQuery: { fx: { off: boolean } } }).jQuery.fx.off = true;
+		});
+		await page.locator("#wcfm_settings_form_payment_head").click();
+		await expect(page.locator("#store_email")).toBeHidden();
+		// Down to the last item of the menu: the panel keeps the height of the longest tab.
+		await shoot(page, 13, [
+			page.locator("#wcfm-main-contentainer .wcfm-page-headig").first(),
+			page.locator("#wcfm_menu .wcfm_menu_item").last(),
+			page.locator(".pagbank-vendor-connect").first(),
+		]);
 		await page.goto("/store-manager/payments/");
-		await shoot(page, 12, [page.locator("#wcfm-main-contentainer")]);
+		await shoot(page, 14, [page.locator("#wcfm-main-contentainer")]);
 	});
 });
