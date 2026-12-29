@@ -66,6 +66,7 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		public $items          = array();
 		public $saved          = 0;
 		public $date_created   = null;
+		public $date_paid      = null;
 
 		public function __construct( $id = 1, $payment_method = '', $paid = false, $meta = array() ) {
 			$this->id             = $id;
@@ -145,8 +146,31 @@ if ( ! class_exists( 'WC_Order' ) ) {
 			return $this->items[ $type ] ?? array();
 		}
 
+		public function remove_item( $item_id ) {
+			foreach ( array_keys( $this->items ) as $type ) {
+				unset( $this->items[ $type ][ $item_id ] );
+			}
+		}
+
+		public function calculate_totals( $and_taxes = true ) {
+			$this->calls[] = array( 'calculate_totals', $and_taxes );
+			$this->total   = 0.0;
+
+			foreach ( $this->items as $items ) {
+				foreach ( $items as $item ) {
+					$this->total += (float) $item->get_total();
+				}
+			}
+
+			return $this->total;
+		}
+
 		public function get_date_created() {
 			return $this->date_created;
+		}
+
+		public function get_date_paid() {
+			return $this->date_paid;
 		}
 
 		public function delete_meta_data( $key ) {
@@ -301,10 +325,16 @@ if ( ! class_exists( 'PagBank_Test_Order_Item' ) ) {
 
 		public $product_id;
 		public $meta;
+		public $total;
 
-		public function __construct( $product_id = 0, $meta = array() ) {
+		public function __construct( $product_id = 0, $meta = array(), $total = 0.0 ) {
 			$this->product_id = $product_id;
 			$this->meta       = $meta;
+			$this->total      = $total;
+		}
+
+		public function get_total() {
+			return $this->total;
 		}
 
 		public function get_product_id() {
