@@ -264,4 +264,32 @@ class HelpersTest extends TestCase {
 			'nothing, not a choice'  => array( false, null, 1 ),
 		);
 	}
+
+	/**
+	 * Every copy WooCommerce keeps of an order: the post, its meta, its items, its refunds and the HPOS caches.
+	 */
+	public function test_fresh_order_skips_every_cache(): void {
+		$order = new \WC_Order( 5 );
+
+		$GLOBALS['pagbank_test_orders']        = array( 5 => $order );
+		$GLOBALS['pagbank_test_stale_orders']  = array( 5 => new \WC_Order( 5 ) );
+		$GLOBALS['pagbank_test_cache_deletes'] = array();
+
+		$this->assertSame( $order, Helpers::get_fresh_order( 5 ) );
+		$this->assertSame(
+			array(
+				array( 5, 'posts' ),
+				array( 'orders_meta_5', 'orders' ),
+				array( 'order-items-5', 'orders' ),
+				array( 'orders_prefix_refunds5', 'orders' ),
+				array( 'orders_prefix_refund_ids5', 'orders' ),
+				array( 'orders_prefix_total_refunded5', 'orders' ),
+				array( 5, 'order_data' ),
+				array( 5, 'order_objects' ),
+			),
+			$GLOBALS['pagbank_test_cache_deletes']
+		);
+
+		$this->assertNull( Helpers::get_fresh_order( 404 ) );
+	}
 }

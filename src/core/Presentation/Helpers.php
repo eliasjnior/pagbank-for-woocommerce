@@ -11,12 +11,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use Automattic\WooCommerce\Caches\OrderCache;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
 use PagBank_WooCommerce\Validators\CPF;
 use PagBank_WooCommerce\Validators\CNPJ;
 use PagBank_WooCommerce\Validators\AlphanumericCNPJ;
+use WC_Cache_Helper;
+use WC_Data_Store;
+use WC_Order;
 
 /**
  * Class Helpers.
@@ -468,5 +472,38 @@ class Helpers {
 	public static function resolve_installments( bool $is_choice_allowed, ?string $posted ): int {
 		// validate_fields() enforces the maximum, but lets an empty value or a zero pass when the cart is empty.
 		return $is_choice_allowed ? max( 1, (int) $posted ) : 1;
+	}
+
+	/**
+	 * Read an order from the database, whatever this request had cached of it.
+	 *
+	 * Another request may have changed the order since, and `wc_get_order()` would not show it.
+	 *
+	 * @param int $order_id Order id.
+	 */
+	public static function get_fresh_order( int $order_id ): ?WC_Order {
+		clean_post_cache( $order_id );
+
+		wp_cache_delete( WC_Order::generate_meta_cache_key( $order_id, 'orders' ), 'orders' );
+		wp_cache_delete( 'order-items-' . $order_id, 'orders' );
+
+		// WooCommerce renamed the first key to the second one after 9.9.
+		foreach ( array( 'refunds', 'refund_ids', 'total_refunded' ) as $key ) {
+			wp_cache_delete( WC_Cache_Helper::get_cache_prefix( 'orders' ) . $key . $order_id, 'orders' );
+		}
+
+		// Only the HPOS data store has it, for its optional data cache.
+		$data_store = WC_Data_Store::load( 'order' );
+
+		if ( $data_store->has_callable( 'clear_cached_data' ) ) {
+			// @phpstan-ignore method.notFound (WC_Data_Store forwards it to the data store.)
+			$data_store->clear_cached_data( array( $order_id ) );
+		}
+
+		wc_get_container()->get( OrderCache::class )->remove( $order_id );
+
+		$order = wc_get_order( $order_id );
+
+		return $order instanceof WC_Order ? $order : null;
 	}
 }

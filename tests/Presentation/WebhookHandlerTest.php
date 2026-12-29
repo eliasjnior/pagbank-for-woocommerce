@@ -753,6 +753,22 @@ class WebhookHandlerTest extends TestCase {
 		$this->assertSame( 'ORDE_1', $order->get_meta( '_pagbank_order_id' ) );
 	}
 
+	/**
+	 * The marketplaces start a new ledger before the payment books the payouts.
+	 */
+	public function test_a_charge_whose_answer_was_lost_is_announced_before_the_payment(): void {
+		$GLOBALS['pagbank_test_actions']     = array();
+		$GLOBALS['pagbank_test_action_args'] = array();
+
+		$order  = self::order_with_another_charge( 'pending' );
+		$charge = self::charge( 'PAID' );
+
+		WebhookHandler::apply_other_charge( $order, $charge, 'ORDE_1' );
+
+		$this->assertSame( array( 'pagbank_order_charge_replaced', 'pagbank_order_completed' ), $GLOBALS['pagbank_test_actions'] );
+		$this->assertSame( array( 'pagbank_order_charge_replaced', $order, $charge ), $GLOBALS['pagbank_test_action_args'][0] );
+	}
+
 	public function test_the_interest_of_an_unknown_charge_is_not_part_of_the_order_total(): void {
 		$charge = self::charge( 'PAID' );
 
