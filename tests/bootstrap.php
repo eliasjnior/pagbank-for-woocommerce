@@ -168,6 +168,10 @@ if ( ! class_exists( 'WC_Order' ) ) {
 			$this->meta[ $key ] = $value;
 		}
 
+		public static function generate_meta_cache_key( $id, $cache_group ) {
+			return $cache_group . '_meta_' . $id;
+		}
+
 		public function get_items( $type = 'line_item' ) {
 			return $this->items[ $type ] ?? array();
 		}
@@ -352,6 +356,59 @@ if ( ! function_exists( 'wp_cache_delete' ) ) {
 		$GLOBALS['pagbank_test_cache_deletes'][] = array( $key, $group );
 
 		return true;
+	}
+}
+
+if ( ! function_exists( 'clean_post_cache' ) ) {
+	function clean_post_cache( $post ) {
+		wp_cache_delete( $post, 'posts' );
+		unset( $GLOBALS['pagbank_test_stale_orders'][ $post ] );
+	}
+}
+
+if ( ! class_exists( 'WC_Cache_Helper' ) ) {
+	/**
+	 * Stand-in for WC_Cache_Helper.
+	 */
+	class WC_Cache_Helper {
+
+		public static function get_cache_prefix( $group ) {
+			return $group . '_prefix_';
+		}
+	}
+}
+
+if ( ! class_exists( 'WC_Data_Store' ) ) {
+	/**
+	 * Stand-in for the HPOS data store of the orders.
+	 */
+	class WC_Data_Store {
+
+		public static function load( $object_type ) {
+			return new self();
+		}
+
+		public function has_callable( $method ) {
+			return is_callable( array( $this, $method ) );
+		}
+
+		public function clear_cached_data( $order_ids ) {
+			wp_cache_delete( $order_ids[0], 'order_data' );
+		}
+	}
+}
+
+if ( ! function_exists( 'wc_get_container' ) ) {
+	function wc_get_container() {
+		return new class() {
+			public function get( $class_name ) {
+				return $this;
+			}
+
+			public function remove( $order_id ) {
+				wp_cache_delete( $order_id, 'order_objects' );
+			}
+		};
 	}
 }
 
@@ -572,7 +629,12 @@ if ( ! function_exists( 'wcs_order_contains_renewal' ) ) {
 }
 
 if ( ! function_exists( 'wc_get_order' ) ) {
+	/** Like WooCommerce, answers with what this request had read, until the caches are cleared. */
 	function wc_get_order( $order_id ) {
+		if ( isset( $GLOBALS['pagbank_test_stale_orders'][ $order_id ] ) ) {
+			return $GLOBALS['pagbank_test_stale_orders'][ $order_id ];
+		}
+
 		return $GLOBALS['pagbank_test_orders'][ $order_id ] ?? false;
 	}
 }

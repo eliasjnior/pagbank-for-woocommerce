@@ -67,6 +67,7 @@ class DokanIntegrationTest extends TestCase {
 			9 => array( MarketplaceIntegration::ACCOUNT_ID_META => self::VENDOR_B ),
 		);
 		$GLOBALS['pagbank_test_orders']                   = array();
+		$GLOBALS['pagbank_test_stale_orders']             = array();
 		$GLOBALS['pagbank_test_renewal_orders']           = array();
 		$_POST                                            = array();
 
@@ -673,6 +674,46 @@ class DokanIntegrationTest extends TestCase {
 		$this->pay_again( $order, array( 7 => 4500 ) );
 
 		$this->assertSame( array( '0.00', '0.00', '45.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+	}
+
+	/**
+	 * The answer of PagBank was lost, so only the webhook tells about the new charge.
+	 *
+	 * @testWith [[{"rel": "SPLIT", "href": "https://api.pagseguro.com/splits/SPLI_2"}], "SPLI_2"]
+	 *           [[], ""]
+	 *
+	 * @param array  $links    Links of the new charge.
+	 * @param string $split_id Split id the order must have.
+	 */
+	public function test_a_charge_only_the_webhook_knows_books_the_new_payout( array $links, string $split_id ): void {
+		$order         = $this->single_vendor_order_paid_and_cancelled();
+		$order->status = 'completed';
+		$order->update_meta_data( MarketplaceIntegration::SPLIT_ID_META, 'SPLI_1' );
+		$order->update_meta_data( MarketplaceIntegration::SPLIT_META, array( 7 => array( 'account' => self::VENDOR_A, 'amount' => 4000 ) ) );
+
+		$this->dokan->handle_charge_replaced( $order, array( 'id' => 'CHAR_2', 'links' => $links ) );
+		$this->dokan->maybe_record_vendor_payouts( 1 );
+
+		$this->assertSame( array( '0.00', '40.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+		$this->assertSame( $split_id, $order->get_meta( MarketplaceIntegration::SPLIT_ID_META ) );
+	}
+
+	/**
+	 * Another request booked the payouts after this one had read the order.
+	 */
+	public function test_payouts_are_reopened_from_the_ledger_in_the_database(): void {
+		$order = $this->order( 1, array( '_dokan_vendor_id' => 7 ), 0, array( 100 ) );
+		$order->update_meta_data( MarketplaceIntegration::SPLIT_META, array( 7 => array( 'account' => self::VENDOR_A, 'amount' => 4500 ) ) );
+
+		$stale                                   = clone $order;
+		$GLOBALS['pagbank_test_stale_orders'][1] = $stale;
+		$this->dokan->record_for_test( $order, $order->get_meta( MarketplaceIntegration::SPLIT_META ) );
+		$ledger = $order->get_meta( DokanIntegration::LEDGER_META );
+
+		$this->dokan->reopen_vendor_payouts( $order );
+
+		$this->assertSame( $ledger, $order->get_meta( DokanIntegration::LEDGER_META ) );
+		$this->assertSame( '', $stale->get_meta( DokanIntegration::LEDGER_META ) );
 	}
 
 	public function test_a_charge_cancelled_before_it_was_booked_does_not_hide_the_payout_of_the_next_one(): void {

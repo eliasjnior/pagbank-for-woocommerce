@@ -65,6 +65,7 @@ class MarketplaceIntegrationTest extends TestCase {
 			9 => array( MarketplaceIntegration::ACCOUNT_ID_META => self::VENDOR_B ),
 		);
 		$GLOBALS['pagbank_test_orders']         = array();
+		$GLOBALS['pagbank_test_stale_orders']   = array();
 		$GLOBALS['pagbank_test_renewal_orders'] = array();
 		$GLOBALS['pagbank_test_users']          = array( 7 => 'Loja A' );
 
@@ -343,6 +344,21 @@ class MarketplaceIntegrationTest extends TestCase {
 		$this->assertCount( 1, $order->notes );
 		$this->assertStringContainsString( 'Loja A #7 (' . self::VENDOR_A . '): R$', $order->notes[0] );
 		$this->assertStringContainsString( '40,00', $order->notes[0] );
+	}
+
+	/**
+	 * The request that waited for the lock had read the order before the other one booked the payouts.
+	 */
+	public function test_payouts_booked_by_another_request_are_not_recorded_again(): void {
+		$order = $this->order_with_products( array( 100 ), 1, 'pagbank_credit_card', true );
+		$order->update_meta_data( MarketplaceIntegration::SPLIT_META, array( 7 => array( 'account' => self::VENDOR_A, 'amount' => 100 ) ) );
+
+		$GLOBALS['pagbank_test_stale_orders'][1] = clone $order;
+		$order->update_meta_data( MarketplaceIntegration::PAYOUTS_RECORDED_META, time() );
+
+		$this->marketplace->maybe_record_vendor_payouts( 1 );
+
+		$this->assertSame( array(), $this->marketplace->recorded );
 	}
 
 	public function test_a_retried_ledger_write_does_not_repeat_the_note(): void {

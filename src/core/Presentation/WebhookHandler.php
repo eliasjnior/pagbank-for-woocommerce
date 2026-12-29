@@ -670,6 +670,17 @@ class WebhookHandler {
 		$order->update_meta_data( '_pagbank_order_id', $pagbank_order_id );
 		$order->update_meta_data( '_pagbank_charge_amount', (int) $charge['amount']['value'] );
 		ChargeRefund::set_charge( $order, $charge_id );
+		$order->save_meta_data();
+
+		/**
+		 * Fires before the payment of a charge that only the webhook told about.
+		 *
+		 * It is not pagbank_order_created: the request is lost, and the charge of an earlier attempt was already announced.
+		 *
+		 * @param \WC_Order $order  WC order.
+		 * @param array     $charge Verified charge.
+		 */
+		do_action( 'pagbank_order_charge_replaced', $order, $charge );
 
 		return self::apply_charge_status( $order, $charge, $charge_id );
 	}
