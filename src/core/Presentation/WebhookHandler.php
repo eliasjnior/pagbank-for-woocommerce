@@ -421,6 +421,7 @@ class WebhookHandler {
 		);
 		$order->delete_meta_data( '_pagbank_charge_id' );
 		$order->delete_meta_data( '_pagbank_charge_amount' );
+		PaymentDetails::forget( $order );
 		ChargeRefund::forget_refunds( $order );
 		$order->delete_meta_data( '_pagbank_order_id' );
 		$order->update_meta_data( self::PAGE_DIFFERENCE_META, $requested_cents - Helpers::format_money_cents( (float) $order->get_total() ) );
@@ -528,6 +529,8 @@ class WebhookHandler {
 			return 'previous-charge-ignored';
 		}
 
+		PaymentDetails::record( $order, array( 'id' => $canonical_charge_id ) + $charge );
+
 		$order->add_order_note(
 			sprintf(
 				/* translators: 1: charge status from API, 2: charge ID. */
@@ -558,6 +561,10 @@ class WebhookHandler {
 				if ( $order->is_paid() ) {
 					// Marked as paid by hand before this webhook.
 					InstallmentInterest::restore_paid( $order, $canonical_charge_id );
+
+					if ( $is_payment ) {
+						SellerFeeQuote::schedule( $order, $canonical_charge_id );
+					}
 
 					return 'already-paid';
 				}

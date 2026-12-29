@@ -43,6 +43,7 @@ On the Blocks checkout, a coupon applied as the last thing before paying. WooCom
 | Test | What it checks |
 | --- | --- |
 | checkout charges the plan PagBank calculated | Six installments with interest, on both checkouts |
+| order screen shows the interest, the fee and the net | Six installments with interest: the PagBank panel of the order, after the background quote of the fee |
 | checkout charges nothing when PagBank cannot calculate | The error of the installment calculation reaches the customer and no order is created, on both checkouts |
 | blocks checkout waits for the plans of the new total | A payment while the interest is being recalculated after a coupon is stopped, and the plan shown afterwards is the one charged |
 | blocks checkout keeps the chosen plan when the recalculation fails | After a coupon: the payment is stopped and asks for the plans again, and the chosen number of installments is charged once they arrive |

@@ -20,6 +20,7 @@ use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
+use PagBank_WooCommerce\Presentation\PaymentDetails;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
 use WC_Order;
 use WC_Payment_Gateway;
@@ -209,6 +210,8 @@ class PixPaymentGateway extends WC_Payment_Gateway {
 					'redirect' => $this->get_return_url( $order ),
 				);
 			}
+
+			PaymentDetails::record( $order, $charge );
 
 			$charge_status       = isset( $charge['status'] ) ? (string) $charge['status'] : '';
 			$unavailable_message = __( 'Unable to generate the Pix. Please try again.', 'pagbank-for-woocommerce' );

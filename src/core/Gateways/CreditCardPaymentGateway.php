@@ -25,6 +25,7 @@ use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\OrderPayFields;
+use PagBank_WooCommerce\Presentation\PaymentDetails;
 use PagBank_WooCommerce\Presentation\PaymentToken;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 use WC_Customer;
@@ -1584,6 +1585,8 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				);
 			}
 
+			PaymentDetails::record( $order, $charge );
+
 			if (
 				$requires_threeds_authentication
 				&& null !== $threeds_status
@@ -2124,6 +2127,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			$charge = $response['charges'][0];
 
 			OrderErrorAlerts::resolve( $this->environment, $this->id, $charge );
+			PaymentDetails::record( $renewal_order, $charge );
 
 			if ( $charge['status'] === 'DECLINED' ) {
 				OrderErrorAlerts::handle_declined_charge( $this->environment, $renewal_order, $charge );

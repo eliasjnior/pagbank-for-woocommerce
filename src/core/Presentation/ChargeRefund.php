@@ -475,7 +475,7 @@ class ChargeRefund {
 	 * @param WC_Order $order     Order the charge belongs to.
 	 * @param string   $charge_id Charge ID.
 	 */
-	private static function find_charge( Api $api, WC_Order $order, string $charge_id ): ?array {
+	public static function find_charge( Api $api, WC_Order $order, string $charge_id ): ?array {
 		$charge = $api->get_charge( $charge_id );
 
 		if ( is_array( $charge ) && isset( $charge['status'] ) ) {

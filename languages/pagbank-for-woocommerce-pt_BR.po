@@ -33,6 +33,7 @@ msgstr "Aceite pagamentos via cartão de crédito, boleto e Pix no checkout do W
 #: src/core/Marketplace/VendorConnect.php
 #: src/core/Marketplace/WcfmIntegration.php
 #: src/core/Presentation/ApiHelpers.php
+#: src/core/Presentation/OrderPaymentPanel.php
 msgid "PagBank"
 msgstr "PagBank"
 
@@ -163,6 +164,7 @@ msgstr "Isso irá controlar o título que o cliente verá durante o checkout."
 
 #: src/core/Gateways/ApplePayPaymentGateway.php
 #: src/core/Presentation/Blocks/ApplePayBlocksSupport.php
+#: src/core/Presentation/OrderPaymentPanel.php
 #: dist/admin/gateway-settings.js
 #: dist/admin/general-settings.js
 msgid "Apple Pay"
@@ -318,6 +320,7 @@ msgstr "Habilitar boleto"
 
 #: src/core/Gateways/BoletoPaymentGateway.php
 #: src/core/Presentation/Blocks/BoletoBlocksSupport.php
+#: src/core/Presentation/OrderPaymentPanel.php
 #: dist/admin/gateway-settings.js
 #: dist/admin/general-settings.js
 msgid "Boleto"
@@ -343,6 +346,7 @@ msgstr "Aguardando pagamento do boleto."
 
 #: src/core/Gateways/CheckoutPaymentGateway.php
 #: src/core/Presentation/Blocks/CheckoutBlocksSupport.php
+#: src/core/Presentation/OrderPaymentPanel.php
 #: src/core/Presentation/PaymentGateways.php
 #: dist/admin/gateway-settings.js
 #: dist/admin/general-settings.js
@@ -395,6 +399,7 @@ msgstr "Habilitar cartão de crédito"
 #: src/core/Gateways/CreditCardPaymentGateway.php
 #: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
 #: src/core/Presentation/Hooks.php
+#: src/core/Presentation/OrderPaymentPanel.php
 #: dist/admin/gateway-settings.js
 #: dist/admin/general-settings.js
 #: dist/public/blocks/checkout-credit-card.js
@@ -918,6 +923,7 @@ msgstr "Habilitar cartão de débito"
 
 #: src/core/Gateways/DebitCardPaymentGateway.php
 #: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: src/core/Presentation/OrderPaymentPanel.php
 #: dist/admin/gateway-settings.js
 #: dist/admin/general-settings.js
 #: dist/public/blocks/checkout-debit-card.js
@@ -947,6 +953,7 @@ msgstr "Habilitar Google Pay"
 
 #: src/core/Gateways/GooglePayPaymentGateway.php
 #: src/core/Presentation/Blocks/GooglePayBlocksSupport.php
+#: src/core/Presentation/OrderPaymentPanel.php
 #: dist/admin/gateway-settings.js
 #: dist/admin/general-settings.js
 msgid "Google Pay"
@@ -989,6 +996,7 @@ msgstr "A loja precisa usar HTTPS (SSL) para aceitar pagamentos via Google Pay."
 
 #: src/core/Gateways/PayWithPagBankGateway.php
 #: src/core/Presentation/Blocks/PayWithPagBankBlocksSupport.php
+#: src/core/Presentation/OrderPaymentPanel.php
 #: src/core/Presentation/PaymentGateways.php
 #: dist/admin/gateway-settings.js
 #: dist/admin/general-settings.js
@@ -1026,6 +1034,7 @@ msgstr "Habilitar Pix"
 
 #: src/core/Gateways/PixPaymentGateway.php
 #: src/core/Presentation/Blocks/PixBlocksSupport.php
+#: src/core/Presentation/OrderPaymentPanel.php
 #: dist/admin/gateway-settings.js
 #: dist/admin/general-settings.js
 msgid "Pix"
@@ -2543,6 +2552,214 @@ msgstr "Complete seus dados para pagar"
 msgid "To pay with this method, fill in correctly: %s."
 msgstr "Para pagar com este método, preencha corretamente: %s."
 
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Card check"
+msgstr "Verificação do cartão"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "This order was free: the charge only validated the card, and it is refunded."
+msgstr "Este pedido foi gratuito: a cobrança só validou o cartão e é reembolsada."
+
+#: src/core/Presentation/OrderPaymentPanel.php
+#: src/templates/checkout/legacy/checkout-installments-fields-no-interest.php
+#: src/templates/checkout/legacy/checkout-installments-fields-transfer-of-interest.php
+#: dist/public/blocks/checkout-credit-card.js
+msgid "Installments"
+msgstr "Parcelas"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Amounts"
+msgstr "Valores"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Refused without 3DS"
+msgstr "Recusado sem 3DS"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Refunded"
+msgstr "Reembolsado"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Partially refunded"
+msgstr "Parcialmente reembolsado"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Paid"
+msgstr "Pago"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Authorized, not captured"
+msgstr "Autorizado, não capturado"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Under review"
+msgstr "Em análise"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Awaiting payment"
+msgstr "Aguardando pagamento"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Declined"
+msgstr "Recusado"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Cancelled"
+msgstr "Cancelado"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Total charged"
+msgstr "Total cobrado"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Amount"
+msgstr "Valor"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Order value"
+msgstr "Valor do pedido"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Customer interest"
+msgstr "Juros do cliente"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Share of the vendors"
+msgstr "Parte dos vendedores"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Estimated PagBank fee"
+msgstr "Taxa PagBank estimada"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Estimated net"
+msgstr "Líquido estimado"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "The store requires 3DS. The order notes tell whether PagBank already cancelled the charge."
+msgstr "A loja exige 3DS. As notas do pedido informam se o PagBank já cancelou a cobrança."
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Order value minus the estimated fee. The interest goes to PagBank."
+msgstr "Valor do pedido menos a taxa estimada. Os juros ficam com o PagBank."
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Total charged minus the estimated fee, which includes the cost of the installments."
+msgstr "Total cobrado menos a taxa estimada, que inclui o custo do parcelamento."
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Total charged minus the estimated fee."
+msgstr "Total cobrado menos a taxa estimada."
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "The net amount is not estimated for payments that were split or refunded."
+msgstr "O valor líquido não é estimado em pagamentos divididos ou reembolsados."
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Method"
+msgstr "Método"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Card"
+msgstr "Cartão"
+
+#. translators: 1: card brand, 2: last 4 digits.
+#: src/core/Presentation/OrderPaymentPanel.php
+#: src/core/Presentation/SavedCards.php
+#, php-format
+msgid "%1$s ending in %2$s"
+msgstr "%1$s final %2$s"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Paid on"
+msgstr "Pago em"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "3DS"
+msgstr "3DS"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Due date"
+msgstr "Vencimento"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Expires on"
+msgstr "Expira em"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Authenticated"
+msgstr "Autenticado"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Not supported by the card"
+msgstr "Não suportado pelo cartão"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Not confirmed"
+msgstr "Não confirmado"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Not authenticated"
+msgstr "Não autenticado"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Installment plan"
+msgstr "Parcelamento"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+#, php-format
+msgid "%1$dx of %2$s"
+msgstr "%1$dx de %2$s"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Interest"
+msgstr "Juros"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Passed on to the customer"
+msgstr "Repassados ao cliente"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Interest-free installments"
+msgstr "Parcelas sem juros"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+#, php-format
+msgid "%1$d of %2$d"
+msgstr "%1$d de %2$d"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "None"
+msgstr "Nenhuma"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Not charged to the customer"
+msgstr "Não cobrados do cliente"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Charge"
+msgstr "Cobrança"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "PagBank order"
+msgstr "Pedido no PagBank"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "PagBank checkout"
+msgstr "Checkout no PagBank"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "NSU"
+msgstr "NSU"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Authorization code"
+msgstr "Código de autorização"
+
+#: src/core/Presentation/OrderPaymentPanel.php
+msgid "Pix end-to-end ID"
+msgstr "ID end-to-end do Pix"
+
 #: src/core/Presentation/OrderStatusApi.php
 #: src/core/Presentation/WebhookHandler.php
 msgid "Order not found."
@@ -2592,12 +2809,6 @@ msgstr "Quando você digita um CEP, nosso servidor consulta o ViaCEP e, se neces
 #: src/core/Presentation/PostcodeLookup.php
 msgid "They receive only the postal code, without anything that identifies you."
 msgstr "Eles recebem apenas o CEP, sem nada que identifique você."
-
-#. translators: 1: card brand, 2: last 4 digits.
-#: src/core/Presentation/SavedCards.php
-#, php-format
-msgid "%1$s ending in %2$s"
-msgstr "%1$s final %2$s"
 
 #: src/core/Presentation/SavedCards.php
 msgid "Default"
@@ -2682,11 +2893,17 @@ msgstr "Cobrança divergente."
 msgid "Failed to verify the charge with the PagBank API. Please try again later."
 msgstr "Falha ao verificar a cobrança na API do PagBank. Tente novamente mais tarde."
 
-#: src/templates/checkout/legacy/checkout-installments-fields-no-interest.php
-#: src/templates/checkout/legacy/checkout-installments-fields-transfer-of-interest.php
-#: dist/public/blocks/checkout-credit-card.js
-msgid "Installments"
-msgstr "Parcelas"
+#: src/templates/admin/order-payment-panel.php
+msgid "Sandbox"
+msgstr "Sandbox"
+
+#: src/templates/admin/order-payment-panel.php
+msgid "Identifiers for support"
+msgstr "Identificadores para o suporte"
+
+#: src/templates/admin/order-payment-panel.php
+msgid "View payment on PagBank"
+msgstr "Ver pagamento no PagBank"
 
 #: src/templates/emails/email-boleto-instructions.php
 #: src/templates/emails/plain/email-boleto-instructions.php

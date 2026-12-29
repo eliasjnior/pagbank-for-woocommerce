@@ -74,6 +74,7 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		public $status         = 'pending';
 		public $total          = 0.0;
 		public $total_refunded = 0.0;
+		public $refunds        = array();
 		public $notes          = array();
 		public $calls          = array();
 		public $items          = array();
@@ -173,6 +174,10 @@ if ( ! class_exists( 'WC_Order' ) ) {
 
 		public function get_edit_order_url() {
 			return 'https://shop.test/wp-admin/order/' . $this->id;
+		}
+
+		public function get_refunds() {
+			return $this->refunds;
 		}
 
 		public function get_total_refunded() {
@@ -353,6 +358,30 @@ if ( ! function_exists( 'as_schedule_single_action' ) ) {
 		);
 
 		return count( $GLOBALS['pagbank_test_scheduled'] );
+	}
+}
+
+if ( ! function_exists( 'as_has_scheduled_action' ) ) {
+	function as_has_scheduled_action( $hook, $args = null, $group = '' ) {
+		foreach ( $GLOBALS['pagbank_test_scheduled'] ?? array() as $action ) {
+			if ( $action['hook'] === $hook && $action['args'] === $args ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+}
+
+if ( ! function_exists( 'wc_get_credit_card_type_label' ) ) {
+	function wc_get_credit_card_type_label( $type ) {
+		return ucfirst( $type );
+	}
+}
+
+if ( ! function_exists( 'add_meta_box' ) ) {
+	function add_meta_box( $id, $title, $callback, $screen = null, $context = 'advanced', $priority = 'default' ) {
+		$GLOBALS['pagbank_test_meta_boxes'][] = compact( 'id', 'screen', 'context', 'priority' );
 	}
 }
 
