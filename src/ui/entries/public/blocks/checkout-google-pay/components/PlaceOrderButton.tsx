@@ -7,6 +7,7 @@
 import type { PlaceOrderButtonProps } from "@woocommerce/types";
 import { useEffect, useRef, useState } from "react";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
+import { getCartTotal } from "../../shared/cart-total";
 import { cardPaymentMethod, getPaymentsClient, requestToken } from "../google-pay";
 import { settings } from "../settings";
 
@@ -41,7 +42,7 @@ export const PlaceOrderButton = ({
 
 			const { cartTotal, currency } = billing;
 			tokenRef.current = await requestToken(
-				(cartTotal.value / 10 ** currency.minorUnit).toFixed(2),
+				(getCartTotal(cartTotal.value) / 10 ** currency.minorUnit).toFixed(2),
 			);
 			onSubmit();
 		} catch (error) {

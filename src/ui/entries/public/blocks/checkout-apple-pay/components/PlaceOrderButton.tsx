@@ -7,6 +7,7 @@
 import type { PlaceOrderButtonProps } from "@woocommerce/types";
 import { createElement, useEffect, useRef, useState } from "react";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
+import { getCartTotal } from "../../shared/cart-total";
 import { createSession, requestMerchantSession } from "../apple-pay";
 import { settings } from "../settings";
 
@@ -46,7 +47,9 @@ export const PlaceOrderButton = ({
 
 		try {
 			const { cartTotal, currency } = billing;
-			session = createSession((cartTotal.value / 10 ** currency.minorUnit).toFixed(2));
+			session = createSession(
+				(getCartTotal(cartTotal.value) / 10 ** currency.minorUnit).toFixed(2),
+			);
 		} catch (error) {
 			console.error("Apple Pay session error:", error);
 			submit(null);
