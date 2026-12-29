@@ -515,18 +515,18 @@ test.describe("installments without interest", () => {
 
 			// R$ 45 in installments of at least R$ 5.
 			await expect(installments.locator("option")).toHaveCount(9);
-			await expect(installments).toHaveValue("1");
+			await expect(installments).toHaveValue("9");
 			await checkout.fillCard("pagbank_credit_card", CARDS.frictionless);
 			await checkout.submit();
 
 			const [charge] = (await mockOrder(await waitForOrder(page))).charges ?? [];
 			const log = await mock<Array<{ path: string; request: unknown }>>("GET", "log");
 
-			expect(charge.payment_method.installments).toBe(1);
+			expect(charge.payment_method.installments).toBe(9);
 			expect(charge.amount.value).toBe(4500);
 			expect(
 				log.find(({ path }) => path.endsWith("/3ds/authentications"))?.request,
-			).toMatchObject({ amount: { value: 4500 }, paymentMethod: { installments: 1 } });
+			).toMatchObject({ amount: { value: 4500 }, paymentMethod: { installments: 9 } });
 		});
 
 		test(`${kind} checkout refuses a plan it does not show`, async ({ page }) => {
