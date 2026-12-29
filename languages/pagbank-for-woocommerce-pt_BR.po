@@ -406,7 +406,6 @@ msgid "Fill in your credit card details in the form below:"
 msgstr "Preencha os dados do seu cartão de crédito no formulário abaixo:"
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
-#: src/core/Presentation/WebhookHandler.php
 #: dist/admin/gateway-settings.js
 msgid "Installment payments"
 msgstr "Parcelamento"
@@ -2255,6 +2254,15 @@ msgstr "Configurações"
 #: dist/admin/general-settings.js
 msgid "General settings"
 msgstr "Configurações gerais"
+
+#: src/core/Presentation/InstallmentInterest.php
+#, php-format
+msgid "Installment interest (%dx)"
+msgstr "Juros do parcelamento (%dx)"
+
+#: src/core/Presentation/InstallmentInterest.php
+msgid "Installment interest"
+msgstr "Juros do parcelamento"
 
 #: src/core/Presentation/LegacyCheckoutFields.php
 #: dist/admin/general-settings.js

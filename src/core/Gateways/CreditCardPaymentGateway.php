@@ -1841,7 +1841,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			InstallmentInterest::add(
 				$order,
 				$charge['id'],
-				__( 'Installment payments', 'pagbank-for-woocommerce' ),
+				InstallmentInterest::get_fee_name( $charge ),
 				$charge['amount']['fees']['buyer']['interest']['total'] / 100
 			);
 		}
