@@ -181,7 +181,8 @@ export const SavedTokenContent = ({
 							value={installments}
 							onChange={setInstallments}
 							plans={installmentPlans}
-							isLoading={isLoading || isAuthenticating}
+							isLoading={isLoading}
+							disabled={isAuthenticating}
 						/>
 					)}
 

@@ -315,8 +315,11 @@ export const Content = ({
 						value={installments}
 						onChange={setInstallments}
 						plans={installmentPlans}
-						isLoading={isLoading || isAuthenticating}
-						disabled={settings.transfer_of_interest_enabled && cardBin.length < 6}
+						isLoading={isLoading}
+						disabled={
+							isAuthenticating ||
+							(settings.transfer_of_interest_enabled && cardBin.length < 6)
+						}
 					/>
 				)}
 

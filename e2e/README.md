@@ -49,7 +49,7 @@ On the Blocks checkout, a coupon applied as the last thing before paying. WooCom
 | blocks checkout lets a saved card pay at once when the recalculation fails | The payment is stopped until the customer picks a single installment |
 | classic checkout / order-pay page with a saved / new card charges 1x / 6x only once chosen | When the calculation fails, the form is refused before 3D Secure, asks for the plans again and keeps a single installment available |
 | classic checkout / order-pay page shows the plans of the last card typed | Answers about an older card number are ignored, whichever arrives first, and the page stays blocked until the last one |
-| checkout charges the plan it shows after a coupon | On both checkouts, without interest: a coupon removes the plan the customer chose, and the one shown is what 3DS authenticates and PagBank charges |
+| checkout charges the plan it shows after a coupon | On both checkouts, without interest: a coupon removes the plan the customer chose, and the closest one, which is shown, is what 3DS authenticates and PagBank charges |
 | checkout refuses a plan it does not show | On both checkouts, without interest: a tampered request with installments below R$ 5 creates no order at PagBank |
 | checkout ignores installments the store does not offer | A tampered request asking for 12 installments with them turned off, on both checkouts: the charge has one |
 | a declined review takes its interest off the order | The payment page shows the total without interest, and paying again adds a single fee |
@@ -60,6 +60,14 @@ On the Blocks checkout, a coupon applied as the last thing before paying. WooCom
 | completes with a payment whose answer was lost | A declined review, then a Pix whose creation times out: its webhook completes the order |
 | pays again with a saved card | A card saved in one order pays the next one |
 | checkout sends the CNPJ and the name of the company | On both checkouts: the customer and the boleto holder of the order, and the 3DS authentication of a debit card. The addresses show the city and the state on one line, and the order screen shows the company |
+
+### Chosen installments (`installments.spec.ts`)
+
+| Test | What it checks |
+| --- | --- |
+| selects the chosen installments, or the closest ones | The rule both checkouts share, without a browser |
+| another shipping method: checkout keeps the installments with / without interest | On both checkouts: the same number with the plan of the new total, the closest one when the total allows fewer, and the chosen one again once the total goes back up. The plan stays on the screen during 3DS, which authenticates it, and is what PagBank charges |
+| another card: blocks checkout / classic checkout / order-pay page keeps the installments | With interest, from a saved card to a new one, to a new one of another number, and back to the saved one, whose plan stays on the screen during 3DS |
 
 ### Unusual orders (`unusual-orders.spec.ts`)
 

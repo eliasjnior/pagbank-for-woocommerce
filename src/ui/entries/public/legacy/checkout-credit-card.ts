@@ -3,6 +3,7 @@ import cardValidator from "card-validator";
 import escapeHtml from "escape-html";
 import jQuery from "jquery";
 import parsePhoneNumber from "libphonenumber-js/mobile";
+import { getClosestInstallments } from "@/shared/installments";
 import { readPhoneWithCountry } from "@/shared/linknacional-phone";
 import {
 	sanitizePagBankName,
@@ -496,9 +497,17 @@ const authenticatePayment = async (
 	}
 };
 
-// Both outlive bootstrapCheckout(), which runs again each time WooCommerce prints the form.
+// They outlive bootstrapCheckout(), which runs again each time WooCommerce prints the form.
 let installmentsRequest: AbortController | null = null;
 let loadInstallments: (() => void) | null = null;
+// Not what is selected, which may be the closest plan of a lower total.
+let chosenInstallments: number | null = null;
+
+const selectChosenInstallments = (select: HTMLSelectElement): void => {
+	const offered = Array.from(select.options, ({ value }) => Number(value));
+
+	select.value = String(getClosestInstallments(offered, chosenInstallments ?? 1));
+};
 
 /** Refuses a payment without a chosen plan, and asks for the plans again when they could not be loaded. */
 const requireInstallments = (gateway: GatewayConfig): void => {
@@ -696,9 +705,7 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 
 const bootstrapCheckout = (gateway: GatewayConfig): void => {
 	try {
-		const shouldContinue =
-			gateway.settings.installments_enabled && gateway.settings.transfer_of_interest_enabled;
-		if (!shouldContinue) {
+		if (!gateway.settings.installments_enabled) {
 			return;
 		}
 
@@ -715,6 +722,16 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 
 		// Not printed for subscriptions, nor when only the card is checked.
 		if (installmentsSelect === null) {
+			return;
+		}
+
+		// The server prints the plans without interest.
+		if (!gateway.settings.transfer_of_interest_enabled) {
+			// The browser may have restored a choice by itself, on the order-pay page.
+			if (chosenInstallments !== null) {
+				selectChosenInstallments(installmentsSelect);
+			}
+
 			return;
 		}
 
@@ -760,11 +777,7 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 			installmentsSelect.innerHTML = "";
 
 			plans.forEach((plan) => {
-				const option = new Option(
-					plan.title,
-					plan.installments.toString(),
-					plan.installments === 1,
-				);
+				const option = new Option(plan.title, plan.installments.toString());
 				// Backend returns plan.amount in cents (charge_fees response). Carry it
 				// per-option so 3DS authentication uses the WITH-interest amount that
 				// will actually be charged.
@@ -772,6 +785,7 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 				installmentsSelect.appendChild(option);
 			});
 
+			selectChosenInstallments(installmentsSelect);
 			installmentsSelect.removeAttribute("disabled");
 		};
 
@@ -1062,6 +1076,16 @@ const init = (): void => {
 			return false;
 		});
 
+		jQuery(document.body).on(
+			"change",
+			`#${gateway.card_field_prefix}-installments`,
+			({ currentTarget }) => {
+				// Empty while the plans cannot be calculated.
+				if (currentTarget.value !== "") {
+					chosenInstallments = Number(currentTarget.value);
+				}
+			},
+		);
 		jQuery(document.body).on("updated_checkout", () => bootstrapCheckout(gateway));
 		jQuery(document.body).on("checkout_error updated_checkout", () => {
 			resetEncryptedCardFields(gateway);
