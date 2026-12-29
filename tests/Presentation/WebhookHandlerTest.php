@@ -839,4 +839,83 @@ class WebhookHandlerTest extends TestCase {
 		$this->assertSame( 'completed', WebhookHandler::apply_other_charge( $order, $charge, 'ORDE_1' ) );
 		$this->assertSame( $total, $order->total );
 	}
+
+	/**
+	 * The two requests of a retry, each with its own copy of an order of R$ 1,000 and of what it has read of it.
+	 *
+	 * @return \WC_Order[]
+	 */
+	private static function two_copies_of_an_order(): array {
+		$GLOBALS['pagbank_test_last_item_id']  = 10;
+		$GLOBALS['pagbank_test_cache_deletes'] = array();
+
+		$database = new \ArrayObject( array( 'fee' => array() ) );
+
+		return array_map(
+			static function () use ( $database ) {
+				$order           = self::order_with_another_charge( 'pending' );
+				$order->total    = 1000.0;
+				$order->items    = array( 'line_item' => array( 1 => new \PagBank_Test_Order_Item( 10, array(), 1000.0 ) ) );
+				$order->database = $database;
+
+				return $order;
+			},
+			array( 0, 1 )
+		);
+	}
+
+	/**
+	 * @testWith [true]
+	 *           [false]
+	 *
+	 * @param bool $is_webhook_first Whether the webhook gets to the order before the checkout.
+	 */
+	public function test_the_checkout_and_the_webhook_add_the_interest_of_a_charge_once( bool $is_webhook_first ): void {
+		list( $checkout, $webhook ) = self::two_copies_of_an_order();
+
+		$charge                    = self::charge( 'PAID' );
+		$charge['amount']['value'] = 100700;
+		$charge['amount']['fees']  = array( 'buyer' => array( 'interest' => array( 'total' => 700 ) ) );
+
+		$requests = array(
+			fn() => $this->assertSame( 'completed', WebhookHandler::apply_other_charge( $webhook, $charge, 'ORDE_1' ) ),
+			fn() => InstallmentInterest::add( $checkout, 'CHAR_1', 'Interest', 7.0 ),
+		);
+
+		foreach ( $is_webhook_first ? $requests : array_reverse( $requests ) as $request ) {
+			$request();
+		}
+
+		$this->assertCount( 1, $webhook->database['fee'] );
+
+		foreach ( array( $checkout, $webhook ) as $order ) {
+			$this->assertSame( 7.0, InstallmentInterest::get_total( $order ) );
+			$this->assertSame( 1007.0, $order->total );
+		}
+	}
+
+	public function test_interest_removed_by_another_request_does_not_come_back(): void {
+		list( $checkout, $webhook ) = self::two_copies_of_an_order();
+
+		InstallmentInterest::add( $checkout, 'CHAR_0', 'Interest', 5.0 );
+		InstallmentInterest::add( $webhook, 'CHAR_0', 'Interest', 5.0 );
+		InstallmentInterest::replace( $webhook, 'CHAR_1', 'Interest', 700 );
+		InstallmentInterest::add( $checkout, 'CHAR_1', 'Interest', 7.0 );
+
+		$this->assertSame( 1007.0, $checkout->total );
+		$this->assertCount( 1, $checkout->database['fee'] );
+	}
+
+	public function test_the_card_check_of_a_free_order_is_not_a_payment_of_another_amount(): void {
+		$GLOBALS['pagbank_test_mails'] = array();
+
+		$order                     = self::order_with_another_charge( 'pending' );
+		$order->total              = 0.0;
+		$charge                    = self::charge( 'PAID' );
+		$charge['amount']['value'] = 100;
+
+		$this->assertSame( 'other-charge-ignored', WebhookHandler::apply_other_charge( $order, $charge, 'ORDE_1' ) );
+		$this->assertSame( array(), $order->notes );
+		$this->assertSame( array(), $GLOBALS['pagbank_test_mails'] );
+	}
 }

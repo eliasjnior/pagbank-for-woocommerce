@@ -69,6 +69,11 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		public $date_paid      = null;
 		public $transaction_id = '';
 
+		/** Items in the database, an ArrayObject shared by the copies of the order in different requests. */
+		public $database = null;
+
+		private $deleted_items = array();
+
 		public function __construct( $id = 1, $payment_method = '', $paid = false, $meta = array() ) {
 			$this->id             = $id;
 			$this->payment_method = $payment_method;
@@ -171,10 +176,45 @@ if ( ! class_exists( 'WC_Order' ) ) {
 			foreach ( array_keys( $this->items ) as $type ) {
 				unset( $this->items[ $type ][ $item_id ] );
 			}
+
+			$this->deleted_items[] = $item_id;
 		}
 
 		public function add_item( $item ) {
-			$this->items['fee'][ 'new:fee_lines' . count( $this->items['fee'] ?? array() ) ] = $item;
+			$item_id = $item->get_id() ? $item->get_id() : 'new:fee_lines' . count( $this->items['fee'] ?? array() );
+
+			$this->items['fee'][ $item_id ] = $item;
+		}
+
+		public function get_data_store() {
+			return $this;
+		}
+
+		/** Like WooCommerce, returns what this request had read until the cache is cleared. */
+		public function read_items( $order, $type ) {
+			$is_cached = ! in_array( array( 'order-items-' . $this->id, 'orders' ), $GLOBALS['pagbank_test_cache_deletes'] ?? array(), true );
+
+			$GLOBALS['pagbank_test_cache_deletes'] = array();
+
+			return $is_cached || null === $this->database ? $this->get_items( $type ) : $this->database[ $type ];
+		}
+
+		/** Writes only what this copy of the order changed. */
+		private function save_items() {
+			$fees = array_diff_key( $this->database['fee'], array_flip( $this->deleted_items ) );
+
+			foreach ( $this->items['fee'] ?? array() as $key => $item ) {
+				if ( ! $item->get_id() ) {
+					$item->id = ++$GLOBALS['pagbank_test_last_item_id'];
+
+					unset( $this->items['fee'][ $key ] );
+					$this->items['fee'][ $item->id ] = $item;
+					$fees[ $item->id ]               = $item;
+				}
+			}
+
+			$this->database['fee'] = $fees;
+			$this->deleted_items   = array();
 		}
 
 		public function calculate_totals( $and_taxes = true ) {
@@ -185,6 +225,10 @@ if ( ! class_exists( 'WC_Order' ) ) {
 				foreach ( $items as $item ) {
 					$this->total += (float) $item->get_total();
 				}
+			}
+
+			if ( null !== $this->database ) {
+				$this->save_items();
 			}
 
 			return $this->total;
@@ -303,6 +347,14 @@ if ( ! function_exists( 'wp_strip_all_tags' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_cache_delete' ) ) {
+	function wp_cache_delete( $key, $group = '' ) {
+		$GLOBALS['pagbank_test_cache_deletes'][] = array( $key, $group );
+
+		return true;
+	}
+}
+
 if ( ! function_exists( 'wp_mail' ) ) {
 	function wp_mail( $to, $subject, $message ) {
 		$GLOBALS['pagbank_test_mails'][] = compact( 'to', 'subject', 'message' );
@@ -364,6 +416,7 @@ if ( ! class_exists( 'PagBank_Test_Order_Item' ) ) {
 	 */
 	class PagBank_Test_Order_Item {
 
+		public $id = 0;
 		public $product_id;
 		public $meta;
 		public $total;
@@ -373,6 +426,10 @@ if ( ! class_exists( 'PagBank_Test_Order_Item' ) ) {
 			$this->product_id = $product_id;
 			$this->meta       = $meta;
 			$this->total      = $total;
+		}
+
+		public function get_id() {
+			return $this->id;
 		}
 
 		public function get_name() {
