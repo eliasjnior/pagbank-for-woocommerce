@@ -264,4 +264,58 @@ class OrderErrorAlertsTest extends TestCase {
 
 		$this->assertCount( 1, $order->notes );
 	}
+
+	/**
+	 * Each alert has its own subject, and none says that every payment fails.
+	 */
+	public function test_alert_emails(): void {
+		$GLOBALS['pagbank_test_mails']          = array();
+		$GLOBALS['pagbank_test_options']        = array();
+		$GLOBALS['pagbank_test_renewal_orders'] = array( 8 );
+
+		$gateway = new class() extends WC_Payment_Gateway {
+			public $id = 'pagbank_pix';
+
+			public function get_title() {
+				return 'Pague com Pix';
+			}
+		};
+
+		$errors = array(
+			array( 400, array( 'code' => '40010' ) ),
+			array( 400, array( 'error' => 'account_inactive' ) ),
+			array( 401, array( 'code' => 'UNAUTHORIZED' ) ),
+			array( 403, array( 'code' => '40300' ) ),
+			array( 403, null ),
+		);
+
+		foreach ( $errors as list( $status, $message ) ) {
+			$data = $this->body( ...array_filter( array( $message ) ) ) + array( 'http_status' => $status );
+
+			OrderErrorAlerts::handle_order_error( $gateway, 'production', new WC_Order( 7 ), new WP_Error( 'x', 'x', $data ), '' );
+		}
+
+		$decline = array(
+			'id'               => 'CHAR_1',
+			'payment_response' => array( 'code' => '20999' ),
+		);
+
+		OrderErrorAlerts::handle_declined_charge( 'production', new WC_Order( 8, 'pagbank_credit_card' ), $decline );
+
+		$mails = $GLOBALS['pagbank_test_mails'];
+
+		unset( $GLOBALS['pagbank_test_mails'], $GLOBALS['pagbank_test_options'], $GLOBALS['pagbank_test_renewal_orders'] );
+
+		$this->assertCount( 6, array_unique( array_column( $mails, 'subject' ) ) );
+		$this->assertStringNotContainsString( 'payments are failing', implode( array_column( $mails, 'subject' ) ) );
+
+		foreach ( $mails as $index => $mail ) {
+			$is_renewal = 5 === $index;
+
+			$this->assertStringContainsString( $is_renewal ? 'Payment method: PagBank Credit Card' : 'Payment method: PagBank Pix', $mail['message'] );
+			$this->assertSame( $is_renewal, str_contains( $mail['message'], 'the renewal was not paid' ) );
+			$this->assertSame( ! $is_renewal, str_contains( $mail['message'], 'choose another payment method' ) );
+			$this->assertSame( 2 === $index, str_contains( $mail['message'], '>Reconnect to PagBank</a>' ) );
+		}
+	}
 }

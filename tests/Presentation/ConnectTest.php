@@ -6,6 +6,7 @@
  */
 
 use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\ConnectHealth;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -21,6 +22,7 @@ class ConnectTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		$GLOBALS['wpdb']                        = new PagBank_Test_Connect_Wpdb();
+		$GLOBALS['pagbank_test_mails']          = array();
 		$GLOBALS['pagbank_test_http_requests']  = array();
 		$GLOBALS['pagbank_test_http_responses'] = array();
 		$GLOBALS['pagbank_test_cache_deletes']  = array();
@@ -32,6 +34,8 @@ class ConnectTest extends TestCase {
 	protected function tearDown(): void {
 		unset(
 			$GLOBALS['wpdb'],
+			$GLOBALS['pagbank_test_mails'],
+			$GLOBALS['pagbank_test_mail_result'],
 			$GLOBALS['pagbank_test_options'],
 			$GLOBALS['pagbank_test_http_requests'],
 			$GLOBALS['pagbank_test_http_responses'],
@@ -95,6 +99,66 @@ class ConnectTest extends TestCase {
 		$this->assertNull(
 			$this->get_data( gmdate( 'Y-m-d\TH:i:s\Z', time() - 60 ), array( 'refresh_token' => 'refresh' ), $this->recent_failure() )
 		);
+	}
+
+	/**
+	 * The daily attempts leave up to a day between the expiry and the next failure, so any request sends the email, once.
+	 */
+	public function test_an_expiry_while_backing_off_is_emailed_once(): void {
+		$this->read_expired( $this->recent_failure() + array( 'notified' => 'definitive', 'first_failed_at' => time() - 20 * 86400 ) );
+
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+		$this->assertStringContainsString( 'has expired', $GLOBALS['pagbank_test_mails'][0]['subject'] );
+		$this->assertSame( 'expired', $GLOBALS['pagbank_test_options'][ self::HEALTH_KEY ]['notified'] );
+		$this->assertContains( array( self::HEALTH_KEY, 'options' ), $GLOBALS['pagbank_test_cache_deletes'] );
+		$this->assertSame( array(), $GLOBALS['wpdb']->held_locks );
+
+		$this->read_expired( $GLOBALS['pagbank_test_options'][ self::HEALTH_KEY ] );
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+	}
+
+	/**
+	 * A broken mail server must not be asked again by every request; the next daily attempt retries.
+	 */
+	public function test_a_failed_expiry_email_waits_for_the_next_refresh(): void {
+		$GLOBALS['pagbank_test_mail_result'] = false;
+
+		$this->read_expired( $this->recent_failure() );
+		$this->read_expired( $GLOBALS['pagbank_test_options'][ self::HEALTH_KEY ] );
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+
+		unset( $GLOBALS['pagbank_test_mail_result'] );
+
+		ConnectHealth::record_refresh_failure( 'sandbox', new WP_Error( 'pagbank_request_error', 'x', array( 'status' => 400, 'error' => 'invalid_grant' ) ), time() - 60 );
+		$this->assertCount( 2, $GLOBALS['pagbank_test_mails'] );
+		$this->assertSame( 'expired', $GLOBALS['pagbank_test_options'][ self::HEALTH_KEY ]['notified'] );
+	}
+
+	/**
+	 * Nothing is sent while another request has the lock, nor for a transient failure about to be retried.
+	 */
+	public function test_expiry_email_waits_for_the_lock_and_for_transient_retries(): void {
+		$this->read_expired( array( 'status' => 'transient' ) + $this->recent_failure() );
+
+		$GLOBALS['wpdb']->lock_answer = '0';
+		$this->read_expired( $this->recent_failure() );
+
+		$this->assertSame( array(), $GLOBALS['pagbank_test_mails'] );
+	}
+
+	/**
+	 * Read an expired connection of an enabled gateway.
+	 *
+	 * @param array $failure Recorded refresh failure.
+	 */
+	private function read_expired( array $failure ): void {
+		$GLOBALS['pagbank_test_options'] = array(
+			'woocommerce_pagbank_pix_settings' => array( 'enabled' => 'yes', 'environment' => 'sandbox' ),
+			self::DATA_KEY                     => array( 'expiration_date' => gmdate( 'Y-m-d\TH:i:s\Z', time() - 60 ), 'refresh_token' => 'refresh' ),
+			self::HEALTH_KEY                   => $failure,
+		);
+
+		$this->assertNull( $this->connect()->get_data() );
 	}
 
 	/**
