@@ -8,6 +8,7 @@
 namespace PagBank_WooCommerce\Tests\Presentation;
 
 use PagBank_WooCommerce\Presentation\ApiHelpers;
+use PagBank_WooCommerce\Presentation\Blocks\CheckoutBlocksFields;
 use PagBank_WooCommerce\Presentation\SubscriptionAddresses;
 use PHPUnit\Framework\TestCase;
 use WC_Customer;
@@ -163,7 +164,7 @@ class SubscriptionAddressesTest extends TestCase {
 	 * The unified document of older versions is read before the interop meta, so the new one goes before it.
 	 */
 	public function test_document_replaces_the_unified_one(): void {
-		$subscription = $this->subscription( array( '_wc_billing/pagbank/tax-id' => '11.222.333/0001-81' ) );
+		$subscription = $this->subscription( array( CheckoutBlocksFields::blocks_meta_key( 'billing', CheckoutBlocksFields::OLD_DOCUMENT_FIELD ) => '11.222.333/0001-81' ) );
 
 		$this->submit( $subscription );
 
@@ -253,6 +254,80 @@ class SubscriptionAddressesTest extends TestCase {
 		$addresses->stop();
 		$addresses->update_subscription( $subscription );
 		$this->assertSame( self::OLD, $subscription->meta );
+	}
+
+	/**
+	 * Submit the classic checkout that pays a failed renewal.
+	 *
+	 * @param WC_Order $subscription The subscription, already with the core address WooCommerce Subscriptions copied.
+	 * @param array    $data         What changes in the posted data.
+	 */
+	private function pay_renewal( WC_Order $subscription, array $data = array() ): void {
+		$addresses = new SubscriptionAddresses();
+
+		$addresses->start_checkout(
+			self::USER,
+			$data + self::FORM + array(
+				'billing_address_1'     => 'Rua da Assembleia',
+				'shipping_country'      => 'BR',
+				'shipping_address_1'    => 'Avenida Afonso Pena',
+				'shipping_number'       => '88',
+				'shipping_neighborhood' => 'Funcionários',
+			)
+		);
+		$addresses->update_subscription( $subscription );
+		$addresses->stop();
+	}
+
+	/**
+	 * The checkout of a failed renewal changes the address right away, and leaves the document for the payment.
+	 */
+	public function test_checkout_of_a_failed_renewal(): void {
+		$subscription = $this->subscription(
+			self::OLD + array(
+				'_billing_address_1'                 => 'Rua da Assembleia',
+				'_shipping_address_1'                => 'Avenida Afonso Pena',
+				'_wc_billing/pagbank/address-number' => '10',
+			)
+		);
+
+		$this->pay_renewal( $subscription );
+
+		$this->assertSame( '77', $subscription->get_meta( '_billing_number' ) );
+		$this->assertSame( '77', $subscription->get_meta( '_wc_billing/pagbank/address-number' ) );
+		$this->assertSame( 'Centro', $subscription->get_meta( '_billing_neighborhood' ) );
+		$this->assertSame( '88', $subscription->get_meta( '_shipping_number' ) );
+		$this->assertSame( '11.222.333/0001-81', $subscription->get_meta( '_billing_cnpj' ) );
+		$this->assertSame( '(11) 98765-4321', $subscription->get_meta( '_billing_cellphone' ) );
+	}
+
+	/**
+	 * An address WooCommerce Subscriptions did not change, such as the one of who received a gift, keeps its number.
+	 */
+	public function test_checkout_that_keeps_an_address(): void {
+		$subscription = $this->subscription(
+			self::OLD + array(
+				'_billing_address_1'  => 'Rua da Assembleia',
+				'_shipping_address_1' => 'Rua do Presenteado',
+			)
+		);
+
+		$this->pay_renewal( $subscription );
+
+		$this->assertSame( '77', $subscription->get_meta( '_billing_number' ) );
+		$this->assertSame( '20', $subscription->get_meta( '_shipping_number' ) );
+	}
+
+	/**
+	 * A foreign address has no number, whatever the hidden field posted.
+	 */
+	public function test_checkout_with_an_address_abroad(): void {
+		$subscription = $this->subscription( self::OLD + array( '_billing_address_1' => 'Rua da Assembleia' ) );
+
+		$this->pay_renewal( $subscription, array( 'billing_country' => 'PT' ) );
+
+		$this->assertSame( '', $subscription->get_meta( '_billing_number' ) );
+		$this->assertSame( '11.222.333/0001-81', $subscription->get_meta( '_billing_cnpj' ) );
 	}
 
 	/**

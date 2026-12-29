@@ -535,6 +535,40 @@ test.describe("failed renewal paid by the customer", () => {
 		});
 	}
 
+	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
+		test(`${kind} checkout takes the number and the neighborhood with the new street`, async ({
+			page,
+		}) => {
+			test.slow();
+
+			const profiles = saveProfiles();
+			const id = (field: string) =>
+				kind === "blocks" ? `#billing-${field}` : `#billing_${field}`;
+
+			try {
+				const { subscription, renewal, checkout } = await payFailedRenewal(page, kind);
+				const ours = kind === "blocks" ? "pagbank-address-number" : "number";
+
+				await editAddress(page, kind);
+				await page.locator(id("address_1")).fill("Rua da Assembleia");
+				await page.locator(id(ours)).fill("77");
+				await page
+					.locator(id(kind === "blocks" ? "pagbank-neighborhood" : "neighborhood"))
+					.fill("Centro");
+				await payWithNewCard(checkout, CARDS.frictionless);
+				await waitForOrder(page);
+				await expectOrderStatus(renewal, "processing");
+				expect(
+					php(
+						`$s = wcs_get_subscription( ${subscription} ); echo implode( '|', array( $s->get_billing_address_1(), $s->get_meta( '_billing_number' ), $s->get_meta( '_wc_billing/pagbank/address-number' ), $s->get_meta( '_billing_neighborhood' ) ) );`,
+					),
+				).toBe("Rua da Assembleia|77|77|Centro");
+			} finally {
+				restoreProfiles(profiles);
+			}
+		});
+	}
+
 	test("declined keeps the previous card, until another one pays", async ({ page }) => {
 		const { subscription, checkout } = await payFailedRenewal(page);
 		const previous = cardOf(subscription);

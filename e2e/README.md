@@ -178,6 +178,7 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | failed renewal with the document PagBank refused | On both checkouts: the corrected CPF reaches the subscription, in both stores, when the webhook confirms the payment, and the next renewal sends it. The cellphone changed along with it stays on the order |
 | failed renewal under review, then paid or declined | The card changes when the webhook confirms the payment. A declined one is forgotten: the retry charges the card of the subscription |
 | failed renewal declined with 3DS, then retried automatically under review | The 3DS of the customer's attempt does not hold the renewal when the webhook confirms it |
+| failed renewal paid on each checkout takes the number and the neighborhood with the new street | WooCommerce Subscriptions only copies the street to the subscription |
 | failed renewal offers only the methods that can pay the renewals | WooCommerce Subscriptions hides the others, such as Pix |
 | change of card to a new card when the store passes the interest on | No installments, and no error about them |
 | change of card to a new card / to a saved card | R$ 1 charged and refunded, and the next renewal with the new card |
