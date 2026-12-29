@@ -56,6 +56,7 @@ interface GatewayConfig {
 		invalid_cellphone: string;
 		threeds_not_supported: string;
 		installments_error: string;
+		installments_required: string;
 	};
 	settings: {
 		installments_enabled: boolean;
@@ -495,6 +496,28 @@ const authenticatePayment = async (
 	}
 };
 
+// Both outlive bootstrapCheckout(), which runs again each time WooCommerce prints the form.
+let installmentsRequest: AbortController | null = null;
+let loadInstallments: (() => void) | null = null;
+
+/** Refuses a payment without a chosen plan, and asks for the plans again when they could not be loaded. */
+const requireInstallments = (gateway: GatewayConfig): void => {
+	const select = document.getElementById(
+		`${gateway.card_field_prefix}-installments`,
+	) as HTMLSelectElement | null;
+
+	// Not printed when there is nothing to choose.
+	if (select === null || select.value !== "") {
+		return;
+	}
+
+	if (installmentsRequest === null) {
+		loadInstallments?.();
+	}
+
+	throw new Error(gateway.messages.installments_error);
+};
+
 const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> => {
 	const prefix = gateway.card_field_prefix;
 
@@ -504,6 +527,8 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 
 	try {
 		if (selectedPaymentToken !== null && selectedPaymentToken.value !== "new") {
+			requireInstallments(gateway);
+
 			const cardId = gateway.settings.threeds_saved_cards[selectedPaymentToken.value];
 
 			if (cardId) {
@@ -602,6 +627,8 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 			cvc: cardCvcInput.value,
 		});
 
+		requireInstallments(gateway);
+
 		const encryptedCard = PagSeguro.encryptCard({
 			publicKey: gateway.settings.card_public_key,
 			holder: card.holder,
@@ -666,9 +693,6 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 		return false;
 	}
 };
-
-// Outlives bootstrapCheckout(), which runs again each time WooCommerce prints the form.
-let installmentsRequest: AbortController | null = null;
 
 const bootstrapCheckout = (gateway: GatewayConfig): void => {
 	try {
@@ -751,6 +775,15 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 			installmentsSelect.removeAttribute("disabled");
 		};
 
+		// Nothing is selected, so a single installment is only charged when the customer picks it.
+		const setFailedInstallments = (): void => {
+			installmentsSelect.replaceChildren(
+				new Option(gateway.messages.installments_required, "", true, true),
+				new Option("1x", "1"),
+			);
+			installmentsSelect.removeAttribute("disabled");
+		};
+
 		const getInstallments = async (data: GetInstallmentsDto): Promise<void> => {
 			const request = new AbortController();
 
@@ -777,6 +810,11 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 							data.type === "payment_token" ? data.paymentToken : undefined,
 					},
 				});
+
+				if (!result.data?.length) {
+					throw new Error("No installment plans");
+				}
+
 				setInstallments(result.data);
 			} catch (error) {
 				if (request.signal.aborted) {
@@ -785,14 +823,12 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 
 				console.error(error);
 
-				if (cardNumberInput != null) {
-					cardNumberInput.value = "";
-				}
-
+				setFailedInstallments();
 				submitCheckoutError(gateway.messages.installments_error);
 			} finally {
 				// A newer request keeps the form blocked.
 				if (installmentsRequest === request) {
+					installmentsRequest = null;
 					setContainerLoading(false);
 				}
 			}
@@ -831,13 +867,17 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 			});
 		});
 
-		const selectedPaymentToken = document.querySelector(
-			`[name=wc-${gateway.gateway_id}-payment-token]:checked`,
-		) as HTMLInputElement | null;
+		loadInstallments = () => {
+			const selectedPaymentToken = document.querySelector(
+				`[name=wc-${gateway.gateway_id}-payment-token]:checked`,
+			) as HTMLInputElement | null;
 
-		handleChangePaymentToken(
-			selectedPaymentToken === null ? "new" : selectedPaymentToken.value,
-		);
+			handleChangePaymentToken(
+				selectedPaymentToken === null ? "new" : selectedPaymentToken.value,
+			);
+		};
+
+		loadInstallments();
 
 		cardNumberInput.addEventListener("change", () => {
 			handleChangePaymentToken("new");

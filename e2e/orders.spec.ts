@@ -311,6 +311,107 @@ test.describe("installments with interest", () => {
 		});
 	}
 
+	test.describe("classic form when the calculation fails", () => {
+		const CARD = "pagbank_credit_card";
+
+		test.beforeAll(() => {
+			setGatewaySettings(CARD, { threeds_enabled: "yes" });
+		});
+
+		test.afterAll(() => {
+			setGatewaySettings(CARD, { threeds_enabled: "no" });
+		});
+
+		test.afterEach(() => {
+			forgetSavedCards();
+		});
+
+		const authentications = async () =>
+			(
+				await mock<
+					Array<{ path: string; request: { paymentMethod: { installments: number } } }>
+				>("GET", "log")
+			)
+				.filter(({ path }) => path.endsWith("/3ds/authentications"))
+				.map(({ request }) => request.paymentMethod.installments);
+
+		for (const [place, card, choice] of [
+			["classic checkout", "saved", 6],
+			["classic checkout", "new", 1],
+			["order-pay page", "saved", 1],
+			["order-pay page", "new", 6],
+		] as const) {
+			test(`${place} with a ${card} card charges ${choice}x only once chosen`, async ({
+				page,
+			}) => {
+				test.setTimeout(90_000);
+
+				const checkout = new Checkout(page, "classic");
+				const installments = page.locator(INSTALLMENTS);
+
+				forgetSavedCards();
+
+				if (card === "saved") {
+					await checkout.open("test-50");
+					await checkout.choose(CARD);
+					await checkout.fillCard(CARD, CARDS.frictionless);
+					await page.locator(`#wc-${CARD}-new-payment-method`).check();
+					await checkout.submit();
+					await waitForOrder(page);
+				}
+
+				const orders = (await mock<unknown[]>("GET", "orders")).length;
+				const authenticated = (await authentications()).length;
+
+				await page.route(INSTALLMENTS_URL, (route) =>
+					route.fulfill({ status: 500, json: { success: false } }),
+				);
+
+				if (place === "classic checkout") {
+					await checkout.open("test-1200");
+				} else {
+					await page.goto(createOrder({ customer: true, sku: "test-1200" }).url);
+				}
+
+				await checkout.choose(CARD);
+
+				if (card === "new") {
+					await checkout.fillCard(CARD, CARDS.frictionless);
+				}
+
+				await expect(checkout.error.first()).toBeVisible();
+				await expect(installments).toHaveValue("");
+				await expect(installments).toBeEnabled();
+
+				// Each refused payment asks for the plans again.
+				const retry = page.waitForResponse(INSTALLMENTS_URL);
+
+				await checkout.submit();
+				await retry;
+				await expect(installments).toHaveValue("");
+				await expect(installments).toBeEnabled();
+
+				if (choice === 1) {
+					await installments.selectOption("1");
+				} else {
+					await page.unroute(INSTALLMENTS_URL);
+					await checkout.submit();
+					await expect(installments.locator("option")).toHaveCount(12);
+					await installments.selectOption(String(choice));
+				}
+
+				expect(await mock("GET", "orders")).toHaveLength(orders);
+				expect(await authentications()).toHaveLength(authenticated);
+				await checkout.submit();
+
+				const [charge] = (await mockOrder(await waitForOrder(page))).charges ?? [];
+
+				expect(charge.payment_method.installments).toBe(choice);
+				expect((await authentications())[0]).toBe(choice);
+			});
+		}
+	});
+
 	test("a declined review takes its interest off the order", async ({ page }) => {
 		const installments = page.locator(INSTALLMENTS);
 		const checkout = new Checkout(page, "blocks");
