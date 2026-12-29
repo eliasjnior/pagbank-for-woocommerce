@@ -411,6 +411,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'invalid_cellphone'             => __( 'The cellphone number is not valid.', 'pagbank-for-woocommerce' ),
 				'threeds_not_supported'         => __( 'The card cannot be authenticated. Please use a different payment method.', 'pagbank-for-woocommerce' ),
 				'installments_error'            => __( 'Unable to calculate the installments. Please try again.', 'pagbank-for-woocommerce' ),
+				'installments_required'         => __( 'Please select the number of installments.', 'pagbank-for-woocommerce' ),
 			),
 			'settings'          => array(
 				'installments_enabled'               => $this->installments_enabled,
