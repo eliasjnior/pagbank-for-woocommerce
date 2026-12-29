@@ -38,8 +38,8 @@ msgstr "PagBank"
 
 #. Author URI of the plugin
 #: pagbank-for-woocommerce.php
-msgid "https://pagseguro.uol.com.br/"
-msgstr "https://pagseguro.uol.com.br/"
+msgid "https://pagbank.com.br/"
+msgstr "https://pagbank.com.br/"
 
 #: src/core/Gateways/ApplePayPaymentGateway.php
 msgid "PagBank Apple Pay"

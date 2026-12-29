@@ -54,7 +54,7 @@ export const PlanSelector = ({ onSelectPlan, isLoading }: PlanSelectorProps) => 
 					"pagbank-for-woocommerce",
 				)}{" "}
 				<a
-					href="https://cadastro.pagseguro.uol.com.br/"
+					href="https://cadastro.pagbank.com.br/"
 					target="_blank"
 					rel="noopener noreferrer"
 				>

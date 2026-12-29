@@ -5,7 +5,7 @@
  * Description: Accept credit card, boleto and Pix payments in the WooCommerce checkout through PagBank.
  * Version: 2.1.0
  * Author: PagBank
- * Author URI: https://pagseguro.uol.com.br/
+ * Author URI: https://pagbank.com.br/
  * License: GPL-2.0
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Requires at least: 6.7

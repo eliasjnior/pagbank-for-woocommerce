@@ -356,6 +356,7 @@ How it works:
 * Fixed missing number, neighborhood and cellphone fields in the block checkout when Brazilian Market on WooCommerce is active.
 * Fixed duplicated fields (CPF, number, neighborhood and cellphone) when editing the address in My Account, which now also validates CPF/CNPJ, legal name and cellphone.
 * Fixed the sync of customer data between the classic checkout, the block checkout and My Account.
+* Fixed links to PagBank pages that changed address: the sign-up page and the payment in the order note.
 * Fixed the size of the payment method icons at checkout in some themes.
 * Fixed texts that could not be translated, including the payment method settings screen.
 * Updated dependencies with security fixes.
