@@ -791,6 +791,20 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	}
 
 	/**
+	 * Whether the checkout shows a plan with this many installments for the total being paid.
+	 *
+	 * @param int $installments Installments.
+	 */
+	private function is_plan_offered( int $installments ): bool {
+		// PagBank calculates the plans with interest: get_transfer_of_interest_fee() looks for the chosen one.
+		if ( $this->transfer_of_interest_enabled || ! $this->takes_installments() ) {
+			return true;
+		}
+
+		return $installments <= count( ApiHelpers::get_installments_plan_no_interest( $this->get_total_to_pay(), $this->maximum_installments ) );
+	}
+
+	/**
 	 * Whether the order being paid, or the cart, is charged as a subscription, which `process_payment()` never splits.
 	 */
 	private function is_charging_subscription(): bool {
@@ -1226,7 +1240,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce before calling the gateway.
 			$installments = $has_installments ? (int) sanitize_text_field( wp_unslash( $_POST[ $this->card_field_prefix . '-installments' ] ) ) : 1;
-			if ( $installments > $this->maximum_installments || $installments < 1 ) {
+			if ( $installments > $this->maximum_installments || $installments < 1 || ! $this->is_plan_offered( $installments ) ) {
 				wc_add_notice( __( 'The number of installments is invalid.', 'pagbank-for-woocommerce' ), 'error' );
 				return false;
 			}

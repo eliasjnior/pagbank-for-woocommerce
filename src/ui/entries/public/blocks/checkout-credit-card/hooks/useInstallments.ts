@@ -5,7 +5,7 @@
  */
 
 import apiFetch from "@wordpress/api-fetch";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { calculateFixedInstallmentPlans, type InstallmentPlan } from "../../shared";
 import { settings } from "../settings";
 
@@ -20,6 +20,8 @@ interface UseInstallmentsReturn {
 	setInstallments: (value: string) => void;
 	installmentPlans: InstallmentPlan[];
 	isLoading: boolean;
+	/** Whether the customer chose a plan that is still being recalculated, so it cannot be charged yet. */
+	isChoicePending: boolean;
 }
 
 export const useInstallments = ({
@@ -27,24 +29,29 @@ export const useInstallments = ({
 	cardBin,
 	paymentToken,
 }: UseInstallmentsOptions): UseInstallmentsReturn => {
-	const [installments, setInstallments] = useState("1");
+	const [chosenInstallments, setInstallments] = useState("1");
 	const [installmentPlans, setInstallmentPlans] = useState<InstallmentPlan[]>(
 		settings.installments_plan,
 	);
 	const [isLoading, setIsLoading] = useState(false);
 
-	// Fetch dynamic installments from API
-	const fetchInstallments = useCallback(
-		async (bin?: string, token?: string) => {
-			if (!settings.transfer_of_interest_enabled) {
-				return;
-			}
+	// Fetch dynamic installments when BIN is complete or for saved card
+	useEffect(() => {
+		if (!settings.transfer_of_interest_enabled) {
+			return;
+		}
 
-			// Need either a complete BIN or a payment token
-			if (!token && (!bin || bin.length < 6)) {
-				return;
-			}
+		// The previous plans belong to another total or card.
+		setInstallmentPlans([]);
 
+		if (!paymentToken && cardBin?.length !== 6) {
+			setIsLoading(false);
+			return;
+		}
+
+		let isCurrent = true;
+
+		const fetchInstallments = async () => {
 			setIsLoading(true);
 
 			try {
@@ -53,38 +60,34 @@ export const useInstallments = ({
 					amount: String(cartTotalInCents / 100),
 				});
 
-				if (token) {
-					params.set("payment_token", token);
-				} else if (bin) {
-					params.set("card_bin", bin);
+				if (paymentToken) {
+					params.set("payment_token", paymentToken);
+				} else if (cardBin) {
+					params.set("card_bin", cardBin);
 				}
 
 				const data = await apiFetch<{ success: boolean; data: InstallmentPlan[] }>({
 					url: `${settings.api_installments_url}?${params}`,
 				});
 
-				if (data.success && data.data) {
+				if (isCurrent && data.success && data.data) {
 					setInstallmentPlans(data.data);
 				}
 			} catch {
 				console.error("Failed to fetch installments");
 			} finally {
-				setIsLoading(false);
+				if (isCurrent) {
+					setIsLoading(false);
+				}
 			}
-		},
-		[cartTotalInCents],
-	);
+		};
 
-	// Fetch dynamic installments when BIN is complete or for saved card
-	useEffect(() => {
-		if (settings.transfer_of_interest_enabled) {
-			if (paymentToken) {
-				fetchInstallments(undefined, paymentToken);
-			} else if (cardBin && cardBin.length === 6) {
-				fetchInstallments(cardBin);
-			}
-		}
-	}, [cardBin, paymentToken, fetchInstallments]);
+		fetchInstallments();
+
+		return () => {
+			isCurrent = false;
+		};
+	}, [cartTotalInCents, cardBin, paymentToken]);
 
 	// Recalculate fixed installments when cart total changes
 	useEffect(() => {
@@ -97,10 +100,16 @@ export const useInstallments = ({
 		}
 	}, [cartTotalInCents]);
 
+	// Without a matching option the select shows the first plan, so that is the one to charge.
+	const isOffered = installmentPlans.some(
+		(plan) => String(plan.installments) === chosenInstallments,
+	);
+
 	return {
-		installments,
+		installments: isOffered ? chosenInstallments : "1",
 		setInstallments,
 		installmentPlans,
 		isLoading,
+		isChoicePending: isLoading && chosenInstallments !== "1",
 	};
 };

@@ -43,10 +43,11 @@ export const Content = ({
 
 	const cardBin = getCardBin(number);
 
-	const { installments, setInstallments, installmentPlans, isLoading } = useInstallments({
-		cartTotalInCents: billing.cartTotal.value,
-		cardBin,
-	});
+	const { installments, setInstallments, installmentPlans, isLoading, isChoicePending } =
+		useInstallments({
+			cartTotalInCents: billing.cartTotal.value,
+			cardBin,
+		});
 
 	const {
 		authenticate,
@@ -64,6 +65,7 @@ export const Content = ({
 		expiry,
 		cvc,
 		installments,
+		isChoicePending,
 		shouldSavePayment,
 	});
 
@@ -77,9 +79,10 @@ export const Content = ({
 			expiry,
 			cvc,
 			installments,
+			isChoicePending,
 			shouldSavePayment,
 		};
-	}, [holder, number, expiry, cvc, installments, shouldSavePayment]);
+	}, [holder, number, expiry, cvc, installments, isChoicePending, shouldSavePayment]);
 
 	useEffect(() => {
 		billingRef.current = billing;
@@ -95,8 +98,15 @@ export const Content = ({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: eventRegistration and emitResponse are stable WooCommerce Blocks references.
 	useEffect(() => {
 		const unsubscribe = eventRegistration.onPaymentSetup(async () => {
-			const { holder, number, expiry, cvc, installments, shouldSavePayment } =
-				formDataRef.current;
+			const {
+				holder,
+				number,
+				expiry,
+				cvc,
+				installments,
+				isChoicePending,
+				shouldSavePayment,
+			} = formDataRef.current;
 			const currentBilling = billingRef.current;
 
 			const cardBin = getCardBin(number);
@@ -141,6 +151,14 @@ export const Content = ({
 					return {
 						type: emitResponse.responseTypes.ERROR,
 						message: settings.messages.invalid_security_code,
+						messageContext: emitResponse.noticeContexts.PAYMENTS,
+					};
+				}
+
+				if (isChoicePending) {
+					return {
+						type: emitResponse.responseTypes.ERROR,
+						message: settings.messages.installments_error,
 						messageContext: emitResponse.noticeContexts.PAYMENTS,
 					};
 				}

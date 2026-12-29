@@ -447,6 +447,12 @@ if ( ! class_exists( 'PagBank_Test_WooCommerce' ) ) {
 	 */
 	class PagBank_Test_WooCommerce {
 
+		public $cart;
+
+		public function __construct() {
+			$this->cart = $GLOBALS['pagbank_test_cart'] ?? null;
+		}
+
 		public function is_store_api_request() {
 			return ! empty( $GLOBALS['pagbank_test_is_store_api_request'] );
 		}
@@ -640,6 +646,37 @@ if ( ! function_exists( 'wp_remote_get' ) ) {
 			'response' => array( 'code' => $response[0] ),
 			'body'     => $response[1],
 		);
+	}
+}
+
+if ( ! class_exists( 'WC_Payment_Gateway_CC' ) ) {
+	class WC_Payment_Gateway_CC {
+
+		public $id = '';
+	}
+}
+
+if ( ! function_exists( 'wp_unslash' ) ) {
+	function wp_unslash( $value ) {
+		return is_string( $value ) ? stripslashes( $value ) : $value;
+	}
+}
+
+if ( ! function_exists( 'get_query_var' ) ) {
+	function get_query_var( $query_var, $default_value = '' ) {
+		return $GLOBALS['pagbank_test_query_vars'][ $query_var ] ?? $default_value;
+	}
+}
+
+if ( ! function_exists( 'is_checkout' ) ) {
+	function is_checkout() {
+		return true;
+	}
+}
+
+if ( ! function_exists( 'is_add_payment_method_page' ) ) {
+	function is_add_payment_method_page() {
+		return false;
 	}
 }
 

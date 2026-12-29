@@ -34,6 +34,9 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | --- | --- |
 | checkout charges the plan PagBank calculated | Six installments with interest, on both checkouts |
 | checkout charges nothing when PagBank cannot calculate | The error of the installment calculation reaches the customer and no order is created, on both checkouts |
+| blocks checkout waits for the plans of the new total | A payment while the interest is being recalculated after a coupon is stopped, and the plan shown afterwards is the one charged |
+| checkout charges the plan it shows after a coupon | On both checkouts, without interest: a coupon removes the plan the customer chose, and the one shown is what 3DS authenticates and PagBank charges |
+| checkout refuses a plan it does not show | On both checkouts, without interest: a tampered request with installments below R$ 5 creates no order at PagBank |
 | checkout ignores installments the store does not offer | A tampered request asking for 12 installments with them turned off, on both checkouts: the charge has one |
 | a declined review takes its interest off the order | The payment page shows the total without interest, and paying again adds a single fee |
 | pays again with a saved card | A card saved in one order pays the next one |

@@ -37,26 +37,27 @@ export const SavedTokenContent = ({
 }: SavedTokenContentProps): JSX.Element => {
 	const { authenticate, isAuthenticating } = use3DS({ settings, cardType: "CREDIT_CARD" });
 
-	const { installments, setInstallments, installmentPlans, isLoading } = useInstallments({
-		cartTotalInCents: billing.cartTotal.value,
-		paymentToken: token,
-	});
+	const { installments, setInstallments, installmentPlans, isLoading, isChoicePending } =
+		useInstallments({
+			cartTotalInCents: billing.cartTotal.value,
+			paymentToken: token,
+		});
 
 	const panel = useSavedCardPanel(token);
 	const [cvc, setCvc] = useState("");
 
 	// Ref for the payment data to avoid re-registering callback
-	const paymentRef = useRef({ installments, installmentPlans, billing, cvc });
+	const paymentRef = useRef({ installments, isChoicePending, installmentPlans, billing, cvc });
 
 	useEffect(() => {
-		paymentRef.current = { installments, installmentPlans, billing, cvc };
-	}, [installments, installmentPlans, billing, cvc]);
+		paymentRef.current = { installments, isChoicePending, installmentPlans, billing, cvc };
+	}, [installments, isChoicePending, installmentPlans, billing, cvc]);
 
 	// Payment setup handler for saved token
 	// biome-ignore lint/correctness/useExhaustiveDependencies: eventRegistration and emitResponse are stable WooCommerce Blocks references.
 	useEffect(() => {
 		const unsubscribe = eventRegistration.onPaymentSetup(async () => {
-			const { cvc, ...payment } = paymentRef.current;
+			const { cvc, isChoicePending, ...payment } = paymentRef.current;
 			const cardId = settings.threeds_saved_cards?.[token];
 			let threedsFields: Record<string, string> = {};
 
@@ -64,6 +65,14 @@ export const SavedTokenContent = ({
 				return {
 					type: emitResponse.responseTypes.ERROR,
 					message: settings.messages.invalid_security_code,
+					messageContext: emitResponse.noticeContexts.PAYMENTS,
+				};
+			}
+
+			if (isChoicePending) {
+				return {
+					type: emitResponse.responseTypes.ERROR,
+					message: settings.messages.installments_error,
 					messageContext: emitResponse.noticeContexts.PAYMENTS,
 				};
 			}
