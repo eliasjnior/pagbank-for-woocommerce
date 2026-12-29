@@ -83,6 +83,7 @@ abstract class MarketplaceIntegration {
 
 		add_action( 'pagbank_order_created', array( $this, 'save_split_id' ), 10, 2 );
 		add_action( 'pagbank_order_created', array( $this, 'reopen_vendor_payouts' ) );
+		add_action( 'pagbank_order_charge_replaced', array( $this, 'handle_charge_replaced' ), 10, 2 );
 		add_filter( 'woocommerce_is_purchasable', array( $this, 'filter_is_purchasable' ), 10, 2 );
 		add_filter( 'woocommerce_available_payment_gateways', array( $this, 'filter_available_payment_gateways' ) );
 		add_action( 'woocommerce_payment_complete', array( $this, 'maybe_record_vendor_payouts' ) );
@@ -379,11 +380,24 @@ abstract class MarketplaceIntegration {
 		$split_id = SplitPayment::find_split_id( is_array( $response['charges'][0] ?? null ) ? $response['charges'][0] : array() );
 
 		if ( null === $split_id ) {
-			return;
+			// The one stored is of an earlier charge.
+			$order->delete_meta_data( self::SPLIT_ID_META );
+		} else {
+			$order->update_meta_data( self::SPLIT_ID_META, $split_id );
 		}
 
-		$order->update_meta_data( self::SPLIT_ID_META, $split_id );
 		$order->save_meta_data();
+	}
+
+	/**
+	 * Follow the order to a charge only the webhook told about, which the gateways did not announce.
+	 *
+	 * @param WC_Order $order  Order.
+	 * @param array    $charge Charge that pays the order.
+	 */
+	public function handle_charge_replaced( WC_Order $order, array $charge ): void {
+		$this->save_split_id( $order, array( 'charges' => array( $charge ) ) );
+		$this->reopen_vendor_payouts( $order );
 	}
 
 	/**
@@ -405,9 +419,9 @@ abstract class MarketplaceIntegration {
 		$locked = $this->lock_payouts( $order_id );
 
 		try {
-			$order = wc_get_order( $order_id );
+			$order = Helpers::get_fresh_order( $order_id );
 
-			if ( ! $order instanceof WC_Order || ! $this->forget_previous_payouts( $order ) ) {
+			if ( null === $order || ! $this->forget_previous_payouts( $order ) ) {
 				return;
 			}
 
@@ -449,8 +463,8 @@ abstract class MarketplaceIntegration {
 
 		try {
 			// Re-read under the lock: the request that held it may have just set the flags.
-			$order   = wc_get_order( $order_id );
-			$payouts = $order instanceof WC_Order ? $this->get_order_payouts( $order ) : array();
+			$order   = Helpers::get_fresh_order( $order_id );
+			$payouts = null !== $order ? $this->get_order_payouts( $order ) : array();
 
 			if ( empty( $payouts ) || $order->get_meta( self::PAYOUTS_RECORDED_META ) ) {
 				return;

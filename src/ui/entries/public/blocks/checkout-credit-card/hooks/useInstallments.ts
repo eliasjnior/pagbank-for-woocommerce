@@ -5,7 +5,7 @@
  */
 
 import apiFetch from "@wordpress/api-fetch";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { calculateFixedInstallmentPlans, type InstallmentPlan } from "../../shared";
 import { useCartTotal } from "../../shared/cart-total";
 import { settings } from "../settings";
@@ -21,8 +21,10 @@ interface UseInstallmentsReturn {
 	setInstallments: (value: string) => void;
 	installmentPlans: InstallmentPlan[];
 	isLoading: boolean;
-	/** Whether the customer chose a plan that is still being recalculated, so it cannot be charged yet. */
+	/** Whether the customer chose a plan that was not recalculated yet, so it cannot be charged. */
 	isChoicePending: boolean;
+	/** Asks for the plans again if the last attempt failed. */
+	retryIfFailed: () => void;
 }
 
 export const useInstallments = ({
@@ -36,8 +38,11 @@ export const useInstallments = ({
 		settings.installments_plan,
 	);
 	const [isLoading, setIsLoading] = useState(false);
+	const [hasFailed, setHasFailed] = useState(false);
+	const [retries, setRetries] = useState(0);
 
 	// Fetch dynamic installments when BIN is complete or for saved card
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a retry repeats the same request.
 	useEffect(() => {
 		if (!settings.transfer_of_interest_enabled) {
 			return;
@@ -45,6 +50,7 @@ export const useInstallments = ({
 
 		// The previous plans belong to another total or card.
 		setInstallmentPlans([]);
+		setHasFailed(false);
 
 		if (!paymentToken && cardBin?.length !== 6) {
 			setIsLoading(false);
@@ -72,11 +78,18 @@ export const useInstallments = ({
 					url: `${settings.api_installments_url}?${params}`,
 				});
 
-				if (isCurrent && data.success && data.data) {
+				if (!data.success || !data.data?.length) {
+					throw new Error("No installment plans");
+				}
+
+				if (isCurrent) {
 					setInstallmentPlans(data.data);
 				}
 			} catch {
-				console.error("Failed to fetch installments");
+				if (isCurrent) {
+					console.error("Failed to fetch installments");
+					setHasFailed(true);
+				}
 			} finally {
 				if (isCurrent) {
 					setIsLoading(false);
@@ -89,7 +102,7 @@ export const useInstallments = ({
 		return () => {
 			isCurrent = false;
 		};
-	}, [cartTotalInCents, cardBin, paymentToken]);
+	}, [cartTotalInCents, cardBin, paymentToken, retries]);
 
 	// Recalculate fixed installments when cart total changes
 	useEffect(() => {
@@ -102,16 +115,24 @@ export const useInstallments = ({
 		}
 	}, [cartTotalInCents]);
 
+	const retryIfFailed = useCallback(() => {
+		if (hasFailed) {
+			setRetries((count) => count + 1);
+		}
+	}, [hasFailed]);
+
 	// Without a matching option the select shows the first plan, so that is the one to charge.
+	// After a failure it keeps the choice, which the customer can still change to 1x.
 	const isOffered = installmentPlans.some(
 		(plan) => String(plan.installments) === chosenInstallments,
 	);
 
 	return {
-		installments: isOffered ? chosenInstallments : "1",
+		installments: isOffered || hasFailed ? chosenInstallments : "1",
 		setInstallments,
 		installmentPlans,
 		isLoading,
-		isChoicePending: isLoading && chosenInstallments !== "1",
+		isChoicePending: (isLoading || hasFailed) && chosenInstallments !== "1",
+		retryIfFailed,
 	};
 };

@@ -7,6 +7,7 @@ import {
 	type CheckoutKind,
 	COMPANY_STATE,
 	CUSTOMER_STATE,
+	createOrder,
 	expectOrderStatus,
 	forgetInstallments,
 	forgetSavedCards,
@@ -23,7 +24,9 @@ import {
 /** The seeded company. */
 const COMPANY = "Empresa de Teste Ltda";
 
-const INSTALLMENTS = 'select[id^="pagbank"][id$="installments"]:visible';
+const INSTALLMENTS = 'select[id^="pagbank"][id*="installments"]:visible';
+const INSTALLMENTS_URL = /pagbank_credit_card_installments/;
+const SAVED_CARD = 'input[id^="radio-control-wc-payment-method-saved-tokens-"]';
 
 /** Asks for 12 installments whatever the form has. Tells whether a request was changed. */
 async function tamperInstallments(page: Page, kind: CheckoutKind) {
@@ -134,7 +137,7 @@ test.describe("installments with interest", () => {
 		await checkout.choose("pagbank_credit_card");
 		await checkout.fillCard("pagbank_credit_card", CARDS.approved);
 		await installments.selectOption("6");
-		await page.route(/pagbank_credit_card_installments/, async (route) => {
+		await page.route(INSTALLMENTS_URL, async (route) => {
 			await isAnswered;
 			await route.continue();
 		});
@@ -159,6 +162,154 @@ test.describe("installments with interest", () => {
 		expect(charge.amount.value).toBeGreaterThan(108_000);
 		expect(shown.replace(/\D/g, "")).toMatch(new RegExp(`${charge.amount.value}$`));
 	});
+
+	/** Chooses six installments and applies a coupon while the plans cannot be calculated. */
+	async function failRecalculation(page: Page) {
+		const installments = page.locator(INSTALLMENTS);
+
+		await installments.selectOption("6");
+		await page.route(INSTALLMENTS_URL, (route) =>
+			route.fulfill({ status: 500, json: { success: false, data: { message: "" } } }),
+		);
+
+		const failure = page.waitForResponse(INSTALLMENTS_URL);
+
+		await applyCoupon(page, "blocks");
+		await failure;
+		await expect(installments).toBeEnabled();
+		await expect(installments).toHaveValue("6");
+	}
+
+	test("blocks checkout keeps the chosen plan when the recalculation fails", async ({ page }) => {
+		const checkout = new Checkout(page, "blocks");
+		const installments = page.locator(INSTALLMENTS);
+
+		await checkout.open("test-1200");
+		await checkout.choose("pagbank_credit_card");
+		await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+		await failRecalculation(page);
+
+		// Each refused payment asks for the plans again.
+		const retry = page.waitForResponse(INSTALLMENTS_URL);
+
+		await checkout.submit();
+		await retry;
+		await expect(checkout.error.first()).toBeVisible();
+		await expect(installments).toBeEnabled();
+		await expect(installments).toHaveValue("6");
+		expect(await mock("GET", "orders")).toEqual([]);
+
+		await page.unroute(INSTALLMENTS_URL);
+		await checkout.submit();
+		await expect(installments.locator("option")).toHaveCount(12);
+		await expect(installments).toHaveValue("6");
+		expect(await mock("GET", "orders")).toEqual([]);
+
+		const shown = await installments.locator("option:checked").innerText();
+
+		await checkout.submit();
+
+		const [charge] = (await mockOrder(await waitForOrder(page))).charges ?? [];
+
+		expect(charge.payment_method.installments).toBe(6);
+		expect(shown.replace(/\D/g, "")).toMatch(new RegExp(`${charge.amount.value}$`));
+	});
+
+	test("blocks checkout lets a saved card pay at once when the recalculation fails", async ({
+		page,
+	}) => {
+		const checkout = new Checkout(page, "blocks");
+
+		try {
+			await checkout.open("test-50");
+			await checkout.choose("pagbank_credit_card");
+			await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+			await page.getByRole("checkbox", { name: /save.*card/i }).check();
+			await checkout.submit();
+			await waitForOrder(page);
+
+			await checkout.open("test-1200");
+			await page.locator(SAVED_CARD).first().check();
+			await failRecalculation(page);
+			await checkout.submit();
+			await expect(checkout.error.first()).toBeVisible();
+			await expect(page.locator(INSTALLMENTS)).toBeEnabled();
+			// Only the one that saved the card.
+			expect(await mock("GET", "orders")).toHaveLength(1);
+
+			await page.locator(INSTALLMENTS).selectOption("1");
+			await checkout.submit();
+
+			const [charge] = (await mockOrder(await waitForOrder(page))).charges ?? [];
+
+			expect(charge.payment_method.installments).toBe(1);
+			expect(charge.amount.value).toBe(108_000);
+		} finally {
+			forgetSavedCards();
+		}
+	});
+
+	for (const place of ["classic checkout", "order-pay page"]) {
+		test(`${place} shows the plans of the last card typed`, async ({ page }) => {
+			const checkout = new Checkout(page, "classic");
+			const option = page.locator(`${INSTALLMENTS} option`);
+			const overlay = page.locator("#order_review > .blockUI.blockOverlay");
+			const answers = new Map<string, () => Promise<void>>();
+			const type = async (number: string) => {
+				const bin = number.slice(0, 6);
+
+				answers.delete(bin);
+				await page.locator("#pagbank_credit_card-card-number").fill(number);
+				await page.keyboard.press("Tab");
+				await expect.poll(() => answers.has(bin)).toBe(true);
+
+				return async () => {
+					await answers.get(bin)?.();
+					// Time for the page to use an answer it should ignore.
+					await page.waitForTimeout(500);
+				};
+			};
+
+			await page.route(INSTALLMENTS_URL, (route) => {
+				const bin = new URL(route.request().url()).searchParams.get("card_bin") ?? "";
+
+				answers.set(bin, () =>
+					route.fulfill({
+						json: {
+							success: true,
+							data: [{ installments: 1, title: `Plan of ${bin}`, amount: 5_000 }],
+						},
+					}),
+				);
+			});
+
+			if (place === "classic checkout") {
+				await checkout.open("test-50");
+			} else {
+				await page.goto(createOrder({ customer: true }).url);
+			}
+
+			await checkout.choose("pagbank_credit_card");
+
+			let answerOlder = await type(CARDS.approved);
+			let answerLast = await type(CARDS.declined);
+
+			await answerLast();
+			await expect(option).toHaveText(["Plan of 492929"]);
+			await answerOlder();
+			await expect(option).toHaveText(["Plan of 492929"]);
+
+			// The page stays blocked until the last answer arrives.
+			answerOlder = await type(CARDS.approved);
+			answerLast = await type(CARDS.declined);
+			await answerOlder();
+			await expect(option).toHaveCount(0);
+			await expect(overlay).toHaveCount(1);
+			await answerLast();
+			await expect(option).toHaveText(["Plan of 492929"]);
+			await expect(overlay).toHaveCount(0);
+		});
+	}
 
 	test("a declined review takes its interest off the order", async ({ page }) => {
 		const installments = page.locator(INSTALLMENTS);
@@ -451,10 +602,7 @@ test.describe("saved card", () => {
 		await waitForOrder(page);
 
 		await checkout.open("test-150");
-		await page
-			.locator('input[id^="radio-control-wc-payment-method-saved-tokens-"]')
-			.first()
-			.check();
+		await page.locator(SAVED_CARD).first().check();
 		await checkout.submit();
 
 		const id = await waitForOrder(page);
