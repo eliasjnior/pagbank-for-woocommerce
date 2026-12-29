@@ -1016,9 +1016,28 @@ class Api {
 	private function log( string $message, ?string $log_id = null, array $context = array(), string $level = 'debug' ): void {
 		$id = $log_id ?? $this->log_id;
 		if ( $id ) {
-			$log_context = array_merge( array( 'source' => $id ), $context );
+			$log_context = array_merge( array( 'source' => $id ), self::mask_card_data( $context ) );
 			$this->logger->log( $level, $message, $log_context );
 		}
+	}
+
+	/**
+	 * Hide the CVV, and the encrypted card that contains it, at any depth of a log context.
+	 *
+	 * PCI DSS forbids storing it, so PAGBANK_SAFE_REQUEST_LOG does not turn this off.
+	 *
+	 * @param array $data Data to be logged.
+	 */
+	private static function mask_card_data( array $data ): array {
+		foreach ( $data as $key => $value ) {
+			if ( 'cvv' === $key || 'encrypted' === $key ) {
+				$data[ $key ] = '*****';
+			} elseif ( is_array( $value ) ) {
+				$data[ $key ] = self::mask_card_data( $value );
+			}
+		}
+
+		return $data;
 	}
 
 	/**
