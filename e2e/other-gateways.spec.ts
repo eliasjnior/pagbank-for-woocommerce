@@ -8,6 +8,7 @@ import {
 	mock,
 	mockOrder,
 	php,
+	setGatewaySettings,
 	waitForOrder,
 } from "./helpers.ts";
 
@@ -31,7 +32,7 @@ function createOrder() {
 		$o = wc_create_order( array( 'customer_id' => $c->get_id() ) );
 		$o->add_product( wc_get_product( wc_get_product_id_by_sku( 'test-50' ) ) );
 		$o->set_address( $c->get_billing(), 'billing' );
-		foreach ( array( 'number' => '100', 'neighborhood' => 'Centro', 'cpf' => '52998224725', 'persontype' => '1' ) as $k => $v ) {
+		foreach ( array( 'number' => '100', 'neighborhood' => 'Centro', 'cpf' => '52998224725', 'persontype' => '1', 'cellphone' => '(11) 91234-5678' ) as $k => $v ) {
 			$o->update_meta_data( "_billing_$k", $v );
 		}
 		$o->calculate_totals();
@@ -213,3 +214,97 @@ for (const { name, form, open, expectPaid } of PAGES) {
 		await expectPaid(page, id);
 	});
 }
+
+test("order-pay page: 3DS runs once for the same data while a script holds the form", async ({
+	page,
+}) => {
+	setGatewaySettings(CARD, {
+		threeds_enabled: "yes",
+		installments_enabled: "yes",
+		maximum_installments: "12",
+	});
+
+	try {
+		const checkout = new Checkout(page, "classic");
+		const { id, url } = createOrder();
+		const place = page.locator("#place_order");
+		const holder = page.locator(`#${CARD}-card-holder`);
+		const authenticated = page.locator(`#${CARD}-threeds-id`);
+		const authentications = async () =>
+			(await mock<Array<{ path: string }>>("GET", "log")).filter(({ path }) =>
+				path.endsWith("/3ds/authentications"),
+			).length;
+		const heldSubmits = () =>
+			page.evaluate(() => (window as unknown as { heldSubmits: number }).heldSubmits);
+
+		await page.goto(url);
+		// Runs after our handler, like a captcha the customer has not solved yet.
+		await page.evaluate(() => {
+			const state = window as unknown as { heldSubmits: number; release: boolean };
+
+			state.heldSubmits = 0;
+			document.querySelector("form#order_review")?.addEventListener("submit", (event) => {
+				if (!event.defaultPrevented && !state.release) {
+					event.preventDefault();
+					state.heldSubmits++;
+				}
+			});
+		});
+		await checkout.choose(CARD);
+		await checkout.fillCard(CARD, CARDS.frictionless);
+
+		const submitHeld = async () => {
+			const before = await heldSubmits();
+
+			// WooCommerce's overlay covers the button of a held form.
+			await place.dispatchEvent("click");
+			await expect.poll(heldSubmits, { timeout: 20_000 }).toBe(before + 1);
+		};
+
+		await submitHeld();
+		expect(await authentications()).toBe(1);
+
+		const first = await authenticated.inputValue();
+
+		await submitHeld();
+		await expect(authenticated).toHaveValue(first);
+		expect(await authentications()).toBe(1);
+
+		await holder.evaluate((input: HTMLInputElement) => {
+			input.value = "Outra Pessoa";
+		});
+		await submitHeld();
+		await expect(authenticated).not.toHaveValue(first);
+		expect(await authentications()).toBe(2);
+
+		await page.locator(`#${CARD}-installments`).evaluate((select: HTMLSelectElement) => {
+			select.value = "3";
+		});
+		await submitHeld();
+		expect(await authentications()).toBe(3);
+
+		await page.evaluate(() => {
+			(window as unknown as { release: boolean }).release = true;
+		});
+
+		// The server answers without a new page, which keeps the form of a payment that was sent.
+		const isPayment = (target: URL) => target.pathname.includes("/order-pay/");
+
+		await page.route(isPayment, (route) => route.fulfill({ status: 204 }));
+
+		const sent = page.waitForRequest((request) => request.isNavigationRequest());
+
+		await place.dispatchEvent("click");
+		await sent;
+		expect(await authentications()).toBe(3);
+		await page.unroute(isPayment);
+
+		await place.dispatchEvent("click");
+		expect(await waitForOrder(page)).toBe(id);
+		expect(await authentications()).toBe(4);
+		expect((await mockOrder(id)).charges?.[0].payment_method.installments).toBe(3);
+		await expectOrderStatus(id, "processing");
+	} finally {
+		setGatewaySettings(CARD, { threeds_enabled: "no", installments_enabled: "no" });
+	}
+});

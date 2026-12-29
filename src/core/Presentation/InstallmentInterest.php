@@ -25,6 +25,12 @@ class InstallmentInterest {
 	public const CHARGE_ID_META = '_pagbank_interest_charge_id';
 
 	/**
+	 * Item meta of the interest added to an order paid before, until its charge is paid. The paid date is of the
+	 * first payment, and the transaction id is missing or old when the merchant marks the order as paid by hand.
+	 */
+	private const UNPAID_META = '_pagbank_interest_unpaid';
+
+	/**
 	 * Order meta with the interest taken off the order, to give it back if its charge is paid after all.
 	 */
 	private const REMOVED_META = '_pagbank_removed_interest';
@@ -92,6 +98,10 @@ class InstallmentInterest {
 				$fee->set_tax_status( 'none' );
 				$fee->set_total( (string) $amount );
 				$fee->add_meta_data( self::CHARGE_ID_META, $charge_id, true );
+
+				if ( $order->get_date_paid() ) {
+					$fee->add_meta_data( self::UNPAID_META, 'yes', true );
+				}
 
 				$order->add_item( $fee );
 			}
@@ -204,49 +214,80 @@ class InstallmentInterest {
 	}
 
 	/**
-	 * Remove from the order the interest of a charge that was not paid.
+	 * Interest in the total of the order that no payment covered.
 	 *
 	 * @param WC_Order $order Order.
 	 */
-	public static function remove_unpaid( WC_Order $order ): void {
-		// Kept after a refund or a chargeback: the customer did pay it.
-		if ( $order->get_date_paid() ) {
-			return;
+	public static function get_unpaid_total( WC_Order $order ): float {
+		$total = 0.0;
+
+		foreach ( self::get_unpaid_fees( $order ) as $fee ) {
+			$total += (float) $fee->get_total();
 		}
 
-		$removed = false;
+		return $total;
+	}
 
+	/**
+	 * Interest fees of a charge that was not paid.
+	 *
+	 * After a refund or a chargeback, the interest the customer did pay stays on the order.
+	 *
+	 * @param WC_Order $order Order.
+	 * @return WC_Order_Item_Fee[]
+	 */
+	private static function get_unpaid_fees( WC_Order $order ): array {
 		/**
 		 * Fees of the order.
 		 *
 		 * @var WC_Order_Item_Fee[] $fees
 		 */
-		$fees = $order->get_items( 'fee' );
+		$fees = array_filter( $order->get_items( 'fee' ), static fn( $fee ) => (bool) $fee->get_meta( self::CHARGE_ID_META ) );
 
-		foreach ( $fees as $item_id => $fee ) {
-			$charge_id = $fee->get_meta( self::CHARGE_ID_META );
-
-			if ( $charge_id ) {
-				$order->update_meta_data(
-					self::REMOVED_META,
-					array(
-						'charge_id' => $charge_id,
-						'name'      => $fee->get_name(),
-						'amount'    => $fee->get_total(),
-					)
-				);
-				$order->remove_item( $item_id );
-				$removed = true;
-			}
+		if ( ! $order->get_date_paid() ) {
+			return $fees;
 		}
 
-		if ( $removed ) {
+		$current_charge_id = (string) $order->get_meta( '_pagbank_charge_id' );
+
+		// The checkout may complete the order without the webhook that clears the mark.
+		if ( (string) $order->get_transaction_id() === $current_charge_id ) {
+			return array();
+		}
+
+		return array_filter(
+			$fees,
+			static fn( $fee ) => $fee->get_meta( self::UNPAID_META ) && $fee->get_meta( self::CHARGE_ID_META ) === $current_charge_id
+		);
+	}
+
+	/**
+	 * Remove from the order the interest of a charge that was not paid.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public static function remove_unpaid( WC_Order $order ): void {
+		$fees = self::get_unpaid_fees( $order );
+
+		foreach ( $fees as $item_id => $fee ) {
+			$order->update_meta_data(
+				self::REMOVED_META,
+				array(
+					'charge_id' => $fee->get_meta( self::CHARGE_ID_META ),
+					'name'      => $fee->get_name(),
+					'amount'    => $fee->get_total(),
+				)
+			);
+			$order->remove_item( $item_id );
+		}
+
+		if ( $fees ) {
 			$order->calculate_totals( false );
 		}
 	}
 
 	/**
-	 * Give back to the order the interest of a charge that was paid after it had been removed.
+	 * Keep on the order the interest of a charge that was paid, giving it back if it had been removed.
 	 *
 	 * @param WC_Order $order     Order.
 	 * @param string   $charge_id Paid charge.
@@ -254,13 +295,23 @@ class InstallmentInterest {
 	public static function restore_paid( WC_Order $order, string $charge_id ): void {
 		$removed = $order->get_meta( self::REMOVED_META );
 
-		if ( ! is_array( $removed ) || $removed['charge_id'] !== $charge_id ) {
-			return;
+		if ( is_array( $removed ) && $removed['charge_id'] === $charge_id ) {
+			// PagBank may repeat the webhook.
+			$order->delete_meta_data( self::REMOVED_META );
+			self::add( $order, $charge_id, $removed['name'], (float) $removed['amount'] );
 		}
 
-		// PagBank may repeat the webhook.
-		$order->delete_meta_data( self::REMOVED_META );
-		self::add( $order, $charge_id, $removed['name'], (float) $removed['amount'] );
+		/**
+		 * Fees of the order.
+		 *
+		 * @var WC_Order_Item_Fee $fee
+		 */
+		foreach ( $order->get_items( 'fee' ) as $fee ) {
+			if ( $fee->get_meta( self::UNPAID_META ) && $fee->get_meta( self::CHARGE_ID_META ) === $charge_id ) {
+				$fee->delete_meta_data( self::UNPAID_META );
+				$fee->save_meta_data();
+			}
+		}
 	}
 
 	/**

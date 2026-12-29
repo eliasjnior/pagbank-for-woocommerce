@@ -1,6 +1,7 @@
 <?php
 /**
- * Asks on the "Pay for order" page for the customer data PagBank needs and the order does not have.
+ * Asks on the "Pay for order" page, and when changing the card of a subscription, for the
+ * customer data PagBank needs and the order does not have.
  *
  * WooCommerce prints no address fields there, so an order created by the store without a CPF, or with
  * data PagBank refused, could not be paid nor corrected by the customer.
@@ -74,6 +75,10 @@ class OrderPayFields {
 	public function __construct() {
 		add_action( 'woocommerce_pay_order_before_payment', array( $this, 'render' ) );
 		add_action( 'woocommerce_before_pay_action', array( $this, 'save' ) );
+
+		// WooCommerce Subscriptions has its own form to change the card, and My Account does not edit our fields of a subscription.
+		add_action( 'woocommerce_subscriptions_change_payment_before_submit', array( $this, 'render' ) );
+		add_action( 'woocommerce_subscription_change_payment_method_via_pay_shortcode', array( $this, 'save' ) );
 	}
 
 	/**
@@ -171,13 +176,15 @@ class OrderPayFields {
 			array_flip( PaymentGateways::get_gateway_ids() )
 		);
 		$fields   = array();
+		// Changing the card of a subscription only checks it, without sending an address outside 3DS.
+		$is_card_change = function_exists( 'wcs_is_subscription' ) && wcs_is_subscription( $order );
 
 		foreach ( $gateways as $id => $gateway ) {
 			$uses_threeds = ! empty( $gateway->threeds_enabled );
 
 			$fields[ $id ] = self::get_missing_fields(
 				$order,
-				'pagbank_checkout' !== $id || ApiHelpers::order_needs_shipping( $order ),
+				$is_card_change ? $uses_threeds : ( 'pagbank_checkout' !== $id || ApiHelpers::order_needs_shipping( $order ) ),
 				$uses_threeds || 'pagbank_boleto' === $id,
 				$uses_threeds
 			);
