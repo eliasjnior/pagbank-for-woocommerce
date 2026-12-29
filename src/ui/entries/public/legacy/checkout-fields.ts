@@ -314,23 +314,15 @@ document.addEventListener("input", (event) => {
 	}
 });
 
-document.addEventListener("change", (event) => {
-	const target = event.target;
-
-	const isWatchedField =
-		(target instanceof HTMLSelectElement || target instanceof HTMLInputElement) &&
-		[
-			"billing_persontype",
-			"billing_ie_indicator",
-			"billing_country",
-			"shipping_country",
-		].includes(target.id);
-
-	if (isWatchedField) {
+// SelectWoo triggers its changes through jQuery, which native listeners never get.
+jQuery(document).on(
+	"change",
+	"#billing_persontype, #billing_ie_indicator, #billing_country, #shipping_country",
+	() => {
 		applyVisibility();
 		applyPhoneCountry();
-	}
-});
+	},
+);
 
 if (document.readyState === "loading") {
 	document.addEventListener("DOMContentLoaded", init);

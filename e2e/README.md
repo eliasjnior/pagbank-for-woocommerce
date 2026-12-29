@@ -155,6 +155,8 @@ The mock answers for ViaCEP and BrasilAPI; nothing reaches them.
 | Test | What it checks |
 | --- | --- |
 | checkout takes a phone of another country | On both checkouts: Brazil and its format first, the search by name and by code, what the order and the next purchase keep, a pasted international number and an address abroad |
+| classic checkout follows the country picked in the dropdown | A real click in WooCommerce's dropdown: an empty phone takes the new country, one chosen by hand stays, and the person type follows a change made through jQuery |
+| my account billing / shipping address follows the country picked in the dropdown | The same click on both pages, and a Brazilian number that gets its code in a foreign address |
 | my account edits a phone of another country | An invalid number, a country that does not exist, and what is saved |
 | turns the selector off | The settings screen, where it starts on, and the plain field in My Account |
 
