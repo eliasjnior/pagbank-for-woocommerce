@@ -132,7 +132,15 @@ export class Checkout {
 			await this.page.locator(`#radio-control-wc-payment-method-options-${gateway}`).check();
 		} else {
 			await this.settle();
-			await this.page.locator(`label[for="payment_method_${gateway}"]`).click();
+
+			const row = this.page.locator(`label[for="payment_method_${gateway}"]`);
+
+			// My Account hides the row of the only method.
+			if (await row.isVisible()) {
+				await row.click();
+			} else {
+				await expect(this.page.locator(`#payment_method_${gateway}`)).toBeChecked();
+			}
 		}
 	}
 

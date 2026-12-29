@@ -80,6 +80,40 @@ test.describe("adding a card in My Account", () => {
 		expect(pendingRefunds()).toBe(0);
 	});
 
+	test("shows the row of the method only when there is another one", async ({ page }) => {
+		const radio = page.locator("#payment_method_pagbank_credit_card");
+		const row = page.locator('label[for="payment_method_pagbank_credit_card"]');
+		const number = page.locator("#pagbank_credit_card-card-number");
+
+		await page.goto("/my-account/add-payment-method/");
+		await expect(number).toBeVisible();
+		await expect(radio).toBeChecked();
+		await expect(radio).toBeHidden();
+		await expect(row).toBeHidden();
+
+		await page.locator("#add_payment_method .payment_methods").evaluate((list) =>
+			list.insertAdjacentHTML(
+				"beforeend",
+				`<li class="woocommerce-PaymentMethod payment_method_other">
+					<input type="radio" class="input-radio" name="payment_method" id="payment_method_other" value="other">
+					<label for="payment_method_other">Other</label>
+				</li>`,
+			),
+		);
+		await expect(radio).toBeVisible();
+		await expect(row).toBeVisible();
+		await expect(number).toBeVisible();
+
+		// The icon is as tall as on the checkout.
+		expect((await row.locator("img").boundingBox())?.height).toBeLessThanOrEqual(24);
+
+		await page
+			.locator("#add_payment_method .payment_method_pagbank_credit_card")
+			.first()
+			.evaluate((item) => item.remove());
+		await expect(page.locator('label[for="payment_method_other"]')).toBeVisible();
+	});
+
 	test("does not save a declined card", async ({ page }) => {
 		await addCard(page, CARDS.declined);
 		await expect(new Checkout(page, "classic").error.first()).toBeVisible();

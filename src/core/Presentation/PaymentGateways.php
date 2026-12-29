@@ -114,10 +114,10 @@ class PaymentGateways {
 	}
 
 	/**
-	 * Enqueue the payment method icon styles on the classic and Blocks checkouts.
+	 * Enqueue the payment method icon styles on the classic and Blocks checkouts and in My Account.
 	 */
 	public function enqueue_checkout_icon_styles(): void {
-		if ( ! function_exists( 'is_checkout' ) || ! ( is_checkout() || is_checkout_pay_page() ) ) {
+		if ( ! function_exists( 'is_checkout' ) || ! ( is_checkout() || is_checkout_pay_page() || is_add_payment_method_page() ) ) {
 			return;
 		}
 
