@@ -42,10 +42,7 @@ class StateRegistration {
 		'MT' => array( 11 => array( '3,2,9,8,7,6,5,4,3,2' ) ),
 		'PA' => array( 9 => array( '9,8,7,6,5,4,3,2' ) ),
 		'PB' => array( 9 => array( '9,8,7,6,5,4,3,2' ) ),
-		'PE' => array(
-			9  => array( '8,7,6,5,4,3,2', '9,8,7,6,5,4,3,2' ),
-			14 => array( '5,4,3,2,1,9,8,7,6,5,4,3,2' ),
-		),
+		'PE' => array( 9 => array( '8,7,6,5,4,3,2', '9,8,7,6,5,4,3,2' ) ),
 		'PI' => array( 9 => array( '9,8,7,6,5,4,3,2' ) ),
 		'PR' => array( 10 => array( '3,2,7,6,5,4,3,2', '4,3,2,7,6,5,4,3,2' ) ),
 		'RJ' => array( 8 => array( '2,7,6,5,4,3,2' ) ),
@@ -86,8 +83,18 @@ class StateRegistration {
 				return 9 === $length && self::is_valid_ap( $digits );
 			case 'BA':
 				return ( 8 === $length || 9 === $length ) && self::is_valid_ba( $digits );
+			case 'GO':
+				if ( 9 === $length && self::is_valid_old_go( $digits ) ) {
+					return true;
+				}
+				break;
 			case 'MG':
 				return 13 === $length && self::is_valid_mg( $digits );
+			case 'PE':
+				if ( 14 === $length ) {
+					return ( 11 - self::sum( $digits, '5,4,3,2,1,9,8,7,6,5,4,3,2' ) % 11 ) % 10 === (int) $digits[13];
+				}
+				break;
 			case 'RO':
 				return ( 9 === $length || 14 === $length ) && self::is_valid_ro( $digits );
 			case 'RR':
@@ -207,6 +214,20 @@ class StateRegistration {
 		$rest = self::sum( $digits, implode( ',', range( strlen( $digits ) + 1, 2 ) ) ) % $modulo;
 
 		return $rest <= $modulo - 10 ? 0 : $modulo - $rest;
+	}
+
+	/**
+	 * Goiás: numbers that end in 1 where the usual rule gives 0. The guide dropped
+	 * this exception in 2022, but numbers issued under it may still be in use.
+	 *
+	 * @param string $digits The digits.
+	 */
+	private static function is_valid_old_go( string $digits ): bool {
+		$number = (int) substr( $digits, 0, 8 );
+
+		return '1' === $digits[8]
+			&& ( 11094402 === $number || ( $number >= 10103105 && $number <= 10119997 ) )
+			&& 1 === self::sum( $digits, '9,8,7,6,5,4,3,2' ) % 11;
 	}
 
 	/**

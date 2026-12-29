@@ -68,6 +68,30 @@ class StateRegistrationTest extends TestCase {
 	}
 
 	/**
+	 * Goiás: up to 2022 the guide gave 1, not 0, to the numbers of a range whose
+	 * rest is 1, and either digit to 11.094.402. Now it gives 0 to all of them.
+	 */
+	public function test_goias_old_range(): void {
+		foreach ( array( '10103105', '10103119', '10119983', '10119997', '11094402' ) as $base ) {
+			$this->assert_check_digits( array( '0', '1' ), $base, 'GO' );
+		}
+
+		// Just outside the range, and inside it with a rest of 0.
+		foreach ( array( '10103086', '10120003', '10103113' ) as $base ) {
+			$this->assert_check_digits( array( '0' ), $base, 'GO' );
+		}
+	}
+
+	/**
+	 * Pernambuco, old number: a difference of 11 becomes 1 and one of 10 becomes 0.
+	 */
+	public function test_pernambuco_old_number(): void {
+		$this->assert_check_digits( array( '1' ), '1810010000003', 'PE' );
+		$this->assert_check_digits( array( '0' ), '1810010000009', 'PE' );
+		$this->assert_check_digits( array( '9' ), '1810010000004', 'PE' );
+	}
+
+	/**
 	 * A registration belongs to one state.
 	 */
 	public function test_another_state(): void {
@@ -90,5 +114,24 @@ class StateRegistrationTest extends TestCase {
 	public function test_unknown_state(): void {
 		$this->assertTrue( StateRegistration::is_valid( '110042490115', '' ) );
 		$this->assertFalse( StateRegistration::is_valid( '110042490115000', '' ) );
+	}
+
+	/**
+	 * Assert which last digits, out of the ten, make a number valid.
+	 *
+	 * @param string[] $expected The valid check digits.
+	 * @param string   $base     The number without its check digit.
+	 * @param string   $state    Two-letter state code.
+	 */
+	private function assert_check_digits( array $expected, string $base, string $state ): void {
+		$valid = array();
+
+		foreach ( range( 0, 9 ) as $digit ) {
+			if ( StateRegistration::is_valid( $base . $digit, $state ) ) {
+				$valid[] = (string) $digit;
+			}
+		}
+
+		$this->assertSame( $expected, $valid, "$state $base" );
 	}
 }
