@@ -41,6 +41,7 @@ test.describe("3D Secure", () => {
 			await checkout.open("test-50");
 			await checkout.choose(gateway);
 			await checkout.fillCard(gateway, CARDS.frictionless);
+			await page.waitForTimeout(3000);
 			await applyCouponLast(page);
 			await checkout.submit();
 
@@ -141,6 +142,7 @@ test.describe("wallets", () => {
 					static supportsVersion = () => true;
 					static canMakePayments = () => true;
 					private readonly amount: string;
+					oncancel?: () => void;
 
 					constructor(_version: number, request: { total: { amount: string } }) {
 						this.amount = request.total.amount;
@@ -148,6 +150,7 @@ test.describe("wallets", () => {
 
 					begin() {
 						amounts.push(this.amount);
+						setTimeout(() => this.oncancel?.());
 					}
 
 					abort() {}
@@ -164,43 +167,73 @@ test.describe("wallets", () => {
 		await checkout.choose(gateway);
 	}
 
-	const walletAmounts = (page: Page) =>
-		page.evaluate(() => (window as unknown as { walletAmounts: string[] }).walletAmounts);
+	/**
+	 * Clicks the button as soon as the total with the coupon is on the screen, and again once the page
+	 * is quiet. Returns the amounts already asked for when each click ends.
+	 */
+	async function payTwice(page: Page, selector: string) {
+		// Choosing the method also saves the order, which would refresh the total by itself.
+		await page.waitForTimeout(3000);
+		await page.waitForLoadState("networkidle");
+
+		const first = page.evaluate(
+			(wrapper) =>
+				new Promise<void>((resolve) => {
+					const click = () => {
+						const total = document.querySelector(
+							".wc-block-components-totals-footer-item",
+						)?.textContent;
+						const button = document.querySelector<HTMLElement>(
+							`${wrapper}[aria-busy="false"] > *`,
+						);
+
+						if (!button || !/45[.,]00/.test(total ?? "")) {
+							requestAnimationFrame(click);
+							return;
+						}
+
+						button.click();
+						resolve();
+					};
+
+					click();
+				}),
+			selector,
+		);
+
+		await applyCouponLast(page);
+		await first;
+		await page.waitForTimeout(3000);
+
+		return page
+			.locator(`${selector}[aria-busy="false"] > *`)
+			.evaluate((button: HTMLElement) => {
+				button.click();
+
+				return [...(window as unknown as { walletAmounts: string[] }).walletAmounts];
+			});
+	}
 
 	test("Google Pay asks for the total with the coupon", async ({ page }) => {
 		await openWallet(page, "pagbank_google_pay");
+		await expect(page.locator(".pagbank-google-pay-button button")).toBeAttached();
+		await payTwice(page, ".pagbank-google-pay-button");
 
-		const button = page.locator(".pagbank-google-pay-button button");
-
-		await expect(button).toBeAttached();
-		await applyCouponLast(page);
-		await expect(page.locator(".pagbank-google-pay-button")).toHaveAttribute(
-			"aria-busy",
-			"false",
-		);
-		await button.evaluate((element: HTMLElement) => element.click());
-		await expect.poll(() => walletAmounts(page)).toEqual(["45.00"]);
+		// The checkout is validated before the sheet opens.
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() => (window as unknown as { walletAmounts: string[] }).walletAmounts,
+				),
+			)
+			.toEqual(["45.00", "45.00"]);
 	});
 
 	test("Apple Pay asks for the total with the coupon", async ({ page }) => {
 		await openWallet(page, "pagbank_apple_pay");
-
-		const button = page.locator(".pagbank-apple-pay-button apple-pay-button");
-
-		await expect(button).toBeAttached();
-		await applyCouponLast(page);
-		await expect(page.locator(".pagbank-apple-pay-button")).toHaveAttribute(
-			"aria-busy",
-			"false",
-		);
+		await expect(page.locator("apple-pay-button")).toBeAttached();
 
 		// Read in the same task as the click: Safari only opens the sheet directly in it.
-		const amounts = await button.evaluate((element: HTMLElement) => {
-			element.click();
-
-			return [...(window as unknown as { walletAmounts: string[] }).walletAmounts];
-		});
-
-		expect(amounts).toEqual(["45.00"]);
+		expect(await payTwice(page, ".pagbank-apple-pay-button")).toEqual(["45.00", "45.00"]);
 	});
 });
