@@ -209,9 +209,8 @@ test.describe("LinkNacional", () => {
 			);
 		});
 
-		async function fillBuyer(page: Page, form: "billing" | "shipping") {
-			// LinkNacional moves them between the two forms.
-			await page.locator(`#${form} #billing_document`).fill(CPF.typed);
+		async function fillBuyer(page: Page) {
+			await page.locator("#billing_document").fill(CPF.typed);
 			await fillExtras(page, ["rg", "birthdate", "gender"]);
 		}
 
@@ -221,7 +220,7 @@ test.describe("LinkNacional", () => {
 
 				await checkout.open("test-50");
 				await editAddress(page, "blocks");
-				await fillBuyer(page, "billing");
+				await fillBuyer(page);
 				await page.locator("#billing-number").fill(TYPED.number);
 				await linkNacionalSync(page, [CPF.typed, TYPED.number]);
 
@@ -234,7 +233,7 @@ test.describe("LinkNacional", () => {
 
 			await checkout.open("test-50");
 			await editAddress(page, "blocks");
-			await fillBuyer(page, "billing");
+			await fillBuyer(page);
 			await page.locator("#wc-billing-better-checkbox").check();
 			await linkNacionalSync(page, [CPF.typed, "S/N"]);
 
@@ -248,9 +247,11 @@ test.describe("LinkNacional", () => {
 
 			await checkout.open("woo-beanie");
 			await page.locator(".wc-block-checkout__use-address-for-billing input").check();
-			await fillBuyer(page, "shipping");
-			await page.locator("#shipping-number").fill(TYPED.number);
+			// Without the billing form, LinkNacional moves its fields to the shipping one.
+			await expect(page.locator("#shipping #billing_document")).toBeVisible();
 			await expect(page.locator("#billing-number")).toHaveCount(0);
+			await fillBuyer(page);
+			await page.locator("#shipping-number").fill(TYPED.number);
 			await linkNacionalSync(page, [CPF.typed, TYPED.number]);
 
 			expect(await authenticatedNumber(page, checkout, "pagbank_debit_card")).toBe(
@@ -265,7 +266,8 @@ test.describe("LinkNacional", () => {
 
 			await checkout.open("woo-beanie");
 			await page.locator(".wc-block-checkout__use-address-for-billing input").uncheck();
-			await fillBuyer(page, "billing");
+			await expect(page.locator("#billing-number")).toBeVisible();
+			await fillBuyer(page);
 			await page.locator("#shipping-number").fill("3099");
 			await page.locator("#billing-number").fill(TYPED.number);
 			await linkNacionalSync(page, [CPF.typed, "3099", TYPED.number]);
