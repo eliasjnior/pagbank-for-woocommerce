@@ -49,6 +49,7 @@ class ChargeRefundTest extends TestCase {
 
 	protected function setUp(): void {
 		$GLOBALS['pagbank_test_scheduled'] = array();
+		$GLOBALS['pagbank_test_mails']     = array();
 	}
 
 	private static function charge( string $status, int $refunded ): array {
@@ -263,6 +264,38 @@ class ChargeRefundTest extends TestCase {
 
 		$this->assertCount( 5, $GLOBALS['pagbank_test_scheduled'] );
 		$this->assertSame( 'on-hold', $order->status );
+	}
+
+	public function exhausted_reason_provider(): array {
+		return array(
+			'lacking 3DS'     => array( ChargeRefund::REASON_THREEDS, 'Cancel a PagBank charge of order #1' ),
+			'card validation' => array( ChargeRefund::REASON_CARD_CHECK, 'Refund the card validation charge of order #1' ),
+		);
+	}
+
+	/**
+	 * @dataProvider exhausted_reason_provider
+	 */
+	public function test_the_merchant_is_emailed_once_per_charge_when_the_retries_are_over( string $reason, string $title ): void {
+		$order = $this->unauthenticated_order();
+
+		// A webhook may restart the retries of the same charge.
+		for ( $round = 0; $round < 2; $round++ ) {
+			for ( $retry = 0; $retry < 6; $retry++ ) {
+				$this->assertCount( min( 1, $round ), $GLOBALS['pagbank_test_mails'] );
+				ChargeRefund::run_retry( new FakeRefundApi( array( self::refused( '40008' ) ) ), $order, 'CHAR_1', 5000, $reason, 'sandbox', $retry );
+			}
+
+			$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+		}
+
+		$this->assertStringEndsWith( $title, $GLOBALS['pagbank_test_mails'][0]['subject'] );
+		$this->assertStringContainsString( 'CHAR_1', $GLOBALS['pagbank_test_mails'][0]['message'] );
+		$this->assertStringContainsString( '50,00', $GLOBALS['pagbank_test_mails'][0]['message'] );
+		$this->assertStringContainsString( '>View order #1</a>', $GLOBALS['pagbank_test_mails'][0]['message'] );
+
+		ChargeRefund::run_retry( new FakeRefundApi( array( self::refused( '40008' ) ) ), $order, 'CHAR_2', 5000, $reason, 'sandbox', 5 );
+		$this->assertCount( 2, $GLOBALS['pagbank_test_mails'] );
 	}
 
 	private function unauthenticated_order(): WC_Order {

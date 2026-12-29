@@ -202,7 +202,13 @@ class Connect {
 			return $refreshed;
 		}
 
-		return ConnectHealth::PHASE_EXPIRED === $phase ? null : $data;
+		if ( ConnectHealth::PHASE_EXPIRED !== $phase ) {
+			return $data;
+		}
+
+		$this->maybe_notify_expiry();
+
+		return null;
 	}
 
 	/**
@@ -225,6 +231,25 @@ class Connect {
 		$data = $this->get_data();
 
 		return $data['access_token'] ?? null;
+	}
+
+	/**
+	 * Tell the merchant that the connection expired, which happens between two daily attempts to refresh it.
+	 */
+	private function maybe_notify_expiry(): void {
+		// The lock keeps simultaneous requests from sending the same e-mail.
+		if ( self::$is_refreshing || ! ConnectHealth::is_expiry_email_due( $this->environment ) || ! $this->acquire_refresh_lock() ) {
+			return;
+		}
+
+		self::$is_refreshing = true;
+
+		try {
+			ConnectHealth::notify_expiry( $this->environment );
+		} finally {
+			self::$is_refreshing = false;
+			$this->release_refresh_lock();
+		}
 	}
 
 	/**
@@ -256,7 +281,8 @@ class Connect {
 				return $is_usable ? $current : null;
 			}
 
-			$refreshed = $this->refresh_token( $current );
+			// The error is stored to be shown to the merchant, whoever made the request.
+			$refreshed = MerchantEmail::in_store_locale( fn() => $this->refresh_token( $current ) );
 
 			if ( is_wp_error( $refreshed ) ) {
 				ConnectHealth::record_refresh_failure( $this->environment, $refreshed, $expires_at );

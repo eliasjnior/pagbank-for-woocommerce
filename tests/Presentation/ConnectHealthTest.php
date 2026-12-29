@@ -168,6 +168,48 @@ class ConnectHealthTest extends TestCase {
 	}
 
 	/**
+	 * A merchant told that the renewal was refused hears once more when the connection expires.
+	 */
+	public function test_emails_again_once_the_connection_expires(): void {
+		$this->set_gateways( array( 'pagbank_pix' => array( 'enabled' => 'yes', 'environment' => 'sandbox' ) ) );
+		$this->fail_refresh();
+		$this->fail_refresh();
+
+		$GLOBALS['pagbank_test_options'][ self::HEALTH_KEY ]['first_failed_at'] -= 20 * self::DAY;
+
+		$this->fail_refresh( 'sandbox', -1 );
+		$this->fail_refresh( 'sandbox', -1 );
+
+		$this->assertCount( 2, $GLOBALS['pagbank_test_mails'] );
+		$this->assertStringContainsString( 'Action required', $GLOBALS['pagbank_test_mails'][0]['subject'] );
+		$this->assertStringContainsString( 'has expired', $GLOBALS['pagbank_test_mails'][1]['subject'] );
+		$this->assertSame( 'expired', $GLOBALS['pagbank_test_options'][ self::HEALTH_KEY ]['notified'] );
+	}
+
+	/**
+	 * Earlier versions recorded both emails as definitive: only a failure from before the expiry leaves one to send.
+	 */
+	public function test_expiry_email_after_an_update_from_an_earlier_version(): void {
+		$failure = array( 'notified' => ConnectHealth::STATUS_DEFINITIVE, 'expires_at' => self::NOW );
+
+		$this->assertTrue( ConnectHealth::should_notify( $failure + array( 'first_failed_at' => self::NOW - self::DAY ), 'expired' ) );
+		$this->assertFalse( ConnectHealth::should_notify( $failure + array( 'first_failed_at' => self::NOW + self::DAY ), 'expired' ) );
+	}
+
+	/**
+	 * The email separates the explanation from the details, and names the page to reconnect in a link.
+	 */
+	public function test_email_layout(): void {
+		$this->set_gateways( array( 'pagbank_pix' => array( 'enabled' => 'yes', 'environment' => 'sandbox' ) ) );
+		$this->fail_refresh();
+
+		$message = $GLOBALS['pagbank_test_mails'][0]['message'];
+
+		$this->assertStringContainsString( "avoid the interruption.\n\nEnvironment: Sandbox (testing)\nTechnical error: HTTP 400\n\n<a href=", $message );
+		$this->assertStringContainsString( '>Reconnect to PagBank</a>', $message );
+	}
+
+	/**
 	 * A sandbox connection nobody charges with fails in silence, but its state is kept for the Connect screen.
 	 *
 	 * @dataProvider unused_sandbox_provider
@@ -274,12 +316,13 @@ class ConnectHealthTest extends TestCase {
 	 * Record a definitive failure to refresh the token.
 	 *
 	 * @param string $environment The environment.
+	 * @param int    $days        Days until the token expires.
 	 */
-	private function fail_refresh( string $environment = 'sandbox' ): void {
+	private function fail_refresh( string $environment = 'sandbox', int $days = 10 ): void {
 		ConnectHealth::record_refresh_failure(
 			$environment,
 			new WP_Error( 'pagbank_request_error', 'HTTP 400', array( 'status' => 400, 'error' => 'invalid_grant' ) ),
-			time() + 10 * self::DAY
+			time() + $days * self::DAY
 		);
 	}
 

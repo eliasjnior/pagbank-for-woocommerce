@@ -111,18 +111,17 @@ class CardCheck {
 		wc_get_logger()->error( 'Card check refund failed for charge ' . $charge_id, array( 'source' => 'pagbank_credit_card' ) );
 
 		// phpcs:disable Generic.Files.LineLength -- Translation strings cannot be split.
-		wp_mail(
-			get_option( 'admin_email' ),
-			sprintf(
-				/* translators: %s: store name. */
-				__( '[%s] Refund a card verification charge in PagBank', 'pagbank-for-woocommerce' ),
-				wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES )
-			),
-			sprintf(
-				/* translators: 1: charge amount, 2: PagBank charge id. */
-				__( 'A customer added a card in My Account and the %1$s charge that verifies it could not be refunded automatically. Refund charge %2$s in the PagBank dashboard.', 'pagbank-for-woocommerce' ),
-				wp_strip_all_tags( html_entity_decode( Helpers::format_money( self::AMOUNT ), ENT_QUOTES, 'UTF-8' ) ),
-				$charge_id
+		MerchantEmail::send(
+			static fn(): array => array(
+				__( 'Refund a card verification charge in PagBank', 'pagbank-for-woocommerce' ),
+				array(
+					sprintf(
+						/* translators: 1: charge amount, 2: PagBank charge id. */
+						__( 'A customer added a card in My Account and the %1$s charge that verifies it could not be refunded automatically. Refund charge %2$s in the PagBank dashboard.', 'pagbank-for-woocommerce' ),
+						Helpers::format_money( self::AMOUNT ),
+						$charge_id
+					),
+				),
 			)
 		);
 		// phpcs:enable Generic.Files.LineLength

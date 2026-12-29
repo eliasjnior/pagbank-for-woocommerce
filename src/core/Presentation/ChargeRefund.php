@@ -47,6 +47,11 @@ class ChargeRefund {
 	public const REFUNDED_BEFORE_META = '_pagbank_refunded_before_charge';
 
 	/**
+	 * Charges of the order whose exhausted refund was already emailed to the merchant.
+	 */
+	private const REPORTED_META = '_pagbank_refund_failure_charge_ids';
+
+	/**
 	 * Seconds before each retry. PagBank refuses to refund a charge in its first minute.
 	 */
 	private const RETRY_DELAYS = array( 60, 120, 300, 900, 3600, 21600 );
@@ -249,6 +254,8 @@ class ChargeRefund {
 				$order->add_order_note( $note );
 			}
 
+			self::email_failure( $order, $charge_id, $cents, $reason, $last_error );
+
 			return;
 		}
 
@@ -260,6 +267,68 @@ class ChargeRefund {
 			) . $last_error
 		);
 		// phpcs:enable Generic.Files.LineLength
+
+		self::email_failure( $order, $charge_id, $cents, $reason, $last_error );
+	}
+
+	/**
+	 * Email the merchant that every attempt to refund a charge failed, once per charge.
+	 *
+	 * @param WC_Order $order      Order the charge belongs to.
+	 * @param string   $charge_id  Charge ID.
+	 * @param int      $cents      Charged amount in cents.
+	 * @param string   $reason     One of the REASON_* constants.
+	 * @param string   $last_error Error of the last attempt, when there is one.
+	 */
+	private static function email_failure( WC_Order $order, string $charge_id, int $cents, string $reason, string $last_error ): void {
+		$reported = array_filter( (array) $order->get_meta( self::REPORTED_META ) );
+
+		// A webhook may start the retries of the same charge again.
+		if ( in_array( $charge_id, $reported, true ) ) {
+			return;
+		}
+
+		$reported[] = $charge_id;
+		$order->update_meta_data( self::REPORTED_META, $reported );
+		$order->save_meta_data();
+
+		MerchantEmail::send(
+			static function () use ( $order, $charge_id, $cents, $reason, $last_error ): array {
+				$amount = Helpers::format_money( Helpers::format_money_from_cents( $cents ) );
+
+				// phpcs:disable Generic.Files.LineLength -- Translation strings cannot be split.
+				if ( self::REASON_THREEDS === $reason ) {
+					/* translators: %s: order number. */
+					$title       = __( 'Cancel a PagBank charge of order #%s', 'pagbank-for-woocommerce' );
+					$explanation = array(
+						/* translators: 1: charge ID, 2: charge amount. */
+						__( 'Charge %1$s of %2$s was refused for lacking 3DS authentication, but the plugin could not cancel it at PagBank after several attempts.', 'pagbank-for-woocommerce' ),
+						__( 'The customer\'s money is still held. Cancel the charge in the PagBank dashboard.', 'pagbank-for-woocommerce' ),
+					);
+				} else {
+					/* translators: %s: order number. */
+					$title       = __( 'Refund the card validation charge of order #%s', 'pagbank-for-woocommerce' );
+					$explanation = array(
+						/* translators: 1: charge ID, 2: charge amount. */
+						__( 'Charge %1$s of %2$s was only used to validate the customer\'s card, but the plugin could not refund it after several attempts.', 'pagbank-for-woocommerce' ),
+						__( 'Refund the charge in the PagBank dashboard.', 'pagbank-for-woocommerce' ),
+					);
+				}
+				// phpcs:enable Generic.Files.LineLength
+
+				$paragraphs = array( sprintf( implode( ' ', $explanation ), $charge_id, $amount ) );
+
+				if ( '' !== $last_error ) {
+					/* translators: %s: error of the last attempt. */
+					$paragraphs[] = sprintf( __( 'Last attempt: %s', 'pagbank-for-woocommerce' ), trim( $last_error ) );
+				}
+
+				$paragraphs[] = MerchantEmail::get_order_link( $order );
+
+				return array( sprintf( $title, $order->get_order_number() ), $paragraphs );
+			},
+			$order
+		);
 	}
 
 	/**
