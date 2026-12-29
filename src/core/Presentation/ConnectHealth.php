@@ -230,7 +230,9 @@ class ConnectHealth {
 	}
 
 	/**
-	 * Whether an enabled PagBank gateway charges in the environment.
+	 * Whether a PagBank gateway depends on the connection of the environment.
+	 *
+	 * A disabled production gateway counts: it still renews subscriptions and refunds old orders.
 	 *
 	 * @param string $environment The environment.
 	 */
@@ -238,11 +240,13 @@ class ConnectHealth {
 		foreach ( PaymentGateways::get_gateway_ids() as $gateway_id ) {
 			$settings = get_option( 'woocommerce_' . $gateway_id . '_settings', array() );
 
-			if ( ! is_array( $settings ) || 'yes' !== ( $settings['enabled'] ?? '' ) ) {
+			if ( ! is_array( $settings ) ) {
 				continue;
 			}
 
-			if ( $environment === ( 'production' === ( $settings['environment'] ?? '' ) ? 'production' : 'sandbox' ) ) {
+			$is_production = 'production' === ( $settings['environment'] ?? '' );
+
+			if ( 'production' === $environment ? $is_production : ! $is_production && 'yes' === ( $settings['enabled'] ?? '' ) ) {
 				return true;
 			}
 		}

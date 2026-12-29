@@ -174,7 +174,7 @@ class ConnectHealthTest extends TestCase {
 	 *
 	 * @param array $gateways Settings per gateway id.
 	 */
-	public function test_stays_quiet_about_an_environment_no_enabled_gateway_uses( array $gateways ): void {
+	public function test_stays_quiet_about_an_environment_no_gateway_uses( array $gateways ): void {
 		$this->set_gateways( $gateways );
 		$this->fail_refresh();
 
@@ -220,6 +220,31 @@ class ConnectHealthTest extends TestCase {
 	}
 
 	/**
+	 * A disabled production gateway still renews subscriptions and refunds old orders.
+	 */
+	public function test_alerts_about_production_even_when_its_gateway_is_disabled(): void {
+		$this->set_gateways( array( 'pagbank_credit_card' => array( 'enabled' => 'no', 'environment' => 'production' ) ) );
+		$this->fail_refresh( 'production' );
+
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+		$this->assertStringContainsString( 'Reconnect to PagBank', $this->render_notice() );
+	}
+
+	/**
+	 * A production connection stays quiet while no gateway is configured for it.
+	 */
+	public function test_stays_quiet_about_production_when_no_gateway_is_configured_for_it(): void {
+		foreach ( array( array(), array( 'pagbank_pix' => array( 'enabled' => 'yes', 'environment' => 'sandbox' ) ) ) as $gateways ) {
+			$this->setUp();
+			$this->set_gateways( $gateways );
+			$this->fail_refresh( 'production' );
+
+			$this->assertSame( array(), $GLOBALS['pagbank_test_mails'] );
+			$this->assertSame( '', $this->render_notice() );
+		}
+	}
+
+	/**
 	 * The notice shows as soon as the environment is used again, and the next failure sends the e-mail.
 	 */
 	public function test_alerts_once_the_environment_comes_back_into_use(): void {
@@ -246,11 +271,13 @@ class ConnectHealthTest extends TestCase {
 	}
 
 	/**
-	 * Record a definitive failure to refresh the sandbox token.
+	 * Record a definitive failure to refresh the token.
+	 *
+	 * @param string $environment The environment.
 	 */
-	private function fail_refresh(): void {
+	private function fail_refresh( string $environment = 'sandbox' ): void {
 		ConnectHealth::record_refresh_failure(
-			'sandbox',
+			$environment,
 			new WP_Error( 'pagbank_request_error', 'HTTP 400', array( 'status' => 400, 'error' => 'invalid_grant' ) ),
 			time() + 10 * self::DAY
 		);
