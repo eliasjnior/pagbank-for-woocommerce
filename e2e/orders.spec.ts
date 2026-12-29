@@ -332,6 +332,8 @@ test.describe("charge the order does not have", () => {
 		const id = await waitForOrder(page);
 		const review = await mockOrder(id);
 
+		// Its own webhook would put the order on hold again.
+		await expect.poll(() => orderNotes(id), { timeout: 20_000 }).toContain("IN_ANALYSIS");
 		await expectOrderStatus(id, "on-hold");
 
 		if (answer) {
