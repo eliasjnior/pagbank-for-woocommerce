@@ -362,6 +362,7 @@ How it works:
 * Fixed the sync of customer data between the classic checkout, the block checkout and My Account.
 * Fixed links to PagBank pages that changed address: the sign-up page and the payment in the order note.
 * Fixed the size of the payment method icons at checkout in some themes.
+* Fixed a PHP warning in the admin when a payment method title is read outside a screen.
 * Fixed texts that could not be translated, including the payment method settings screen.
 * Updated dependencies with security fixes.
 * Updated the declared compatibility to WordPress 7.2 and WooCommerce 11.4.
