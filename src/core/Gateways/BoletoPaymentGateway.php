@@ -157,7 +157,7 @@ class BoletoPaymentGateway extends WC_Payment_Gateway {
 		if ( is_admin() ) {
 			$screen = get_current_screen();
 
-			if ( $screen->id === 'woocommerce_page_wc-orders' ) {
+			if ( $screen && $screen->id === 'woocommerce_page_wc-orders' ) {
 				return $this->method_title;
 			}
 		}

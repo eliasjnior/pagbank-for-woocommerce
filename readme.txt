@@ -357,6 +357,7 @@ How it works:
 * Fixed duplicated fields (CPF, number, neighborhood and cellphone) when editing the address in My Account, which now also validates CPF/CNPJ, legal name and cellphone.
 * Fixed the sync of customer data between the classic checkout, the block checkout and My Account.
 * Fixed the size of the payment method icons at checkout in some themes.
+* Fixed a PHP warning in the admin when a payment method title is read outside a screen.
 * Fixed texts that could not be translated, including the payment method settings screen.
 * Updated dependencies with security fixes.
 * Updated the declared compatibility to WordPress 7.2 and WooCommerce 11.4.
