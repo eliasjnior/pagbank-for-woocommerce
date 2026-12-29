@@ -24,6 +24,29 @@ class InstallmentInterest {
 	public const CHARGE_ID_META = '_pagbank_interest_charge_id';
 
 	/**
+	 * Interest the customer pays for a charge of the order.
+	 *
+	 * @param WC_Order $order     Order.
+	 * @param string   $charge_id Charge ID.
+	 */
+	public static function get_total( WC_Order $order, string $charge_id ): float {
+		$total = 0.0;
+
+		/**
+		 * Fees.
+		 *
+		 * @var \WC_Order_Item_Fee $fee
+		 */
+		foreach ( $order->get_items( 'fee' ) as $fee ) {
+			if ( '' !== $charge_id && $fee->get_meta( self::CHARGE_ID_META ) === $charge_id ) {
+				$total += (float) $fee->get_total();
+			}
+		}
+
+		return $total;
+	}
+
+	/**
 	 * Remove from the order the interest of a charge that was not paid.
 	 *
 	 * @param WC_Order $order Order.

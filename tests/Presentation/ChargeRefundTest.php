@@ -131,6 +131,16 @@ class ChargeRefundTest extends TestCase {
 		$this->assertTrue( is_wp_error( ChargeRefund::refund( $api, $order, 'CHAR_1', 10.0 ) ) );
 	}
 
+	public function test_a_used_key_of_a_parent_with_sub_orders_proves_nothing(): void {
+		$order            = new WC_Order();
+		$order->meta['has_sub_order'] = true;
+
+		$api         = new FakeRefundApi( array( self::refused( '40005' ) ) );
+		$api->charge = self::charge( 'PAID', 1000 );
+
+		$this->assertTrue( is_wp_error( ChargeRefund::refund( $api, $order, 'CHAR_1', 10.0 ) ) );
+	}
+
 	public function test_a_used_key_stays_while_the_charge_cannot_be_read(): void {
 		$order = new WC_Order();
 		$api   = new FakeRefundApi( array( self::refused( '40005' ) ) );

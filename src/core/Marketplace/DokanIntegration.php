@@ -8,6 +8,7 @@
 namespace PagBank_WooCommerce\Marketplace;
 
 use PagBank_WooCommerce\Presentation\Helpers;
+use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use WC_Order;
 use WP_Error;
 use WP_User;
@@ -79,7 +80,7 @@ class DokanIntegration extends MarketplaceIntegration {
 	protected function register_hooks(): void {
 		parent::register_hooks();
 
-		add_filter( 'pagbank_should_process_order_refund', array( $this, 'filter_should_process_order_refund' ), 10, 2 );
+		add_filter( 'pagbank_should_process_order_refund', array( $this, 'filter_should_process_order_refund' ), 10, 3 );
 		add_action( 'woocommerce_order_refunded', array( $this, 'handle_order_refunded' ), 10, 2 );
 		add_action( 'pagbank_order_cancelled', array( $this, 'handle_charge_cancelled' ) );
 		add_action( 'woocommerce_order_status_changed', array( $this, 'retry_vendor_payouts' ) );
@@ -224,17 +225,19 @@ class DokanIntegration extends MarketplaceIntegration {
 
 	/**
 	 * Let refunds on a Dokan sub-order reach the parent's PagBank charge, and keep the
-	 * parent of a multi-vendor split from being refunded as a whole.
+	 * parent of a multi-vendor split from being refunded beyond its installment interest.
 	 *
-	 * Dokan Lite writes no vendor ledger row for a parent order's refund, so the vendors
-	 * that PagBank debits could not be settled in the ledger. Their sub-orders can.
+	 * Dokan Lite writes no vendor ledger row for a parent order's refund, so the products
+	 * must be refunded on the sub-orders, which lower the vendors' earnings. The interest is
+	 * on no sub-order and in no earning: taking back the payouts settles it.
 	 *
-	 * @param bool|WP_Error $should_process Whether PagBank processes the refund.
-	 * @param WC_Order|bool $order          Order being refunded.
+	 * @param bool|WP_Error         $should_process Whether PagBank processes the refund.
+	 * @param WC_Order|bool         $order          Order being refunded.
+	 * @param float|int|string|null $amount         Amount being refunded, when the gateway tells it.
 	 *
 	 * @return bool|WP_Error
 	 */
-	public function filter_should_process_order_refund( $should_process, $order ) {
+	public function filter_should_process_order_refund( $should_process, $order, $amount = null ) {
 		if ( true !== $should_process || ! $order instanceof WC_Order || ! in_array( $order->get_payment_method(), self::SPLIT_GATEWAYS, true ) ) {
 			return $should_process;
 		}
@@ -255,11 +258,42 @@ class DokanIntegration extends MarketplaceIntegration {
 		$payouts = $order->get_meta( self::SPLIT_META );
 
 		if ( is_array( $payouts ) && ! empty( $payouts ) && ! empty( $this->get_child_orders( $order ) ) ) {
+			$cents     = SplitPayment::to_cents( (float) $amount );
+			$remaining = $this->get_refundable_interest( $order, $cents );
+
+			if ( $cents > 0 && $cents <= $remaining ) {
+				return $should_process;
+			}
+
 			// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
-			return new WP_Error( 'pagbank_dokan_parent_refund', __( 'This order was split between vendors. Refund each vendor\'s order instead, so their Dokan balance follows the amount PagBank returns.', 'pagbank-for-woocommerce' ) );
+			$message = __( 'This order was split between vendors. Refund each vendor\'s order instead, so their Dokan balance follows the amount PagBank returns.', 'pagbank-for-woocommerce' );
+
+			if ( $remaining > 0 ) {
+				$message .= ' ' . sprintf(
+					/* translators: %s: amount. */
+					__( 'Only the installment interest can be refunded on this order: up to %s.', 'pagbank-for-woocommerce' ),
+					Helpers::format_money( $remaining / 100 )
+				);
+			}
+
+			return new WP_Error( 'pagbank_dokan_parent_refund', $message );
 		}
 
 		return $should_process;
+	}
+
+	/**
+	 * Installment interest of a split parent that was not refunded yet, in cents.
+	 *
+	 * @param WC_Order $order           Parent order.
+	 * @param int      $requested_cents Refund in progress, which WooCommerce already counts as refunded.
+	 */
+	private function get_refundable_interest( WC_Order $order, int $requested_cents ): int {
+		$interest = InstallmentInterest::get_total( $order, (string) $order->get_meta( '_pagbank_charge_id' ) );
+		$refunded = max( 0, SplitPayment::to_cents( (float) $order->get_total_refunded() ) - $requested_cents );
+		$ledger   = $this->read_ledger( $order );
+
+		return max( 0, min( SplitPayment::to_cents( $interest ) - $refunded, $ledger['charge'] - $ledger['refunded'] ) );
 	}
 
 	/**
@@ -344,10 +378,24 @@ class DokanIntegration extends MarketplaceIntegration {
 			return;
 		}
 
-		$ledger = $this->take_back_payouts( $this->read_ledger( $root ), SplitPayment::to_cents( (float) $refund->get_amount() ) );
+		$previous = $this->read_ledger( $root );
+		$ledger   = $this->take_back_payouts( $previous, SplitPayment::to_cents( (float) $refund->get_amount() ) );
 
 		$root->update_meta_data( self::LEDGER_META, $ledger );
 		$root->save_meta_data();
+
+		$debited = array_sum( array_column( $ledger['vendors'], 'returned' ) ) - array_sum( array_column( $previous['vendors'], 'returned' ) );
+
+		// The interest is in no vendor's earning, so the store now owes them what PagBank took.
+		if ( $debited > 0 && $refunded === $root && ! empty( $this->get_child_orders( $root ) ) ) {
+			$root->add_order_note(
+				sprintf(
+					/* translators: %s: amount. */
+					__( 'PagBank took %s of the refunded interest from the vendors. The amount is back in their Dokan balance, for the store to pay them.', 'pagbank-for-woocommerce' ),
+					Helpers::format_money( $debited / 100 )
+				)
+			);
+		}
 
 		$refund->update_meta_data( self::REFUND_ADJUSTED_META, time() );
 		$refund->save_meta_data();

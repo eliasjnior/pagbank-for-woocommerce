@@ -89,7 +89,8 @@ class ChargeRefund {
 
 		if ( self::is_key_in_use( $response ) ) {
 			// The orders of a marketplace share one charge, so its total says nothing about this one.
-			$charge  = $order->get_parent_id() ? null : self::find_charge( $api, $order, $charge_id );
+			$shared  = $order->get_parent_id() || $order->get_meta( 'has_sub_order' );
+			$charge  = $shared ? null : self::find_charge( $api, $order, $charge_id );
 			$settled = null !== $charge ? self::settle( $order, $charge, $amount ) : null;
 
 			// The key stays, so the same refund cannot be made twice.

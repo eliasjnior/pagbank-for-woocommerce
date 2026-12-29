@@ -12,6 +12,7 @@ use PagBank_Test_Dokan_Refund;
 use PagBank_Test_Order_Item;
 use PagBank_WooCommerce\Marketplace\DokanIntegration;
 use PagBank_WooCommerce\Marketplace\MarketplaceIntegration;
+use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use PHPUnit\Framework\TestCase;
 use WC_Order;
 use WP_Error;
@@ -354,6 +355,106 @@ class DokanIntegrationTest extends TestCase {
 		$this->dokan->record_for_test( $parent, $payouts );
 
 		return $parent;
+	}
+
+	/**
+	 * The same parent with 10.00 of installment interest on top: a charge of 110.00.
+	 */
+	private function paid_multi_vendor_order_with_interest(): PagBank_Test_Dokan_Order {
+		$parent = $this->paid_multi_vendor_order();
+
+		$parent->delete_meta_data( DokanIntegration::LEDGER_META );
+		$GLOBALS['wpdb']->tables = array();
+
+		$parent->total                      = 110.0;
+		$parent->meta['_pagbank_charge_id'] = 'CHAR_1';
+		$parent->items['fee']               = array(
+			new PagBank_Test_Order_Item( 0, array( InstallmentInterest::CHARGE_ID_META => 'CHAR_1' ), 10.0 ),
+			new PagBank_Test_Order_Item( 0, array(), 5.0 ),
+		);
+
+		$this->dokan->record_for_test( $parent, $parent->get_meta( MarketplaceIntegration::SPLIT_META ) );
+
+		return $parent;
+	}
+
+	/**
+	 * Ask for a refund the way WooCommerce does: already counted in the refunded total.
+	 *
+	 * @return bool|WP_Error
+	 */
+	private function request_refund( PagBank_Test_Dokan_Order $order, float $amount ) {
+		$order->total_refunded += $amount;
+
+		$result = $this->dokan->filter_should_process_order_refund( true, $order, $amount );
+
+		if ( true !== $result ) {
+			$order->total_refunded -= $amount;
+		}
+
+		return $result;
+	}
+
+	public function test_the_interest_of_a_split_parent_can_be_refunded_up_to_what_is_left(): void {
+		$parent = $this->paid_multi_vendor_order_with_interest();
+
+		$refused = $this->request_refund( $parent, 10.01 );
+
+		$this->assertInstanceOf( WP_Error::class, $refused );
+		$this->assertSame( 'pagbank_dokan_parent_refund', $refused->get_error_code() );
+		$this->assertStringContainsString( '10,00', $refused->get_error_message(), 'tells how much interest is left' );
+
+		$this->assertTrue( $this->request_refund( $parent, 4.0 ) );
+
+		$refused = $this->request_refund( $parent, 6.01 );
+
+		$this->assertInstanceOf( WP_Error::class, $refused );
+		$this->assertStringContainsString( '6,00', $refused->get_error_message() );
+
+		$this->assertTrue( $this->request_refund( $parent, 6.0 ) );
+		$this->assertInstanceOf( WP_Error::class, $this->request_refund( $parent, 0.01 ) );
+	}
+
+	public function test_the_interest_of_another_charge_cannot_be_refunded(): void {
+		$parent = $this->paid_multi_vendor_order_with_interest();
+
+		$parent->meta['_pagbank_charge_id'] = 'CHAR_2';
+
+		$this->assertInstanceOf( WP_Error::class, $this->request_refund( $parent, 1.0 ) );
+	}
+
+	public function test_the_interest_cannot_be_refunded_once_pagbank_returned_the_charge(): void {
+		$parent = $this->paid_multi_vendor_order_with_interest();
+
+		$this->dokan->handle_charge_cancelled( $parent );
+
+		$this->assertInstanceOf( WP_Error::class, $this->request_refund( $parent, 1.0 ) );
+	}
+
+	public function test_a_refund_of_the_interest_gives_the_vendors_back_what_pagbank_debited(): void {
+		$parent = $this->paid_multi_vendor_order_with_interest();
+
+		$this->dokan->adjust_payouts_for_refund( new PagBank_Test_Dokan_Refund( 10, '10.00' ), true );
+
+		// 10/110 of 45.00 and of 30.00 leave the payouts; the earnings, untouched by Dokan, cover them.
+		$this->assertSame(
+			array(
+				7 => '40.91',
+				9 => '27.28',
+			),
+			array_column( $this->table( 'dokan_vendor_balance' ), 'credit', 'vendor_id' )
+		);
+		$this->assertStringContainsString( '6,81', end( $parent->notes ) );
+
+		// With the sub-orders refunded too, nothing is left of the payouts but the rounding.
+		$this->dokan->adjust_payouts_for_refund( new PagBank_Test_Dokan_Refund( 11, '60.00' ), true );
+		$this->dokan->adjust_payouts_for_refund( new PagBank_Test_Dokan_Refund( 12, '40.00' ), true );
+
+		$this->assertSame( 11000, $parent->get_meta( DokanIntegration::LEDGER_META )['refunded'] );
+
+		foreach ( array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) as $credit ) {
+			$this->assertLessThanOrEqual( 0.02, (float) $credit );
+		}
 	}
 
 	public function test_payout_waits_until_dokan_counts_the_order_in_the_balance(): void {
