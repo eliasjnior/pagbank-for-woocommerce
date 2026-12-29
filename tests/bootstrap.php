@@ -82,6 +82,7 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		public $date_created   = null;
 		public $date_paid      = null;
 		public $transaction_id = '';
+		public $customer_id    = 0;
 
 		/** Items in the database, an ArrayObject shared by the copies of the order in different requests. */
 		public $database = null;
@@ -109,6 +110,10 @@ if ( ! class_exists( 'WC_Order' ) ) {
 
 		public function get_payment_method() {
 			return $this->payment_method;
+		}
+
+		public function get_customer_id() {
+			return $this->customer_id;
 		}
 
 		public function is_paid() {
@@ -517,9 +522,25 @@ if ( ! class_exists( 'WC_Payment_Gateway' ) ) {
 
 		public $id = '';
 
+		public function get_option( $key, $empty_value = null ) {
+			return 1;
+		}
+
 		public function get_return_url( $order = null ) {
 			return 'https://shop.test/order-received/' . $order->get_id();
 		}
+	}
+}
+
+if ( ! function_exists( 'wp_is_mobile' ) ) {
+	function wp_is_mobile() {
+		return false;
+	}
+}
+
+if ( ! function_exists( 'wc_reduce_stock_levels' ) ) {
+	function wc_reduce_stock_levels( $order_id ) {
+		$GLOBALS['pagbank_test_stock_reductions'][] = $order_id;
 	}
 }
 
@@ -716,6 +737,16 @@ if ( ! function_exists( 'absint' ) ) {
 	}
 }
 
+if ( ! class_exists( 'WC_Subscription' ) ) {
+	class WC_Subscription extends WC_Order {}
+}
+
+if ( ! function_exists( 'wcs_is_subscription' ) ) {
+	function wcs_is_subscription( $order ) {
+		return $order instanceof WC_Subscription;
+	}
+}
+
 if ( ! function_exists( 'wcs_order_contains_renewal' ) ) {
 	function wcs_order_contains_renewal( $order ) {
 		return in_array( $order->get_id(), $GLOBALS['pagbank_test_renewal_orders'] ?? array(), true );
@@ -786,10 +817,20 @@ if ( ! class_exists( 'PagBank_Test_WooCommerce' ) ) {
 		public $cart;
 		public $customer;
 		public $countries;
+		public $session;
 
 		public function __construct() {
 			$this->cart      = $GLOBALS['pagbank_test_cart'] ?? null;
 			$this->customer  = new WC_Order();
+			$this->session   = new class() {
+				public function get( $key ) {
+					return $GLOBALS['pagbank_test_session'][ $key ] ?? null;
+				}
+
+				public function set( $key, $value ) {
+					$GLOBALS['pagbank_test_session'][ $key ] = $value;
+				}
+			};
 			$this->countries = new class() {
 				public function get_address_fields() {
 					return array();

@@ -7,6 +7,7 @@ import {
 	type CheckoutKind,
 	CUSTOMER_STATE,
 	createOrder,
+	editAddress,
 	expectOrderStatus,
 	forgetSavedCards,
 	mock,
@@ -24,6 +25,7 @@ import {
 const GATEWAY = "pagbank_credit_card";
 const PRICE = 2_990;
 const CARD_CHECK = 100;
+const CORRECTED_CPF = "111.444.777-35";
 
 /** The plugin is paid, so it is only there for who has a copy in private-plugins/. */
 const installed = existsSync("wp/wp-content/plugins/woocommerce-subscriptions");
@@ -65,6 +67,7 @@ function removeSubscriptions() {
 
 interface CardRequest {
 	reference_id: string;
+	customer: { tax_id: string };
 	charges: Array<{
 		amount: { value: number };
 		recurring?: { type: string };
@@ -72,8 +75,8 @@ interface CardRequest {
 	}>;
 }
 
-/** The charges the plugin asked for, the newest first. */
-async function requestedCharges() {
+/** The orders the plugin asked for, the newest first. */
+async function requestedOrders() {
 	const log = await mock<Array<{ method: string; path: string; request: CardRequest }>>(
 		"GET",
 		"log",
@@ -81,8 +84,11 @@ async function requestedCharges() {
 
 	return log
 		.filter(({ method, path }) => method === "POST" && path.endsWith("/orders"))
-		.map(({ request }) => request.charges[0]);
+		.map(({ request }) => request);
 }
+
+/** The charges the plugin asked for, the newest first. */
+const requestedCharges = async () => (await requestedOrders()).map(({ charges }) => charges[0]);
 
 /** The amount the last 3DS authentication was for. */
 async function authenticatedAmount() {
@@ -276,6 +282,22 @@ test.describe("first payment", () => {
 			}
 		});
 	}
+
+	test("refused document leaves nothing on the subscription", async ({ page }) => {
+		const checkout = new Checkout(page, "classic");
+
+		await mock("POST", "faults/invalid-tax-id");
+		await checkout.open("test-sub");
+		await checkout.choose(GATEWAY);
+		await checkout.fillCard(GATEWAY, CARDS.approved);
+		await checkout.submit();
+		await expect(checkout.error.first()).toBeVisible({ timeout: 20_000 });
+		await checkout.submit();
+
+		const subscription = subscriptionOf(await waitForOrder(page));
+
+		expect(orderMeta(subscription, "_pagbank_refused_fields")).toBe("");
+	});
 
 	// Rendered without the browser: WooCommerce Subscriptions sends the customer from this page to the checkout.
 	test("order-pay page offers installments only without a subscription", async ({ page }) => {
@@ -542,6 +564,57 @@ test.describe("failed renewal paid by the customer", () => {
 		await expectNextRenewalWith(subscription, NEW);
 	});
 
+	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
+		test(`${kind} checkout takes the document PagBank refused to the subscription, once paid`, async ({
+			page,
+		}) => {
+			test.slow();
+
+			const profiles = saveProfiles();
+			const id = (field: string) =>
+				kind === "blocks" ? `#billing-pagbank-${field}` : `#billing_${field}`;
+
+			try {
+				const { subscription } = await subscribe(page);
+				const cpfs = () => [
+					orderMeta(subscription, "_billing_cpf"),
+					orderMeta(subscription, "_wc_billing/pagbank/cpf"),
+				];
+				const refused = cpfs();
+				const cellphone = orderMeta(subscription, "_billing_cellphone");
+
+				await mock("POST", "faults/invalid-tax-id");
+
+				const renewal = renew(subscription);
+
+				await expectOrderStatus(renewal, "failed");
+
+				const checkout = await openPayment(page, renewal, kind);
+
+				await editAddress(page, kind);
+				await page.locator(id("cpf")).fill(CORRECTED_CPF);
+				await page.locator(id("cellphone")).fill("(11) 91234-5678");
+				await mock("POST", "faults/card-in-review");
+				await payWithNewCard(checkout, CARDS.frictionless);
+				await waitForOrder(page);
+				await expectOrderStatus(renewal, "on-hold");
+				expect((await requestedOrders())[0].customer.tax_id).toBe("11144477735");
+				expect(cpfs()).toEqual(refused);
+
+				await mock("POST", `orders/${(await mockOrder(renewal)).id}/paid`);
+				await expectOrderStatus(renewal, "processing");
+				await expectSubscriptionStatus(subscription, "active");
+				expect(cpfs()).toEqual([CORRECTED_CPF, CORRECTED_CPF]);
+				expect(orderMeta(subscription, "_billing_cellphone")).toBe(cellphone);
+
+				await expectOrderStatus(renew(subscription), "processing");
+				expect((await requestedOrders())[0].customer.tax_id).toBe("11144477735");
+			} finally {
+				restoreProfiles(profiles);
+			}
+		});
+	}
+
 	test("under review, then declined, keeps the previous card", async ({ page }) => {
 		const { subscription, renewal, checkout } = await payFailedRenewal(page);
 		const previous = cardOf(subscription);
@@ -762,6 +835,34 @@ test.describe("change of card", () => {
 		} finally {
 			setGatewaySettings(GATEWAY, { threeds_enabled: "no" });
 		}
+	});
+
+	test("asks again for the document PagBank refused", async ({ page }) => {
+		test.slow();
+
+		const { subscription } = await subscribe(page);
+		const document = page.locator("#billing_document");
+
+		await openCardChange(page, subscription);
+		await expect(document).toHaveCount(0);
+		await mock("POST", "faults/invalid-tax-id");
+		await newCard(page, CARDS.frictionless);
+		await page.locator("#place_order").click();
+		await expect(page.locator(".woocommerce-error, .is-error").first()).toBeVisible();
+		await expect(document).toBeVisible();
+		expect(orderMeta(subscription, "_pagbank_refused_fields")).toBe("");
+
+		await page.locator(`label[for="payment_method_${GATEWAY}"]`).click();
+		await newCard(page, CARDS.frictionless);
+		await document.fill(CORRECTED_CPF);
+		await page.locator("#place_order").click();
+		await expectChanged(page);
+		expect(orderMeta(subscription, "_billing_cpf")).toBe(CORRECTED_CPF);
+		await expectRenewalWith(subscription, CARDS.frictionless.slice(-4));
+		expect((await requestedOrders())[0].customer.tax_id).toBe("11144477735");
+
+		await openCardChange(page, subscription);
+		await expect(document).toHaveCount(0);
 	});
 });
 

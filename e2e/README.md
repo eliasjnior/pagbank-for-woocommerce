@@ -167,6 +167,7 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | checkout offers no installments and authenticates the whole charge | On both checkouts, in a store that has them: a single installment is charged, and 3DS authenticates its amount |
 | order-pay page offers installments only without a subscription | The form of the classic checkout for an order with a subscription and for one without it |
 | order-pay page requires the security code of a saved card for a subscription | With nothing in the cart, and not for an order without a subscription |
+| refused document leaves nothing on the subscription | The subscription created by the next attempt does not carry the refusal of the order |
 | a subscription in the cart does not change how another order is paid | A saved card pays the order without its code |
 | renewal paid / declined / under review, then paid or declined | The `SUBSEQUENT` charge with the stored card, the status of the order and of the subscription, and the order note |
 | renewal declined, then paid when WooCommerce Subscriptions tries again | The retry reaches PagBank as another charge instead of repeating the decline |
@@ -174,6 +175,7 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | failed renewal paid with a saved card | On both checkouts: the code is required, and the next renewal uses that card |
 | failed renewal offers no installments | On both checkouts, in a store that has them |
 | failed renewal declined again keeps the previous card | The card of the subscription only changes when another one pays |
+| failed renewal with the document PagBank refused | On both checkouts: the corrected CPF reaches the subscription, in both stores, when the webhook confirms the payment, and the next renewal sends it. The cellphone changed along with it stays on the order |
 | failed renewal under review, then paid or declined | The card changes when the webhook confirms the payment. A declined one is forgotten: the retry charges the card of the subscription |
 | failed renewal declined with 3DS, then retried automatically under review | The 3DS of the customer's attempt does not hold the renewal when the webhook confirms it |
 | failed renewal offers only the methods that can pay the renewals | WooCommerce Subscriptions hides the others, such as Pix |
@@ -182,6 +184,7 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | change of card declined keeps the previous card | The customer sees an error and the renewal still works |
 | change of card reaches every subscription of the customer | The option of WooCommerce Subscriptions to update all of them at once |
 | change of card authenticates the R$ 1 with 3DS | The amount authenticated is the one charged |
+| change of card asks again for the document PagBank refused | The form shows it after the refusal, the subscription keeps no record of it, and the next renewal sends the corrected one |
 | change of card asks for the cellphone 3DS needs and the subscription does not have | The cellphone and the address number are asked in the form only with 3DS, a landline shows an error, and the subscription keeps both |
 | address changed in My Account of every subscription, bought on each checkout | The number, neighborhood and cellphone follow the street, shipping leaves the billing data alone, and the next renewal sends the new address |
 | address changed in My Account of a single subscription, whose form shows its own values | The form starts with the number of the subscription, not of the account, and only that subscription changes |
