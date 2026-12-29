@@ -670,7 +670,7 @@ class WebhookHandler {
 			return 0;
 		}
 
-		// PagBank does not document that the charges of its page tell the interest of their installments.
+		// The charges of PagBank's page tell their interest in production, but its documentation does not promise it.
 		if ( $value > $due && 0 === $interest && 1 < (int) ( $charge['payment_method']['installments'] ?? 1 ) ) {
 			return $value - $due;
 		}
