@@ -435,6 +435,11 @@ ul.pagbank-settings-list {
 // =============================================================================
 
 .pagbank-animated-field {
+	// The last field of each wrapper has no margin of its own.
+	& + & {
+		margin-top: $admin-card-padding;
+	}
+
 	&.entering {
 		animation: slideDown 250ms ease-out forwards;
 	}
