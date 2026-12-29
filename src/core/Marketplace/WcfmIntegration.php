@@ -167,6 +167,20 @@ class WcfmIntegration extends MarketplaceIntegration {
 	}
 
 	/**
+	 * Forget the withdrawals of the previous charge.
+	 *
+	 * WCFM writes new commission rows for an order that failed and is paid again. The rows
+	 * it kept are still settled, and a settled row never gets a second withdrawal.
+	 *
+	 * @param WC_Order $order Order with a new split charge.
+	 */
+	protected function forget_previous_payouts( WC_Order $order ): bool {
+		$order->delete_meta_data( self::WITHDRAWALS_META );
+
+		return true;
+	}
+
+	/**
 	 * Payouts of the order, rebuilt for orders split by version 2.0.3 and earlier.
 	 *
 	 * Those versions sent the split without storing it and booked the payouts when the

@@ -142,8 +142,9 @@ class DokanIntegration extends MarketplaceIntegration {
 		foreach ( $payouts as $vendor_id => $payout ) {
 			$vendor_id = (int) $vendor_id;
 			$cents     = (int) ( $payout['amount'] ?? 0 );
+			$previous  = $ledger['vendors'][ $vendor_id ] ?? null;
 
-			if ( $cents <= 0 || isset( $ledger['vendors'][ $vendor_id ] ) ) {
+			if ( $cents <= 0 || ( null !== $previous && empty( $previous['previous_charge'] ) ) ) {
 				continue;
 			}
 
@@ -163,6 +164,10 @@ class DokanIntegration extends MarketplaceIntegration {
 			if ( $withdraw_id <= 0 && $cents > $returned ) {
 				$this->log_payout_failure( $order, $vendor_id );
 				continue;
+			}
+
+			if ( null !== $previous && (int) $previous['withdraw_id'] > 0 ) {
+				$this->reduce_payout_rows( $vendor_id, (int) $previous['withdraw_id'], 0 );
 			}
 
 			$ledger['vendors'][ $vendor_id ] = array(
@@ -195,6 +200,37 @@ class DokanIntegration extends MarketplaceIntegration {
 			$order->delete_meta_data( self::PAYOUTS_RECORDED_META );
 			$order->save_meta_data();
 		}
+	}
+
+	/**
+	 * Start a new ledger when PagBank already took the previous charge back.
+	 *
+	 * A payout still booked offsets the earning of a sub-order Dokan kept, so it stays,
+	 * marked, until the payout of the new charge replaces it.
+	 *
+	 * @param WC_Order $order Order with a new split charge.
+	 */
+	protected function forget_previous_payouts( WC_Order $order ): bool {
+		$ledger = $this->read_ledger( $order );
+		$booked = array_filter( $ledger['vendors'], static fn( array $row ): bool => (int) $row['returned'] < (int) $row['amount'] );
+
+		if ( empty( $booked ) ) {
+			$order->delete_meta_data( self::LEDGER_META );
+
+			return true;
+		}
+
+		if ( $ledger['refunded'] < $ledger['charge'] ) {
+			return false;
+		}
+
+		// Without `charge`, read_ledger() takes the total of the new charge.
+		$order->update_meta_data(
+			self::LEDGER_META,
+			array( 'vendors' => array_map( static fn( array $row ): array => array( 'previous_charge' => true ) + $row, $booked ) )
+		);
+
+		return true;
 	}
 
 	/**
@@ -247,8 +283,9 @@ class DokanIntegration extends MarketplaceIntegration {
 		if ( $parent_id > 0 ) {
 			$parent = wc_get_order( $parent_id );
 
-			// The charge belongs to the order the buyer paid, not to its sub-orders.
-			if ( $parent instanceof WC_Order && '' === (string) $order->get_meta( '_pagbank_charge_id' ) ) {
+			// The charge belongs to the order the buyer paid, not to its sub-orders. A refund saves the
+			// parent's charge on the sub-order, so only a PagBank order id tells one paid on its own.
+			if ( $parent instanceof WC_Order && '' === (string) $order->get_meta( '_pagbank_order_id' ) ) {
 				$order->update_meta_data( '_pagbank_charge_id', (string) $parent->get_meta( '_pagbank_charge_id' ) );
 			}
 
@@ -956,6 +993,10 @@ class DokanIntegration extends MarketplaceIntegration {
 		$ledger['refunded'] += $refund_cents;
 
 		foreach ( $ledger['vendors'] as $vendor_id => $row ) {
+			if ( ! empty( $row['previous_charge'] ) ) {
+				continue;
+			}
+
 			// PagBank rounds each receiver down and leaves the remainder to the store.
 			$debited = intdiv( $refund_cents * (int) $row['amount'], (int) $ledger['charge'] );
 			$debited = min( $debited, (int) $row['amount'] - (int) $row['returned'] );

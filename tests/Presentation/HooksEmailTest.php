@@ -30,6 +30,15 @@ class HooksEmailTest extends TestCase {
 	}
 
 	/**
+	 * Leave no site options behind for the other tests.
+	 */
+	protected function tearDown(): void {
+		$GLOBALS['pagbank_test_options'] = array();
+
+		parent::tearDown();
+	}
+
+	/**
 	 * A pending Pix order.
 	 */
 	private function pix_order( bool $paid = false ): WC_Order {
@@ -190,6 +199,93 @@ class HooksEmailTest extends TestCase {
 		Hooks::get_instance()->add_boleto_details_to_email( $this->boleto_order(), false, false, $this->email( 'customer_on_hold_order' ) );
 
 		$this->assertSame( array( 'emails/email-boleto-instructions.php' ), $this->rendered_templates() );
+	}
+
+	/**
+	 * Output of the last template asked for, on a site in the given timezone.
+	 *
+	 * @param string $timezone Site timezone.
+	 */
+	private function render_last_template( string $timezone ): string {
+		$GLOBALS['pagbank_test_options'] = array(
+			'date_format'     => 'd/m/Y',
+			'time_format'     => 'H:i',
+			'timezone_string' => $timezone,
+		);
+
+		$rendered = end( $GLOBALS['pagbank_test_rendered_templates'] );
+
+		extract( $rendered['args'] ); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract
+
+		ob_start();
+		include PAGBANK_WOOCOMMERCE_TEMPLATES_PATH . $rendered['template'];
+
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Both versions of an email.
+	 */
+	public static function email_versions(): array {
+		return array(
+			'HTML'       => array( false ),
+			'plain text' => array( true ),
+		);
+	}
+
+	/**
+	 * The Pix expiration is a moment, shown in the timezone of the site.
+	 *
+	 * @dataProvider email_versions
+	 *
+	 * @param bool $plain_text Whether the email is plain text.
+	 */
+	public function test_pix_expiration_uses_the_site_timezone( bool $plain_text ): void {
+		$order = $this->pix_order();
+		$email = $this->email( 'customer_on_hold_order' );
+
+		foreach ( array( '2026-08-30T22:30:00-03:00', '2026-08-31T01:30:00Z' ) as $expiration_date ) {
+			$order->meta['_pagbank_pix_expiration_date'] = $expiration_date;
+
+			Hooks::get_instance()->add_pix_details_to_email( $order, false, $plain_text, $email );
+
+			$this->assertStringContainsString( 'expires on 30/08/2026 22:30.', $this->render_last_template( 'America/Sao_Paulo' ) );
+		}
+	}
+
+	/**
+	 * Without a readable expiration, the email leaves the warning out.
+	 *
+	 * @dataProvider email_versions
+	 *
+	 * @param bool $plain_text Whether the email is plain text.
+	 */
+	public function test_pix_expiration_is_left_out_when_unreadable( bool $plain_text ): void {
+		$order = $this->pix_order();
+
+		foreach ( array( '', 'not a date' ) as $expiration_date ) {
+			$order->meta['_pagbank_pix_expiration_date'] = $expiration_date;
+
+			Hooks::get_instance()->add_pix_details_to_email( $order, false, $plain_text, $this->email( 'customer_on_hold_order' ) );
+
+			$output = $this->render_last_template( 'America/Sao_Paulo' );
+
+			$this->assertStringContainsString( '00020126...', $output );
+			$this->assertStringNotContainsString( 'expires on', $output );
+		}
+	}
+
+	/**
+	 * The boleto due date has no time, so the timezone must not move it to another day.
+	 *
+	 * @dataProvider email_versions
+	 *
+	 * @param bool $plain_text Whether the email is plain text.
+	 */
+	public function test_boleto_due_date_keeps_its_day( bool $plain_text ): void {
+		Hooks::get_instance()->add_boleto_details_to_email( $this->boleto_order(), false, $plain_text, $this->email( 'customer_on_hold_order' ) );
+
+		$this->assertStringContainsString( 'due on 30/08/2026.', $this->render_last_template( 'America/Sao_Paulo' ) );
 	}
 
 	/**
