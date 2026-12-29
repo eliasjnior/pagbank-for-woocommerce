@@ -52,6 +52,7 @@ use PagBank_WooCommerce\Presentation\PaymentGateways;
 use PagBank_WooCommerce\Presentation\PostcodeLookup;
 use PagBank_WooCommerce\Presentation\RenewalCorrections;
 use PagBank_WooCommerce\Presentation\SettingsApi;
+use PagBank_WooCommerce\Presentation\SubscriptionAddresses;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
 
@@ -117,6 +118,7 @@ add_action(
 	ThreeDSAuthentication::get_instance();
 	CardCheck::get_instance();
 	SavedCards::get_instance();
+	SubscriptionAddresses::get_instance();
 
 	// Marketplaces load after us alphabetically; only one may split, or both would rewrite it.
 	add_action(

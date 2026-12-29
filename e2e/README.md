@@ -186,6 +186,7 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | failed renewal with the document PagBank refused | On both checkouts: the corrected CPF reaches the subscription, in both stores, when the webhook confirms the payment, and the next renewal sends it. The cellphone changed along with it stays on the order |
 | failed renewal under review, then paid or declined | The card changes when the webhook confirms the payment. A declined one is forgotten: the retry charges the card of the subscription |
 | failed renewal declined with 3DS, then retried automatically under review | The 3DS of the customer's attempt does not hold the renewal when the webhook confirms it |
+| failed renewal paid on each checkout takes the number and the neighborhood with the new street | WooCommerce Subscriptions only copies the street to the subscription |
 | failed renewal offers only the methods that can pay the renewals | WooCommerce Subscriptions hides the others, such as Pix |
 | change of card to a new card when the store passes the interest on | No installments, and no error about them |
 | change of card to a new card / to a saved card | R$ 1 charged and refunded, and the next renewal with the new card |
@@ -194,6 +195,8 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | change of card authenticates the R$ 1 with 3DS | The amount authenticated is the one charged |
 | change of card asks again for the document PagBank refused | The form shows it after the refusal, the subscription keeps no record of it, and the next renewal sends the corrected one |
 | change of card asks for the cellphone 3DS needs and the subscription does not have | The cellphone and the address number are asked in the form only with 3DS, a landline shows an error, and the subscription keeps both |
+| address changed in My Account of every subscription, bought on each checkout | The number, neighborhood and cellphone follow the street, shipping leaves the billing data alone, and the next renewal sends the new address |
+| address changed in My Account of a single subscription, whose form shows its own values | The form starts with the number of the subscription, not of the account, and only that subscription changes |
 
 ### Checkout settings (`checkout-settings.spec.ts`)
 

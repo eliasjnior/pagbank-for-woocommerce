@@ -101,8 +101,8 @@ class CheckoutBlocksFields {
 		add_action( 'woocommerce_blocks_validate_location_address_fields', array( $this, 'validate_state_registration' ), 10, 3 );
 		add_action( 'wp', array( $this, 'maybe_deregister_on_my_account' ) );
 		add_filter( 'woocommerce_my_account_edit_address_field_value', array( $this, 'fill_edit_address_value' ), 10, 2 );
-		// Priority 20: after WooCommerce saved the customer and its own additional fields.
-		add_action( 'woocommerce_customer_save_address', array( $this, 'mirror_account_address_to_fields' ), 20, 4 );
+		// Priority 5: WooCommerce Subscriptions ends the request at 10 when the address is of a single subscription.
+		add_action( 'woocommerce_customer_save_address', array( $this, 'mirror_account_address_to_fields' ), 5, 4 );
 
 		foreach ( array_merge( array_keys( self::LEGACY_META_SUFFIXES ), array( 'pagbank/company' ) ) as $field_id ) {
 			add_filter( 'woocommerce_get_default_value_for_' . $field_id, array( $this, 'default_from_legacy_meta' ), 10, 3 );
@@ -992,7 +992,7 @@ class CheckoutBlocksFields {
 	 * @param string $field_id Field ID.
 	 * @param string $value    The interop value.
 	 */
-	private static function from_legacy_value( string $field_id, string $value ): string {
+	public static function from_legacy_value( string $field_id, string $value ): string {
 		$key = self::LEGACY_META_SUFFIXES[ $field_id ];
 
 		return isset( ExtraCheckoutFields::FIELDS[ $key ] ) ? ExtraCheckoutFields::to_field( $key, $value, true ) : $value;
