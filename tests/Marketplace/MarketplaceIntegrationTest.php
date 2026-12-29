@@ -36,6 +36,10 @@ class FakeMarketplace extends MarketplaceIntegration {
 		return $this->earnings;
 	}
 
+	protected function forget_previous_payouts( WC_Order $order ): bool {
+		return true;
+	}
+
 	protected function record_vendor_payouts( WC_Order $order, array $payouts ): void {
 		$this->recorded[] = array( $order->get_id(), $payouts );
 	}
