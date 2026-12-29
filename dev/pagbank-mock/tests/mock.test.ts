@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { constants, createHash, createPublicKey, publicEncrypt } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
 import { createApp } from "../src/app.ts";
 import { Store } from "../src/store.ts";
@@ -614,4 +616,17 @@ test("postal codes: both services, and what each one does not know", async () =>
 	await call("POST", "/__mock/faults", { method: "GET", path: "^/viacep", status: 500 });
 	assert.equal((await viacep("01310100")).status, 500);
 	assert.equal((await viacep("01310100")).status, 200);
+});
+
+test("quotes the fees of the seller that production answered", async () => {
+	const file = join(import.meta.dirname, "../fixtures/seller-fees.json");
+	const { exchanges } = JSON.parse(readFileSync(file, "utf8"));
+
+	for (const { step, path, response } of exchanges) {
+		assert.deepEqual((await call("GET", path)).json, response, step);
+	}
+
+	const { json } = await call("GET", exchanges[0].path.replace("&show_seller_fees=true", ""));
+
+	assert.ok(!JSON.stringify(json).includes("seller"), "only when asked");
 });

@@ -265,6 +265,66 @@ export const SCENARIOS: Record<string, Scenario> = {
 			);
 		},
 	},
+	"seller-fees": {
+		question: "What does each method cost the seller, and who pays for the installments?",
+		production: true,
+		run: async (client) => {
+			const fees = (step: string, query: string) =>
+				client.api(step, "GET", `/charges/fees/calculate?${query}&show_seller_fees=true`);
+
+			await fees(
+				"twelve with three free",
+				"payment_methods=CREDIT_CARD&value=6000&max_installments=12&max_installments_no_interest=3&credit_card_bin=223786",
+			);
+			await fees(
+				"three free",
+				"payment_methods=CREDIT_CARD&value=1500&max_installments=3&max_installments_no_interest=3&credit_card_bin=223786",
+			);
+			await fees(
+				"one installment",
+				"payment_methods=CREDIT_CARD&value=6000&max_installments=1&max_installments_no_interest=0&credit_card_bin=223786",
+			);
+			await fees("Pix", "payment_methods=PIX&value=6000");
+			await fees("boleto", "payment_methods=BOLETO&value=6000");
+			await fees(
+				"debit card",
+				"payment_methods=DEBIT_CARD&value=6000&credit_card_bin=223786",
+			);
+		},
+	},
+	"card-installments": {
+		question:
+			"Does a paid charge tell the interest of the buyer and the installments that have it?",
+		// Captured without a webhook URL.
+		ignore: /notification_urls/,
+		run: async (client) => {
+			const key = await publicKey(client);
+			const pay = async (
+				step: string,
+				value: number,
+				installments: number,
+				fees?: object,
+			) => {
+				const body = order(client, 120_000, {
+					charges: [
+						{
+							reference_id: "capture",
+							amount: { value, currency: "BRL", ...(fees ? { fees } : {}) },
+							payment_method: { ...card(key, APPROVED), installments },
+						},
+					],
+				});
+				const { response } = await createOrder(client, step, body);
+
+				await client.api(`${step} read`, "GET", `/orders/${response.id}`);
+			};
+
+			await pay("12x buyer interest", 141_900, 12, {
+				buyer: { interest: { total: 21_900, installments: 9 } },
+			});
+			await pay("3x no interest", 120_000, 3);
+		},
+	},
 	refund: {
 		question: "Partial and total refund, a repeated key and a charge that is already refunded",
 		production: true,
