@@ -476,9 +476,25 @@ if ( ! class_exists( 'WC_Payment_Gateway' ) ) {
 
 		public $id = '';
 
+		public function get_option( $key, $empty_value = null ) {
+			return 1;
+		}
+
 		public function get_return_url( $order = null ) {
 			return 'https://shop.test/order-received/' . $order->get_id();
 		}
+	}
+}
+
+if ( ! function_exists( 'wp_is_mobile' ) ) {
+	function wp_is_mobile() {
+		return false;
+	}
+}
+
+if ( ! function_exists( 'wc_reduce_stock_levels' ) ) {
+	function wc_reduce_stock_levels( $order_id ) {
+		$GLOBALS['pagbank_test_stock_reductions'][] = $order_id;
 	}
 }
 

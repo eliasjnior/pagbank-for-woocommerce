@@ -15,6 +15,7 @@ use PagBank_WooCommerce\Gateways\GooglePayPaymentGateway;
 use PagBank_WooCommerce\Gateways\PayWithPagBankGateway;
 use PagBank_WooCommerce\Gateways\PixPaymentGateway;
 use PagBank_WooCommerce\Presentation\Api;
+use PagBank_WooCommerce\Presentation\WebhookHandler;
 use PHPUnit\Framework\TestCase;
 use WC_Order;
 
@@ -38,12 +39,20 @@ class FakeSlowApi extends Api {
 
 		return $this->answer;
 	}
+
+	public function create_checkout( array $data, ?string $idempotency_key = null ) {
+		return $this->create_order( $data );
+	}
 }
 
 /**
  * Class RetriedPaymentTest.
  */
 class RetriedPaymentTest extends TestCase {
+
+	protected function tearDown(): void {
+		unset( $GLOBALS['pagbank_test_cart'] );
+	}
 
 	private const EARLIER_ATTEMPT = array(
 		'_pagbank_order_id'        => 'ORDE_1',
@@ -268,6 +277,225 @@ class RetriedPaymentTest extends TestCase {
 			yield "$name, second one under review" => array( $gateway_class, 'CHAR_1', 'IN_ANALYSIS', true, 0 );
 			yield "$name, second one declined" => array( $gateway_class, 'CHAR_1', 'DECLINED', true, 0 );
 		}
+	}
+
+	/**
+	 * The webhook of an earlier charge gets to the order while the checkout asks for a new code or link.
+	 *
+	 * @dataProvider new_code_provider
+	 *
+	 * @param string $gateway_class Gateway.
+	 * @param array  $answer        Answer of PagBank.
+	 */
+	public function test_a_payment_made_while_the_new_code_is_created_is_kept( string $gateway_class, array $answer ): void {
+		list( $result, $stale, $fresh ) = self::ask_for_a_new_code(
+			$gateway_class,
+			$answer,
+			static function ( WC_Order $order ) {
+				self::pay( $order, 'CHAR_1' );
+				$order->update_meta_data( '_pagbank_charge_id', 'CHAR_1' );
+			}
+		);
+
+		$this->assertSame( self::ORDER_RECEIVED, $result );
+		$this->assertSame( array(), $stale->calls );
+		$this->assertSame( array( '_pagbank_reference_signature' => 'x' ), $stale->meta );
+		$this->assertSame( 'processing', $fresh->status );
+		$this->assertSame( 0, $fresh->saved );
+		// The payment already reduced the stock.
+		$this->assertSame( array(), $GLOBALS['pagbank_test_stock_reductions'] );
+		$this->assertSame( array(), $GLOBALS['pagbank_test_mails'] );
+
+		// The customer may still pay the new code, whose charge a redirect gateway never knew.
+		$charge = array(
+			'id'     => 'CHAR_2',
+			'status' => 'PAID',
+			'amount' => array( 'value' => 5000 ),
+		);
+
+		$this->assertSame( 'second-payment-reported', WebhookHandler::apply_charge( $fresh, $charge, 'CHAR_2', 'ORDE_2' ) );
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+		$this->assertSame( 'CHAR_1', $fresh->get_meta( '_pagbank_charge_id' ) );
+	}
+
+	/**
+	 * Without a stored charge, the webhook would take the new one, still waiting, for the payment of the order.
+	 *
+	 * @dataProvider new_code_provider
+	 *
+	 * @param string $gateway_class Gateway.
+	 * @param array  $answer        Answer of PagBank.
+	 */
+	public function test_an_order_marked_as_paid_while_the_new_code_is_created_stays_paid( string $gateway_class, array $answer ): void {
+		list( $result, $stale, $fresh ) = self::ask_for_a_new_code( $gateway_class, $answer, static fn( WC_Order $order ) => self::pay( $order, '' ) );
+
+		$this->assertSame( self::ORDER_RECEIVED, $result );
+		$this->assertSame( array(), $stale->calls );
+
+		if ( isset( $answer['charges'] ) ) {
+			$waiting = array( 'status' => 'WAITING' ) + $answer['charges'][0];
+
+			$this->assertSame( 'previous-charge-ignored', WebhookHandler::apply_charge( $fresh, $waiting, 'CHAR_2', 'ORDE_2' ) );
+		}
+
+		$this->assertSame( 'processing', $fresh->status );
+	}
+
+	/**
+	 * @dataProvider new_code_provider
+	 *
+	 * @param string $gateway_class Gateway.
+	 * @param array  $answer        Answer of PagBank.
+	 * @param string $status        Status the order gets.
+	 */
+	public function test_an_unpaid_order_gets_the_new_code( string $gateway_class, array $answer, string $status ): void {
+		list( $result, $stale, $fresh ) = self::ask_for_a_new_code( $gateway_class, $answer, static fn() => null );
+
+		$is_checkout = CheckoutPaymentGateway::class === $gateway_class;
+
+		$this->assertSame( $is_checkout ? 'https://pagbank.test/pay' : self::ORDER_RECEIVED['redirect'], $result['redirect'] );
+		$this->assertSame( $is_checkout ? array( 7 ) : array(), $GLOBALS['pagbank_test_stock_reductions'] );
+		$this->assertSame( $is_checkout, $GLOBALS['pagbank_test_cart']->is_empty );
+		$this->assertSame( array( array( 'update_status', $status ) ), $stale->calls );
+		$this->assertSame( 'sandbox', $stale->get_meta( '_pagbank_environment' ) );
+		$this->assertSame( '', $fresh->get_meta( WebhookHandler::PREVIOUS_CHARGES_META ) );
+	}
+
+	/**
+	 * Another plugin may let the customer pay the rest of an order in a status of its own.
+	 */
+	public function test_an_order_that_was_already_in_a_paid_status_gets_the_new_code(): void {
+		list( , $stale ) = self::ask_for_a_new_code( BoletoPaymentGateway::class, self::boleto(), static fn() => null, 'partially-paid', 'CHAR_1' );
+
+		$this->assertSame( array( array( 'update_status', 'on-hold' ) ), $stale->calls );
+	}
+
+	public function test_a_pix_paid_at_once_after_another_payment_is_reported(): void {
+		$answer                         = self::pix();
+		$answer['charges'][0]['status'] = 'PAID';
+
+		list( $result, $stale ) = self::ask_for_a_new_code( PixPaymentGateway::class, $answer, static fn( WC_Order $order ) => self::pay( $order, 'CHAR_1' ) );
+
+		$this->assertSame( self::ORDER_RECEIVED, $result );
+		$this->assertSame( array(), $stale->calls );
+		$this->assertCount( 1, $GLOBALS['pagbank_test_mails'] );
+	}
+
+	private const ORDER_RECEIVED = array(
+		'result'   => 'success',
+		'redirect' => 'https://shop.test/order-received/7',
+	);
+
+	private static function pay( WC_Order $order, string $transaction_id ): void {
+		$order->status         = 'processing';
+		$order->paid           = true;
+		$order->transaction_id = $transaction_id;
+	}
+
+	/**
+	 * Run process_payment() on an order that another request may change before PagBank answers.
+	 *
+	 * @return array The result, the order the checkout had read and the order as it is now.
+	 */
+	private static function ask_for_a_new_code( string $gateway_class, array $answer, callable $meanwhile, string $status = 'pending', string $transaction_id = '' ): array {
+		$stale                 = new WC_Order( 7, 'pagbank_pix', false, array( '_pagbank_reference_signature' => 'x' ) );
+		$stale->total          = 50.0;
+		$stale->status         = $status;
+		$stale->transaction_id = $transaction_id;
+		$fresh                 = clone $stale;
+
+		$GLOBALS['pagbank_test_orders']           = array( 7 => $fresh );
+		$GLOBALS['pagbank_test_stale_orders']     = array( 7 => $stale );
+		$GLOBALS['pagbank_test_mails']            = array();
+		$GLOBALS['pagbank_test_stock_reductions'] = array();
+		$GLOBALS['pagbank_test_cart']             = new class() {
+			public $is_empty = false;
+
+			public function empty_cart() {
+				$this->is_empty = true;
+			}
+		};
+
+		$class      = new \ReflectionClass( $gateway_class );
+		$gateway    = $class->newInstanceWithoutConstructor();
+		$properties = array(
+			'environment'        => 'sandbox',
+			'expiration_minutes' => 60,
+			'api'                => new FakeSlowApi( $answer, static fn() => $meanwhile( $fresh ) ),
+		);
+
+		foreach ( $properties as $name => $value ) {
+			if ( $class->hasProperty( $name ) ) {
+				$property = $class->getProperty( $name );
+				$property->setAccessible( true );
+				$property->setValue( $gateway, $value );
+			}
+		}
+
+		$result = $gateway->process_payment( 7 );
+		unset( $GLOBALS['pagbank_test_orders'], $GLOBALS['pagbank_test_stale_orders'] );
+
+		return array( $result, $stale, $fresh );
+	}
+
+	private static function pix(): array {
+		return array(
+			'id'      => 'ORDE_2',
+			'charges' => array(
+				array(
+					'id'      => 'CHAR_2',
+					'status'  => 'WAITING',
+					'amount'  => array( 'value' => 5000 ),
+					'qr_code' => array( 'text' => 'code' ),
+					'links'   => array(
+						array(
+							'rel'  => 'QRCODE.PNG',
+							'href' => 'https://pagbank.test/qr.png',
+						),
+					),
+				),
+			),
+		);
+	}
+
+	private static function boleto(): array {
+		return array(
+			'id'      => 'ORDE_2',
+			'charges' => array(
+				array(
+					'id'             => 'CHAR_2',
+					'status'         => 'WAITING',
+					'amount'         => array( 'value' => 5000 ),
+					'payment_method' => array(
+						'boleto' => array(
+							'due_date' => '2030-01-01',
+							'barcode'  => '1',
+						),
+					),
+				),
+			),
+		);
+	}
+
+	public function new_code_provider(): array {
+		return array(
+			'Pix'              => array( PixPaymentGateway::class, self::pix(), 'on-hold' ),
+			'boleto'           => array( BoletoPaymentGateway::class, self::boleto(), 'on-hold' ),
+			'Pay with PagBank' => array( PayWithPagBankGateway::class, array( 'id' => 'ORDE_2' ), 'on-hold' ),
+			'Checkout PagBank' => array(
+				CheckoutPaymentGateway::class,
+				array(
+					'id'    => 'CHEC_2',
+					'links' => array(
+						array(
+							'rel'  => 'PAY',
+							'href' => 'https://pagbank.test/pay',
+						),
+					),
+				),
+				'pending',
+			),
+		);
 	}
 
 	/**

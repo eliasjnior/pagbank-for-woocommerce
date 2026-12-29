@@ -412,20 +412,32 @@ class WebhookHandler {
 	 */
 	public static function forget_current_charge( \WC_Order $order, int $requested_cents ): void {
 		// A card declined at the checkout is only known by its decline note.
-		$charge_ids = array_merge(
-			self::get_previous_charge_ids( $order ),
+		self::add_previous_charges(
+			$order,
 			array(
 				(string) $order->get_meta( '_pagbank_charge_id' ),
 				(string) $order->get_meta( DeclineReasons::NOTE_META_KEY ),
 			)
 		);
-
-		$order->update_meta_data( self::PREVIOUS_CHARGES_META, array_values( array_unique( array_filter( $charge_ids ) ) ) );
 		$order->delete_meta_data( '_pagbank_charge_id' );
 		$order->delete_meta_data( '_pagbank_charge_amount' );
 		ChargeRefund::forget_refunds( $order );
 		$order->delete_meta_data( '_pagbank_order_id' );
 		$order->update_meta_data( self::PAGE_DIFFERENCE_META, $requested_cents - Helpers::format_money_cents( (float) $order->get_total() ) );
+	}
+
+	/**
+	 * Remember charges whose webhooks only matter to the order when they are paid.
+	 *
+	 * The caller saves the order.
+	 *
+	 * @param \WC_Order     $order      WC order.
+	 * @param array<string> $charge_ids Charge ids, empty ones are left out.
+	 */
+	public static function add_previous_charges( \WC_Order $order, array $charge_ids ): void {
+		$charge_ids = array_merge( self::get_previous_charge_ids( $order ), $charge_ids );
+
+		$order->update_meta_data( self::PREVIOUS_CHARGES_META, array_values( array_unique( array_filter( $charge_ids ) ) ) );
 	}
 
 	/**
