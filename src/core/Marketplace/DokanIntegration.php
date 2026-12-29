@@ -11,6 +11,7 @@ use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use WC_Order;
+use WC_Order_Refund;
 use WP_Error;
 use WP_User;
 
@@ -46,6 +47,12 @@ class DokanIntegration extends MarketplaceIntegration {
 	 * Refund meta of a sub-order with the PagBank charge the refund was asked on.
 	 */
 	public const REFUND_CHARGE_META = '_pagbank_dokan_refund_charge_id';
+
+	/**
+	 * Action Scheduler hooks that settle a refund or a cancelled charge another request kept locked.
+	 */
+	public const REFUND_RETRY_HOOK = 'pagbank_woocommerce_retry_dokan_refund';
+	public const CANCEL_RETRY_HOOK = 'pagbank_woocommerce_retry_dokan_cancellation';
 
 	/**
 	 * Order meta Dokan uses to tell a sub-order or single-vendor order's seller.
@@ -90,6 +97,8 @@ class DokanIntegration extends MarketplaceIntegration {
 		add_filter( 'pagbank_order_refunded_cents', array( $this, 'add_sub_order_refunds' ), 10, 3 );
 		add_action( 'woocommerce_order_refunded', array( $this, 'handle_order_refunded' ), 10, 2 );
 		add_action( 'pagbank_order_cancelled', array( $this, 'handle_charge_cancelled' ) );
+		add_action( self::REFUND_RETRY_HOOK, array( $this, 'handle_order_refunded' ), 10, 2 );
+		add_action( self::CANCEL_RETRY_HOOK, array( $this, 'retry_charge_cancelled' ), 10, 2 );
 		add_action( 'woocommerce_order_status_changed', array( $this, 'retry_vendor_payouts' ) );
 
 		add_filter( 'dokan_withdraw_methods', array( $this, 'register_withdraw_method' ) );
@@ -420,12 +429,51 @@ class DokanIntegration extends MarketplaceIntegration {
 			return;
 		}
 
+		$order_id = $order->get_id();
+
+		if ( ! $this->lock_payouts( $order_id ) ) {
+			$this->retry_later( self::CANCEL_RETRY_HOOK, array( $order_id, (string) $order->get_meta( '_pagbank_charge_id' ) ) );
+
+			return;
+		}
+
+		try {
+			$order = Helpers::get_fresh_order( $order_id );
+
+			if ( null !== $order ) {
+				$this->take_back_cancelled_payouts( $order );
+			}
+		} finally {
+			$this->unlock_payouts( $order_id );
+		}
+	}
+
+	/**
+	 * Action Scheduler callback: settle a cancelled charge, unless the order was charged again meanwhile.
+	 *
+	 * @param mixed $order_id  Order id.
+	 * @param mixed $charge_id Cancelled charge.
+	 */
+	public function retry_charge_cancelled( $order_id = 0, $charge_id = '' ): void {
+		$order = wc_get_order( absint( $order_id ) );
+
+		if ( $order instanceof WC_Order && (string) $order->get_meta( '_pagbank_charge_id' ) === $charge_id ) {
+			$this->handle_charge_cancelled( $order );
+		}
+	}
+
+	/**
+	 * Take back the payouts of a cancelled charge. The caller holds the lock.
+	 *
+	 * @param WC_Order $order Order read under the lock.
+	 */
+	private function take_back_cancelled_payouts( WC_Order $order ): void {
 		$ledger = $this->read_ledger( $order );
 
 		foreach ( $ledger['vendors'] as $vendor_id => $row ) {
-			$target = wc_get_order( (int) $row['order_id'] );
+			$target = Helpers::get_fresh_order( (int) $row['order_id'] );
 
-			if ( $target instanceof WC_Order && $this->counts_towards_balance( $target ) ) {
+			if ( null !== $target && $this->counts_towards_balance( $target ) ) {
 				continue;
 			}
 
@@ -469,6 +517,37 @@ class DokanIntegration extends MarketplaceIntegration {
 			return;
 		}
 
+		$root_id   = $root->get_id();
+		$refund_id = $refund->get_id();
+
+		if ( ! $this->lock_payouts( $root_id ) ) {
+			$this->retry_later( self::REFUND_RETRY_HOOK, array( $refunded->get_id(), $refund_id ) );
+
+			return;
+		}
+
+		try {
+			Helpers::clear_order_cache( $refund_id );
+
+			$root   = Helpers::get_fresh_order( $root_id );
+			$refund = wc_get_order( $refund_id );
+
+			// Another request may have adjusted this same refund.
+			if ( null !== $root && $refund instanceof WC_Order_Refund && ! $refund->get_meta( self::REFUND_ADJUSTED_META ) ) {
+				$this->take_back_refunded_payouts( $root, $refund );
+			}
+		} finally {
+			$this->unlock_payouts( $root_id );
+		}
+	}
+
+	/**
+	 * Take back the payouts' share of a refund. The caller holds the lock.
+	 *
+	 * @param WC_Order        $root   Order the buyer paid, read under the lock.
+	 * @param WC_Order_Refund $refund Refund of that order or of one of its sub-orders.
+	 */
+	private function take_back_refunded_payouts( WC_Order $root, WC_Order_Refund $refund ): void {
 		$previous = $this->read_ledger( $root );
 		$ledger   = $this->take_back_payouts( $previous, SplitPayment::to_cents( (float) $refund->get_amount() ) );
 
@@ -478,7 +557,7 @@ class DokanIntegration extends MarketplaceIntegration {
 		$debited = array_sum( array_column( $ledger['vendors'], 'returned' ) ) - array_sum( array_column( $previous['vendors'], 'returned' ) );
 
 		// The interest is in no vendor's earning, so the store now owes them what PagBank took.
-		if ( $debited > 0 && $refunded === $root && ! empty( $this->get_child_orders( $root ) ) ) {
+		if ( $debited > 0 && (int) $refund->get_parent_id() === $root->get_id() && ! empty( $this->get_child_orders( $root ) ) ) {
 			$root->add_order_note(
 				sprintf(
 					/* translators: %s: amount. */

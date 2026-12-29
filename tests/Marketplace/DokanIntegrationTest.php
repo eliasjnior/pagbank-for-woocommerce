@@ -25,8 +25,33 @@ use WP_User;
  */
 class TestableDokanIntegration extends DokanIntegration {
 
+	/** Locks held, called while waiting for one, and whether another request keeps it. */
+	public $locks   = array();
+	public $on_lock = null;
+	public $is_busy = false;
+
 	public function __construct() {
 		parent::__construct();
+	}
+
+	protected function lock_payouts( int $order_id ): bool {
+		if ( $this->is_busy ) {
+			return false;
+		}
+
+		$this->locks[] = $order_id;
+
+		if ( $this->on_lock ) {
+			$on_lock       = $this->on_lock;
+			$this->on_lock = null;
+			$on_lock();
+		}
+
+		return true;
+	}
+
+	protected function unlock_payouts( int $order_id ): void {
+		unset( $this->locks[ array_search( $order_id, $this->locks, true ) ] );
 	}
 
 	public function record_for_test( WC_Order $order, array $payouts ): void {
@@ -914,6 +939,98 @@ class DokanIntegrationTest extends TestCase {
 		$this->dokan->adjust_payouts_for_refund( $refund, true );
 
 		$this->assertSame( '36.00', $this->table( 'dokan_vendor_balance' )[0]['credit'] );
+	}
+
+	/**
+	 * Have the request read everything before another one changes the order while it waits for the lock.
+	 *
+	 * @param callable $other What the other request does.
+	 */
+	private function meanwhile( callable $other ): void {
+		$GLOBALS['pagbank_test_stale_orders'] = array_map( static fn( $order ) => clone $order, $GLOBALS['pagbank_test_orders'] );
+
+		$this->dokan->on_lock = static function () use ( $other ): void {
+			$stale                                = $GLOBALS['pagbank_test_stale_orders'];
+			$GLOBALS['pagbank_test_stale_orders'] = array();
+			$other();
+			$GLOBALS['pagbank_test_stale_orders'] = $stale;
+		};
+	}
+
+	public function test_two_refunds_at_once_both_lower_the_payouts(): void {
+		$parent = $this->paid_multi_vendor_order();
+		$first  = new PagBank_Test_Dokan_Refund( 11, '20.00' );
+		$second = new PagBank_Test_Dokan_Refund( 12, '10.00' );
+
+		$this->meanwhile( fn() => $this->dokan->handle_order_refunded( 11, $first->get_id() ) );
+		$this->dokan->handle_order_refunded( 12, $second->get_id() );
+
+		$this->assertSame( array( '31.50', '21.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+		$this->assertSame( 3000, $parent->get_meta( DokanIntegration::LEDGER_META )['refunded'] );
+		$this->assertSame( array(), $this->dokan->locks );
+	}
+
+	public function test_a_refund_handled_by_two_requests_lowers_the_payouts_once(): void {
+		$parent = $this->paid_multi_vendor_order();
+		$refund = new PagBank_Test_Dokan_Refund( 11, '20.00' );
+
+		$this->meanwhile( fn() => $this->dokan->handle_order_refunded( 11, $refund->get_id() ) );
+		$this->dokan->handle_order_refunded( 11, $refund->get_id() );
+
+		$this->assertSame( array( '36.00', '24.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+		$this->assertSame( 2000, $parent->get_meta( DokanIntegration::LEDGER_META )['refunded'] );
+		$this->assertSame( array(), $this->dokan->locks );
+	}
+
+	public function test_a_charge_cancelled_while_the_payouts_are_booked_takes_them_back(): void {
+		$order = $this->order( 1, array( '_dokan_vendor_id' => 7 ), 0, array( 100 ) );
+		$order->update_meta_data( MarketplaceIntegration::SPLIT_META, array( 7 => array( 'account' => self::VENDOR_A, 'amount' => 4500 ) ) );
+
+		$this->meanwhile(
+			function () use ( $order ): void {
+				$this->dokan->maybe_record_vendor_payouts( 1 );
+				$order->status = 'cancelled';
+			}
+		);
+		$this->dokan->handle_charge_cancelled( $GLOBALS['pagbank_test_stale_orders'][1] );
+
+		$this->assertSame( array( '0.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+		$this->assertSame( 4500, $order->get_meta( DokanIntegration::LEDGER_META )['vendors'][7]['returned'] );
+		$this->assertSame( array(), $this->dokan->locks );
+	}
+
+	/**
+	 * Skipping any of them would leave the balance of the vendor wrong.
+	 */
+	public function test_what_the_lock_did_not_let_through_is_retried(): void {
+		$GLOBALS['pagbank_test_scheduled'] = array();
+
+		$parent = $this->paid_multi_vendor_order();
+		$refund = new PagBank_Test_Dokan_Refund( 11, '20.00' );
+		$parent->update_meta_data( '_pagbank_charge_id', 'CHAR_1' );
+
+		$this->dokan->is_busy = true;
+		$this->dokan->maybe_record_vendor_payouts( 10 );
+		$this->dokan->handle_order_refunded( 11, $refund->get_id() );
+		$this->dokan->handle_charge_cancelled( $parent );
+
+		$this->assertSame(
+			array(
+				array( MarketplaceIntegration::PAYOUTS_RETRY_HOOK, array( 10 ) ),
+				array( DokanIntegration::REFUND_RETRY_HOOK, array( 11, $refund->get_id() ) ),
+				array( DokanIntegration::CANCEL_RETRY_HOOK, array( 10, 'CHAR_1' ) ),
+			),
+			array_map( static fn( $action ) => array( $action['hook'], $action['args'] ), $GLOBALS['pagbank_test_scheduled'] )
+		);
+		$this->assertSame( array( '45.00', '30.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
+
+		$this->dokan->is_busy = false;
+		$parent->update_meta_data( '_pagbank_charge_id', 'CHAR_2' );
+		$this->dokan->retry_charge_cancelled( 10, 'CHAR_1' );
+		$this->assertSame( 0, $parent->get_meta( DokanIntegration::LEDGER_META )['refunded'] ?? 0, 'the order was charged again' );
+
+		$this->dokan->retry_charge_cancelled( 10, 'CHAR_2' );
+		$this->assertSame( 10000, $parent->get_meta( DokanIntegration::LEDGER_META )['refunded'] );
 	}
 
 	public function test_refunds_pagbank_did_not_process_leave_the_ledger_alone(): void {

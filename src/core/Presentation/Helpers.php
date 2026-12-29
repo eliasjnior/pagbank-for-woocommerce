@@ -482,6 +482,19 @@ class Helpers {
 	 * @param int $order_id Order id.
 	 */
 	public static function get_fresh_order( int $order_id ): ?WC_Order {
+		self::clear_order_cache( $order_id );
+
+		$order = wc_get_order( $order_id );
+
+		return $order instanceof WC_Order ? $order : null;
+	}
+
+	/**
+	 * Forget what this request has cached of an order or refund.
+	 *
+	 * @param int $order_id Order or refund id.
+	 */
+	public static function clear_order_cache( int $order_id ): void {
 		clean_post_cache( $order_id );
 
 		wp_cache_delete( WC_Order::generate_meta_cache_key( $order_id, 'orders' ), 'orders' );
@@ -501,9 +514,5 @@ class Helpers {
 		}
 
 		wc_get_container()->get( OrderCache::class )->remove( $order_id );
-
-		$order = wc_get_order( $order_id );
-
-		return $order instanceof WC_Order ? $order : null;
 	}
 }
