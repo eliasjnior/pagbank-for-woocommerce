@@ -234,7 +234,7 @@ class ThreeDSAuthenticationTest extends TestCase {
 	 * @param bool   $expected      Expected result.
 	 */
 	public function test_can_complete_from_webhook( string $required, string $stored_status, array $charge, bool $expected ): void {
-		$this->assertSame( $expected, ThreeDSAuthentication::can_complete_from_webhook( $required, $stored_status, $charge ) );
+		$this->assertSame( $expected, ThreeDSAuthentication::can_complete_from_webhook( 'pagbank_credit_card', $required, $stored_status, $charge ) );
 	}
 
 	/**

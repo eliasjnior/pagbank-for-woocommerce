@@ -10,6 +10,7 @@ import {
 	forgetSavedCards,
 	mock,
 	mockOrder,
+	orderMeta,
 	orderNotes,
 	php,
 	runRefundRetries,
@@ -522,6 +523,35 @@ test.describe("failed renewal paid by the customer", () => {
 		await expectOrderStatus(renewal, "processing");
 		expect((await requestedCharges())[0].payment_method.card.id).toBe(previous.card);
 		expect(cardOf(subscription)).toEqual(previous);
+	});
+
+	test("declined with 3DS, then retried automatically under review", async ({ page }) => {
+		// The card of the first payment has no 3DS, so only the attempt of the customer requires it.
+		const { subscription, renewal, checkout } = await payFailedRenewal(page);
+
+		setGatewaySettings(GATEWAY, {
+			threeds_enabled: "yes",
+			threeds_allow_unauthenticated: "no",
+		});
+
+		try {
+			await page.reload();
+			await mock("POST", "faults/card-no-funds");
+			await payWithNewCard(checkout, CARDS.frictionless);
+			await expect(checkout.error.first()).toBeVisible({ timeout: 20_000 });
+			expect(orderMeta(renewal, "_pagbank_threeds_required")).toBe("yes");
+
+			await mock("POST", "faults/card-in-review");
+			php(
+				`WC()->payment_gateways(); do_action( 'woocommerce_scheduled_subscription_payment_${GATEWAY}', '29.90', wc_get_order( ${renewal} ) );`,
+			);
+			await expectOrderStatus(renewal, "on-hold");
+			await mock("POST", `orders/${(await mockOrder(renewal)).id}/paid`);
+			await expectOrderStatus(renewal, "processing");
+			await expectSubscriptionStatus(subscription, "active");
+		} finally {
+			setGatewaySettings(GATEWAY, { threeds_enabled: "no" });
+		}
 	});
 
 	test("offers only the methods that can pay the renewals", async ({ page }) => {

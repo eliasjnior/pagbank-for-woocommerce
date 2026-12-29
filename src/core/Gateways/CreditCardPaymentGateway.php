@@ -2079,6 +2079,9 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				$idempotency_key = md5( $idempotency_key . '|' . $declined_charge );
 			}
 
+			// Nobody is there to authenticate a renewal, even after a 3DS attempt of the customer on the same order.
+			$this->prepare_threeds_meta( $renewal_order, false );
+
 			$response = $this->api->create_order( $data, $idempotency_key );
 
 			if ( is_wp_error( $response ) ) {

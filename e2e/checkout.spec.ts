@@ -7,6 +7,7 @@ import {
 	expectOrderStatus,
 	mock,
 	mockOrder,
+	orderMeta,
 	php,
 	runRefundRetries,
 	setGatewaySettings,
@@ -187,6 +188,34 @@ for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
 				);
 
 				expect(order.charges[0].status).toBe("CANCELED");
+			});
+
+			test("card declined, then paid by Pix", async ({ page }) => {
+				const checkout = new Checkout(page, kind);
+
+				await mock("POST", "faults/card-no-funds");
+				await checkout.open("test-50");
+				await checkout.choose("pagbank_credit_card");
+				await checkout.fillCard("pagbank_credit_card", CARDS.frictionless);
+				await checkout.submit();
+				await expect(checkout.error.first()).toBeVisible({ timeout: 20_000 });
+
+				const [{ reference_id }] = await mock<Array<{ reference_id: string }>>(
+					"GET",
+					"orders",
+				);
+
+				await checkout.choose("pagbank_pix");
+				await checkout.submit();
+
+				const id = await waitForOrder(page);
+
+				// The same order, still carrying the requirement of the card.
+				expect(id).toBe(Number.parseInt(reference_id, 10));
+				expect(orderMeta(id, "_pagbank_threeds_required")).toBe("yes");
+				await expectOrderStatus(id, "on-hold");
+				await mock("POST", `orders/${(await mockOrder(id)).id}/paid`);
+				await expectOrderStatus(id, "processing");
 			});
 
 			// Production refuses to refund a charge in its first minute.

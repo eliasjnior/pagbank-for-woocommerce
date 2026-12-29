@@ -22,6 +22,7 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | Checkout PagBank pays on the hosted page and comes back | The redirect to PagBank, the payment there and the return to the store |
 | 3DS: challenge accepted | The charge carries `AUTHENTICATED` and the order becomes `processing` |
 | 3DS: payment without authentication is cancelled | With "allow unauthenticated" off, the charge is cancelled and the customer sees an error |
+| 3DS: card declined, then paid by Pix | The Pix pays the same order, which becomes `processing` although the card required 3DS |
 | 3DS: cancelled later when PagBank refuses at first | PagBank refuses the cancellation in the first minute: the customer sees an error, the order is `failed` and the scheduled retry cancels the charge |
 | 3DS: debit card | An authenticated debit payment is approved |
 | 3DS: debit declined when the customer refuses the challenge | The customer sees an error and the charge is `DECLINED` |
@@ -107,6 +108,7 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | failed renewal offers no installments | On both checkouts, in a store that has them |
 | failed renewal declined again keeps the previous card | The card of the subscription only changes when another one pays |
 | failed renewal under review, then paid or declined | The card changes when the webhook confirms the payment. A declined one is forgotten: the retry charges the card of the subscription |
+| failed renewal declined with 3DS, then retried automatically under review | The 3DS of the customer's attempt does not hold the renewal when the webhook confirms it |
 | failed renewal offers only the methods that can pay the renewals | WooCommerce Subscriptions hides the others, such as Pix |
 | change of card to a new card when the store passes the interest on | No installments, and no error about them |
 | change of card to a new card / to a saved card | R$ 1 charged and refunded, and the next renewal with the new card |
