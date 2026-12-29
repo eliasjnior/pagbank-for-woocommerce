@@ -6,6 +6,7 @@ import {
 	Checkout,
 	type CheckoutKind,
 	CUSTOMER_STATE,
+	createOrder,
 	expectOrderStatus,
 	forgetSavedCards,
 	mock,
@@ -294,6 +295,40 @@ test.describe("first payment", () => {
 		} finally {
 			setGatewaySettings(GATEWAY, { installments_enabled: "no" });
 		}
+	});
+
+	// Rendered without the browser, as above, with nothing in the cart.
+	test("order-pay page requires the security code of a saved card for a subscription", async ({
+		page,
+	}) => {
+		const { order } = await subscribe(page);
+		const requiresCode = (id: string) =>
+			php(
+				`add_filter( 'woocommerce_is_checkout', '__return_true' ); $user = get_user_by( 'login', 'customer' )->ID; wp_set_current_user( $user ); wc_load_cart(); WC()->cart->empty_cart(); set_query_var( 'order-pay', ${id} ); $t = new PagBank_WooCommerce\\Presentation\\PaymentToken(); $t->set_props( array( 'user_id' => $user, 'gateway_id' => '${GATEWAY}', 'token' => 'CARD_X', 'holder' => 'A B', 'bin' => '453962', 'card_type' => 'visa', 'last4' => '2097', 'expiry_month' => '12', 'expiry_year' => '2030', 'type' => 'PagBank_CC', 'connect_account_id' => 'X' ) ); $_POST['wc-${GATEWAY}-payment-token'] = $t->save(); echo WC()->payment_gateways()->payment_gateways()['${GATEWAY}']->validate_fields() ? 'no' : wp_strip_all_tags( wc_get_notices( 'error' )[0]['notice'] ); $t->delete();`,
+			);
+
+		expect(requiresCode(String(order))).toMatch(/security code|código de segurança/);
+		expect(requiresCode(String(createOrder({ customer: true }).id))).toBe("no");
+	});
+
+	test("a subscription in the cart does not change how another order is paid", async ({
+		page,
+	}) => {
+		await saveCard(page, CARDS.approved);
+		await new Checkout(page, "classic").open("test-sub");
+
+		const { id, url } = createOrder({ customer: true });
+		const payment = new Checkout(page, "classic");
+
+		await page.goto(url);
+		await payment.choose(GATEWAY);
+		await expect(
+			page.locator(`input[name="wc-${GATEWAY}-payment-token"]:not([value="new"])`),
+		).toBeChecked();
+		await expect(page.locator(`#${GATEWAY}-card-cvc`)).toBeHidden();
+		await payment.submit();
+		expect(await waitForOrder(page)).toBe(id);
+		await expectOrderStatus(id, "processing");
 	});
 });
 

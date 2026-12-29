@@ -465,6 +465,8 @@ class OrderErrorAlerts {
 					: sprintf( __( 'The payment could not be created in PagBank: %s', 'pagbank-for-woocommerce' ), $details )
 			);
 
+			OrderPayFields::remember_refused_fields( $order, $errors );
+
 			return self::get_customer_fixable_message( $errors ) ?? $fallback;
 		}
 

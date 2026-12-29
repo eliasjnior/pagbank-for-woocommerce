@@ -256,3 +256,58 @@ export const setCheckoutFields = (settings?: {
 
 export const orderMeta = (id: number, key: string) =>
 	php(`echo wc_get_order( ${id} )->get_meta( '${key}' );`);
+
+/** What the checkout asks for, by the billing key of WooCommerce or of our meta. */
+export const COMPLETE_BILLING = {
+	first_name: "Ana",
+	last_name: "Souza",
+	email: "ana@example.com",
+	phone: "11987654321",
+	address_1: "Rua Augusta",
+	city: "São Paulo",
+	state: "SP",
+	postcode: "01310-100",
+	country: "BR",
+	cpf: "52998224725",
+	number: "10",
+	neighborhood: "Sé",
+};
+
+interface NewOrder {
+	/** Billing data, or none of it. */
+	billing?: Partial<Record<keyof typeof COMPLETE_BILLING | "cnpj", string>>;
+	customer?: boolean;
+	sku?: string;
+	/** Runs before the totals, with the order in `$o`. */
+	setup?: string;
+}
+
+/** An order the store created by hand, and the link it sends to the customer. */
+export function createOrder({
+	billing = COMPLETE_BILLING,
+	customer = false,
+	sku = "test-50",
+	setup = "",
+}: NewOrder = {}) {
+	const data = Buffer.from(JSON.stringify({ billing, customer, sku })).toString("base64");
+	const [id, url] = php(`
+		$d = json_decode( base64_decode( '${data}' ), true );
+		$o = wc_create_order( array( 'customer_id' => $d['customer'] ? get_user_by( 'login', 'customer' )->ID : 0, 'created_via' => 'admin' ) );
+		if ( $d['sku'] ) {
+			$o->add_product( wc_get_product( wc_get_product_id_by_sku( $d['sku'] ) ) );
+		}
+		foreach ( $d['billing'] as $key => $value ) {
+			if ( is_callable( array( $o, "set_billing_$key" ) ) ) {
+				$o->{ "set_billing_$key" }( $value );
+			} else {
+				$o->update_meta_data( "_billing_$key", $value );
+			}
+		}
+		${setup}
+		$o->calculate_totals( false );
+		$o->save();
+		echo $o->get_id(), ' ', $o->get_checkout_payment_url();
+	`).split(" ");
+
+	return { id: Number(id), url };
+}

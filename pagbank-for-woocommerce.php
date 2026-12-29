@@ -46,6 +46,7 @@ use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use PagBank_WooCommerce\Presentation\SavedCards;
 use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
+use PagBank_WooCommerce\Presentation\OrderPayFields;
 use PagBank_WooCommerce\Presentation\OrderStatusApi;
 use PagBank_WooCommerce\Presentation\PaymentGateways;
 use PagBank_WooCommerce\Presentation\PostcodeLookup;
@@ -90,6 +91,7 @@ add_action(
 	ConnectAjaxApi::get_instance();
 	ConnectHealth::get_instance();
 	OrderErrorAlerts::get_instance();
+	OrderPayFields::get_instance();
 	ChargeRefund::get_instance();
 	WebhookHandler::get_instance();
 	InstallmentInterest::get_instance();
