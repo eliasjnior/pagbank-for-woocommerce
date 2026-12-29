@@ -390,6 +390,8 @@ class WebhookHandler {
 
 		// Rounded rather than Helpers::format_money_cents(), whose truncation can leave a full refund a cent short.
 		$refunded_cents = (int) round( (float) $order->get_total_refunded() * 100 );
+		$charge_id      = (string) ( $charge['id'] ?? $order->get_meta( '_pagbank_charge_id' ) );
+		$refunded_cents = (int) apply_filters( 'pagbank_order_refunded_cents', $refunded_cents, $order, $charge_id );
 
 		if ( $refunded_cents <= 0 ) {
 			return false;
