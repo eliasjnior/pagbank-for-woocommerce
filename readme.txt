@@ -368,11 +368,21 @@ How it works:
 * Fixed the classic checkout offering installments for subscriptions, which are always charged in a single payment.
 * Fixed the installment interest staying on the order after PagBank declined or cancelled the payment, which charged it again on the next one.
 * Fixed credit card payments accepting installments from a tampered request in stores that have them turned off.
-* Fixed the address number missing from the 3DS authentication in the block checkout when the "Calculadora de Frete e Campos Checkout para o Brasil" plugin provides that field.
+* Fixed the block checkout charging a number of installments different from the one shown after the total or the card changed. Installments below R$ 5.00 without interest are now refused.
+* Fixed the 3DS authentication ignoring the address number, the phone and the country of the phone typed in the fields of the "Calculadora de Frete e Campos Checkout para o Brasil" plugin.
+* Fixed card numbers and expiry dates suggested by the keyboard being dropped in the classic checkout when the phone mask of that plugin is on.
 * Fixed refunded orders being moved to Cancelled by the webhook.
 * Fixed partial refunds shown as errors even when approved by PagBank, and a second refund of the same amount being refused.
 * Fixed payments refused because of long names and addresses, HTML in product names, digits in the customer name, "+" in the e-mail or discounts that do not divide evenly by the quantity.
 * Fixed the order status update by the webhook when looking up the charge at PagBank fails.
+* Fixed orders that stayed unpaid when the customer paid with Pay with PagBank or Checkout PagBank after a card payment under review was declined.
+* Fixed payments confirmed by PagBank being ignored when the store did not receive the answer of the checkout and the order had an earlier payment attempt.
+* Fixed payments that nobody noticed: the store is now told, by an order note and an e-mail, when an order is paid twice, with a different amount or after changing to another payment method.
+* Fixed the payment link of an order, which now asks for the customer data PagBank needs when it is missing or was refused, and asks for the card security code based on the order and not on the cart.
+* Fixed other payment methods that process the card in the browser failing on the payment link of an order when the PagBank credit or debit card is active.
+* Fixed the message shown when the card form is sent before the page finishes loading, which told the customer to contact support.
+* Fixed boletos issued after 21:00 being due one day later than configured.
+* Fixed the Pix e-mail, which showed the expiration in UTC instead of the timezone of the store.
 * Fixed missing number, neighborhood and cellphone fields in the block checkout when Brazilian Market on WooCommerce is active.
 * Fixed duplicated fields (CPF, number, neighborhood and cellphone) when editing the address in My Account, which now also validates CPF/CNPJ, legal name and cellphone.
 * Fixed the sync of customer data between the classic checkout, the block checkout and My Account.
