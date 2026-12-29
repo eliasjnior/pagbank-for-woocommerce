@@ -13,6 +13,7 @@ use PagBank_Test_Order_Item;
 use PagBank_WooCommerce\Marketplace\DokanIntegration;
 use PagBank_WooCommerce\Marketplace\MarketplaceIntegration;
 use PagBank_WooCommerce\Presentation\InstallmentInterest;
+use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
 use PHPUnit\Framework\TestCase;
 use WC_Order;
@@ -818,6 +819,19 @@ class DokanIntegrationTest extends TestCase {
 
 		$this->refund_sub_order( $GLOBALS['pagbank_test_dokan']['children'][10][0], '90.00' );
 
+		$this->assertTrue( $this->is_cancel_covered( $parent ) );
+	}
+
+	public function test_refunds_of_the_parent_before_the_charge_do_not_add_up_with_the_sub_orders(): void {
+		$parent                 = $this->paid_multi_vendor_order();
+		$parent->total_refunded = 10.0;
+
+		ChargeRefund::set_charge( $parent, 'CHAR_1' );
+		$this->refund_sub_order( $GLOBALS['pagbank_test_dokan']['children'][10][0], '90.00' );
+
+		$this->assertFalse( $this->is_cancel_covered( $parent ) );
+
+		$parent->total_refunded = 20.0;
 		$this->assertTrue( $this->is_cancel_covered( $parent ) );
 	}
 

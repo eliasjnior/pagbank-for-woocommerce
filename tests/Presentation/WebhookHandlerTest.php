@@ -309,6 +309,18 @@ class WebhookHandlerTest extends TestCase {
 		$this->assertSame( array( 'pagbank_order_cancelled' ), $GLOBALS['pagbank_test_actions'] );
 	}
 
+	public function test_refunds_of_an_earlier_charge_do_not_cover_the_cancellation(): void {
+		$order                 = self::order( 'pending', array( '_pagbank_charge_id' => 'CHAR_0' ) );
+		$order->total_refunded = 50.0;
+		$order->total          = 100.0;
+
+		$this->assertSame( 'completed', WebhookHandler::apply_charge_status( $order, self::charge( 'PAID' ), 'CHAR_1' ) );
+		$this->assertFalse( WebhookHandler::is_cancel_covered_by_refunds( $order, self::charge( 'CANCELED', 5000 ) ) );
+
+		$order->total_refunded = 100.0;
+		$this->assertTrue( WebhookHandler::is_cancel_covered_by_refunds( $order, self::charge( 'CANCELED', 5000 ) ) );
+	}
+
 	public function uncovered_cancel_provider(): array {
 		return array(
 			'no refunds'                    => array( 0.0, 0 ),

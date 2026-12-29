@@ -42,6 +42,11 @@ class ChargeRefund {
 	public const REFUNDED_META = '_pagbank_refunded_amount';
 
 	/**
+	 * Cents WooCommerce had refunded on the order before the current charge.
+	 */
+	public const REFUNDED_BEFORE_META = '_pagbank_refunded_before_charge';
+
+	/**
 	 * Seconds before each retry. PagBank refuses to refund a charge in its first minute.
 	 */
 	private const RETRY_DELAYS = array( 60, 120, 300, 900, 3600, 21600 );
@@ -81,10 +86,20 @@ class ChargeRefund {
 	 */
 	public static function set_charge( WC_Order $order, string $charge_id ): void {
 		if ( (string) $order->get_meta( '_pagbank_charge_id' ) !== $charge_id ) {
-			$order->delete_meta_data( self::REFUNDED_META );
+			self::forget_refunds( $order );
 		}
 
 		$order->update_meta_data( '_pagbank_charge_id', $charge_id );
+	}
+
+	/**
+	 * Leave the refunds made so far out of the next charge of the order.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public static function forget_refunds( WC_Order $order ): void {
+		$order->delete_meta_data( self::REFUNDED_META );
+		$order->update_meta_data( self::REFUNDED_BEFORE_META, Helpers::format_money_cents( (float) $order->get_total_refunded() ) );
 	}
 
 	/**

@@ -402,7 +402,7 @@ class WebhookHandler {
 		$order->update_meta_data( self::PREVIOUS_CHARGES_META, array_values( array_unique( array_filter( $charge_ids ) ) ) );
 		$order->delete_meta_data( '_pagbank_charge_id' );
 		$order->delete_meta_data( '_pagbank_charge_amount' );
-		$order->delete_meta_data( ChargeRefund::REFUNDED_META );
+		ChargeRefund::forget_refunds( $order );
 		$order->delete_meta_data( '_pagbank_order_id' );
 	}
 
@@ -419,7 +419,7 @@ class WebhookHandler {
 	}
 
 	/**
-	 * Whether a CANCELED charge only reflects refunds already recorded on the order.
+	 * Whether a CANCELED charge only reflects refunds of it already recorded on the order.
 	 *
 	 * @param \WC_Order $order  WC order.
 	 * @param array     $charge Verified charge.
@@ -429,8 +429,7 @@ class WebhookHandler {
 			return true;
 		}
 
-		// Rounded rather than Helpers::format_money_cents(), whose truncation can leave a full refund a cent short.
-		$refunded_cents = (int) round( (float) $order->get_total_refunded() * 100 );
+		$refunded_cents = Helpers::format_money_cents( (float) $order->get_total_refunded() ) - (int) $order->get_meta( ChargeRefund::REFUNDED_BEFORE_META );
 		$charge_id      = (string) ( $charge['id'] ?? $order->get_meta( '_pagbank_charge_id' ) );
 		$refunded_cents = (int) apply_filters( 'pagbank_order_refunded_cents', $refunded_cents, $order, $charge_id );
 
