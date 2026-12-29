@@ -381,6 +381,51 @@ if ( ! function_exists( 'esc_html__' ) ) {
 	}
 }
 
+if ( ! function_exists( 'esc_html_e' ) ) {
+	function esc_html_e( $text, $domain = 'default' ) {
+		echo esc_html( $text );
+	}
+}
+
+if ( ! function_exists( 'esc_attr_e' ) ) {
+	function esc_attr_e( $text, $domain = 'default' ) {
+		echo esc_html( $text );
+	}
+}
+
+if ( ! function_exists( 'esc_url' ) ) {
+	function esc_url( $url ) {
+		return esc_html( $url );
+	}
+}
+
+if ( ! function_exists( 'esc_url_raw' ) ) {
+	function esc_url_raw( $url ) {
+		return (string) $url;
+	}
+}
+
+if ( ! function_exists( 'wc_strtoupper' ) ) {
+	function wc_strtoupper( $text ) {
+		return mb_strtoupper( (string) $text );
+	}
+}
+
+if ( ! function_exists( 'wp_date' ) ) {
+	function wp_date( $format, $timestamp = null, $timezone = null ) {
+		$timezone = $timezone ?? new DateTimeZone( get_option( 'timezone_string', 'UTC' ) );
+
+		return ( new DateTimeImmutable( '@' . ( $timestamp ?? time() ) ) )->setTimezone( $timezone )->format( $format );
+	}
+}
+
+if ( ! function_exists( 'date_i18n' ) ) {
+	// Like WordPress, takes the timestamp as already shifted to the site's timezone.
+	function date_i18n( $format, $timestamp_with_offset = false, $gmt = false ) {
+		return gmdate( $format, $timestamp_with_offset );
+	}
+}
+
 if ( ! function_exists( 'absint' ) ) {
 	function absint( $value ) {
 		return abs( (int) $value );
