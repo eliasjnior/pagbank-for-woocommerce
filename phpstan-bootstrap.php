@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 // Missing from the WordPress stubs.
 define( 'COOKIEPATH', '/' );
+define( 'DB_NAME', 'wordpress' );
 define( 'PAGBANK_WOOCOMMERCE_FILE_PATH', __DIR__ . '/pagbank-for-woocommerce.php' );
 define( 'PAGBANK_WOOCOMMERCE_VERSION', '2.1.0' );
 define( 'PAGBANK_WOOCOMMERCE_TEMPLATES_PATH', __DIR__ . '/src/templates/' );
