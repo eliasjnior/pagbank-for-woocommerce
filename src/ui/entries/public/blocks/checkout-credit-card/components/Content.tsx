@@ -43,11 +43,17 @@ export const Content = ({
 
 	const cardBin = getCardBin(number);
 
-	const { installments, setInstallments, installmentPlans, isLoading, isChoicePending } =
-		useInstallments({
-			cartTotalInCents: billing.cartTotal.value,
-			cardBin,
-		});
+	const {
+		installments,
+		setInstallments,
+		installmentPlans,
+		isLoading,
+		isChoicePending,
+		retryIfFailed,
+	} = useInstallments({
+		cartTotalInCents: billing.cartTotal.value,
+		cardBin,
+	});
 
 	const {
 		authenticate,
@@ -66,6 +72,7 @@ export const Content = ({
 		cvc,
 		installments,
 		isChoicePending,
+		retryIfFailed,
 		shouldSavePayment,
 	});
 
@@ -80,9 +87,19 @@ export const Content = ({
 			cvc,
 			installments,
 			isChoicePending,
+			retryIfFailed,
 			shouldSavePayment,
 		};
-	}, [holder, number, expiry, cvc, installments, isChoicePending, shouldSavePayment]);
+	}, [
+		holder,
+		number,
+		expiry,
+		cvc,
+		installments,
+		isChoicePending,
+		retryIfFailed,
+		shouldSavePayment,
+	]);
 
 	useEffect(() => {
 		billingRef.current = billing;
@@ -105,6 +122,7 @@ export const Content = ({
 				cvc,
 				installments,
 				isChoicePending,
+				retryIfFailed,
 				shouldSavePayment,
 			} = formDataRef.current;
 			const currentBilling = billingRef.current;
@@ -156,6 +174,8 @@ export const Content = ({
 				}
 
 				if (isChoicePending) {
+					retryIfFailed();
+
 					return {
 						type: emitResponse.responseTypes.ERROR,
 						message: settings.messages.installments_error,

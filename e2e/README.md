@@ -45,6 +45,9 @@ On the Blocks checkout, a coupon applied as the last thing before paying. WooCom
 | checkout charges the plan PagBank calculated | Six installments with interest, on both checkouts |
 | checkout charges nothing when PagBank cannot calculate | The error of the installment calculation reaches the customer and no order is created, on both checkouts |
 | blocks checkout waits for the plans of the new total | A payment while the interest is being recalculated after a coupon is stopped, and the plan shown afterwards is the one charged |
+| blocks checkout keeps the chosen plan when the recalculation fails | After a coupon: the payment is stopped and asks for the plans again, and the chosen number of installments is charged once they arrive |
+| blocks checkout lets a saved card pay at once when the recalculation fails | The payment is stopped until the customer picks a single installment |
+| classic checkout / order-pay page shows the plans of the last card typed | Answers about an older card number are ignored, whichever arrives first, and the page stays blocked until the last one |
 | checkout charges the plan it shows after a coupon | On both checkouts, without interest: a coupon removes the plan the customer chose, and the one shown is what 3DS authenticates and PagBank charges |
 | checkout refuses a plan it does not show | On both checkouts, without interest: a tampered request with installments below R$ 5 creates no order at PagBank |
 | checkout ignores installments the store does not offer | A tampered request asking for 12 installments with them turned off, on both checkouts: the charge has one |

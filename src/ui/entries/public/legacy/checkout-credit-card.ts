@@ -667,6 +667,9 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 	}
 };
 
+// Outlives bootstrapCheckout(), which runs again each time WooCommerce prints the form.
+let installmentsRequest: AbortController | null = null;
+
 const bootstrapCheckout = (gateway: GatewayConfig): void => {
 	try {
 		const shouldContinue =
@@ -749,6 +752,9 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 		};
 
 		const getInstallments = async (data: GetInstallmentsDto): Promise<void> => {
+			const request = new AbortController();
+
+			installmentsRequest = request;
 			setContainerLoading(true);
 
 			try {
@@ -762,6 +768,7 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 						amount: number;
 					}>;
 				}>(url, {
+					signal: request.signal,
 					params: {
 						nonce: data.nonce,
 						amount: data.amount,
@@ -772,6 +779,10 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 				});
 				setInstallments(result.data);
 			} catch (error) {
+				if (request.signal.aborted) {
+					return;
+				}
+
 				console.error(error);
 
 				if (cardNumberInput != null) {
@@ -780,11 +791,15 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 
 				submitCheckoutError(gateway.messages.installments_error);
 			} finally {
-				setContainerLoading(false);
+				// A newer request keeps the form blocked.
+				if (installmentsRequest === request) {
+					setContainerLoading(false);
+				}
 			}
 		};
 
 		const handleChangePaymentToken = async (paymentToken: string): Promise<void> => {
+			installmentsRequest?.abort();
 			installmentsSelect.innerHTML = "";
 			installmentsSelect.setAttribute("disabled", "disabled");
 			if (paymentToken === "new") {

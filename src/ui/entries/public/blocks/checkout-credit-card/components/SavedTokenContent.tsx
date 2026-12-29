@@ -37,27 +37,47 @@ export const SavedTokenContent = ({
 }: SavedTokenContentProps): JSX.Element => {
 	const { authenticate, isAuthenticating } = use3DS({ settings, cardType: "CREDIT_CARD" });
 
-	const { installments, setInstallments, installmentPlans, isLoading, isChoicePending } =
-		useInstallments({
-			cartTotalInCents: billing.cartTotal.value,
-			paymentToken: token,
-		});
+	const {
+		installments,
+		setInstallments,
+		installmentPlans,
+		isLoading,
+		isChoicePending,
+		retryIfFailed,
+	} = useInstallments({
+		cartTotalInCents: billing.cartTotal.value,
+		paymentToken: token,
+	});
 
 	const panel = useSavedCardPanel(token);
 	const [cvc, setCvc] = useState("");
 
 	// Ref for the payment data to avoid re-registering callback
-	const paymentRef = useRef({ installments, isChoicePending, installmentPlans, billing, cvc });
+	const paymentRef = useRef({
+		installments,
+		isChoicePending,
+		retryIfFailed,
+		installmentPlans,
+		billing,
+		cvc,
+	});
 
 	useEffect(() => {
-		paymentRef.current = { installments, isChoicePending, installmentPlans, billing, cvc };
-	}, [installments, isChoicePending, installmentPlans, billing, cvc]);
+		paymentRef.current = {
+			installments,
+			isChoicePending,
+			retryIfFailed,
+			installmentPlans,
+			billing,
+			cvc,
+		};
+	}, [installments, isChoicePending, retryIfFailed, installmentPlans, billing, cvc]);
 
 	// Payment setup handler for saved token
 	// biome-ignore lint/correctness/useExhaustiveDependencies: eventRegistration and emitResponse are stable WooCommerce Blocks references.
 	useEffect(() => {
 		const unsubscribe = eventRegistration.onPaymentSetup(async () => {
-			const { cvc, isChoicePending, ...payment } = paymentRef.current;
+			const { cvc, isChoicePending, retryIfFailed, ...payment } = paymentRef.current;
 			const cardId = settings.threeds_saved_cards?.[token];
 			let threedsFields: Record<string, string> = {};
 
@@ -70,6 +90,8 @@ export const SavedTokenContent = ({
 			}
 
 			if (isChoicePending) {
+				retryIfFailed();
+
 				return {
 					type: emitResponse.responseTypes.ERROR,
 					message: settings.messages.installments_error,
