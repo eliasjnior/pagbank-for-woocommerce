@@ -295,27 +295,39 @@ class WebhookHandler {
 	}
 
 	/**
+	 * PagBank order id of the webhook, or an empty string when malformed.
+	 *
+	 * @param array $payload Decoded webhook payload.
+	 */
+	private static function get_payload_order_id( array $payload ): string {
+		$id = $payload['id'] ?? null;
+
+		return is_string( $id ) && 1 === preg_match( '/^ORDE_[A-Za-z0-9-]+$/', $id ) ? $id : '';
+	}
+
+	/**
 	 * Fetch the charge through GET /orders/{id} and check it against the WC order.
 	 *
-	 * @param Api       $api          API client.
-	 * @param \WC_Order $order        WC order resolved from the webhook.
-	 * @param array     $payload      Decoded webhook payload.
-	 * @param string    $reference_id Raw reference_id that passed the signature check.
-	 * @param string    $charge_id    Expected charge id.
+	 * @param Api       $api               API client.
+	 * @param \WC_Order $order             WC order resolved from the webhook.
+	 * @param array     $payload           Decoded webhook payload.
+	 * @param string    $reference_id      Raw reference_id that passed the signature check.
+	 * @param string    $charge_id         Expected charge id.
+	 * @param bool      $is_current_charge Whether the ids and the amount stored on the order are of this charge.
 	 */
 	private function get_charge_from_order(
 		Api $api,
 		\WC_Order $order,
 		array $payload,
 		string $reference_id,
-		string $charge_id
+		string $charge_id,
+		bool $is_current_charge = true
 	): ?array {
-		$pagbank_order_id = (string) $order->get_meta( '_pagbank_order_id' );
-		$payload_order_id = isset( $payload['id'] ) && is_string( $payload['id'] ) ? $payload['id'] : '';
+		$pagbank_order_id = $is_current_charge ? (string) $order->get_meta( '_pagbank_order_id' ) : '';
 
 		// Checkout PagBank stores no order id; the payload id is safe because the response is re-validated.
-		if ( '' === $pagbank_order_id && 1 === preg_match( '/^ORDE_[A-Za-z0-9-]+$/', $payload_order_id ) ) {
-			$pagbank_order_id = $payload_order_id;
+		if ( '' === $pagbank_order_id ) {
+			$pagbank_order_id = self::get_payload_order_id( $payload );
 		}
 
 		$context = array(
@@ -341,7 +353,7 @@ class WebhookHandler {
 
 		// No stored amount (older orders, Checkout PagBank): the order total can't stand in for it, as interest,
 		// the 1-cent card check and cent truncation make them differ; the signed reference already binds the charge.
-		$stored_amount = $order->get_meta( '_pagbank_charge_amount' );
+		$stored_amount = $is_current_charge ? $order->get_meta( '_pagbank_charge_amount' ) : '';
 		$amount_cents  = is_numeric( $stored_amount ) ? (int) $stored_amount : null;
 
 		$charge = self::verify_order_charge(
@@ -479,7 +491,7 @@ class WebhookHandler {
 		}
 
 		// The checkout already refused this charge for lacking 3DS authentication and failed the order.
-		if ( ThreeDSAuthentication::is_rejected_charge( (string) $order->get_meta( ThreeDSAuthentication::REJECTED_CHARGE_META ), $canonical_charge_id ) ) {
+		if ( ThreeDSAuthentication::is_rejected_charge( $order->get_meta( ThreeDSAuthentication::REJECTED_CHARGE_META ), $canonical_charge_id ) ) {
 			return ChargeRefund::handle_rejected_charge_webhook( $order, $canonical_charge_id, $charge, self::get_order_environment( $order ) );
 		}
 
@@ -536,11 +548,7 @@ class WebhookHandler {
 				);
 
 				if ( ! $can_complete ) {
-					$order->add_order_note(
-						__( 'The order was not marked as paid: the charge has no 3DS authentication and the store does not accept payments without it.', 'pagbank-for-woocommerce' )
-					);
-
-					return 'threeds-unauthenticated-kept';
+					return self::refuse_unauthenticated( $order );
 				}
 
 				InstallmentInterest::restore_paid( $order, $canonical_charge_id );
@@ -569,6 +577,71 @@ class WebhookHandler {
 			default:
 				return 'ignored';
 		}
+	}
+
+	/**
+	 * Leave an order unpaid because its charge has no 3DS authentication.
+	 *
+	 * @param \WC_Order $order WC order.
+	 */
+	private static function refuse_unauthenticated( \WC_Order $order ): string {
+		$order->add_order_note(
+			__( 'The order was not marked as paid: the charge has no 3DS authentication and the store does not accept payments without it.', 'pagbank-for-woocommerce' )
+		);
+
+		return 'threeds-unauthenticated-kept';
+	}
+
+	/**
+	 * Apply the payment of a charge the order does not know.
+	 *
+	 * It happens when the answer of PagBank to the checkout was lost, or when an earlier attempt is paid late.
+	 *
+	 * @param \WC_Order $order            WC order resolved from the webhook.
+	 * @param array     $charge           Charge verified through GET /orders/{id}.
+	 * @param string    $pagbank_order_id PagBank order of the charge.
+	 * @return string What was done, for logging.
+	 */
+	public static function apply_other_charge( \WC_Order $order, array $charge, string $pagbank_order_id ): string {
+		$charge_id = (string) $charge['id'];
+
+		if (
+			'PAID' !== $charge['status']
+			|| ! empty( $charge['amount']['summary']['refunded'] )
+			|| self::is_card_check_charge( $order, $charge_id )
+			|| ThreeDSAuthentication::is_rejected_charge( $order->get_meta( ThreeDSAuthentication::REJECTED_CHARGE_META ), $charge_id )
+		) {
+			return 'other-charge-ignored';
+		}
+
+		$is_unpaid = $order->has_status( array( 'pending', 'on-hold', 'failed' ) )
+			|| ( $order->has_status( 'cancelled' ) && ! $order->get_date_paid() );
+
+		if ( ! $is_unpaid ) {
+			return 'other-charge-ignored';
+		}
+
+		// Each side may carry the installment interest of its own charge.
+		$expected = Helpers::format_money_cents( (float) $order->get_total() - InstallmentInterest::get_total( $order ) );
+		$received = (int) $charge['amount']['value'] - (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 );
+
+		if ( $received !== $expected ) {
+			return 'other-charge-amount-mismatch';
+		}
+
+		// Whatever method the order has now, and without the stored status, which is of another charge.
+		if (
+			'CREDIT_CARD' === ( $charge['payment_method']['type'] ?? '' )
+			&& ! ThreeDSAuthentication::can_complete_from_webhook( 'pagbank_credit_card', (string) $order->get_meta( ThreeDSAuthentication::REQUIRED_META ), '', $charge )
+		) {
+			return self::refuse_unauthenticated( $order );
+		}
+
+		$order->update_meta_data( '_pagbank_order_id', $pagbank_order_id );
+		$order->update_meta_data( '_pagbank_charge_amount', (int) $charge['amount']['value'] );
+		ChargeRefund::set_charge( $order, $charge_id );
+
+		return self::apply_charge_status( $order, $charge, $charge_id );
 	}
 
 	/**
@@ -679,7 +752,10 @@ class WebhookHandler {
 				);
 			}
 
-			if ( '' !== $stored_charge_id && $stored_charge_id !== $webhook_charge_id ) {
+			$is_other_charge = '' !== $stored_charge_id && $stored_charge_id !== $webhook_charge_id;
+
+			// Only a payment matters from a charge the order does not know.
+			if ( $is_other_charge && 'PAID' !== ( $payload['charges'][0]['status'] ?? '' ) ) {
 				$this->log(
 					'Webhook validation failed: charge id mismatch between webhook and stored order',
 					array(
@@ -696,13 +772,16 @@ class WebhookHandler {
 				);
 			}
 
-			$charge_id   = '' !== $stored_charge_id ? $stored_charge_id : $webhook_charge_id;
+			$charge_id   = $webhook_charge_id;
 			$environment = self::get_order_environment( $order );
 
 			// Same source as this handler's own entries, so a failed verification
 			// shows the HTTP status and body next to it.
-			$api    = new Api( $environment, 'pagbank_webhook' );
-			$charge = $api->get_charge( $charge_id );
+			$api = new Api( $environment, 'pagbank_webhook' );
+			// Of an unknown charge, only its PagBank order proves that it belongs to this WC order.
+			$charge = $is_other_charge
+				? $this->get_charge_from_order( $api, $order, $payload, (string) $raw_reference_id, $charge_id, false )
+				: $api->get_charge( $charge_id );
 
 			if ( is_wp_error( $charge ) ) {
 				$this->log(
@@ -734,7 +813,17 @@ class WebhookHandler {
 			}
 
 			$canonical_status = isset( $charge['status'] ) ? (string) $charge['status'] : '';
-			$outcome          = self::apply_charge_status( $order, $charge, $charge_id );
+
+			if ( $is_other_charge ) {
+				// The checkout may have stored the charge meanwhile.
+				$fresh_order     = wc_get_order( $order_id );
+				$order           = $fresh_order instanceof \WC_Order ? $fresh_order : $order;
+				$is_other_charge = (string) $order->get_meta( '_pagbank_charge_id' ) !== $charge_id;
+			}
+
+			$outcome = $is_other_charge
+				? self::apply_other_charge( $order, $charge, self::get_payload_order_id( $payload ) )
+				: self::apply_charge_status( $order, $charge, $charge_id );
 
 			$this->log(
 				'Webhook processed successfully',

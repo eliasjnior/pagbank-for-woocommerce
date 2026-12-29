@@ -1904,7 +1904,9 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		$order->update_meta_data( '_pagbank_charge_amount', $cents );
 		$order->update_meta_data( '_pagbank_environment', $this->environment );
 		// Saved before the cancellation, which may take hours, so no webhook of this charge moves the order.
-		$order->update_meta_data( ThreeDSAuthentication::REJECTED_CHARGE_META, $charge_id );
+		$rejected   = array_filter( (array) $order->get_meta( ThreeDSAuthentication::REJECTED_CHARGE_META ) );
+		$rejected[] = $charge_id;
+		$order->update_meta_data( ThreeDSAuthentication::REJECTED_CHARGE_META, $rejected );
 		$order->save_meta_data();
 
 		// phpcs:disable Generic.Files.LineLength -- Translation strings cannot be split.

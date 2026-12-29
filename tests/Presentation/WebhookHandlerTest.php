@@ -635,4 +635,80 @@ class WebhookHandlerTest extends TestCase {
 
 		$this->assertSame( 1010.0, $order->total );
 	}
+
+	/**
+	 * An order of R$ 50 whose stored charge is not CHAR_1.
+	 *
+	 * @param string $status Order status.
+	 * @param array  $meta   Extra order meta.
+	 */
+	private static function order_with_another_charge( string $status, array $meta = array() ): \WC_Order {
+		return self::order(
+			$status,
+			$meta + array(
+				'_pagbank_charge_id'     => 'CHAR_0',
+				'_pagbank_charge_amount' => 7000,
+				'_pagbank_order_id'      => 'ORDE_0',
+			)
+		);
+	}
+
+	public function test_a_charge_whose_answer_was_lost_pays_the_order(): void {
+		$order = self::order_with_another_charge( 'failed' );
+
+		$this->assertSame( 'completed', WebhookHandler::apply_other_charge( $order, self::charge( 'PAID' ), 'ORDE_1' ) );
+		$this->assertSame( array( array( 'payment_complete', 'CHAR_1' ) ), $order->calls );
+		$this->assertSame( 'CHAR_1', $order->get_meta( '_pagbank_charge_id' ) );
+		$this->assertSame( 5000, $order->get_meta( '_pagbank_charge_amount' ) );
+		$this->assertSame( 'ORDE_1', $order->get_meta( '_pagbank_order_id' ) );
+	}
+
+	public function test_the_interest_of_an_unknown_charge_is_not_part_of_the_order_total(): void {
+		$charge = self::charge( 'PAID' );
+
+		$charge['amount']['value'] = 5500;
+		$this->assertSame( 'other-charge-amount-mismatch', WebhookHandler::apply_other_charge( self::order_with_another_charge( 'pending' ), $charge, 'ORDE_1' ) );
+
+		$charge['amount']['fees'] = array( 'buyer' => array( 'interest' => array( 'total' => 500 ) ) );
+		$this->assertSame( 'completed', WebhookHandler::apply_other_charge( self::order_with_another_charge( 'pending' ), $charge, 'ORDE_1' ) );
+	}
+
+	/**
+	 * @dataProvider unusable_charge_provider
+	 *
+	 * @param string $order_status Order status.
+	 * @param array  $meta         Extra order meta.
+	 * @param array  $charge       Charge of the webhook.
+	 * @param string $outcome      Expected outcome.
+	 */
+	public function test_an_unknown_charge_that_does_not_pay_the_order( string $order_status, array $meta, array $charge, string $outcome ): void {
+		$order = self::order_with_another_charge( $order_status, $meta );
+
+		$this->assertSame( $outcome, WebhookHandler::apply_other_charge( $order, $charge, 'ORDE_1' ) );
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( 'CHAR_0', $order->get_meta( '_pagbank_charge_id' ) );
+	}
+
+	public function unusable_charge_provider(): array {
+		$paid = self::charge( 'PAID' );
+		$card = $paid + array( 'payment_method' => array( 'type' => 'CREDIT_CARD' ) );
+
+		return array(
+			'declined'            => array( 'pending', array(), self::charge( 'DECLINED' ), 'other-charge-ignored' ),
+			'partially refunded'  => array( 'pending', array(), self::charge( 'PAID', 1000 ), 'other-charge-ignored' ),
+			'card check'          => array( 'pending', array( '_pagbank_card_check_charge_id' => 'CHAR_1' ), $paid, 'other-charge-ignored' ),
+			'rejected by 3DS'     => array( 'failed', array( '_pagbank_threeds_rejected_charge_id' => array( 'CHAR_1', 'CHAR_0' ) ), $paid, 'other-charge-ignored' ),
+			'order refunded'      => array( 'refunded', array(), $paid, 'other-charge-ignored' ),
+			// The stored status is of the other charge.
+			'card without 3DS'    => array(
+				'on-hold',
+				array(
+					'_pagbank_threeds_required' => 'yes',
+					'_pagbank_threeds_status'   => 'AUTHENTICATED',
+				),
+				$card,
+				'threeds-unauthenticated-kept',
+			),
+		);
+	}
 }
