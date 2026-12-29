@@ -5,9 +5,9 @@
  */
 
 import apiFetch from "@wordpress/api-fetch";
-import { useSelect } from "@wordpress/data";
 import { useEffect, useState } from "react";
 import { calculateFixedInstallmentPlans, type InstallmentPlan } from "../../shared";
+import { useCartTotal } from "../../shared/cart-total";
 import { settings } from "../settings";
 
 interface UseInstallmentsOptions {
@@ -24,22 +24,6 @@ interface UseInstallmentsReturn {
 	/** Whether the customer chose a plan that is still being recalculated, so it cannot be charged yet. */
 	isChoicePending: boolean;
 }
-
-interface CartStore {
-	getCartTotals?: () => { total_price: string };
-}
-
-/** The total WooCommerce hands to payment methods is the one of the previous render, so a coupon only reaches it later. */
-const useCartTotal = (fallback: number): number =>
-	useSelect(
-		(select) => {
-			const store = select("wc/store/cart") as CartStore | undefined;
-			const total = Number.parseInt(store?.getCartTotals?.().total_price ?? "", 10);
-
-			return Number.isNaN(total) ? fallback : total;
-		},
-		[fallback],
-	);
 
 export const useInstallments = ({
 	cartTotalInCents: billingTotal,

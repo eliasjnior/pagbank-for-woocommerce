@@ -141,4 +141,16 @@ class RetriedPaymentTest extends TestCase {
 			'Apple Pay'   => array( ApplePayPaymentGateway::class ),
 		);
 	}
+
+	public function test_a_card_records_its_environment_before_the_charge(): void {
+		$class                = new \ReflectionClass( CreditCardPaymentGateway::class );
+		$gateway              = $class->newInstanceWithoutConstructor();
+		$gateway->environment = 'sandbox';
+		$order                = new WC_Order();
+
+		$class->getMethod( 'prepare_threeds_meta' )->invoke( $gateway, $order, false );
+
+		$this->assertSame( 'sandbox', $order->get_meta( '_pagbank_environment' ) );
+		$this->assertSame( 1, $order->saved );
+	}
 }

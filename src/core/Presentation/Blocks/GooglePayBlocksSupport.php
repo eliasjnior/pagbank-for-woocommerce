@@ -81,6 +81,7 @@ final class GooglePayBlocksSupport extends AbstractPaymentMethodType {
 				'react-jsx-runtime',
 				'wc-blocks-registry',
 				'wc-settings',
+				'wp-data',
 				'wp-html-entities',
 				'wp-element',
 				'google-pay-sdk',

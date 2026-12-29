@@ -29,6 +29,15 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | 3DS: debit declined when the customer refuses the challenge | The customer sees an error and the charge is `DECLINED` |
 | 3DS: debit card without 3DS never reaches PagBank | A card without 3DS is stopped before an order is created |
 
+### Total right before paying (`cart-total.spec.ts`)
+
+On the Blocks checkout, a coupon applied as the last thing before paying. WooCommerce hands payment methods the total of the previous render, which only the submission of the checkout refreshes.
+
+| Test | What it checks |
+| --- | --- |
+| credit card / debit card authenticates the total with the coupon | The amount of the 3DS authentication, without installments |
+| Google Pay / Apple Pay asks for the total with the coupon | The amount on the payment sheet, as soon as the page shows the new total and later. Apple's must open directly in the click. Both wallets are imitated in the browser, and nothing is charged |
+
 ### Orders (`orders.spec.ts`)
 
 | Test | What it checks |
@@ -41,6 +50,8 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | checkout ignores installments the store does not offer | A tampered request asking for 12 installments with them turned off, on both checkouts: the charge has one |
 | a declined review takes its interest off the order | The payment page shows the total without interest, and paying again adds a single fee |
 | an order moved out of review by hand gets its interest back when paid | The payment page shows the total without interest, another card is declined, and the approval of the first charge completes the order with the amount it charged |
+| tells the merchant once that an order was paid twice | A card under review and a Pix that are both paid: one note, and the order stays with the Pix |
+| completes with a payment whose answer was lost | A declined review, then a Pix whose creation times out: its webhook completes the order |
 | pays again with a saved card | A card saved in one order pays the next one |
 | checkout sends the CNPJ and the name of the company | On both checkouts: the customer and the boleto holder of the order, and the 3DS authentication of a debit card. The addresses show the city and the state on one line, and the order screen shows the company |
 
@@ -229,7 +240,7 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 
 ### Other gaps
 
-- **Google Pay and Apple Pay**, which are behind feature flags.
+- **Google Pay and Apple Pay**, which are behind feature flags: only the amount they ask for (`cart-total.spec.ts`).
 - **Pay with PagBank**: the mobile deep link. The answer after a real payment was never captured either.
 - **Refunds** of anything but a credit card.
 - **Expiration** of a Pix or boleto that is never paid.

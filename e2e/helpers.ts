@@ -174,6 +174,33 @@ export class Checkout {
 	}
 }
 
+/** The seeded coupon of 10%. */
+export async function applyCoupon(page: Page, kind: CheckoutKind) {
+	if (kind === "blocks") {
+		await page.evaluate(() =>
+			(
+				window as unknown as {
+					wp: {
+						data: {
+							dispatch: (store: string) => {
+								applyCoupon: (code: string) => Promise<unknown>;
+							};
+						};
+					};
+				}
+			).wp.data
+				.dispatch("wc/store/cart")
+				.applyCoupon("teste10"),
+		);
+		return;
+	}
+
+	await page.locator(".showcoupon").click();
+	await page.locator("#coupon_code").fill("teste10");
+	await page.locator('[name="apply_coupon"]').click();
+	await expect(page.locator(".cart-discount")).toBeVisible();
+}
+
 /** Some orders save what was typed in the profiles the other specs use. */
 const PROFILE_KEYS = "/^(_wc_)?(billing|shipping)/";
 export const saveProfiles = () =>
