@@ -75,6 +75,12 @@ export const runRefundRetries = () =>
 		`foreach ( as_get_scheduled_actions( array( 'hook' => 'pagbank_woocommerce_retry_charge_refund', 'status' => 'pending' ), 'ids' ) as $id ) { ActionScheduler::runner()->process_action( $id ); }`,
 	);
 
+/** Asks for the fees the plugin quotes after each payment, those of the earlier tests included. */
+export const runFeeQuotes = () =>
+	php(
+		`foreach ( as_get_scheduled_actions( array( 'hook' => 'pagbank_woocommerce_quote_seller_fee', 'status' => 'pending', 'per_page' => -1 ), 'ids' ) as $id ) { ActionScheduler::runner()->process_action( $id ); }`,
+	);
+
 /** What the merchant reads on the order. */
 export const orderNotes = (id: number) =>
 	php(

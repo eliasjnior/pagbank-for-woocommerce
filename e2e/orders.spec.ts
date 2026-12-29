@@ -17,6 +17,7 @@ import {
 	orderNotes,
 	orderStatus,
 	php,
+	runFeeQuotes,
 	setGatewaySettings,
 	waitForOrder,
 } from "./helpers.ts";
@@ -117,6 +118,42 @@ test.describe("installments with interest", () => {
 			expect(await mock("GET", "orders")).toEqual([]);
 		});
 	}
+
+	test("order screen shows the interest, the fee and the net", async ({ page, browser }) => {
+		const checkout = new Checkout(page, "blocks");
+
+		await checkout.open("test-1200");
+		await checkout.choose("pagbank_credit_card");
+		await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+		await page.locator(INSTALLMENTS).selectOption("6");
+		await checkout.submit();
+
+		const id = await waitForOrder(page);
+
+		runFeeQuotes();
+
+		const admin = await browser.newContext({ storageState: ADMIN_STATE });
+		const order = await admin.newPage();
+
+		await order.goto(`/wp-admin/admin.php?page=wc-orders&action=edit&id=${id}`);
+
+		const panel = order.locator("#pagbank-order-payment");
+		const [charge] = (await mockOrder(id)).charges ?? [];
+
+		await expect(panel).toContainText("2097");
+		await expect(panel.locator(".pagbank-order-panel__headline")).toContainText(
+			/1[.,]115[.,]48/,
+		);
+
+		// Installment, interest, total and fee.
+		for (const amount of [/214[.,]12/, /84[.,]72/, /1[.,]284[.,]72/, /84[.,]52/]) {
+			await expect(panel).toContainText(amount);
+		}
+
+		await panel.locator("summary").click();
+		await expect(panel.getByText(charge.id)).toBeVisible();
+		await admin.close();
+	});
 
 	const totals = (id: number) =>
 		JSON.parse(

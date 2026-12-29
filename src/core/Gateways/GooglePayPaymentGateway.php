@@ -21,6 +21,7 @@ use PagBank_WooCommerce\Presentation\DeclineReasons;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
+use PagBank_WooCommerce\Presentation\PaymentDetails;
 use PagBank_WooCommerce\Presentation\Wallets;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
 use WC_Order;
@@ -217,6 +218,7 @@ class GooglePayPaymentGateway extends WC_Payment_Gateway {
 
 			// Add order details.
 			$this->save_order_meta_data( $order, $response, $data );
+			PaymentDetails::record( $order, $charge );
 
 			// Handle payment status.
 			switch ( $charge['status'] ) {

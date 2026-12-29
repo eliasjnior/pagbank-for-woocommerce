@@ -29,6 +29,10 @@ export const CONTRACT: Record<string, Fact> = {
 		source: "sandbox",
 		note: "201 with charge status DECLINED, code 10002 and raw_data.reason_code 70",
 	},
+	"POST /orders buyer interest": {
+		source: "production",
+		note: "amount.fees.buyer.interest comes back on the charge and on reads, with the installments that have interest; paid and declined charges alike, in the sandbox too; without interest there is no amount.fees, and no charge ever showed the fee of the seller",
+	},
 	"POST /orders Pix charge": {
 		source: "sandbox",
 		note: "charge.qr_code.text and links QRCODE.PNG / QRCODE.BASE64",
@@ -70,6 +74,10 @@ export const CONTRACT: Record<string, Fact> = {
 	"GET /charges/fees/calculate": {
 		source: "production",
 		note: "installment_plans keyed by brand, R$ 5.00 minimum per installment; rates are one account's; an empty 400 in the sandbox",
+	},
+	"GET /charges/fees/calculate show_seller_fees": {
+		source: "production",
+		note: "amount.fees.seller.total, in each plan of a credit card and directly in pix and boleto; debit cards answer an empty payment_methods; it falls as the buyer pays more of the installments; rates are one account's; an empty 400 in the sandbox",
 	},
 	"POST /checkouts": {
 		source: "sandbox",

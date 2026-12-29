@@ -708,6 +708,34 @@ class Api {
 			return json_decode( $cached_response, true );
 		}
 
+		$charge_fees = $this->request_fees( $url );
+
+		if ( ! is_wp_error( $charge_fees ) ) {
+			set_transient( 'pagbank_cached_request_' . $url_hash, wp_json_encode( $charge_fees ), 15 * MINUTE_IN_SECONDS );
+		}
+
+		return $charge_fees;
+	}
+
+	/**
+	 * Simulate a payment with the fee the store pays.
+	 *
+	 * @param array $query Parameters of the calculator.
+	 *
+	 * @return array|WP_Error The fees data.
+	 */
+	public function seller_fees( array $query ) {
+		return $this->request_fees( add_query_arg( $query, $this->get_api_url( 'charges/fees/calculate' ) ) );
+	}
+
+	/**
+	 * Ask the calculator of fees.
+	 *
+	 * @param string $url URL with the parameters.
+	 *
+	 * @return array|WP_Error The fees data.
+	 */
+	private function request_fees( string $url ) {
 		$headers = array(
 			'Authorization' => $this->connect->get_access_token(),
 			'Content-Type'  => 'application/json',
@@ -740,8 +768,6 @@ class Api {
 		if ( 200 !== $response_code ) {
 			return new WP_Error( 'pagbank_charge_calculate_fees_failed', 'PagBank calculate fees failed', $this->get_error_data( $decoded_response_body, $response_code ) );
 		}
-
-		set_transient( 'pagbank_cached_request_' . $url_hash, wp_json_encode( $decoded_response_body ), 15 * MINUTE_IN_SECONDS );
 
 		return $decoded_response_body;
 	}

@@ -20,6 +20,7 @@ use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
+use PagBank_WooCommerce\Presentation\PaymentDetails;
 use WC_Order;
 use WC_Payment_Gateway;
 use WP_Error;
@@ -204,6 +205,7 @@ class BoletoPaymentGateway extends WC_Payment_Gateway {
 
 			// Add order details.
 			$this->save_order_meta_data( $order, $response, $data );
+			PaymentDetails::record( $order, $response['charges'][0] );
 
 			// Update status to on-hold.
 			$order->update_status( 'on-hold', __( 'Awaiting boleto payment.', 'pagbank-for-woocommerce' ) );

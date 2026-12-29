@@ -24,6 +24,16 @@ const INTEREST = [
 	1.2411,
 ];
 const MINIMUM_INSTALLMENT = 500;
+/** What the seller pays without installments, in cents, as the same account answered. Debit cards have no quote. */
+const SELLER_FEES: Record<string, (value: number) => number> = {
+	CREDIT_CARD: (value) => Math.round(value * 0.0439 + 40),
+	PIX: (value) => Math.round(value * 0.0099),
+	BOLETO: () => 299,
+};
+/** What each number of installments adds to that fee, less the interest of the buyer; 11 and 12 are extrapolated. */
+const INSTALLMENTS_COST = [
+	0, 0, 0.0432, 0.057, 0.0705, 0.0838, 0.0968, 0.1097, 0.1222, 0.1345, 0.1465, 0.1583, 0.17,
+];
 const API = "https://sandbox.api.pagseguro.com";
 
 export function orderRoutes(services: Services) {
@@ -143,11 +153,42 @@ export function orderRoutes(services: Services) {
 			]);
 		}
 
+		const method = c.req.query("payment_methods") ?? "CREDIT_CARD";
+		const showsSeller = c.req.query("show_seller_fees") === "true";
+
+		if (!SELLER_FEES[method] && method !== "DEBIT_CARD") {
+			throw invalidParameter("payment_methods");
+		}
+
+		if (method === "DEBIT_CARD") {
+			return c.json({ payment_methods: {} });
+		}
+
+		const sellerFee = SELLER_FEES[method](value);
+
+		if (method !== "CREDIT_CARD") {
+			const fees = showsSeller ? { fees: { seller: { total: sellerFee } } } : {};
+
+			return c.json({
+				payment_methods: {
+					[method.toLowerCase()]: { amount: { value, ...fees, currency: "BRL" } },
+				},
+			});
+		}
+
 		const plans = Array.from({ length: Math.max(1, max) }, (_, index) => {
 			const installments = index + 1;
 			const charged = installments === 1 ? 0 : Math.max(0, installments - free);
 			// Rounded first: 1.0349 * 120000 is not exact in floating point.
-			const total = Math.floor(Number((value * INTEREST[charged]).toFixed(4)));
+			const total = Math.round(Number((value * INTEREST[charged]).toFixed(4)));
+			const cost = Math.round(value * INSTALLMENTS_COST[installments]);
+			const seller = sellerFee + Math.max(0, cost - (total - value));
+			const fees = {
+				...(charged > 0
+					? { buyer: { interest: { total: total - value, installments: charged } } }
+					: {}),
+				...(showsSeller ? { seller: { total: seller } } : {}),
+			};
 
 			return {
 				installments,
@@ -155,15 +196,7 @@ export function orderRoutes(services: Services) {
 				interest_free: charged === 0,
 				amount: {
 					value: total,
-					...(charged > 0
-						? {
-								fees: {
-									buyer: {
-										interest: { total: total - value, installments: charged },
-									},
-								},
-							}
-						: {}),
+					...(Object.keys(fees).length ? { fees } : {}),
 					currency: "BRL",
 				},
 			};
