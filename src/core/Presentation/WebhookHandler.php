@@ -650,7 +650,7 @@ class WebhookHandler {
 		}
 
 		// Each side may carry the installment interest of its own charge. The one already paid stays on the order.
-		$unpaid_interest = $order->get_date_paid() ? 0.0 : InstallmentInterest::get_total( $order );
+		$unpaid_interest = InstallmentInterest::get_unpaid_total( $order );
 		$interest        = (int) ( $charge['amount']['fees']['buyer']['interest']['total'] ?? 0 );
 		$expected        = Helpers::format_money_cents( (float) $order->get_total() - $unpaid_interest ) + $interest;
 
