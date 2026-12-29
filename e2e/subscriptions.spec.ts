@@ -293,6 +293,178 @@ test.describe("renewal", () => {
 	}
 });
 
+test.describe("failed renewal paid by the customer", () => {
+	const OLD = CARDS.approved.slice(-4);
+	const NEW = CARDS.frictionless.slice(-4);
+
+	/** Subscribes, declines the renewal and starts paying it from My Account. */
+	async function payFailedRenewal(page: Page, kind: CheckoutKind = "blocks") {
+		const { subscription } = await subscribe(page);
+
+		await mock("POST", "faults/card-no-funds");
+
+		const renewal = renew(subscription);
+
+		await expectOrderStatus(renewal, "failed");
+
+		return { subscription, renewal, checkout: await openPayment(page, renewal, kind) };
+	}
+
+	/** WooCommerce Subscriptions puts the order in the cart and sends the customer to the checkout. */
+	async function openPayment(page: Page, renewal: number, kind: CheckoutKind = "blocks") {
+		await page.goto("/my-account/orders/");
+		await page.locator(`a.pay[href*="/order-pay/${renewal}/"]`).click();
+		await page.waitForURL(/\/checkout\/?$/);
+
+		if (kind === "classic") {
+			await page.goto("/legacy-checkout/");
+		}
+
+		return new Checkout(page, kind);
+	}
+
+	async function payWithNewCard(checkout: Checkout, number: string) {
+		await checkout.choose(GATEWAY);
+		await checkout.fillCard(GATEWAY, number);
+		await checkout.submit();
+	}
+
+	/** Checks the charge of the customer, and that the next renewal uses the same card. */
+	async function expectNextRenewalWith(id: number, last4: string) {
+		const [charge] = await requestedCharges();
+
+		await expectSubscriptionStatus(id, "active");
+		expect(cardOf(id).last4).toBe(last4);
+		expect(charge.amount.value).toBe(PRICE);
+		expect(charge.recurring?.type).toBe("INITIAL");
+
+		await expectOrderStatus(renew(id), "processing");
+		expect((await requestedCharges())[0].payment_method.card.id).toBe(cardOf(id).card);
+	}
+
+	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
+		test(`${kind} checkout with a new card moves the subscription to it`, async ({ page }) => {
+			const { subscription, renewal, checkout } = await payFailedRenewal(page, kind);
+
+			await payWithNewCard(checkout, CARDS.frictionless);
+			expect(await waitForOrder(page)).toBe(renewal);
+			await expectOrderStatus(renewal, "processing");
+			await expectNextRenewalWith(subscription, NEW);
+		});
+
+		test(`${kind} checkout with a saved card asks for its security code`, async ({ page }) => {
+			await saveCard(page, CARDS.frictionless);
+
+			const { subscription, checkout } = await payFailedRenewal(page, kind);
+
+			await checkout.choose(GATEWAY);
+
+			if (kind === "blocks") {
+				await page
+					.locator('input[id^="radio-control-wc-payment-method-saved-tokens-"]')
+					.first()
+					.check();
+			} else {
+				await page
+					.locator(`input[name="wc-${GATEWAY}-payment-token"]:not([value="new"])`)
+					.first()
+					.check();
+			}
+
+			await checkout.submit();
+			await expect(checkout.error.first()).toBeVisible();
+			await page
+				.locator(
+					kind === "blocks"
+						? '[id^="pagbank-saved-card-"][id$="-cvc"]'
+						: `#${GATEWAY}-card-cvc`,
+				)
+				.fill("123");
+			await checkout.submit();
+			await waitForOrder(page);
+			await expectNextRenewalWith(subscription, NEW);
+		});
+
+		test(`${kind} checkout offers no installments`, async ({ page }) => {
+			setGatewaySettings(GATEWAY, {
+				installments_enabled: "yes",
+				maximum_installments: "12",
+			});
+
+			try {
+				const { subscription, checkout } = await payFailedRenewal(page, kind);
+
+				await checkout.choose(GATEWAY);
+				await expect(page.locator('[id*="installments"]:visible')).toHaveCount(0);
+				await payWithNewCard(checkout, CARDS.frictionless);
+				await waitForOrder(page);
+				await expectNextRenewalWith(subscription, NEW);
+			} finally {
+				setGatewaySettings(GATEWAY, { installments_enabled: "no" });
+			}
+		});
+	}
+
+	test("declined keeps the previous card, until another one pays", async ({ page }) => {
+		const { subscription, checkout } = await payFailedRenewal(page);
+		const previous = cardOf(subscription);
+
+		await payWithNewCard(checkout, CARDS.declined);
+		await expect(checkout.error.first()).toBeVisible({ timeout: 20_000 });
+		expect(cardOf(subscription)).toEqual(previous);
+		await expectSubscriptionStatus(subscription, "on-hold");
+
+		await checkout.fillCard(GATEWAY, CARDS.frictionless);
+		await checkout.submit();
+		await waitForOrder(page);
+		await expectNextRenewalWith(subscription, NEW);
+	});
+
+	test("under review moves the subscription only when it is paid", async ({ page }) => {
+		const { subscription, renewal, checkout } = await payFailedRenewal(page);
+
+		await mock("POST", "faults/card-in-review");
+		await payWithNewCard(checkout, CARDS.frictionless);
+		await waitForOrder(page);
+		await expectOrderStatus(renewal, "on-hold");
+		expect(cardOf(subscription).last4).toBe(OLD);
+
+		await mock("POST", `orders/${(await mockOrder(renewal)).id}/paid`);
+		await expectOrderStatus(renewal, "processing");
+		await expectNextRenewalWith(subscription, NEW);
+	});
+
+	test("under review, then declined, keeps the previous card", async ({ page }) => {
+		const { subscription, renewal, checkout } = await payFailedRenewal(page);
+		const previous = cardOf(subscription);
+
+		await mock("POST", "faults/card-in-review");
+		await payWithNewCard(checkout, CARDS.frictionless);
+		await waitForOrder(page);
+		await mock("POST", `orders/${(await mockOrder(renewal)).id}/declined`);
+		await expectOrderStatus(renewal, "failed");
+		expect(cardOf(subscription)).toEqual(previous);
+
+		// The retry charges the card of the subscription, which must not be replaced by the refused one.
+		php(
+			`WC()->payment_gateways(); do_action( 'woocommerce_scheduled_subscription_payment_${GATEWAY}', '29.90', wc_get_order( ${renewal} ) );`,
+		);
+		await expectOrderStatus(renewal, "processing");
+		expect((await requestedCharges())[0].payment_method.card.id).toBe(previous.card);
+		expect(cardOf(subscription)).toEqual(previous);
+	});
+
+	test("offers only the methods that can pay the renewals", async ({ page }) => {
+		await payFailedRenewal(page);
+		await expect(
+			page.locator(`#radio-control-wc-payment-method-options-${GATEWAY}`),
+		).toBeVisible();
+		await expect(
+			page.locator("#radio-control-wc-payment-method-options-pagbank_pix"),
+		).toHaveCount(0);
+	});
+});
+
 test.describe("change of card", () => {
 	const expectChanged = (page: Page) =>
 		expect(

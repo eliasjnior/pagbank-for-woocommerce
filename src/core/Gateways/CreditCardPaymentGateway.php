@@ -50,6 +50,12 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	private const SUBSCRIPTION_TOKEN_META = '_pagbank_payment_token_id';
 
 	/**
+	 * Card the customer paid a failed renewal with, on the renewal order. Apart from the card of the
+	 * subscription, which stays the one to charge while this payment is not confirmed.
+	 */
+	private const RENEWAL_TOKEN_META = '_pagbank_renewal_payment_token_id';
+
+	/**
 	 * Api instance.
 	 */
 	public Api $api;
@@ -173,6 +179,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		add_action( 'woocommerce_api_' . $this->id . '_3ds_session', array( $this, 'get_3ds_session' ) );
 		add_action( 'woocommerce_scheduled_subscription_payment_' . $this->id, array( $this, 'scheduled_subscription_payment' ), 10, 2 );
+		add_action( 'woocommerce_subscription_failing_payment_method_updated_' . $this->id, array( $this, 'update_failing_subscription_card' ), 10, 2 );
 		add_filter( 'woocommerce_get_customer_payment_tokens', array( $this, 'filter_customer_tokens' ), 10, 3 );
 		add_filter( 'woocommerce_subscription_payment_meta', array( $this, 'filter_subscription_payment_meta' ), 10, 2 );
 
@@ -769,15 +776,17 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	/**
 	 * Whether the card being typed will pay the renewals of a subscription.
 	 */
-	private function is_paying_subscription(): bool {
-		return ! $this->is_adding_card() && ( $this->cart_contains_subscription() || $this->is_changing_subscription_card() );
+	public function is_paying_subscription(): bool {
+		return ! $this->is_adding_card()
+			&& ( $this->cart_contains_subscription() || $this->cart_contains_failed_renewal() || $this->is_changing_subscription_card() );
 	}
 
 	/**
-	 * Whether the customer chooses installments: there are none for a card check, such as the one of a free trial.
+	 * Whether the customer chooses installments: there are none for a card check, such as the one of a free trial,
+	 * nor for a renewal.
 	 */
 	private function takes_installments(): bool {
-		return $this->installments_enabled && ! $this->is_adding_card() && ! $this->is_changing_subscription_card() && $this->get_total_to_pay() > 0;
+		return $this->installments_enabled && ! $this->is_adding_card() && ! $this->is_changing_subscription_card() && ! $this->cart_contains_failed_renewal() && $this->get_total_to_pay() > 0;
 	}
 
 	/**
@@ -1256,6 +1265,40 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	}
 
 	/**
+	 * Whether the customer is paying a failed renewal: its Pay link leads to the checkout, with the order in the cart.
+	 */
+	private function cart_contains_failed_renewal(): bool {
+		$cart_item = function_exists( 'wcs_cart_contains_renewal' ) ? wcs_cart_contains_renewal() : false;
+		$order     = $cart_item ? wc_get_order( $cart_item['subscription_renewal']['renewal_order_id'] ?? 0 ) : false;
+
+		return $order instanceof WC_Order && $this->is_failed_renewal( $order );
+	}
+
+	/**
+	 * Whether the card that pays the order becomes the one of its subscription.
+	 *
+	 * WooCommerce Subscriptions does not change the payment method of the subscriptions renewed by hand.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private function is_failed_renewal( WC_Order $order ): bool {
+		// The checkout and the retries put a failed order back to pending; WooCommerce Subscriptions keeps the meta.
+		if ( ! function_exists( 'wcs_get_subscriptions_for_renewal_order' )
+			|| ( ! $order->has_status( 'failed' ) && 'yes' !== $order->get_meta( '_failed_renewal_order' ) )
+		) {
+			return false;
+		}
+
+		foreach ( wcs_get_subscriptions_for_renewal_order( $order ) as $subscription ) {
+			if ( ! $subscription->is_manual() ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Get API installments URL.
 	 *
 	 * @return string API installments URL.
@@ -1403,7 +1446,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				return $this->change_subscription_card( $order );
 			}
 
-			$order_contains_subscription = $this->order_contains_subscription( $order );
+			$order_contains_subscription = $this->order_contains_subscription( $order ) || $this->is_failed_renewal( $order );
 
 			$payment_token   = $this->get_posted_field( 'wc-' . $this->id . '-payment-token' );
 			$encrypted_card  = $this->get_posted_field( $this->card_field_prefix . '-encrypted-card' );
@@ -1763,6 +1806,13 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			}
 		}
 
+		// A retry charges the card of the subscription, so it forgets the one of an earlier attempt.
+		if ( $payment_token && $this->is_failed_renewal( $order ) ) {
+			$order->update_meta_data( self::RENEWAL_TOKEN_META, $payment_token->get_id() );
+		} else {
+			$order->delete_meta_data( self::RENEWAL_TOKEN_META );
+		}
+
 		$order->save_meta_data();
 
 		if ( isset( $charge['amount']['fees'] ) ) {
@@ -1972,6 +2022,23 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		} else {
 			return $html . parent::generate_settings_html( $form_fields, $echo_output );
 		}
+	}
+
+	/**
+	 * Charge the next renewals to the card that paid a failed one.
+	 *
+	 * @param WC_Order $subscription  Subscription.
+	 * @param WC_Order $renewal_order Renewal order, already paid.
+	 */
+	public function update_failing_subscription_card( WC_Order $subscription, WC_Order $renewal_order ): void {
+		$token_id = $renewal_order->get_meta( self::RENEWAL_TOKEN_META );
+
+		if ( ! $token_id ) {
+			return;
+		}
+
+		$subscription->update_meta_data( self::SUBSCRIPTION_TOKEN_META, $token_id );
+		$subscription->save();
 	}
 
 	/**

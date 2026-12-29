@@ -352,6 +352,7 @@ How it works:
 * Fixed subscriptions that could not be bought with a credit card in the block checkout.
 * Fixed the change of card of a subscription in My Account, which always failed.
 * Fixed declined subscription renewals, which left the order pending: it now fails, and WooCommerce Subscriptions can notify the customer and try again.
+* Fixed subscriptions that kept charging the old card after the customer paid a declined renewal with another one.
 * Fixed subscriptions with a free trial being refused when the store passes the installment interest on to the customer.
 * Fixed refunded orders being moved to Cancelled by the webhook.
 * Fixed partial refunds shown as errors even when approved by PagBank, and a second refund of the same amount being refused.

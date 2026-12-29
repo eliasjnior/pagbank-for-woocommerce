@@ -192,7 +192,7 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 				'threeds_not_supported'         => __( 'The card cannot be authenticated. Please use a different payment method.', 'pagbank-for-woocommerce' ),
 			),
 			// Subscription support.
-			'cart_has_subscription'              => $this->gateway ? $this->gateway->cart_contains_subscription() : false,
+			'cart_has_subscription'              => $this->gateway ? $this->gateway->is_paying_subscription() : false,
 		);
 	}
 

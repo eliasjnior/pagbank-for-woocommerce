@@ -340,7 +340,7 @@ Releases: create `vX.Y.Z` from `main`, bump and write the `readme.txt` changelog
 
 ## WooCommerce Integration Points
 
-- **Subscriptions Support**: Handles recurring payments for WooCommerce Subscriptions. A change of card (`change_subscription_card()`) charges and refunds R$ 1 like the cards added in My Account, outside the subscription: anything saved on a subscription is copied to its renewal orders. WooCommerce Subscriptions validates that form on `wp_loaded`, before `is_checkout()` works
+- **Subscriptions Support**: Handles recurring payments for WooCommerce Subscriptions. A change of card (`change_subscription_card()`) charges and refunds R$ 1 like the cards added in My Account, outside the subscription: anything saved on a subscription is copied to its renewal orders. WooCommerce Subscriptions validates that form on `wp_loaded`, before `is_checkout()` works. A failed renewal paid by the customer goes through the checkout, with the order in the cart, and is charged like a first payment (`is_failed_renewal()`); its card waits in `_pagbank_renewal_payment_token_id` of the renewal order and only reaches the subscription when WooCommerce Subscriptions confirms that the order was paid
 - **HPOS Compatibility**: Declared compatible with High-Performance Order Storage
 - **Payment Tokens**: Supports saving credit cards for future use
 - **Refunds**: Online refund support (total and partial)

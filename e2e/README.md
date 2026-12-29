@@ -98,6 +98,12 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | checkout starts a free trial when the store passes the interest on | On both checkouts: no installments are calculated for an order of zero |
 | renewal paid / declined / under review, then paid or declined | The `SUBSEQUENT` charge with the stored card, the status of the order and of the subscription, and the order note |
 | renewal declined, then paid when WooCommerce Subscriptions tries again | The retry reaches PagBank as another charge instead of repeating the decline |
+| failed renewal paid with a new card | On both checkouts, where the Pay button of My Account leads: an `INITIAL` charge, and the next renewal with the new card |
+| failed renewal paid with a saved card | On both checkouts: the code is required, and the next renewal uses that card |
+| failed renewal offers no installments | On both checkouts, in a store that has them |
+| failed renewal declined again keeps the previous card | The card of the subscription only changes when another one pays |
+| failed renewal under review, then paid or declined | The card changes when the webhook confirms the payment. A declined one is forgotten: the retry charges the card of the subscription |
+| failed renewal offers only the methods that can pay the renewals | WooCommerce Subscriptions hides the others, such as Pix |
 | change of card to a new card when the store passes the interest on | No installments, and no error about them |
 | change of card to a new card / to a saved card | R$ 1 charged and refunded, and the next renewal with the new card |
 | change of card declined keeps the previous card | The customer sees an error and the renewal still works |
@@ -183,7 +189,6 @@ Each test pays a boleto, which carries the address, after typing a document, a n
 
 ### Known problems with no test
 
-- A customer who pays a declined renewal by hand with another card does not change the card of the subscription: the next renewal charges the old one, until the customer uses "Change payment".
 - With interest passed on to the customer, the Blocks checkout shows a single installment when PagBank cannot calculate the plans and only reports the error after the customer submits.
 - PagBank refuses fractional quantities, which some plugins allow, and e-mails longer than 60 characters.
 - PagBank's firewall refuses names that look like an attack, such as `drop table`. The plugin removes tags, but cannot rewrite the rest.
