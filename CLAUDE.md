@@ -232,7 +232,7 @@ src/
    - `threeds_saved_cards` (credit card only) asks for 3DS on `every_purchase` (default) or `once` per card; the token keeps the outcome in `threeds_status`, empty on cards saved before it
    - Adding a card in My Account charges R$ 1 and refunds it (`CardCheck`), because storing a card does not prove it works. The charge belongs to no order: refunds are retried through Action Scheduler with a new idempotency key each time, and the admin gets an e-mail when all of them fail
 
-10. **Pay for order**: WooCommerce prints no address fields on `order-pay`, so `OrderPayFields` asks there for what the chosen method needs and the order lacks, or for what PagBank refused before (`_pagbank_refused_fields`). The fields keep the ids of the checkout, where the 3DS script reads them. Everything on that page must come from the order, never from the cart
+10. **Pay for order**: WooCommerce prints no address fields on `order-pay`, so `OrderPayFields` asks there for what the chosen method needs and the order lacks, or for what PagBank refused before (`_pagbank_refused_fields`). What is typed is only read with the nonce the fields print: it proves they were shown, and that WooCommerce had confirmed the e-mail of the guest. The fields keep the ids of the checkout, where the 3DS script reads them. Everything on that page must come from the order, never from the cart
 
 ### PSR-4 Autoloading
 

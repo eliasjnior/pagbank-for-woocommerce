@@ -443,9 +443,18 @@ class ApiHelpers {
 	 * @param WC_Order $order Order.
 	 */
 	public static function get_order_customer_name( WC_Order $order ): string {
-		$company = 'cnpj' === self::get_order_person_type( $order )['type'] ? self::sanitize_pagbank_name( $order->get_billing_company(), true ) : '';
+		$company = self::get_order_company_name( $order );
 
 		return '' !== $company ? $company : self::get_order_person_name( $order );
+	}
+
+	/**
+	 * Get the company that buys, as sent to PagBank. Empty when the order goes under a person's name.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public static function get_order_company_name( WC_Order $order ): string {
+		return 'cnpj' === self::get_order_person_type( $order )['type'] ? self::sanitize_pagbank_name( $order->get_billing_company(), true ) : '';
 	}
 
 	/**
