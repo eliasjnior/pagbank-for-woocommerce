@@ -132,6 +132,7 @@ Each test runs on the payment page of an order and on "Add payment method" in My
 | another gateway sends the token it waited for | The form waits for a gateway that gets its token asynchronously, and the token and the clicked button reach the server |
 | our card waits for a script that holds the form before / after us | The same with our credit card chosen, as with a captcha, and the card is then charged or saved |
 | our card pays after an error of its own | An invalid number, then a valid card |
+| 3DS runs once for the same data while a script holds the form | Only on the payment page of an order: a held form submitted again keeps the authentication, and another holder, other installments or a payment already sent asks for a new one |
 
 ### Who can use a method (`gateway-access.spec.ts`)
 
@@ -171,6 +172,7 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | change of card declined keeps the previous card | The customer sees an error and the renewal still works |
 | change of card reaches every subscription of the customer | The option of WooCommerce Subscriptions to update all of them at once |
 | change of card authenticates the R$ 1 with 3DS | The amount authenticated is the one charged |
+| change of card asks for the cellphone 3DS needs and the subscription does not have | The cellphone and the address number are asked in the form only with 3DS, a landline shows an error, and the subscription keeps both |
 
 ### Checkout settings (`checkout-settings.spec.ts`)
 

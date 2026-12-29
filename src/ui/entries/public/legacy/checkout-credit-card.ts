@@ -834,16 +834,48 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 	}
 };
 
-const resetEncryptedCardFields = (gateway: GatewayConfig): void => {
-	const prefix = gateway.card_field_prefix;
-	const ids = [
-		`${prefix}-encrypted-card`,
-		`${prefix}-card-bin`,
-		`${prefix}-threeds-id`,
-		`${prefix}-threeds-status`,
+/** Fields written by processEncryptedCard(). */
+const getResultFieldIds = ({ card_field_prefix: prefix }: GatewayConfig): string[] => [
+	`${prefix}-encrypted-card`,
+	`${prefix}-card-bin`,
+	`${prefix}-threeds-id`,
+	`${prefix}-threeds-status`,
+];
+
+/** Everything the card result depends on, to tell whether it still fits what the form has now. */
+const describePayment = (form: HTMLFormElement, gateway: GatewayConfig): string => {
+	const resultIds = getResultFieldIds(gateway);
+	const prefixes = [
+		"payment_method",
+		"billing_",
+		`${gateway.card_field_prefix}-`,
+		`wc-${gateway.gateway_id}-payment-token`,
 	];
 
-	ids.forEach((id) => {
+	const fields = Array.from(form.elements as HTMLCollectionOf<HTMLInputElement>)
+		.filter(
+			({ id, name, type, checked }) =>
+				!resultIds.includes(id) &&
+				(checked || !["radio", "checkbox"].includes(type)) &&
+				prefixes.some((prefix) => id.startsWith(prefix) || name.startsWith(prefix)),
+		)
+		.map(({ id, value }) => [id, value]);
+
+	const installments = document.getElementById(
+		`${gateway.card_field_prefix}-installments`,
+	) as HTMLSelectElement | null;
+
+	return JSON.stringify([
+		fields,
+		installments?.selectedOptions[0]?.getAttribute("data-amount-cents") ||
+			installments?.getAttribute("data-amount-cents"),
+		readPhoneWithCountry("billing_cellphone"),
+		readPhoneWithCountry("billing_phone"),
+	]);
+};
+
+const resetEncryptedCardFields = (gateway: GatewayConfig): void => {
+	getResultFieldIds(gateway).forEach((id) => {
 		const input = document.getElementById(id) as HTMLInputElement | null;
 		if (input) {
 			input.value = "";
@@ -861,7 +893,11 @@ const init = (): void => {
 	const gatewayById = new Map(gateways.map((g) => [g.gateway_id, g]));
 
 	let isProcessing = false;
-	let isReadyToSubmit = false;
+	// What the result in the hidden fields was made for, until it is sent.
+	let processedPayment: string | null = null;
+	const forgetProcessedPayment = (): void => {
+		processedPayment = null;
+	};
 
 	// Single submit handler dispatches to the gateway matching the chosen
 	// payment_method, so multiple PagBank card gateways can coexist without
@@ -879,7 +915,20 @@ const init = (): void => {
 		}
 
 		// A prevented event belongs to a script that submits the form again when it is done.
-		if (isReadyToSubmit || event.isDefaultPrevented()) {
+		if (event.isDefaultPrevented()) {
+			return;
+		}
+
+		const payment = describePayment(form, selectedGateway);
+
+		// Our own submit, or the one of a script that stopped it: the customer authenticates only once.
+		if (!isProcessing && payment === processedPayment) {
+			// The handlers after this one decide whether the form is sent.
+			setTimeout(() => {
+				if (!event.isDefaultPrevented() && !event.originalEvent?.defaultPrevented) {
+					forgetProcessedPayment();
+				}
+			});
 			return;
 		}
 
@@ -890,6 +939,9 @@ const init = (): void => {
 		}
 
 		isProcessing = true;
+		forgetProcessedPayment();
+		// A card that skips 3DS would otherwise carry the authentication of the previous one.
+		resetEncryptedCardFields(selectedGateway);
 
 		const submitter = (event.originalEvent as SubmitEvent | undefined)?.submitter;
 		const shouldContinue = await processEncryptedCard(selectedGateway);
@@ -902,17 +954,16 @@ const init = (): void => {
 			return;
 		}
 
+		processedPayment = payment;
+		// A script can also send the form with form.submit(), which fires no submit event.
+		window.addEventListener("beforeunload", forgetProcessedPayment, { once: true });
+
 		// Unlike form.submit(), it runs the other submit handlers and sends the button.
-		isReadyToSubmit = true;
-		try {
-			if (typeof form.requestSubmit === "function") {
-				form.requestSubmit(submitter);
-			} else {
-				// Safari 15 and older.
-				jQuery(form).trigger("submit");
-			}
-		} finally {
-			isReadyToSubmit = false;
+		if (typeof form.requestSubmit === "function") {
+			form.requestSubmit(submitter);
+		} else {
+			// Safari 15 and older.
+			jQuery(form).trigger("submit");
 		}
 	});
 
@@ -959,12 +1010,14 @@ const init = (): void => {
 		jQuery(document.body).on("updated_checkout", () => bootstrapCheckout(gateway));
 		jQuery(document.body).on("checkout_error updated_checkout", () => {
 			resetEncryptedCardFields(gateway);
+			forgetProcessedPayment();
 			readyForSubmit.delete(gateway.gateway_id);
 		});
 
 		window.addEventListener("pageshow", (event) => {
 			if (event.persisted) {
 				resetEncryptedCardFields(gateway);
+				forgetProcessedPayment();
 				readyForSubmit.delete(gateway.gateway_id);
 			}
 		});
