@@ -472,6 +472,7 @@ class OrderErrorAlerts {
 			);
 
 			OrderPayFields::remember_refused_fields( $order, $errors );
+			RenewalCorrections::remember( $order, $errors );
 
 			return self::get_customer_fixable_message( $errors, is_wc_endpoint_url( 'order-pay' ) ? $order : null ) ?? $fallback;
 		}
