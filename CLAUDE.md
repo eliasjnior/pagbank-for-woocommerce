@@ -121,6 +121,9 @@ pnpm test:mock
 
 # Playwright, on a running stack in mock mode; test:e2e:package uses the zip in build/
 pnpm pagbank mock && pnpm test:e2e
+
+# Take the WordPress.org screenshots again, on the same stack, after a screen changes
+pnpm screenshots
 ```
 
 ### Mocked PagBank API
