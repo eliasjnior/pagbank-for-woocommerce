@@ -42,6 +42,7 @@ use PagBank_WooCommerce\Presentation\CardCheck;
 use PagBank_WooCommerce\Presentation\GeneralSettings;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\Hooks;
+use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use PagBank_WooCommerce\Presentation\SavedCards;
 use PagBank_WooCommerce\Presentation\LegacyCheckoutFields;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
@@ -91,6 +92,7 @@ add_action(
 	OrderErrorAlerts::get_instance();
 	ChargeRefund::get_instance();
 	WebhookHandler::get_instance();
+	InstallmentInterest::get_instance();
 	OrderStatusApi::get_instance();
 	SettingsApi::get_instance();
 	GatewayAccess::get_instance();
