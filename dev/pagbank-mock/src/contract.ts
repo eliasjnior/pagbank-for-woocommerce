@@ -89,6 +89,10 @@ export const CONTRACT: Record<string, Fact> = {
 		source: "sandbox",
 		note: "every path but CHANGE_PAYMENT_METHOD, which no test card gives and is assumed",
 	},
+	"Wallet charge": {
+		source: "docs",
+		note: "type CREDIT_CARD and card.wallet.type, without the key; assumed to be in the reads and webhooks too",
+	},
 	"3DS of a stored card": {
 		source: "plugin",
 		note: "by paymentMethod.card.id; tried by hand in the sandbox, never captured",
