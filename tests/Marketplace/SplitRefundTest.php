@@ -291,19 +291,21 @@ class SplitRefundTest extends TestCase {
 		$this->assertContains( 'pagbank_order_refund_made', $GLOBALS['pagbank_test_actions'] );
 	}
 
-	public function test_a_refused_choice_is_refunded_in_proportion_and_noted(): void {
+	public function test_a_refused_choice_refunds_nothing_and_is_noted(): void {
 		$order = $this->wcfm_order();
 
 		$this->refund( $order, '120.00', array( 52 => 120.0 ) );
 		$this->use_marketplace( new SplitRefundWcfm() );
 		$GLOBALS['pagbank_test_http_responses'] = array( self::refused( '40002', 'INVALID_RECEIVERS_LIST' ), self::refunded( 12000 ) );
 
-		$this->assertTrue( ApiHelpers::process_order_refund( new Api( 'sandbox' ), $order, 120.0 ) );
-		$this->assertNotNull( $this->sent_splits()[0] );
-		$this->assertNull( $this->sent_splits()[1] );
+		$result = ApiHelpers::process_order_refund( new Api( 'sandbox' ), $order, 120.0 );
+
+		$this->assertTrue( is_wp_error( $result ) );
+		$this->assertStringContainsString( 'nobody was debited', $result->get_error_message() );
+		$this->assertCount( 1, $GLOBALS['pagbank_test_http_requests'] );
+		$this->assertNotContains( 'pagbank_order_refund_made', $GLOBALS['pagbank_test_actions'] ?? array() );
 		$this->assertCount( 1, $order->notes );
 		$this->assertStringContainsString( 'INVALID_RECEIVERS_LIST', $order->notes[0] );
-		$this->assertNull( end( $GLOBALS['pagbank_test_action_args'] )[3] );
 	}
 
 	public function test_other_refusals_never_debit_the_other_vendors(): void {

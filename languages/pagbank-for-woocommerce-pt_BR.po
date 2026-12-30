@@ -1319,8 +1319,8 @@ msgstr "O valor do reembolso deve ser maior que zero."
 #. translators: %s: reason.
 #: src/core/Presentation/ApiHelpers.php
 #, php-format
-msgid "PagBank did not accept debiting the refund only from who sold the items, so it was debited from the store and every vendor in proportion to what each one received. %s"
-msgstr "O PagBank não aceitou debitar o reembolso apenas de quem vendeu os itens, então ele foi debitado da loja e de todos os vendedores, na proporção do que cada um recebeu. %s"
+msgid "PagBank did not accept debiting the refund only from who sold the items, so nobody was debited. %s"
+msgstr "O PagBank não aceitou debitar o reembolso apenas de quem vendeu os itens, então ninguém foi debitado. %s"
 
 #: src/core/Presentation/ApiHelpers.php
 msgid "PagBank did not answer, so the refund may or may not have been made. Try the same amount again: the plugin does not refund it twice."
