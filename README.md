@@ -97,7 +97,7 @@ pnpm pagbank:capture --sandbox            # run every scenario in the real sandb
 pnpm pagbank:capture --sandbox pix boleto # only these
 ```
 
-With `--sandbox`, it uses the connection from `pnpm pagbank:save-credentials`, saves the answers to `dev/pagbank-mock/fixtures/` without tokens or account ids, and lists what the mock answers differently. Read the fixtures before committing them. `--slow` waits for what PagBank settles after five minutes, `--webhook "$(pnpm --silent tunnel:url)"` asks for webhooks, and the `split` scenario needs two seller accounts in `PAGBANK_VENDOR1_ACCOUNT_ID` and `PAGBANK_VENDOR2_ACCOUNT_ID`. It never uses production.
+With `--sandbox`, it uses the connection from `pnpm pagbank:save-credentials`, saves the answers to `dev/pagbank-mock/fixtures/` without tokens or account ids, and lists what the mock answers differently. Read the fixtures before committing them. `--slow` waits for what PagBank settles after five minutes, `--webhook "$(pnpm --silent tunnel:url)"` asks for webhooks, and the `split` scenario needs [two seller accounts](#real-sandbox-accounts). It never uses production.
 
 ### Test data
 
@@ -258,13 +258,28 @@ The seed only fills store settings that are missing: on a store without an addre
 
 ### Real sandbox accounts
 
-The sandbox only accepts a split whose receivers are real PagBank accounts, so the placeholder ids only get you as far as the request. Put the `ACCO_...` ids of two sandbox seller accounts in the environment and rerun:
+The sandbox only accepts a split whose receivers are real PagBank accounts, so the placeholder ids only get you as far as the request. Save the ids of two sandbox sellers once in the main checkout's `.env`, next to the PagBank connection, and every worktree can use them:
 
 ```bash
-PAGBANK_VENDOR1_ACCOUNT_ID=ACCO_... PAGBANK_VENDOR2_ACCOUNT_ID=ACCO_... pnpm marketplace dokan
+PAGBANK_VENDOR1_ACCOUNT_ID=ACCO_...
+PAGBANK_VENDOR2_ACCOUNT_ID=ACCO_...
 ```
 
-A rerun without the variables keeps the ids already saved; only a vendor with no id gets the placeholder. vendor3 never gets one.
+```bash
+pnpm pagbank sandbox
+pnpm marketplace dokan --sandbox   # or wcfm
+pnpm pagbank:capture split --sandbox
+```
+
+A rerun without `--sandbox` keeps the ids already saved; only a vendor with no id gets the placeholder. vendor3 never gets one. The same variables in the environment win over the file.
+
+Where to find ids:
+
+- Create an application in the [developer portal](https://portaldev.pagbank.com.br/) with an account of your own: the answer has its `account_id`.
+- The examples of PagBank's [split documentation](https://developer.pagbank.com.br/reference/divisao-de-pagamento) use accounts that exist in the sandbox. Not all of them do: an id that does not is refused with `INVALID_ID`, and a buyer's with `SELLER_ACCOUNT_REQUIRED`.
+- Do not use the vendor's "connect to PagBank" button: in the sandbox it answers the store's own account for any login, and the store cannot be its own vendor.
+
+Buy both vendors' courses and check the order note with what each vendor received, or read the split with `GET /splits/{id}` (the `_pagbank_split_id` meta of the order). The sandbox does not refund: it answers every refund, of a split or not, with an empty HTTP 400.
 
 ### Subscriptions
 

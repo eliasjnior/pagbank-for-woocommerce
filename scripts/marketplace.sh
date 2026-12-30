@@ -6,10 +6,31 @@
 #   marketplace.sh off      deactivate both, and WooCommerce Subscriptions, which they activate when installed
 #   marketplace.sh install  install both, seed each, leave both inactive (used by initial-setup.sh)
 #
-# PAGBANK_VENDOR1_ACCOUNT_ID / PAGBANK_VENDOR2_ACCOUNT_ID override the placeholder account ids.
+# PAGBANK_VENDOR1_ACCOUNT_ID / PAGBANK_VENDOR2_ACCOUNT_ID override the placeholder account ids. --sandbox after
+# the marketplace takes them from the main checkout's .env, which every worktree shares.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+if [ "${2:-}" = --sandbox ]; then
+	main_env="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.env"
+
+	for key in PAGBANK_VENDOR1_ACCOUNT_ID PAGBANK_VENDOR2_ACCOUNT_ID; do
+		if [ -z "${!key:-}" ]; then
+			value=$(sed -n "s/^$key=//p" "$main_env" 2>/dev/null | tail -n 1 | tr -d "'\"")
+
+			if [ -z "$value" ]; then
+				echo "No $key in $main_env." >&2
+				exit 1
+			fi
+
+			export "$key=$value"
+		fi
+	done
+elif [ -n "${2:-}" ]; then
+	echo "Unknown option: $2" >&2
+	exit 1
+fi
 
 DOKAN_PLUGINS=(dokan-lite)
 # Order matters: the marketplace add-on needs the frontend manager loaded first.
@@ -75,7 +96,7 @@ case "${1:-}" in
 		"$0" off
 		;;
 	*)
-		echo "Usage: $0 <dokan|wcfm|off|install>" >&2
+		echo "Usage: $0 <dokan|wcfm|off|install> [--sandbox]" >&2
 		exit 1
 		;;
 esac

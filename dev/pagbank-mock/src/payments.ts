@@ -132,7 +132,8 @@ export function createCharge(
 	};
 
 	// Validated first, so a refused split never leaves a stored card behind.
-	const receivers = input.splits && validateSplits(services, input.splits, value, accountId);
+	const receivers =
+		input.splits && validateSplits(services, input.splits, value, accountId, method.type);
 
 	if (method.type === "BOLETO" && (value < BOLETO_LIMITS[0] || value > BOLETO_LIMITS[1])) {
 		throw new ApiError(400, [
@@ -185,7 +186,7 @@ export function createCharge(
 			method: input.splits.method,
 			receivers,
 		};
-		charge.links.unshift(link("SPLIT", `${API}/splits/${splitId}`));
+		charge.links.push(link("SPLIT", `${API}/splits/${splitId}`));
 	}
 
 	return charge;
@@ -432,45 +433,84 @@ export function refund(charge: Charge, amount: number | undefined) {
 	}
 }
 
+/** The least the store must keep in the sandbox, in cents. Production charges the fees of the account's plan. */
+const SPLIT_FEES = { CREDIT_CARD: 6, DEBIT_CARD: 6, PIX: 10, BOLETO: 114 };
+
 function validateSplits(
 	{ store }: Services,
 	{ method, receivers }: SplitsInput,
 	total: number,
 	accountId: string,
+	paymentType: keyof typeof SPLIT_FEES,
 ) {
-	const fail = (error: string, parameter: string, description: string) =>
-		new ApiError(400, [{ code: "40002", error, description, parameter_name: parameter }]);
-	const field = "charges[0].splits.receivers";
+	const fail = (error: string, description: string, parameter?: string) =>
+		new ApiError(400, [
+			{
+				code: "40002",
+				error,
+				description,
+				...(parameter && { parameter_name: parameter }),
+			},
+		]);
 	const max = store.state.settings.max_split_receivers;
 	const ids = receivers.map(({ account }) => account.id.toUpperCase());
 	const sum = receivers.reduce((carry, { amount }) => carry + amount.value, 0);
 	const expected = method === "FIXED" ? total : 100;
+	const empty = receivers.findIndex(({ amount }) => amount.value <= 0);
+	const unknown = receivers.find(({ account }) => /^ACCO_[9-]+$/i.test(account.id));
+	const primary = receivers.find(
+		({ account }) => account.id.toUpperCase() === accountId.toUpperCase(),
+	);
+
+	if (empty >= 0) {
+		throw fail(
+			"INVALID_AMOUNT",
+			"Receivers amount must be positive and non-zero.",
+			`charges[0].splits.receivers[${empty}].amount.value`,
+		);
+	}
 
 	if (receivers.length < 2) {
-		throw fail("invalid_min_receivers", field, "At least 2 receivers are required");
+		throw fail(
+			"INVALID_MIN_RECEIVERS",
+			"At least two receivers must be informed in a split payment.",
+		);
 	}
 
 	if (max > 0 && receivers.length > max) {
-		throw fail("invalid_max_receivers", field, `At most ${max} receivers are allowed`);
+		throw fail("INVALID_MAX_RECEIVERS", `At most ${max} receivers are allowed`);
 	}
 
 	if (new Set(ids).size !== ids.length) {
-		throw fail("duplicated_receiver", field, "Receivers must be unique");
+		throw fail("INVALID_RECEIVERS_LIST", "Each split receiver must be informed only once.");
 	}
 
-	if (!ids.includes(accountId.toUpperCase())) {
+	if (!primary) {
 		throw fail(
-			"invalid_primary_receiver",
-			field,
-			"The charge's own account must be a receiver",
+			"INVALID_RECEIVERS_LIST",
+			"Primary seller must be informed in the receivers list.",
 		);
 	}
 
 	if (sum !== expected) {
 		throw fail(
-			sum > expected ? "amount_too_large" : "amount_too_small",
-			field,
-			`Receivers add up to ${sum}, not ${expected}`,
+			sum > expected ? "AMOUNT_TOO_LARGE" : "AMOUNT_TOO_SMALL",
+			"The sum of the amounts of each receiver must equal the total amount of the transaction.",
+		);
+	}
+
+	if (unknown) {
+		throw fail(
+			"INVALID_ID",
+			`The receiver ${unknown.account.id} was not found.`,
+			"charges[0].receivers.account.id",
+		);
+	}
+
+	if (method === "FIXED" && primary.amount.value < SPLIT_FEES[paymentType]) {
+		throw fail(
+			"AMOUNT_TOO_SMALL",
+			"PagSeguro fees are charged from the primary receiver, who must has enough value to cover these fees in the transaction.",
 		);
 	}
 

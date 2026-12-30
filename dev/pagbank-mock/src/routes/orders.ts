@@ -257,10 +257,28 @@ export function orderRoutes(services: Services) {
 		return c.json({
 			id: split.id,
 			method: split.method,
-			receivers: split.receivers.map(({ custody: _, ...receiver }) => ({
-				payment: { id: split.charge_id },
-				...receiver,
+			receivers: split.receivers.map(({ custody, account, amount, type }) => ({
+				payment: { id: split.charge_id.replace("CHAR_", "") },
+				account,
+				// The sandbox refunds nothing, so what a refund leaves here is not known.
+				amount: { ...amount, refunded: 0 },
+				configurations: {
+					custody: {
+						apply: custody !== "NONE",
+						status: custody === "NONE" ? null : custody,
+						release: { scheduled: null, released_at: null },
+					},
+					chargeback: { charge_transfer: { percentage: 0 } },
+					liable: type === "PRIMARY",
+					statement: {
+						amount: { show_full_value: type === "PRIMARY" },
+						items: null,
+					},
+				},
+				reason: null,
+				type,
 			})),
+			is_graphic: false,
 			links: [
 				link("SELF", `${API}/splits/${split.id}`),
 				link("CHARGE", `${API}/charges/${split.charge_id}`),

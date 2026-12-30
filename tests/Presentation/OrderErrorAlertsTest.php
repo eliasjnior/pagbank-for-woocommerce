@@ -72,6 +72,29 @@ class OrderErrorAlertsTest extends TestCase {
 	}
 
 	/**
+	 * What the sandbox answered to each refused split; most of them name no field.
+	 */
+	public function test_classifies_the_split_errors_of_the_sandbox(): void {
+		$fixture = json_decode( file_get_contents( __DIR__ . '/../../dev/pagbank-mock/fixtures/split.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$refused = array_filter( $fixture['exchanges'], fn( array $exchange ) => 400 === $exchange['status'] );
+		$answers = array_column( $refused, 'response', 'step' );
+
+		$answers['vendor without a seller account'] = $this->body(
+			array(
+				'code'        => '40002',
+				'error'       => 'SELLER_ACCOUNT_REQUIRED',
+				'description' => 'One or more split receivers cannot receive payments.',
+			)
+		);
+
+		$this->assertGreaterThan( 5, count( $answers ) );
+
+		foreach ( $answers as $step => $answer ) {
+			$this->assertSame( OrderErrorAlerts::KEY_SPLIT, OrderErrorAlerts::classify( 400, OrderErrorAlerts::parse_errors( $answer ) ), $step );
+		}
+	}
+
+	/**
 	 * Credential and permission failures need the admin whatever the body says.
 	 */
 	public function test_classifies_by_http_status(): void {
