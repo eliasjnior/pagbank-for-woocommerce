@@ -50,17 +50,20 @@ export const CONTRACT: Record<string, Fact> = {
 		note: "qr_codes[] or deep_links[].url and no charge; the charge type once paid is assumed",
 	},
 	"POST /orders splits": {
-		source: "docs",
-		note: "account.id + amount.value; the create page also shows id + value",
+		source: "sandbox",
+		note: "account.id + amount.value; the store pays the fees of the whole charge and must keep at least that much",
 	},
 	"Split receiver limit": {
 		source: "assumed",
-		note: "unlimited; the docs list invalid_max_receivers (exactly 2)",
+		note: "unlimited; the sandbox took the store and four vendors, the docs list invalid_max_receivers",
 	},
-	"SPLIT link position": { source: "assumed", note: "first link of the charge" },
+	"SPLIT link position": {
+		source: "sandbox",
+		note: "found by rel: the last link of a card or boleto, before the QR codes of a Pix",
+	},
 	"GET /splits/{id}": {
-		source: "docs",
-		note: "receivers[] with account.id, amount.value and type PRIMARY or SECONDARY; kept for up to 36 months",
+		source: "sandbox",
+		note: "receivers[] with account.id, amount.value and type PRIMARY or SECONDARY; the docs keep it for up to 36 months",
 	},
 	"Validation errors": {
 		source: "sandbox",

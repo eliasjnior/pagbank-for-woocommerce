@@ -71,7 +71,8 @@ const splits = z.looseObject({
 	receivers: z.array(
 		z.looseObject({
 			account: z.looseObject({ id: z.string().regex(ACCOUNT_ID) }),
-			amount: z.looseObject({ value: positiveCents }),
+			// Zero has an error of its own, in validateSplits().
+			amount: z.looseObject({ value: z.int().min(0) }),
 		}),
 	),
 });

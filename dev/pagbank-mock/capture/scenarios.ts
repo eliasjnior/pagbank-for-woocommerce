@@ -14,6 +14,7 @@ export interface Scenario {
 
 const APPROVED = "4539620659922097";
 const DECLINED = "4929291898380766";
+const UNKNOWN_ACCOUNT = "ACCO_99999999-9999-9999-9999-999999999999";
 
 const ADDRESS = {
 	street: "Avenida Paulista",
@@ -668,72 +669,92 @@ export const SCENARIOS: Record<string, Scenario> = {
 		},
 	},
 	split: {
-		question: "Receiver limit, SPLIT link, GET /splits and refund of a split charge",
+		question: "Which splits PagBank refuses, the SPLIT link and GET /splits",
 		needsVendors: true,
+		ignore: /notification_urls/,
+		// Refunds are left out: the sandbox answers every one with an empty 400.
 		run: async (client) => {
 			const { accountId, vendors } = client.target;
-			const receivers = (amounts: Array<[string, number]>) => ({
-				splits: {
-					method: "FIXED",
-					receivers: amounts.map(([id, value]) => ({
-						account: { id },
-						amount: { value },
-					})),
-				},
-			});
 			const key = await publicKey(client);
-			const two = await createOrder(
-				client,
-				"two receivers",
-				charge(
+			const send = (
+				step: string,
+				value: number,
+				amounts: Array<[string, number]>,
+				method: object = pix(),
+			) =>
+				createOrder(
 					client,
+					step,
+					charge(client, value, method, {
+						splits: {
+							method: "FIXED",
+							receivers: amounts.map(([id, amount]) => ({
+								account: { id },
+								amount: { value: amount },
+							})),
+						},
+					}),
+				);
+			const paid = await send(
+				"card: two vendors",
+				24_000,
+				[
+					[accountId, 2_400],
+					[vendors[0], 10_800],
+					[vendors[1], 10_800],
+				],
+				card(key, APPROVED),
+			);
+			const { href } = chargeOf(paid).links.find(({ rel }: Json) => rel === "SPLIT");
+
+			await client.api("read split", "GET", new URL(href).pathname);
+			await send("pix: one vendor", 12_000, [
+				[accountId, 1_200],
+				[vendors[0], 10_800],
+			]);
+
+			for (const [name, method] of [
+				["card", card(key, APPROVED)],
+				["pix", pix()],
+				["boleto", boleto()],
+			] as const) {
+				await send(
+					`${name}: the store does not cover the fees`,
 					12_000,
-					card(key, APPROVED),
-					receivers([
-						[accountId, 1_200],
-						[vendors[0], 10_800],
-					]),
-				),
-			);
-
-			await createOrder(
-				client,
-				"three receivers",
-				charge(
-					client,
-					24_000,
-					card(key, APPROVED),
-					receivers([
-						[accountId, 2_400],
-						[vendors[0], 10_800],
-						[vendors[1], 10_800],
-					]),
-				),
-			);
-			await createOrder(
-				client,
-				"sum does not close",
-				charge(
-					client,
-					12_000,
-					pix(),
-					receivers([
-						[accountId, 1_200],
-						[vendors[0], 1_000],
-					]),
-				),
-			);
-
-			const paid = chargeOf(two);
-			const href = paid.links?.find(({ rel }: Json) => rel === "SPLIT")?.href;
-
-			if (href) {
-				await client.api("read split", "GET", new URL(href).pathname);
+					[
+						[accountId, 1],
+						[vendors[0], 11_999],
+					],
+					method,
+				);
 			}
 
-			await client.api("refund without splits", "POST", `/charges/${paid.id}/cancel`, {
-				body: { amount: { value: 12_000 } },
-			});
+			await send("store with zero", 12_000, [
+				[accountId, 0],
+				[vendors[0], 12_000],
+			]);
+			await send("without the store", 12_000, [
+				[vendors[0], 6_000],
+				[vendors[1], 6_000],
+			]);
+			await send("only the store", 12_000, [[accountId, 12_000]]);
+			await send("same vendor twice", 12_000, [
+				[accountId, 2_000],
+				[vendors[0], 5_000],
+				[vendors[0], 5_000],
+			]);
+			await send("unknown vendor", 12_000, [
+				[accountId, 1_200],
+				[UNKNOWN_ACCOUNT, 10_800],
+			]);
+			await send("less than the charge", 12_000, [
+				[accountId, 1_200],
+				[vendors[0], 1_000],
+			]);
+			await send("more than the charge", 12_000, [
+				[accountId, 2_000],
+				[vendors[0], 12_000],
+			]);
 		},
 	},
 };

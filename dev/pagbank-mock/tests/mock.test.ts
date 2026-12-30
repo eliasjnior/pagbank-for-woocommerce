@@ -361,32 +361,40 @@ test("splits a charge between the store and two vendors", async () => {
 	);
 });
 
-test("refuses splits that do not close", async () => {
+test("refuses splits that do not close or leave the store without the fees", async () => {
 	const error = async (amounts: Array<[string, number]>) =>
 		(await call("POST", "/orders", order({ ...pix, ...splits(amounts) }))).json
 			.error_messages[0].error;
 
-	assert.equal(await error([[connection.account_id, 24_000]]), "invalid_min_receivers");
+	assert.equal(await error([[connection.account_id, 24_000]]), "INVALID_MIN_RECEIVERS");
 	assert.equal(
 		await error([
 			[connection.account_id, 1],
 			[VENDORS[0], 24_000],
 		]),
-		"amount_too_large",
+		"AMOUNT_TOO_LARGE",
 	);
 	assert.equal(
 		await error([
 			[connection.account_id, 1],
 			[VENDORS[0], 2],
 		]),
-		"amount_too_small",
+		"AMOUNT_TOO_SMALL",
 	);
 	assert.equal(
 		await error([
 			[VENDORS[1], 12_000],
 			[VENDORS[0], 12_000],
 		]),
-		"invalid_primary_receiver",
+		"INVALID_RECEIVERS_LIST",
+	);
+
+	assert.equal(
+		await error([
+			[connection.account_id, 9],
+			[VENDORS[0], 23_991],
+		]),
+		"AMOUNT_TOO_SMALL",
 	);
 
 	await call("PUT", "/__mock/settings", { max_split_receivers: 2 });
@@ -396,7 +404,7 @@ test("refuses splits that do not close", async () => {
 			[VENDORS[0], 10_800],
 			[VENDORS[1], 10_800],
 		]),
-		"invalid_max_receivers",
+		"INVALID_MAX_RECEIVERS",
 	);
 });
 
