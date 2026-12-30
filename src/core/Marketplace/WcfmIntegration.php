@@ -10,6 +10,8 @@ namespace PagBank_WooCommerce\Marketplace;
 use PagBank_WooCommerce\Presentation\Helpers;
 use Throwable;
 use WC_Order;
+use WC_Order_Item_Product;
+use WC_Order_Refund;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -694,12 +696,84 @@ class WcfmIntegration extends MarketplaceIntegration {
 	}
 
 	/**
+	 * How much of each vendor's items a refund returns, or null when it was typed only as a total.
+	 *
+	 * @param WC_Order        $root   Order the buyer paid.
+	 * @param WC_Order        $order  Order being refunded, the same one: WCFM has no sub-orders.
+	 * @param WC_Order_Refund $refund Refund in progress.
+	 * @param int             $cents  Amount being refunded.
+	 */
+	public function get_refund_parts( WC_Order $root, WC_Order $order, WC_Order_Refund $refund, int $cents ): ?array {
+		$owners = array();
+		$wholes = array();
+
+		foreach ( $order->get_items( array( 'line_item', 'shipping' ) ) as $item_id => $item ) {
+			$vendor_id = $item instanceof WC_Order_Item_Product ? $this->get_product_vendor_id( (int) $item->get_product_id() ) : absint( $item->get_meta( 'vendor_id' ) );
+
+			$owners[ $item_id ]   = $vendor_id;
+			$wholes[ $vendor_id ] = ( $wholes[ $vendor_id ] ?? 0 ) + self::item_cents( $item );
+		}
+
+		$sum_items = static function ( WC_Order_Refund $refund ) use ( $owners ): array {
+			$sums = array();
+
+			foreach ( $refund->get_items( array( 'line_item', 'shipping' ) ) as $item ) {
+				$vendor_id          = $owners[ absint( $item->get_meta( '_refunded_item_id' ) ) ] ?? 0;
+				$sums[ $vendor_id ] = ( $sums[ $vendor_id ] ?? 0 ) + self::item_cents( $item );
+			}
+
+			return $sums;
+		};
+		$returned  = $sum_items( $refund );
+		$total     = array_sum( $returned );
+
+		if ( $total <= 0 ) {
+			return null;
+		}
+
+		$before = array();
+
+		foreach ( $order->get_refunds() as $previous ) {
+			if ( $previous->get_refunded_payment() ) {
+				foreach ( $sum_items( $previous ) as $vendor_id => $amount ) {
+					$before[ $vendor_id ] = ( $before[ $vendor_id ] ?? 0 ) + $amount;
+				}
+			}
+		}
+
+		$parts = array();
+
+		foreach ( $returned as $vendor_id => $amount ) {
+			if ( $vendor_id <= 0 || $amount <= 0 ) {
+				continue;
+			}
+
+			$parts[ $vendor_id ] = array(
+				// The total can be typed over, below what the items add up to.
+				'part'    => $cents < $total ? intdiv( $amount * $cents, $total ) : $amount,
+				'whole'   => $wholes[ $vendor_id ],
+				'is_last' => $cents >= $total && $amount + ( $before[ $vendor_id ] ?? 0 ) >= $wholes[ $vendor_id ],
+			);
+		}
+
+		return $parts;
+	}
+
+	/**
+	 * What the customer pays or gets back for an item, taxes included, in cents.
+	 *
+	 * @param WC_Order_Item_Product|\WC_Order_Item_Shipping $item Item of an order, or of a refund, whose totals are negative.
+	 */
+	private static function item_cents( object $item ): int {
+		return SplitPayment::to_cents( abs( (float) $item->get_total() + (float) $item->get_total_tax() ) );
+	}
+
+	/**
 	 * Say on the order who PagBank debited for a refund.
 	 *
-	 * PagBank takes a refund from every receiver of the split in proportion to what
-	 * each one received and gives no way to pick one, so the refund cannot be charged
-	 * to a single vendor. WCFM never claws back a commission it marked as paid, so
-	 * nothing is debited twice.
+	 * SplitRefund notes the refunds that named who to debit; the others are taken from every
+	 * receiver in proportion to what each one received. WCFM never claws back a commission
+	 * it marked as paid, so nothing is debited twice.
 	 *
 	 * @param int $order_id  Order id.
 	 * @param int $refund_id Refund id.
@@ -713,7 +787,7 @@ class WcfmIntegration extends MarketplaceIntegration {
 
 		$refund = wc_get_order( $refund_id );
 
-		if ( ! is_object( $refund ) || ! method_exists( $refund, 'get_refunded_payment' ) || ! $refund->get_refunded_payment() ) {
+		if ( ! is_object( $refund ) || ! method_exists( $refund, 'get_refunded_payment' ) || ! $refund->get_refunded_payment() || null !== SplitRefund::get_debits( $refund ) ) {
 			return;
 		}
 

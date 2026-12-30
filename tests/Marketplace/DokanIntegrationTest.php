@@ -12,6 +12,7 @@ use PagBank_Test_Dokan_Refund;
 use PagBank_Test_Order_Item;
 use PagBank_WooCommerce\Marketplace\DokanIntegration;
 use PagBank_WooCommerce\Marketplace\MarketplaceIntegration;
+use PagBank_WooCommerce\Marketplace\SplitRefund;
 use PagBank_WooCommerce\Presentation\InstallmentInterest;
 use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
@@ -588,6 +589,31 @@ class DokanIntegrationTest extends TestCase {
 		$this->assertSame( $credits, $amounts );
 		$this->assertSame( 900, $parent->get_meta( DokanIntegration::LEDGER_META )['vendors'][7]['returned'] );
 		$this->assertNotEmpty( $refund->get_meta( DokanIntegration::REFUND_ADJUSTED_META ) );
+	}
+
+	public function test_a_refund_that_named_who_to_debit_only_lowers_that_payout(): void {
+		$parent = $this->paid_multi_vendor_order();
+		$refund = new PagBank_Test_Dokan_Refund( 11, '20.00' );
+
+		$refund->update_meta_data( SplitRefund::DEBITS_META, array( 7 => 1500 ) );
+		$this->dokan->adjust_payouts_for_refund( $refund, true );
+
+		$this->assertSame(
+			array(
+				7 => '30.00',
+				9 => '30.00',
+			),
+			array_column( $this->table( 'dokan_vendor_balance' ), 'credit', 'vendor_id' )
+		);
+
+		// Booked again from the ledger, a payout leaves out the same amount.
+		$ledger            = $parent->get_meta( DokanIntegration::LEDGER_META );
+		$ledger['vendors'] = array();
+		$parent->update_meta_data( DokanIntegration::LEDGER_META, $ledger );
+		$GLOBALS['wpdb']->tables = array();
+		$this->dokan->record_for_test( $parent, $parent->get_meta( MarketplaceIntegration::SPLIT_META ) );
+
+		$this->assertSame( array( '30.00', '30.00' ), array_column( $this->table( 'dokan_vendor_balance' ), 'credit' ) );
 	}
 
 	public function test_refunds_are_adjusted_when_woocommerce_records_them(): void {

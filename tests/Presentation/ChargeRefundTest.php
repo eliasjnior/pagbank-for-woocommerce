@@ -31,7 +31,7 @@ class FakeRefundApi extends Api {
 		$this->answers = $answers;
 	}
 
-	public function refund( string $charge_id, float $amount, ?string $idempotency_key = null ) {
+	public function refund( string $charge_id, float $amount, ?string $idempotency_key = null, ?array $debits = null ) {
 		$this->keys[] = $idempotency_key;
 
 		return array_shift( $this->answers );

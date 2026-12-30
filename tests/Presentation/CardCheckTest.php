@@ -30,7 +30,7 @@ class FakeCardCheckApi extends Api {
 		$this->order   = $order ?? new WP_Error( 'pagbank_get_order_failed' );
 	}
 
-	public function refund( string $charge_id, float $amount, ?string $idempotency_key = null ) {
+	public function refund( string $charge_id, float $amount, ?string $idempotency_key = null, ?array $debits = null ) {
 		$this->keys[] = $idempotency_key;
 
 		return array_shift( $this->answers ) ?? new WP_Error( 'pagbank_charge_refund_failed' );

@@ -8,22 +8,33 @@ export const STORE = "ACCO_00000000-0000-0000-0000-000000000100";
 export const marketplace = (name: "dokan" | "wcfm" | "off") =>
 	execFileSync("./scripts/marketplace.sh", [name], { stdio: ["ignore", "pipe", "pipe"] });
 
-/** What each account received of the charge of an order. */
-export async function receivedBy(id: number): Promise<Record<string, number>> {
+async function receiversOf(id: number) {
 	const charge = (await mockOrder(id)).charges?.[0].id;
 	const splits = await mock<
 		Array<{
 			charge_id: string;
-			receivers: Array<{ account: { id: string }; amount: { value: number } }>;
+			receivers: Array<{
+				account: { id: string };
+				amount: { value: number };
+				refunded?: number;
+			}>;
 		}>
 	>("GET", "splits");
 
-	return Object.fromEntries(
-		(splits.find(({ charge_id }) => charge_id === charge)?.receivers ?? []).map(
-			({ account, amount }) => [account.id, amount.value],
-		),
-	);
+	return splits.find(({ charge_id }) => charge_id === charge)?.receivers ?? [];
 }
+
+/** What each account received of the charge of an order. */
+export const receivedBy = async (id: number): Promise<Record<string, number>> =>
+	Object.fromEntries(
+		(await receiversOf(id)).map(({ account, amount }) => [account.id, amount.value]),
+	);
+
+/** What the refunds of an order took from each account. */
+export const debitedFrom = async (id: number): Promise<Record<string, number>> =>
+	Object.fromEntries(
+		(await receiversOf(id)).map(({ account, refunded = 0 }) => [account.id, refunded]),
+	);
 
 /** What the vendor can withdraw. PagBank already paid the vendor, so a sale must not change it. */
 export const dokanBalance = (vendor: string) =>

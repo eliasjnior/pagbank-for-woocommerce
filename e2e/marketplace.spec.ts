@@ -16,6 +16,7 @@ import {
 } from "./helpers.ts";
 import {
 	dokanBalance as balance,
+	debitedFrom,
 	marketplace,
 	receivedBy,
 	STORE,
@@ -247,15 +248,22 @@ test("dokan: a refund goes through the order of the vendor and settles the balan
 	expect(refund(orderOf("vendor1"))).toBe("refunded");
 	expect(await refunded()).toBe(6_000);
 
-	// PagBank took R$ 27.00 from each vendor, but only vendor1 gave the money back: the store
-	// owes vendor2 that part, and vendor1 owes the rest of the R$ 54.00 of its own refund.
-	expect(balance("vendor1")).toBeCloseTo(before[0] - 27, 2);
-	expect(balance("vendor2")).toBeCloseTo(before[1] + 27, 2);
+	// PagBank took the R$ 54.00 only from vendor1, so nobody owes anything.
+	expect(await debitedFrom(id)).toEqual({ [VENDOR_1]: 5_400, [VENDOR_2]: 0, [STORE]: 600 });
+	expect(balance("vendor1")).toBeCloseTo(before[0], 2);
+	expect(balance("vendor2")).toBeCloseTo(before[1], 2);
 
 	// With the whole charge returned, PagBank reports it as cancelled.
 	expect(refund(orderOf("vendor1"))).toBe("refunded");
 	expect(refund(orderOf("vendor2"), 120)).toBe("refunded");
 	expect(await refunded()).toBe(24_000);
+	expect(await debitedFrom(id)).toEqual({
+		[VENDOR_1]: 10_800,
+		[VENDOR_2]: 10_800,
+		[STORE]: 2_400,
+	});
+	expect(balance("vendor1")).toBeCloseTo(before[0], 2);
+	expect(balance("vendor2")).toBeCloseTo(before[1], 2);
 	await expect
 		.poll(() => orderNotes(id), { timeout: 20_000 })
 		.toContain("reported the charge as cancelled after the order was refunded");
@@ -283,11 +291,57 @@ test("dokan: the order the customer paid refunds its interest, and nothing else"
 		expect(refund(`wc_get_order( ${id} )`, 16.94)).toBe("refunded");
 		expect((await mockOrder(id)).charges?.[0].amount.summary.refunded).toBe(1_694);
 
-		// PagBank takes R$ 7.12 of it from each vendor, for the store to give back.
-		expect(balance("vendor1")).toBeCloseTo(before[0] + 7.12, 2);
-		expect(balance("vendor2")).toBeCloseTo(before[1] + 7.12, 2);
+		// The interest was only the store's, so the vendors give nothing back.
+		expect(await debitedFrom(id)).toEqual({ [VENDOR_1]: 0, [VENDOR_2]: 0, [STORE]: 1_694 });
+		expect(balance("vendor1")).toBeCloseTo(before[0], 2);
+		expect(balance("vendor2")).toBeCloseTo(before[1], 2);
 		expect(refund(`wc_get_order( ${id} )`, 0.01)).toContain("split between vendors");
 	} finally {
 		setGatewaySettings(CARD, WITHOUT_INSTALLMENTS);
 	}
+});
+
+test("wcfm: a refund debits the vendor of the refunded items", async ({ page }) => {
+	test.setTimeout(120_000);
+	marketplace("wcfm");
+
+	const id = await buyFromTwoVendors(page, CARD);
+	const refundItem = (sku: string, amount: number) =>
+		php(
+			`$o = wc_get_order( ${id} ); $lines = array(); foreach ( $o->get_items() as $item_id => $item ) { if ( $item->get_product()->get_sku() === '${sku}' ) { $lines[ $item_id ] = array( 'qty' => 1, 'refund_total' => ${amount}, 'refund_tax' => array() ); } } $r = wc_create_refund( array( 'order_id' => $o->get_id(), 'amount' => ${amount}, 'line_items' => $lines, 'refund_payment' => true ) ); echo is_wp_error( $r ) ? $r->get_error_message() : 'refunded';`,
+		);
+
+	await expectOrderStatus(id, "processing");
+
+	expect(refundItem("mkt-v1-curso", 120)).toBe("refunded");
+	expect(await debitedFrom(id)).toEqual({ [VENDOR_1]: 10_800, [VENDOR_2]: 0, [STORE]: 1_200 });
+	expect(orderNotes(id)).toContain("who the refund was debited from");
+	expect(orderNotes(id)).not.toContain("debited from every split receiver");
+
+	// Without items nobody can tell who sold what was refunded, so it follows what each one has left.
+	expect(refund(`wc_get_order( ${id} )`, 60)).toBe("refunded");
+	expect(await debitedFrom(id)).toEqual({
+		[VENDOR_1]: 10_800,
+		[VENDOR_2]: 5_400,
+		[STORE]: 1_800,
+	});
+
+	expect(refund(`wc_get_order( ${id} )`, 60)).toBe("refunded");
+	expect(await debitedFrom(id)).toEqual(await receivedBy(id));
+});
+
+test("wcfm: a refund without items is debited from everyone in proportion", async ({ page }) => {
+	test.setTimeout(120_000);
+	marketplace("wcfm");
+
+	const id = await buyFromTwoVendors(page, CARD);
+
+	await expectOrderStatus(id, "processing");
+	expect(refund(`wc_get_order( ${id} )`, 24)).toBe("refunded");
+	expect(await debitedFrom(id)).toEqual({
+		[VENDOR_1]: 1_080,
+		[VENDOR_2]: 1_080,
+		[STORE]: 240,
+	});
+	expect(orderNotes(id)).toContain("debited from every split receiver");
 });

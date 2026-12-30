@@ -113,16 +113,17 @@ class ChargeRefund {
 	 * PagBank keeps the idempotency key of a refused refund, so each answer moves the order on to a new
 	 * key. Without an answer the key stays, since the refund may have gone through.
 	 *
-	 * @param Api      $api       API client.
-	 * @param WC_Order $order     Order the charge belongs to.
-	 * @param string   $charge_id Charge ID.
-	 * @param float    $amount    Amount in reais.
+	 * @param Api        $api       API client.
+	 * @param WC_Order   $order     Order the charge belongs to.
+	 * @param string     $charge_id Charge ID.
+	 * @param float      $amount    Amount in reais.
+	 * @param array|null $debits    Cents to debit from each account of a split, null to leave it to PagBank.
 	 *
 	 * @return array|WP_Error The refunded charge.
 	 */
-	public static function refund( Api $api, WC_Order $order, string $charge_id, float $amount ) {
+	public static function refund( Api $api, WC_Order $order, string $charge_id, float $amount, ?array $debits = null ) {
 		$attempt  = (int) $order->get_meta( self::ATTEMPT_META );
-		$response = $api->refund( $charge_id, $amount, ApiHelpers::get_refund_idempotency_key( $charge_id, $amount, $order->get_id() . '|' . $attempt ) );
+		$response = $api->refund( $charge_id, $amount, ApiHelpers::get_refund_idempotency_key( $charge_id, $amount, $order->get_id() . '|' . $attempt ), $debits );
 
 		if ( ! self::is_answered( $response ) ) {
 			return $response;

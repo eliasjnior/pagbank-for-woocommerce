@@ -260,6 +260,12 @@ if ( ! class_exists( 'PagBank_Test_Dokan_Refund' ) ) {
 			return $this->amount;
 		}
 
+		public $items = array();
+
+		public function get_items() {
+			return $this->items;
+		}
+
 		public $refunded_payment = true;
 
 		public function get_refunded_payment() {

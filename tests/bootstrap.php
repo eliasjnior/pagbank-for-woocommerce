@@ -213,7 +213,7 @@ if ( ! class_exists( 'WC_Order' ) ) {
 		}
 
 		public function get_items( $type = 'line_item' ) {
-			return $this->items[ $type ] ?? array();
+			return array_replace( array(), ...array_values( array_intersect_key( $this->items, array_flip( (array) $type ) ) ) );
 		}
 
 		public function remove_item( $item_id ) {
@@ -686,6 +686,10 @@ if ( ! class_exists( 'PagBank_Test_Order_Item' ) ) {
 
 		public function get_total() {
 			return $this->total;
+		}
+
+		public function get_total_tax() {
+			return 0.0;
 		}
 
 		public function get_product_id() {

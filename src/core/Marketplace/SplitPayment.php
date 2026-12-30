@@ -135,6 +135,28 @@ class SplitPayment {
 	}
 
 	/**
+	 * Build the split of a refund: who PagBank debits for it.
+	 *
+	 * @param string             $primary_account_id PagBank account that owns the charge.
+	 * @param int                $amount             Refunded amount in cents.
+	 * @param array<string, int> $debits             Cents by vendor account, the store paying the rest.
+	 */
+	public static function build_refund( string $primary_account_id, int $amount, array $debits ): array {
+		unset( $debits[ $primary_account_id ] );
+
+		$receivers = array_sum( $debits ) < $amount ? array( self::receiver( $primary_account_id, $amount - array_sum( $debits ) ) ) : array();
+
+		foreach ( $debits as $account_id => $cents ) {
+			$receivers[] = self::receiver( (string) $account_id, $cents );
+		}
+
+		return array(
+			'method'    => 'FIXED',
+			'receivers' => $receivers,
+		);
+	}
+
+	/**
 	 * Find the split id PagBank returns as a `SPLIT` link on the charge.
 	 *
 	 * @param array $charge Charge from the order response.

@@ -361,6 +361,49 @@ test("splits a charge between the store and two vendors", async () => {
 	);
 });
 
+test("debits a refund from who it names, or from everyone in proportion", async () => {
+	const { json } = await call(
+		"POST",
+		"/orders",
+		order({
+			...card(APPROVED),
+			...splits([
+				[connection.account_id, 2_400],
+				[VENDORS[0], 10_800],
+				[VENDORS[1], 10_800],
+			]),
+		}),
+	);
+	const cancel = (value: number, amounts?: Array<[string, number]>) =>
+		call("POST", `/charges/${json.charges[0].id}/cancel`, {
+			amount: { value },
+			...(amounts && splits(amounts)),
+		});
+	const refunded = async () =>
+		(await call("GET", "/__mock/splits")).json
+			.find(({ charge_id }: Json) => charge_id === json.charges[0].id)
+			.receivers.map((receiver: Json) => receiver.refunded);
+
+	assert.equal((await cancel(2_400)).status, 201);
+	assert.deepEqual(await refunded(), [240, 1_080, 1_080]);
+
+	assert.equal((await cancel(6_000, [[VENDORS[0], 5_000]])).status, 400);
+	assert.equal(
+		(
+			await cancel(6_000, [
+				[connection.account_id, 600],
+				[VENDORS[0], 5_400],
+			])
+		).status,
+		201,
+	);
+	assert.deepEqual(await refunded(), [840, 6_480, 1_080]);
+
+	assert.equal((await cancel(1_000)).status, 400);
+	assert.equal((await cancel(15_600)).json.status, "CANCELED");
+	assert.deepEqual(await refunded(), [2_400, 10_800, 10_800]);
+});
+
 test("refuses splits that do not close or leave the store without the fees", async () => {
 	const error = async (amounts: Array<[string, number]>) =>
 		(await call("POST", "/orders", order({ ...pix, ...splits(amounts) }))).json

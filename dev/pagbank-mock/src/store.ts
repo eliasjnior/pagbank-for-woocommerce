@@ -52,7 +52,10 @@ export interface Split {
 		amount: { value: number };
 		type: "PRIMARY" | "SECONDARY";
 		custody: "NONE" | "HELD" | "RELEASED";
+		refunded?: number;
 	}>;
+	/** A refund named who to debit. */
+	customized?: boolean;
 }
 
 export interface Checkout {

@@ -82,6 +82,10 @@ export const CONTRACT: Record<string, Fact> = {
 		source: "production",
 		note: "201; refused (40008) for about 40 s after the payment or another refund, and a key is used up even then (40005); also 40008 while the balance does not cover the refund and the fees of earlier ones; an empty 400 in the sandbox",
 	},
+	"POST /charges/{id}/cancel splits": {
+		source: "docs",
+		note: "FIXED receivers that add up to the refund; without them every receiver pays in proportion, which is refused after a refund that named them. A refund with a single receiver, and the errors, are assumed",
+	},
 	"GET /charges/fees/calculate": {
 		source: "production",
 		note: "installment_plans keyed by brand, R$ 5.00 minimum per installment; rates are one account's; an empty 400 in the sandbox",

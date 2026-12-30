@@ -3,7 +3,14 @@ import { type Services, takeFault } from "./context.ts";
 import { ApiError, invalidParameter } from "./errors.ts";
 import { type CardData, decryptCard } from "./keys.ts";
 import type { ChargeInput, SplitsInput } from "./schemas.ts";
-import { type Charge, type ChargeStatus, type Link, newId, type Order } from "./store.ts";
+import {
+	type Charge,
+	type ChargeStatus,
+	type Link,
+	newId,
+	type Order,
+	type Split,
+} from "./store.ts";
 
 const API = "https://sandbox.api.pagseguro.com";
 const SIMULATOR_DELAY_MS = 5 * 60 * 1000;
@@ -398,7 +405,12 @@ export function changeStatus(
 	services.webhooks.schedule(order);
 }
 
-export function refund(charge: Charge, amount: number | undefined) {
+export function refund(
+	{ store }: Services,
+	charge: Charge,
+	amount: number | undefined,
+	debits?: SplitsInput,
+) {
 	const { summary: current } = charge.amount;
 	const remaining = current.paid - current.refunded;
 
@@ -425,12 +437,92 @@ export function refund(charge: Charge, amount: number | undefined) {
 		throw invalidParameter("amount.value", `The refundable amount is ${remaining}`);
 	}
 
+	const split = Object.values(store.state.splits).find(
+		({ charge_id }) => charge_id === charge.id,
+	);
+
+	if (split) {
+		debitReceivers(split, value, charge.amount.value, value === remaining, debits);
+	}
+
 	current.refunded += value;
 
 	if (current.refunded === current.paid) {
 		charge.status = "CANCELED";
 		charge.links = charge.links.filter(({ rel }) => rel !== "CHARGE.CANCEL");
 	}
+}
+
+/** Debits a refund from who the request names, or from every receiver in proportion, the store taking the rounding. */
+function debitReceivers(
+	split: Split,
+	value: number,
+	total: number,
+	isLast: boolean,
+	debits?: SplitsInput,
+) {
+	const fail = (error: string, description: string) =>
+		new ApiError(400, [{ code: "40002", error, description }]);
+	const same = (a: string, b: string) => a.toUpperCase() === b.toUpperCase();
+
+	if (!debits) {
+		if (split.customized && !isLast) {
+			throw fail(
+				"INVALID_RECEIVERS_LIST",
+				"The receivers must be informed after a customized refund.",
+			);
+		}
+
+		let rest = value;
+
+		for (const receiver of split.receivers) {
+			if (receiver.type === "SECONDARY") {
+				const left = receiver.amount.value - (receiver.refunded ?? 0);
+				const debit = isLast ? left : Math.floor((value * receiver.amount.value) / total);
+
+				receiver.refunded = (receiver.refunded ?? 0) + debit;
+				rest -= debit;
+			}
+		}
+
+		for (const receiver of split.receivers) {
+			if (receiver.type === "PRIMARY") {
+				receiver.refunded = (receiver.refunded ?? 0) + rest;
+			}
+		}
+
+		return;
+	}
+
+	const sum = debits.receivers.reduce((carry, { amount }) => carry + amount.value, 0);
+
+	if (sum !== value) {
+		throw fail(
+			sum > value ? "AMOUNT_TOO_LARGE" : "AMOUNT_TOO_SMALL",
+			"The sum of the amounts of each receiver must equal the total amount of the transaction.",
+		);
+	}
+
+	const targets = debits.receivers.map(({ account, amount }) => ({
+		receiver: split.receivers.find((candidate) => same(candidate.account.id, account.id)),
+		value: amount.value,
+	}));
+
+	if (
+		debits.method !== "FIXED" ||
+		targets.some(({ receiver, value: debit }) => !receiver || debit <= 0) ||
+		new Set(targets.map(({ receiver }) => receiver)).size !== targets.length
+	) {
+		throw fail("INVALID_RECEIVERS_LIST", "The receivers must be the ones of the split.");
+	}
+
+	for (const { receiver, value: debit } of targets) {
+		if (receiver) {
+			receiver.refunded = (receiver.refunded ?? 0) + debit;
+		}
+	}
+
+	split.customized = true;
 }
 
 /** The least the store must keep in the sandbox, in cents. Production charges the fees of the account's plan. */

@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use PagBank_WooCommerce\Marketplace\SplitPayment;
 use WP_Error;
 
 /**
@@ -627,10 +628,12 @@ class Api {
 	 * @param string      $charge_id       The order ID.
 	 * @param float       $amount          The amount to be refunded.
 	 * @param string|null $idempotency_key Optional idempotency key sent as `x-idempotency-key`.
+	 * @param array|null  $debits          Cents to debit from each account of a split, the store paying the rest.
+	 *                                     Null debits everyone in proportion to what they received.
 	 *
 	 * @return array|WP_Error The refund data.
 	 */
-	public function refund( string $charge_id, float $amount, ?string $idempotency_key = null ) {
+	public function refund( string $charge_id, float $amount, ?string $idempotency_key = null, ?array $debits = null ) {
 		$url = $this->get_api_url( 'charges/' . $charge_id . '/cancel' );
 
 		$data = array(
@@ -638,6 +641,11 @@ class Api {
 				'value' => Helpers::format_money_cents( $amount ),
 			),
 		);
+
+		if ( null !== $debits ) {
+			$data['splits'] = SplitPayment::build_refund( (string) ( $this->connect->get_data()['account_id'] ?? '' ), $data['amount']['value'], $debits );
+		}
+
 		$body = $this->json_encode( $data );
 
 		$headers = array(
