@@ -395,6 +395,12 @@ test.describe("renewal", () => {
 
 			// The first retry rule puts the order back to pending.
 			await expectOrderStatus(renewal, "pending");
+
+			// The webhook of the declined charge arrives now, or during the retry, which would stop it.
+			await mock("POST", `orders/${(await mockOrder(renewal)).id}/webhook`);
+			await expectOrderStatus(renewal, "pending");
+			expect(orderNotes(renewal)).not.toMatch(/Retry rule reapplied/);
+
 			php(`do_action( 'woocommerce_scheduled_subscription_payment_retry', ${renewal} );`);
 			await expectOrderStatus(renewal, "processing");
 			await expectSubscriptionStatus(subscription, "active");

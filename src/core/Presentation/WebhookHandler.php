@@ -29,6 +29,11 @@ class WebhookHandler {
 	public const PREVIOUS_CHARGES_META = '_pagbank_previous_charge_ids';
 
 	/**
+	 * Order meta with the declined charges that already failed the order.
+	 */
+	private const FAILED_CHARGES_META = '_pagbank_failed_charge_ids';
+
+	/**
 	 * Order meta with the cents that a filter made PagBank's page charge above the order total, negative when below.
 	 *
 	 * Orders sent to PagBank by a version that did not record it lack the meta.
@@ -454,6 +459,31 @@ class WebhookHandler {
 	}
 
 	/**
+	 * Declined charges that already failed the order.
+	 *
+	 * @param \WC_Order $order WC order.
+	 * @return array<string>
+	 */
+	private static function get_failed_charge_ids( \WC_Order $order ): array {
+		$charge_ids = $order->get_meta( self::FAILED_CHARGES_META );
+
+		return is_array( $charge_ids ) ? $charge_ids : array();
+	}
+
+	/**
+	 * Remember that a declined charge failed the order. The caller saves it with the status.
+	 *
+	 * @param \WC_Order $order     WC order.
+	 * @param string    $charge_id Charge id.
+	 */
+	public static function add_failed_charge( \WC_Order $order, string $charge_id ): void {
+		$order->update_meta_data(
+			self::FAILED_CHARGES_META,
+			array_values( array_unique( array( ...self::get_failed_charge_ids( $order ), $charge_id ) ) )
+		);
+	}
+
+	/**
 	 * Whether a CANCELED charge only reflects refunds of it already recorded on the order.
 	 *
 	 * @param \WC_Order $order  WC order.
@@ -529,6 +559,11 @@ class WebhookHandler {
 			return 'previous-charge-ignored';
 		}
 
+		// WooCommerce Subscriptions puts a failed renewal back to pending, and stops a retry whose order fails meanwhile.
+		if ( 'DECLINED' === $canonical_status && in_array( $canonical_charge_id, self::get_failed_charge_ids( $order ), true ) ) {
+			return 'already-failed';
+		}
+
 		PaymentDetails::record( $order, array( 'id' => $canonical_charge_id ) + $charge );
 
 		$order->add_order_note(
@@ -551,6 +586,7 @@ class WebhookHandler {
 			case 'failed':
 				OrderErrorAlerts::handle_declined_charge( self::get_order_environment( $order ), $order, $charge );
 				InstallmentInterest::remove_unpaid( $order );
+				self::add_failed_charge( $order, $canonical_charge_id );
 				$order->update_status( 'failed', __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
 
 				do_action( 'pagbank_order_failed', $order );

@@ -2140,6 +2140,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 			if ( $charge['status'] === 'DECLINED' ) {
 				OrderErrorAlerts::handle_declined_charge( $this->environment, $renewal_order, $charge );
+				WebhookHandler::add_failed_charge( $renewal_order, $charge['id'] );
 
 				throw new Exception( __( 'The payment was declined.', 'pagbank-for-woocommerce' ) );
 			} elseif ( ! in_array( $charge['status'], array( 'PAID', 'IN_ANALYSIS' ), true ) ) {

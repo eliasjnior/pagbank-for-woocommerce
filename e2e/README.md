@@ -188,7 +188,7 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | refused document leaves nothing on the subscription | The subscription created by the next attempt does not carry the refusal of the order |
 | a subscription in the cart does not change how another order is paid | A saved card pays the order without its code |
 | renewal paid / declined / under review, then paid or declined | The `SUBSEQUENT` charge with the stored card, the status of the order and of the subscription, and the order note |
-| renewal declined, then paid when WooCommerce Subscriptions tries again | The retry reaches PagBank as another charge instead of repeating the decline |
+| renewal declined, then paid when WooCommerce Subscriptions tries again | The webhook of the declined charge does not fail the order again, and the retry reaches PagBank as another charge instead of repeating the decline |
 | failed renewal paid with a new card | On both checkouts, where the Pay button of My Account leads: an `INITIAL` charge, and the next renewal with the new card |
 | failed renewal paid with a saved card | On both checkouts: the code is required, and the next renewal uses that card |
 | failed renewal offers no installments | On both checkouts, in a store that has them |

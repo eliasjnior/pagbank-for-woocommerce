@@ -709,6 +709,31 @@ class WebhookHandlerTest extends TestCase {
 	}
 
 	/**
+	 * WooCommerce Subscriptions puts a failed renewal back to pending until it tries the payment again.
+	 */
+	public function test_a_repeated_decline_does_not_fail_the_order_again(): void {
+		$order = self::order( 'on-hold', array( '_pagbank_charge_id' => 'CHAR_1' ) );
+
+		$this->assertSame( 'failed', WebhookHandler::apply_charge_status( $order, self::charge( 'DECLINED' ), 'CHAR_1' ) );
+
+		$order->status = 'pending';
+		$order->calls  = array();
+		$order->notes  = array();
+
+		$this->assertSame( 'already-failed', WebhookHandler::apply_charge_status( $order, self::charge( 'DECLINED' ), 'CHAR_1' ) );
+		$this->assertSame( array(), $order->calls );
+		$this->assertSame( array(), $order->notes );
+	}
+
+	public function test_a_later_charge_of_the_same_order_still_fails_it(): void {
+		$order = self::order( 'pending' );
+		WebhookHandler::add_failed_charge( $order, 'CHAR_0' );
+
+		$this->assertSame( 'failed', WebhookHandler::apply_charge_status( $order, self::charge( 'DECLINED' ), 'CHAR_1' ) );
+		$this->assertSame( array( array( 'update_status', 'failed' ) ), $order->calls );
+	}
+
+	/**
 	 * A chargeback, or a refund made in PagBank's panel, cancels a charge the customer did pay.
 	 */
 	public function test_canceled_on_paid_order_keeps_the_interest(): void {
