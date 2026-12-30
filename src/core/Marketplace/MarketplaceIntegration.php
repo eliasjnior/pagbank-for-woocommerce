@@ -11,8 +11,10 @@ use Exception;
 use PagBank_WooCommerce\Gateways\BoletoPaymentGateway;
 use PagBank_WooCommerce\Gateways\CreditCardPaymentGateway;
 use PagBank_WooCommerce\Gateways\PixPaymentGateway;
+use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\Helpers;
 use WC_Order;
+use WC_Order_Refund;
 use WC_Product;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -97,6 +99,8 @@ abstract class MarketplaceIntegration {
 		add_action( self::PAYOUTS_RETRY_HOOK, array( $this, 'maybe_record_vendor_payouts' ) );
 
 		$this->vendor_connect()->register_hooks();
+
+		( new SplitRefund( $this ) )->register_hooks();
 	}
 
 	/**
@@ -138,6 +142,43 @@ abstract class MarketplaceIntegration {
 	 * @param array    $payouts Per vendor id: `account` and `amount` in cents.
 	 */
 	abstract protected function record_vendor_payouts( WC_Order $order, array $payouts ): void;
+
+	/**
+	 * How much of what each vendor sold a refund returns, in cents: `part` of the `whole`, and whether it `is_last`.
+	 *
+	 * @param WC_Order        $root   Order the buyer paid.
+	 * @param WC_Order        $order  Order being refunded: that one or a sub-order.
+	 * @param WC_Order_Refund $refund Refund in progress.
+	 * @param int             $cents  Amount being refunded.
+	 *
+	 * @return array<int, array{part: int, whole: int, is_last: bool}>|null Vendors left out are not debited. Null when the
+	 *                                                                      refund does not tell what it returns.
+	 */
+	abstract public function get_refund_parts( WC_Order $root, WC_Order $order, WC_Order_Refund $refund, int $cents ): ?array;
+
+	/**
+	 * Cents of the current charge that PagBank already refunded through WooCommerce.
+	 *
+	 * @param WC_Order $root Order the buyer paid.
+	 */
+	public function get_refunded_cents( WC_Order $root ): int {
+		return max( 0, self::sum_refunds( $root->get_refunds() ) - (int) $root->get_meta( ChargeRefund::REFUNDED_BEFORE_META ) );
+	}
+
+	/**
+	 * Add up the refunds a gateway made.
+	 *
+	 * @param array $refunds Refunds.
+	 */
+	protected static function sum_refunds( array $refunds ): int {
+		$cents = 0;
+
+		foreach ( $refunds as $refund ) {
+			$cents += $refund->get_refunded_payment() ? SplitPayment::to_cents( (float) $refund->get_amount() ) : 0;
+		}
+
+		return $cents;
+	}
 
 	/**
 	 * Whether the user is one of the marketplace's vendors.
@@ -603,7 +644,7 @@ abstract class MarketplaceIntegration {
 	 *
 	 * @param int $vendor_id Vendor user id.
 	 */
-	protected function get_vendor_label( int $vendor_id ): string {
+	public function get_vendor_label( int $vendor_id ): string {
 		$user = get_userdata( $vendor_id );
 
 		return $user ? sprintf( '%s #%d', $user->display_name, $vendor_id ) : sprintf( '#%d', $vendor_id );

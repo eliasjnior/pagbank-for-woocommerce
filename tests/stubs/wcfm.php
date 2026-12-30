@@ -200,5 +200,9 @@ if ( ! class_exists( 'PagBank_Test_Refund' ) ) {
 		public function get_refunded_payment() {
 			return $this->refunded_payment;
 		}
+
+		public function get_meta( $key ) {
+			return '';
+		}
 	}
 }

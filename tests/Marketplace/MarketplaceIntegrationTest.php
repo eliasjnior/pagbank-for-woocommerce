@@ -12,6 +12,7 @@ use PagBank_Test_Order_Item;
 use PagBank_WooCommerce\Marketplace\MarketplaceIntegration;
 use PHPUnit\Framework\TestCase;
 use WC_Order;
+use WC_Order_Refund;
 use WC_Product;
 
 /**
@@ -34,6 +35,10 @@ class FakeMarketplace extends MarketplaceIntegration {
 
 	public function get_vendor_earnings( WC_Order $order ): array {
 		return $this->earnings;
+	}
+
+	public function get_refund_parts( WC_Order $root, WC_Order $order, WC_Order_Refund $refund, int $cents ): ?array {
+		return null;
 	}
 
 	protected function forget_previous_payouts( WC_Order $order ): bool {

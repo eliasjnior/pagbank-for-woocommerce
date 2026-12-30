@@ -150,8 +150,10 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | the payment link follows the items of the order, not the cart | On WCFM and on Dokan: the methods offered with a vendor's product only in the cart and only in the order, and the split of the order |
 | does not sell the products of a vendor without an account | On WCFM and on Dokan |
 | wcfm: a decline that arrives while the customer pays again keeps the commissions | Both checkouts, with the webhook of the declined charge sent while PagBank still answers the second payment. The order ends with one commission and one payout, also when WCFM only deletes them after the payment |
-| dokan: a refund goes through the order of the vendor and settles the balance | A sale does not change what the vendors can withdraw, since PagBank already paid them. The parent order refuses the refund, the order of the vendor accepts it, and the balances then follow what PagBank took from each one. Once the orders of the vendors refunded everything, the webhook of the cancelled charge does not cancel the parent |
-| dokan: the order the customer paid refunds its interest, and nothing else | One cent more is refused. What PagBank took of the interest from each vendor goes back to their balance |
+| dokan: a refund goes through the order of the vendor and settles the balance | A sale does not change what the vendors can withdraw, since PagBank already paid them. The parent order refuses the refund, the order of the vendor accepts it, PagBank takes the money only from that vendor and the store, and no balance changes. Once the orders of the vendors refunded everything, the webhook of the cancelled charge does not cancel the parent |
+| dokan: the order the customer paid refunds its interest, and nothing else | One cent more is refused. Only the store pays for it, and the balances of the vendors do not change |
+| wcfm: a refund debits the vendor of the refunded items | The other vendor pays nothing, and an order note says who was debited. A later refund without items is shared by what each one has left, and the last one takes the rest |
+| wcfm: a refund without items is debited from everyone in proportion | PagBank decides, and an order note says so |
 
 ### Saved cards (`saved-cards.spec.ts`)
 
@@ -300,7 +302,6 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 
 - **WooCommerce Subscriptions**: resubscribing and switching plans. With marketplace vendors: free trials, a failed renewal, an early renewal on Dokan or on the Blocks checkout, the first payment on the classic checkout, and refunds of a renewal.
 - **WCFM and Dokan**: boleto, the classic checkout, products with shipping, coupons, commissions other than 90%, the payout notes, a charge cancelled in the PagBank dashboard, and "Connect with PagBank" in the vendor dashboard.
-- **WCFM**: refunds of a split order.
 - **Dokan**: an order paid while its orders still do not count in the balance of the vendor.
 - **Refused interest**: which inconsistent values PagBank refuses is assumed, since the `card-interest` capture scenario was never run in the sandbox. The plans the Checkout PagBank page of the mock offers are made up too.
 - **Real split answers**: the `split` capture scenario was never run, because it needs two sandbox seller accounts. What the mock answers comes from the documentation.

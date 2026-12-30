@@ -260,7 +260,7 @@ export function controlRoutes(services: Services) {
 		const order = findOrder(c.req.param("id"));
 
 		for (const charge of order.charges ?? []) {
-			refund(charge, undefined);
+			refund(services, charge, undefined);
 		}
 
 		store.save();

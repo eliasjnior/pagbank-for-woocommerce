@@ -231,14 +231,14 @@ export function orderRoutes(services: Services) {
 	app.post("/charges/:id/cancel", async (c) => {
 		authenticate(c, store);
 
-		const { amount } = parse(cancelSchema, await readJson(c));
+		const { amount, splits } = parse(cancelSchema, await readJson(c));
 		const found = store.findCharge(c.req.param("id"));
 
 		if (!found) {
 			return c.body(null, 404);
 		}
 
-		refund(found.charge, amount?.value);
+		refund(services, found.charge, amount?.value, splits);
 		store.save();
 		webhooks.schedule(found.order);
 
