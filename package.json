@@ -27,6 +27,7 @@
 		"screenshots": "playwright test -c playwright.screenshots.config.ts",
 		"test:e2e:package": "./scripts/e2e-package.sh",
 		"bump": "npx tsx scripts/bump-version.ts",
+		"sync:metadata": "npx tsx scripts/sync-metadata.ts",
 		"check:version": "npx tsx scripts/check-version.ts",
 		"todos": "leasot 'src/**/*.{php,ts,js}'",
 		"make:pot": "./scripts/make-pot.sh",

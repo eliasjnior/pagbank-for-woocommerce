@@ -8,7 +8,7 @@ PagBank for WooCommerce is a WordPress plugin that integrates PagBank payment ga
 
 ## Technology Stack
 
-- **Backend**: PHP 8.1-8.6 with WordPress/WooCommerce
+- **Backend**: PHP with WordPress/WooCommerce; the supported versions are in `plugin.config.json`
 - **Frontend**: TypeScript with Vite
 - **Package Management**: pnpm for Node.js, Composer for PHP
 - **Development Environment**: Docker Compose with WordPress, MariaDB, and PHPMyAdmin
@@ -65,7 +65,10 @@ pnpm export
 # Set a new version in every declaration and open its changelog entry
 pnpm bump <major|minor|patch|X.Y.Z>
 
-# Check that every version declaration matches package.json
+# After editing plugin.config.json: write its versions in every file that repeats them
+pnpm sync:metadata
+
+# Check that those files match package.json and plugin.config.json, and the changelog files
 pnpm check:version
 
 # Generate languages/pagbank-for-woocommerce.pot, references without line numbers (needs a production build in dist/)
@@ -267,7 +270,7 @@ summary plus the tags PHPCS demands.
 - WordPress Coding Standards (WPCS) enforced via PHPCS
 - WooCommerce Coding Standards
 - Configuration in `.phpcs.xml`
-- Target PHP 8.1 compatibility (defined in composer.json platform config)
+- Target the oldest PHP of `plugin.config.json`
 
 #### Hook callbacks on loosely-typed hooks
 
@@ -336,19 +339,20 @@ that proves the contract is loose.
 
 `.github/workflows/ci.yml` runs on every pull request (and is reused by the release). The `changes` job maps the changed files to the php, ui and plugin areas and pull requests skip the jobs of untouched areas; `CI result` aggregates every job and is the only required check, so a new job must be added to its `needs`, and a new path that affects a job must be added to the `changes` patterns:
 
-- PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on PHP 8.1–8.6, Biome, `tsc`, the mock's tests
+- PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on every PHP of `plugin.config.json`, Biome, `tsc`, the mock's tests
 - commitlint on every commit and on the PR title, which becomes the squash commit on `main`; commit body lines are limited to 100 characters
 - Branch name: pull requests into a `vX.Y.Z` release branch must come from `<type>/<name>` (Conventional Commits types, lowercase) or `renovate/...`, and pull requests into `main` only from a `vX.Y.Z` branch. Name new branches that way; a layer of a stack must be typed too, since its base is the typed branch below it
-- Package: `check:version`, a production build with the compiled translations, `scripts/check-translations.ts` against a fresh `make-pot` (every string translated in the pt_BR `.po`, with references that still place it in the right `.mo`/JSON files), then the zip and its verification
+- Versions and requirements: `check:version`, on every pull request
+- Package: a production build with the compiled translations, `scripts/check-translations.ts` against a fresh `make-pot` (every string translated in the pt_BR `.po`, with references that still place it in the right `.mo`/JSON files), then the zip and its verification
 - Plugin Check on the zip. It also scans `src/templates/`, which `.phpcs.xml` leaves out
-- Smoke test on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and the latest one (PHP 8.6)
+- Smoke test on the oldest supported stack and the latest one, from `plugin.config.json`; it warns when a WordPress or WooCommerce newer than `tested` is out
 - End-to-end tests with the zip installed and PagBank mocked, split with `--shard` between jobs that each set up a site of their own; the ones of WooCommerce Subscriptions run in the `subscriptions` job, which takes every `e2e/subscriptions*.spec.ts`. `--fully-parallel` lets Playwright split a file, so a test cannot depend on another one of its file. When the jobs get slow, add a shard to the matrix
 
 What this means when changing code:
 
 - Write translatable strings in English. Changing one, or moving it to another file, requires a production build, `pnpm make:translations`, the Portuguese for every new or changed string in `languages/pagbank-for-woocommerce-pt_BR.po` (empty `msgstr` or `#, fuzzy`, listed by the script), `pnpm make:translations` again, and committing the `.po`
 - A new gateway needs its id in `GATEWAYS` in `scripts/smoke-test.sh`; a new enqueued asset must be produced by the build
-- Do not bump versions by hand; `pnpm bump` also fixes the `composer.lock` content-hash, which depends on the `composer.json` version
+- Do not edit the plugin version, nor the minimum and tested versions, in the files that repeat them: they come from `package.json` and `plugin.config.json` through `scripts/helpers/metadata.ts`, where a new place must be added; `pnpm bump` also fixes the `composer.lock` content-hash, which depends on the `composer.json` version
 
 Stacked pull requests: split a large change with `gh stack init --base vX.Y.Z feat/a`, then `gh stack add feat/b` for each layer; `gh stack init` otherwise bases the stack on `main`. Each layer is a typed branch whose PR targets the one below it, and every PR is held to the release branch's rules (`CI result`), with CI running on its own diff. Keep a stack's branches in one worktree, since git refuses to check out a branch another worktree holds, and `gh stack rebase`/`sync` switch between them. Merging a PR also merges every unmerged PR below it, bottom-up, and GitHub retargets the next one to `vX.Y.Z`; auto-merge does not work on stacks.
 
