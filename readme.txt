@@ -183,7 +183,7 @@ How it works:
 
 * The split applies to credit card (WooCommerce Subscriptions renewals included), Pix and boleto, the methods PagBank can split. When the cart has vendor products, the other PagBank methods are hidden.
 * Products of vendors without a valid identifier cannot be purchased.
-* Installment interest paid by the buyer stays with the store.
+* The installment interest paid by the buyer is not part of the vendors' shares.
 * Refunds are debited from every receiver, in proportion to what each one received. On Dokan, refund each vendor's order; the vendor balance is adjusted by the amount PagBank returned.
 * Split payments must be enabled on the store's PagBank account. Contact PagBank's sales team to enable them.
 
