@@ -96,7 +96,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 	/**
 	 * Maximum installments interest free.
 	 */
-	protected int $maximum_installments_interest_free;
+	public int $maximum_installments_interest_free;
 
 	/**
 	 * 3DS authentication enabled.
@@ -567,6 +567,16 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 
 		$key                = array_key_first( $charge_fees['payment_methods']['credit_card'] );
 		$installments_plans = $charge_fees['payment_methods']['credit_card'][ $key ]['installment_plans'];
+
+		/**
+		 * Installment plans offered to the customer.
+		 *
+		 * @param array                    $installments_plans Plans PagBank calculated.
+		 * @param int                      $amount_in_cents    Amount being paid, without interest.
+		 * @param string                   $card_bin           First digits of the card.
+		 * @param CreditCardPaymentGateway $gateway            Gateway.
+		 */
+		$installments_plans = (array) apply_filters( 'pagbank_installment_plans', $installments_plans, $amount_in_cents, (string) $card_bin, $this );
 
 		$mapped_installments = array_map(
 			function ( $plan ) {

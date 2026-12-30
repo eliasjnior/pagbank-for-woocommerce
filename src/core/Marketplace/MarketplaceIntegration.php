@@ -14,6 +14,7 @@ use PagBank_WooCommerce\Gateways\PixPaymentGateway;
 use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\Helpers;
 use WC_Order;
+use WC_Order_Item_Product;
 use WC_Order_Refund;
 use WC_Product;
 
@@ -101,6 +102,8 @@ abstract class MarketplaceIntegration {
 		$this->vendor_connect()->register_hooks();
 
 		( new SplitRefund( $this ) )->register_hooks();
+
+		( new SplitFeeGate( $this ) )->register_hooks();
 	}
 
 	/**
@@ -696,6 +699,50 @@ abstract class MarketplaceIntegration {
 
 		// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
 		throw new Exception( esc_html__( 'One of the vendors in your cart cannot receive payments through PagBank right now. Remove their products and try again.', 'pagbank-for-woocommerce' ) );
+	}
+
+	/**
+	 * What each vendor would earn on a purchase that may have no order yet, or null when the marketplace cannot tell.
+	 *
+	 * Never more than the real earnings, or a method that works would be hidden.
+	 *
+	 * @param WC_Order $purchase Order being paid, or the cart as an order that is not saved.
+	 *
+	 * @return array<int, float>|null Earnings per vendor id.
+	 */
+	abstract public function estimate_vendor_earnings( WC_Order $purchase ): ?array;
+
+	/**
+	 * The order on the "Pay for order" page, or else the cart as an order that is not saved.
+	 */
+	public function get_current_purchase(): ?WC_Order {
+		global $wp;
+
+		if ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( 'order-pay' ) && ! empty( $wp->query_vars['order-pay'] ) ) {
+			$order = wc_get_order( absint( $wp->query_vars['order-pay'] ) );
+
+			return $order instanceof WC_Order ? $order : null;
+		}
+
+		if ( ! function_exists( 'WC' ) || ! WC()->cart || WC()->cart->is_empty() ) {
+			return null;
+		}
+
+		$purchase = new WC_Order();
+
+		foreach ( WC()->cart->get_cart() as $cart_item ) {
+			$item = new WC_Order_Item_Product();
+
+			$item->set_product( $cart_item['data'] );
+			$item->set_quantity( $cart_item['quantity'] );
+			$item->set_subtotal( $cart_item['line_subtotal'] ?? 0 );
+			$item->set_total( $cart_item['line_total'] ?? 0 );
+			$purchase->add_item( $item );
+		}
+
+		$purchase->set_total( WC()->cart->get_total( 'edit' ) );
+
+		return $purchase;
 	}
 
 	/**

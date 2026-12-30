@@ -145,6 +145,47 @@ class DokanIntegration extends MarketplaceIntegration {
 	}
 
 	/**
+	 * What each vendor would earn with the products. Shipping and taxes, which Dokan may also give them, are left out.
+	 *
+	 * @param WC_Order $purchase Order being paid, or the cart as an order that is not saved.
+	 */
+	public function estimate_vendor_earnings( WC_Order $purchase ): ?array {
+		$dokan    = $this->dokan();
+		$earnings = array();
+
+		if ( null === $dokan ) {
+			return null;
+		}
+
+		/**
+		 * Line items.
+		 *
+		 * @var \WC_Order_Item_Product $item
+		 */
+		foreach ( $purchase->get_items() as $item ) {
+			$product_id = (int) $item->get_product_id();
+			$vendor_id  = $this->get_product_vendor_id( $product_id );
+			$quantity   = (float) $item->get_quantity();
+			$total      = (float) $item->get_total();
+
+			// Dokan takes a zero as "use the price of the product".
+			if ( $vendor_id <= 0 || $quantity <= 0 || $total <= 0 ) {
+				continue;
+			}
+
+			$earning = $dokan->commission->get_earning_by_product( $product_id, 'seller', $total / $quantity );
+
+			if ( ! is_numeric( $earning ) ) {
+				return null;
+			}
+
+			$earnings[ $vendor_id ] = ( $earnings[ $vendor_id ] ?? 0.0 ) + (float) $earning * $quantity;
+		}
+
+		return $earnings;
+	}
+
+	/**
 	 * Book each payout as an approved withdrawal, so PagBank's payment is not withdrawn again.
 	 *
 	 * @param WC_Order $order   Paid order.

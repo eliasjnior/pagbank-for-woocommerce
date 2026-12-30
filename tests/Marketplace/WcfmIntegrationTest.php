@@ -656,6 +656,15 @@ class WcfmIntegrationTest extends TestCase {
 		$this->assertSame( '', $order->get_meta( MarketplaceIntegration::PAYOUTS_RECORDED_META ) );
 	}
 
+	public function test_earnings_are_not_estimated_when_a_payment_method_is_charged_to_the_vendor(): void {
+		$order = $this->order( 60, 'pagbank_pix', false );
+
+		$this->assertSame( array(), $this->wcfm->estimate_vendor_earnings( $order ) );
+
+		$this->wcfm->wcfm->wcfmmp_withdrawal_options = array( 'transaction_charge_type' => 'percent' );
+		$this->assertNull( $this->wcfm->estimate_vendor_earnings( $order ) );
+	}
+
 	public function test_refund_of_a_split_order_is_explained_on_the_order(): void {
 		$order                                  = $this->paid_split_order( 20, $this->payouts( 1000 ) );
 		$GLOBALS['pagbank_test_orders'][21]     = new PagBank_Test_Refund( true );

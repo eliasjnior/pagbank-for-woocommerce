@@ -90,7 +90,9 @@ class OrderErrorAlertsTest extends TestCase {
 		$this->assertGreaterThan( 5, count( $answers ) );
 
 		foreach ( $answers as $step => $answer ) {
-			$this->assertSame( OrderErrorAlerts::KEY_SPLIT, OrderErrorAlerts::classify( 400, OrderErrorAlerts::parse_errors( $answer ) ), $step );
+			$is_fee = str_contains( (string) json_encode( $answer ), 'PagSeguro fees' );
+
+			$this->assertSame( $is_fee ? OrderErrorAlerts::KEY_SPLIT_FEE : OrderErrorAlerts::KEY_SPLIT, OrderErrorAlerts::classify( 400, OrderErrorAlerts::parse_errors( $answer ) ), $step );
 		}
 	}
 

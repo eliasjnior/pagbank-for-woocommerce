@@ -1432,8 +1432,10 @@ class ApiHelpers {
 			$debits = apply_filters( 'pagbank_refund_debits', null, $order, Helpers::format_money_cents( $amount ) );
 			$refund = ChargeRefund::refund( $api, $order, $pagbank_charge_id, $amount, $debits );
 
+			$error = is_wp_error( $refund ) ? OrderErrorAlerts::classify( 400, OrderErrorAlerts::parse_errors( $refund->get_error_data() ) ) : null;
+
 			// The customer must not wait for the money because PagBank did not take who to debit.
-			if ( null !== $debits && is_wp_error( $refund ) && OrderErrorAlerts::KEY_SPLIT === OrderErrorAlerts::classify( 400, OrderErrorAlerts::parse_errors( $refund->get_error_data() ) ) ) {
+			if ( null !== $debits && is_wp_error( $refund ) && in_array( $error, array( OrderErrorAlerts::KEY_SPLIT, OrderErrorAlerts::KEY_SPLIT_FEE ), true ) ) {
 				$refusal = $refund->get_error_message();
 				$debits  = null;
 				$refund  = ChargeRefund::refund( $api, $order, $pagbank_charge_id, $amount );

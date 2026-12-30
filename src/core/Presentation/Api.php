@@ -728,22 +728,24 @@ class Api {
 	/**
 	 * Simulate a payment with the fee the store pays.
 	 *
-	 * @param array $query Parameters of the calculator.
+	 * @param array $query   Parameters of the calculator.
+	 * @param int   $timeout Seconds to wait for the answer.
 	 *
 	 * @return array|WP_Error The fees data.
 	 */
-	public function seller_fees( array $query ) {
-		return $this->request_fees( add_query_arg( $query, $this->get_api_url( 'charges/fees/calculate' ) ) );
+	public function seller_fees( array $query, int $timeout = 15 ) {
+		return $this->request_fees( add_query_arg( $query, $this->get_api_url( 'charges/fees/calculate' ) ), $timeout );
 	}
 
 	/**
 	 * Ask the calculator of fees.
 	 *
-	 * @param string $url URL with the parameters.
+	 * @param string $url     URL with the parameters.
+	 * @param int    $timeout Seconds to wait for the answer.
 	 *
 	 * @return array|WP_Error The fees data.
 	 */
-	private function request_fees( string $url ) {
+	private function request_fees( string $url, int $timeout = 15 ) {
 		$headers = array(
 			'Authorization' => $this->connect->get_access_token(),
 			'Content-Type'  => 'application/json',
@@ -754,6 +756,7 @@ class Api {
 		$args = array(
 			'method'  => 'GET',
 			'headers' => $headers,
+			'timeout' => $timeout,
 		);
 
 		$response = $this->request(

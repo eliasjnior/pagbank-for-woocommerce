@@ -2409,6 +2409,18 @@ msgid "Also check that their PagBank accounts are active and enabled to receive 
 msgstr "Confira também se as contas PagBank deles estão ativas e habilitadas para receber pagamentos divididos."
 
 #: src/core/Presentation/OrderErrorAlerts.php
+msgid "The commission the store keeps on a sale of the marketplace vendors does not cover the PagBank fee, which comes only from the store."
+msgstr "A comissão que fica com a loja em uma venda dos vendedores do marketplace não cobre a tarifa do PagBank, que sai só da loja."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "PagBank refuses these payments, so the customer has to choose another method or fewer installments."
+msgstr "O PagBank recusa esses pagamentos, então o cliente precisa escolher outra forma de pagamento ou menos parcelas."
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "Raise the commission of the store in the marketplace, or offer fewer interest-free installments."
+msgstr "Aumente a comissão da loja no marketplace ou ofereça menos parcelas sem juros."
+
+#: src/core/Presentation/OrderErrorAlerts.php
 msgid "PagBank refused the connection credentials of the store. Reconnect your PagBank account in the plugin settings."
 msgstr "O PagBank recusou as credenciais da conexão da loja. Reconecte a sua conta do PagBank nas configurações do plugin."
 
@@ -2478,6 +2490,16 @@ msgstr "Não foi possível criar o pagamento no PagBank. %1$s Erro do PagBank: %
 msgid "The payment could not be created in PagBank: %s"
 msgstr "Não foi possível criar o pagamento no PagBank: %s"
 
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "This payment is not available for this order. Choose fewer installments or another payment method."
+msgstr "Este pagamento não está disponível para este pedido. Escolha menos parcelas ou outra forma de pagamento."
+
+#. translators: 1: payment method, 2: amount of the purchase, 3: PagBank fee, 4: what the store keeps.
+#: src/core/Presentation/OrderErrorAlerts.php
+#, php-format
+msgid "%1$s was hidden in a purchase of %2$s: the fee would be %3$s and the store would keep %4$s."
+msgstr "%1$s não foi oferecido em uma compra de %2$s: a tarifa seria de %3$s e a loja ficaria com %4$s."
+
 #. translators: 1: charge ID, 2: charge amount, 3: ID of the charge that paid the order.
 #: src/core/Presentation/OrderErrorAlerts.php
 #, php-format
@@ -2521,6 +2543,10 @@ msgstr "Cadastre uma chave Pix no PagBank para receber pagamentos com Pix"
 #: src/core/Presentation/OrderErrorAlerts.php
 msgid "PagBank refused to split a payment between vendors"
 msgstr "O PagBank recusou a divisão de um pagamento entre vendedores"
+
+#: src/core/Presentation/OrderErrorAlerts.php
+msgid "The store commission does not cover the PagBank fee"
+msgstr "A comissão da loja não cobre a tarifa do PagBank"
 
 #: src/core/Presentation/OrderErrorAlerts.php
 msgid "PagBank refused the store credentials: reconnect your account"

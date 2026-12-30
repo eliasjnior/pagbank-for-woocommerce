@@ -25,6 +25,7 @@ class OrderErrorAlerts {
 	public const KEY_FORBIDDEN         = 'forbidden';
 	public const KEY_BLOCKED           = 'blocked';
 	public const KEY_SPLIT             = 'split';
+	public const KEY_SPLIT_FEE         = 'split_fee';
 	public const KEY_MERCHANT_DECLINE  = 'merchant_decline';
 
 	private const OPTION = 'woocommerce_pagbank_order_error_alerts';
@@ -158,6 +159,11 @@ class OrderErrorAlerts {
 				return self::KEY_PIX_KEY_NOT_FOUND;
 			}
 
+			// The same error also says that the shares do not add up.
+			if ( str_contains( strtolower( $error['description'] ?? '' ), 'fees are charged from the primary receiver' ) ) {
+				return self::KEY_SPLIT_FEE;
+			}
+
 			if ( array_intersect( self::SPLIT_ERRORS, $identifiers ) || str_starts_with( $parameter, 'splits' ) || str_contains( $parameter, 'receivers' ) ) {
 				return self::KEY_SPLIT;
 			}
@@ -244,6 +250,15 @@ class OrderErrorAlerts {
 						__( 'PagBank refused to split the payment between the marketplace vendors.', 'pagbank-for-woocommerce' ),
 						__( 'Check the Marketplace Identifier each vendor has configured.', 'pagbank-for-woocommerce' ),
 						__( 'Also check that their PagBank accounts are active and enabled to receive split payments.', 'pagbank-for-woocommerce' ),
+					)
+				);
+			case self::KEY_SPLIT_FEE:
+				return implode(
+					' ',
+					array(
+						__( 'The commission the store keeps on a sale of the marketplace vendors does not cover the PagBank fee, which comes only from the store.', 'pagbank-for-woocommerce' ),
+						__( 'PagBank refuses these payments, so the customer has to choose another method or fewer installments.', 'pagbank-for-woocommerce' ),
+						__( 'Raise the commission of the store in the marketplace, or offer fewer interest-free installments.', 'pagbank-for-woocommerce' ),
 					)
 				);
 			case self::KEY_UNAUTHORIZED:
@@ -409,6 +424,11 @@ class OrderErrorAlerts {
 			return true;
 		}
 
+		// Another sale fitting its fee says nothing about the ones that do not.
+		if ( self::KEY_SPLIT_FEE === $key ) {
+			return false;
+		}
+
 		if ( self::KEY_MERCHANT_DECLINE === $key && ! in_array( $charge['status'] ?? '', self::AUTHORIZED_STATUSES, true ) ) {
 			return false;
 		}
@@ -484,7 +504,43 @@ class OrderErrorAlerts {
 
 		self::record( $environment, $key, (string) $gateway->id, $details, $order );
 
+		if ( self::KEY_SPLIT_FEE === $key && 'pagbank_credit_card' === $gateway->id ) {
+			return __( 'This payment is not available for this order. Choose fewer installments or another payment method.', 'pagbank-for-woocommerce' );
+		}
+
 		return self::get_unavailable_message( (string) $gateway->get_title() );
+	}
+
+	/**
+	 * Tell the merchant, at most daily, that a method is hidden because its fee is more than what the store keeps.
+	 *
+	 * @param string $environment PagBank environment.
+	 * @param string $gateway_id  Hidden gateway.
+	 * @param int    $total       Amount of the purchase, in cents.
+	 * @param int    $share       What the store would keep, in cents.
+	 * @param int    $fee         PagBank fee, in cents.
+	 */
+	public static function report_hidden_method( string $environment, string $gateway_id, int $total, int $share, int $fee ): void {
+		$throttle = 'pagbank_hidden_method_' . $environment . '_' . $gateway_id;
+
+		if ( get_transient( $throttle ) ) {
+			return;
+		}
+
+		set_transient( $throttle, 1, self::NOTIFY_INTERVAL );
+
+		$details = MerchantEmail::in_store_locale(
+			static fn(): string => sprintf(
+				/* translators: 1: payment method, 2: amount of the purchase, 3: PagBank fee, 4: what the store keeps. */
+				__( '%1$s was hidden in a purchase of %2$s: the fee would be %3$s and the store would keep %4$s.', 'pagbank-for-woocommerce' ),
+				PaymentGateways::get_method_title( $gateway_id ),
+				self::format_cents( $total ),
+				self::format_cents( $fee ),
+				self::format_cents( $share )
+			)
+		);
+
+		self::record( $environment, self::KEY_SPLIT_FEE, $gateway_id, $details );
 	}
 
 	/**
@@ -725,17 +781,18 @@ class OrderErrorAlerts {
 	/**
 	 * Store an occurrence, log it and email the admin when due.
 	 *
-	 * @param string   $environment PagBank environment.
-	 * @param string   $key         One of the KEY_* constants.
-	 * @param string   $gateway_id  Gateway that hit the error.
-	 * @param string   $details     Described PagBank error.
-	 * @param WC_Order $order       The order.
+	 * @param string        $environment PagBank environment.
+	 * @param string        $key         One of the KEY_* constants.
+	 * @param string        $gateway_id  Gateway that hit the error.
+	 * @param string        $details     Described PagBank error.
+	 * @param WC_Order|null $order       The order, when there is one.
 	 */
-	private static function record( string $environment, string $key, string $gateway_id, string $details, WC_Order $order ): void {
+	private static function record( string $environment, string $key, string $gateway_id, string $details, ?WC_Order $order = null ): void {
 		$now      = time();
+		$order_id = null === $order ? 0 : $order->get_id();
 		$alerts   = self::get_alerts();
 		$alert_id = $environment . ':' . $key;
-		$alert    = self::merge_alert( $alerts[ $alert_id ] ?? null, $gateway_id, $details, $order->get_id(), $now );
+		$alert    = self::merge_alert( $alerts[ $alert_id ] ?? null, $gateway_id, $details, $order_id, $now );
 
 		wc_get_logger()->error(
 			'PagBank order creation error that needs the admin',
@@ -744,7 +801,7 @@ class OrderErrorAlerts {
 				'environment' => $environment,
 				'alert'       => $key,
 				'gateway'     => $gateway_id,
-				'order_id'    => $order->get_id(),
+				'order_id'    => $order_id,
 				'details'     => $details,
 			)
 		);
@@ -805,6 +862,8 @@ class OrderErrorAlerts {
 				return __( 'Register a Pix key in PagBank to receive Pix payments', 'pagbank-for-woocommerce' );
 			case self::KEY_SPLIT:
 				return __( 'PagBank refused to split a payment between vendors', 'pagbank-for-woocommerce' );
+			case self::KEY_SPLIT_FEE:
+				return __( 'The store commission does not cover the PagBank fee', 'pagbank-for-woocommerce' );
 			case self::KEY_UNAUTHORIZED:
 				return __( 'PagBank refused the store credentials: reconnect your account', 'pagbank-for-woocommerce' );
 			case self::KEY_BLOCKED:
@@ -832,12 +891,12 @@ class OrderErrorAlerts {
 	/**
 	 * Email the merchant about the alert.
 	 *
-	 * @param string   $environment PagBank environment.
-	 * @param string   $key         One of the KEY_* constants.
-	 * @param array    $alert       Stored alert.
-	 * @param WC_Order $order       Order that hit the error.
+	 * @param string        $environment PagBank environment.
+	 * @param string        $key         One of the KEY_* constants.
+	 * @param array         $alert       Stored alert.
+	 * @param WC_Order|null $order       Order that hit the error, when there is one.
 	 */
-	private static function send_email( string $environment, string $key, array $alert, WC_Order $order ): bool {
+	private static function send_email( string $environment, string $key, array $alert, ?WC_Order $order ): bool {
 		return MerchantEmail::send(
 			static function () use ( $environment, $key, $alert, $order ): array {
 				$details = array(
@@ -845,11 +904,18 @@ class OrderErrorAlerts {
 					sprintf( __( 'Environment: %s', 'pagbank-for-woocommerce' ), self::get_environment_label( $environment ) ),
 					/* translators: %s: payment method title. */
 					sprintf( __( 'Payment method: %s', 'pagbank-for-woocommerce' ), PaymentGateways::get_method_title( (string) $alert['gateway'] ) ),
-					/* translators: %s: order number. */
-					sprintf( __( 'Last affected order: #%s', 'pagbank-for-woocommerce' ), $order->get_order_number() ),
-					/* translators: %s: PagBank error details. */
-					sprintf( __( 'PagBank error: %s', 'pagbank-for-woocommerce' ), $alert['details'] ),
 				);
+
+				if ( null === $order ) {
+					$details[] = $alert['details'];
+
+					return array( self::get_email_title( $key ), array( self::get_admin_message( $key ), implode( "\n", $details ) ) );
+				}
+
+				/* translators: %s: order number. */
+				$details[] = sprintf( __( 'Last affected order: #%s', 'pagbank-for-woocommerce' ), $order->get_order_number() );
+				/* translators: %s: PagBank error details. */
+				$details[] = sprintf( __( 'PagBank error: %s', 'pagbank-for-woocommerce' ), $alert['details'] );
 
 				$paragraphs = array( self::get_admin_message( $key ), implode( "\n", $details ), self::get_consequence( $order ) );
 
@@ -900,7 +966,8 @@ class OrderErrorAlerts {
 				esc_html__( 'PagBank for WooCommerce:', 'pagbank-for-woocommerce' ),
 				esc_html( self::get_admin_message( $key ) ),
 				esc_html(
-					sprintf(
+					// It also counts methods hidden before any payment failed.
+					self::KEY_SPLIT_FEE === $key ? (string) ( $alert['details'] ?? '' ) : sprintf(
 						/* translators: 1: environment name, 2: number of failed payments, 3: PagBank error details */
 						_n(
 							'Environment: %1$s. %2$d payment failed. PagBank error: %3$s',
