@@ -58,6 +58,10 @@ export const CONTRACT: Record<string, Fact> = {
 		note: "unlimited; the docs list invalid_max_receivers (exactly 2)",
 	},
 	"SPLIT link position": { source: "assumed", note: "first link of the charge" },
+	"GET /splits/{id}": {
+		source: "docs",
+		note: "receivers[] with account.id, amount.value and type PRIMARY or SECONDARY; kept for up to 36 months",
+	},
 	"Validation errors": {
 		source: "sandbox",
 		note: "code, description and parameter_name, without the error key",

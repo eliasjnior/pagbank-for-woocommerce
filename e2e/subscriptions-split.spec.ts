@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
 	CARDS,
 	Checkout,
@@ -11,7 +11,16 @@ import {
 	php,
 	waitForOrder,
 } from "./helpers.ts";
-import { dokanBalance, marketplace, receivedBy, STORE, VENDOR_1, VENDOR_2 } from "./marketplace.ts";
+import {
+	dokanBalance,
+	marketplace,
+	receivedBy,
+	STORE,
+	VENDOR_1,
+	VENDOR_2,
+	wcfmCommissions,
+	wcfmPayouts,
+} from "./marketplace.ts";
 import {
 	cardOf,
 	expectSubscriptionStatus,
@@ -148,13 +157,77 @@ for (const name of ["dokan", "wcfm"] as const) {
 	});
 }
 
-/** The commissions WCFM wrote for an order, in cents. */
-const wcfmCommissions = (id: number) =>
+/** Has WCFM deduct R$ 0.34 from the vendor of every order paid with the credit card. */
+const setTransactionCharge = (isOn: boolean) =>
 	php(
-		`global $wpdb; echo implode( ',', $wpdb->get_col( $wpdb->prepare( "SELECT ROUND(total_commission * 100) FROM {$wpdb->prefix}wcfm_marketplace_orders WHERE order_id = %d", ${id} ) ) );`,
+		isOn
+			? `update_option( 'pagbank_e2e_wcfm_withdrawal', get_option( 'wcfm_withdrawal_options', array() ) ); update_option( 'wcfm_withdrawal_options', array_merge( get_option( 'wcfm_withdrawal_options', array() ), array( 'transaction_charge_type' => 'fixed', 'transaction_charge' => array( '${GATEWAY}' => array( array( 'fixed' => '0.34' ) ) ) ) ) );`
+			: `$options = get_option( 'pagbank_e2e_wcfm_withdrawal' ); if ( is_array( $options ) ) { update_option( 'wcfm_withdrawal_options', $options ); delete_option( 'pagbank_e2e_wcfm_withdrawal' ); }`,
 	);
 
-test.describe("wcfm, early renewal", () => {
+/** Leaves the renewal as version 2.0.3 did: paid three days before the update and unknown to WCFM. */
+const makeOld = (id: number) =>
+	php(`
+		global $wpdb;
+		$commissions = $wpdb->get_col( "SELECT ID FROM {$wpdb->prefix}wcfm_marketplace_orders WHERE order_id = ${id}" );
+		$withdrawals = $wpdb->get_col( "SELECT ID FROM {$wpdb->prefix}wcfm_marketplace_withdraw_request WHERE order_ids = '${id}'" );
+		foreach ( array( 'order' => $commissions, 'withdraw' => $withdrawals ) as $reference => $ids ) {
+			foreach ( $ids as $row ) {
+				$wpdb->delete( "{$wpdb->prefix}wcfm_marketplace_vendor_ledger", array( 'reference' => $reference, 'reference_id' => $row ) );
+			}
+		}
+		$wpdb->delete( "{$wpdb->prefix}wcfm_marketplace_orders", array( 'order_id' => ${id} ) );
+		$wpdb->delete( "{$wpdb->prefix}wcfm_marketplace_withdraw_request", array( 'order_ids' => '${id}' ) );
+		$order = wc_get_order( ${id} );
+		foreach ( array( '_pagbank_split', '_pagbank_split_id', '_pagbank_split_payouts_recorded', '_pagbank_split_payouts_noted', '_pagbank_wcfm_withdrawals', '_wcfmmp_order_email_triggered' ) as $key ) {
+			$order->delete_meta_data( $key );
+		}
+		$order->update_meta_data( '_wcfmmp_order_processed', 'yes' );
+		$date = (int) get_option( 'pagbank_wcfm_split_meta_since' ) - 3 * DAY_IN_SECONDS;
+		$order->set_date_created( $date );
+		$order->set_date_paid( $date + 60 );
+		$order->save();
+	`);
+
+const REPAIR = "pagbank_woocommerce_repair_wcfm_renewals";
+
+/** Runs the repair as after the update: scheduled by the admin, in as many batches as it takes. */
+async function repair(page: Page) {
+	php(
+		`delete_option( 'pagbank_wcfm_renewal_repair' ); as_unschedule_all_actions( '${REPAIR}' );`,
+	);
+	await page.request.get("/wp-admin/admin-ajax.php");
+
+	// Action Scheduler may already be running it because of that request.
+	await expect
+		.poll(
+			() =>
+				php(
+					`ActionScheduler_QueueRunner::instance()->run(); echo (int) ( get_option( 'pagbank_wcfm_renewal_repair' )['done'] ?? 0 );`,
+				),
+			{ timeout: 30_000 },
+		)
+		.toBe("1");
+}
+
+/** Everything the repair could change, and what it must not send. */
+const wcfmState = async (id: number) => {
+	const mailpit = `http://localhost:${process.env.MAILPIT_PORT ?? 8025}/api/v1/messages?limit=1`;
+
+	return {
+		emails: (await (await fetch(mailpit)).json()).total as number,
+		messages: php(
+			`global $wpdb; echo $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wcfm_messages" );`,
+		),
+		status: php(`echo wc_get_order( ${id} )->get_status();`),
+		commissions: wcfmCommissions(id),
+		payouts: wcfmPayouts(id),
+		ledger: LEDGERS.wcfm("vendor1"),
+		notes: orderNotes(id),
+	};
+};
+
+test.describe("wcfm, renewals", () => {
 	test.beforeAll(() => {
 		test.setTimeout(120_000);
 		marketplace("wcfm");
@@ -198,10 +271,71 @@ test.describe("wcfm, early renewal", () => {
 		complete(renewal);
 		await mock("POST", `orders/${(await mockOrder(renewal)).id}/webhook`);
 
-		expect(wcfmCommissions(renewal)).toBe(String(EARNING));
+		expect(wcfmCommissions(renewal)).toEqual([`${EARNING} completed`]);
 		expect(LEDGERS.wcfm("vendor1")).toEqual({
 			owed: before.owed,
 			payouts: before.payouts + 1,
 		});
+	});
+
+	test("automatic renewal deducts the transaction charge as the first payment does", async ({
+		page,
+	}) => {
+		setTransactionCharge(true);
+
+		try {
+			const { order, subscription } = await subscribe(page, "mkt-v1-assinatura");
+			const renewal = renew(subscription);
+			const earning = EARNING - 34;
+
+			for (const id of [order, renewal]) {
+				await expectOrderStatus(id, "processing");
+				expect(await receivedBy(id)).toEqual({
+					[VENDOR_1]: earning,
+					[STORE]: PRICE - earning,
+				});
+				expect(wcfmCommissions(id)).toEqual([`${earning} completed`]);
+				expect(wcfmPayouts(id)).toEqual([`${earning} completed`]);
+			}
+		} finally {
+			setTransactionCharge(false);
+		}
+	});
+
+	test("renewal charged by an earlier version is recorded once, without telling anyone", async ({
+		page,
+	}) => {
+		const { subscription } = await subscribe(page, "mkt-v1-assinatura");
+		const renewal = renew(subscription);
+
+		await expectOrderStatus(renewal, "processing");
+		makeOld(renewal);
+
+		const before = await wcfmState(renewal);
+
+		expect(before.commissions).toEqual([]);
+		expect(before.payouts).toEqual([]);
+
+		await repair(page);
+
+		const after = await wcfmState(renewal);
+
+		expect(after).toEqual({
+			...before,
+			commissions: [`${EARNING} completed`],
+			payouts: [`${EARNING} completed`],
+			ledger: { owed: before.ledger.owed, payouts: before.ledger.payouts + 1 },
+			notes: after.notes,
+		});
+		expect(after.notes).toContain("WCFM had no commission of this renewal");
+		expect(
+			php(
+				`global $wpdb; $day = wc_get_order( ${renewal} )->get_date_created()->date( 'Y-m-d' ); foreach ( array( "marketplace_orders WHERE order_id = ${renewal}", "marketplace_withdraw_request WHERE order_ids = '${renewal}'", "marketplace_vendor_ledger WHERE reference = 'order' AND reference_id IN ( SELECT ID FROM {$wpdb->prefix}wcfm_marketplace_orders WHERE order_id = ${renewal} )" ) as $from ) { echo (int) ( $day === $wpdb->get_var( "SELECT DATE( created ) FROM {$wpdb->prefix}wcfm_{$from}" ) ); }`,
+			),
+			"the sale belongs to the day of the renewal",
+		).toBe("111");
+
+		await repair(page);
+		expect(await wcfmState(renewal)).toEqual(after);
 	});
 });

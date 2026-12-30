@@ -152,6 +152,34 @@ class SplitPayment {
 	}
 
 	/**
+	 * What a split sent to each account besides the one that owns the charge.
+	 *
+	 * @param array $split  Split answered by PagBank.
+	 * @param int   $amount Charge amount in cents.
+	 *
+	 * @return array<string, int>|null Cents by account id. Null when the split does not explain the whole charge.
+	 */
+	public static function get_sent_amounts( array $split, int $amount ): ?array {
+		$sent      = array();
+		$total     = 0;
+		$primaries = 0;
+
+		foreach ( is_array( $split['receivers'] ?? null ) ? $split['receivers'] : array() as $receiver ) {
+			$account_id = self::normalize_account_id( (string) ( $receiver['account']['id'] ?? '' ) );
+			$value      = (int) ( $receiver['amount']['value'] ?? 0 );
+			$total     += $value;
+
+			if ( 'PRIMARY' === ( $receiver['type'] ?? '' ) ) {
+				++$primaries;
+			} elseif ( $value > 0 ) {
+				$sent[ $account_id ] = ( $sent[ $account_id ] ?? 0 ) + $value;
+			}
+		}
+
+		return 'FIXED' === ( $split['method'] ?? '' ) && 1 === $primaries && $total === $amount ? $sent : null;
+	}
+
+	/**
 	 * Build one receiver entry.
 	 *
 	 * @param string $account_id PagBank account id.

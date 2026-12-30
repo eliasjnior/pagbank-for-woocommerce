@@ -152,4 +152,46 @@ class SplitPaymentTest extends TestCase {
 		$this->assertNull( SplitPayment::find_split_id( array( 'links' => array( array( 'rel' => 'SELF', 'href' => 'https://x/charges/CHAR_1' ) ) ) ) );
 		$this->assertNull( SplitPayment::find_split_id( array() ) );
 	}
+
+	private function split( array $receivers, string $method = 'FIXED' ): array {
+		return array(
+			'method'    => $method,
+			'receivers' => array_map(
+				static fn( $receiver ) => array(
+					'account' => array( 'id' => $receiver[0] ),
+					'amount'  => array( 'value' => $receiver[1] ),
+					'type'    => $receiver[2],
+				),
+				$receivers
+			),
+		);
+	}
+
+	public function test_sent_amounts_leave_out_the_owner_of_the_charge(): void {
+		$split = $this->split(
+			array(
+				array( 'ACCO_STORE', 299, 'PRIMARY' ),
+				array( 'ACCO_A', 1000, 'SECONDARY' ),
+				array( 'ACCO_B', 1691, 'SECONDARY' ),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'ACCO_A' => 1000,
+				'ACCO_B' => 1691,
+			),
+			SplitPayment::get_sent_amounts( $split, 2990 )
+		);
+	}
+
+	public function test_sent_amounts_are_unknown_when_the_split_does_not_explain_the_charge(): void {
+		$store  = array( 'ACCO_STORE', 299, 'PRIMARY' );
+		$vendor = array( 'ACCO_A', 2691, 'SECONDARY' );
+
+		$this->assertNull( SplitPayment::get_sent_amounts( $this->split( array( $store, $vendor ) ), 3000 ), 'another total' );
+		$this->assertNull( SplitPayment::get_sent_amounts( $this->split( array( $store, $vendor ), 'PERCENTAGE' ), 2990 ), 'percentages' );
+		$this->assertNull( SplitPayment::get_sent_amounts( $this->split( array( $vendor ) ), 2691 ), 'no owner' );
+		$this->assertNull( SplitPayment::get_sent_amounts( array( 'receivers' => 'x' ), 0 ), 'another shape' );
+	}
 }

@@ -51,6 +51,13 @@ if ( ! class_exists( 'PagBank_Test_Wcfm_Commission' ) ) {
 		public $processed  = array();
 		public $on_process = null;
 
+		/** Withdrawal ids linked to each commission. */
+		public $withdrawal_ids = array();
+
+		public function wcfmmp_commission_withdrawal_id_update( $withdrawal_id, $commission_id ) {
+			$this->withdrawal_ids[ $commission_id ] = $withdrawal_id;
+		}
+
 		public function wcfmmp_checkout_order_processed( $order_id, $order_posted, $order = '' ) {
 			if ( $order->get_meta( '_wcfmmp_order_processed' ) ) {
 				return;
@@ -129,6 +136,8 @@ if ( ! class_exists( 'PagBank_Test_Wcfm' ) ) {
 		public $wcfmmp_withdraw;
 		public $wcfmmp_ledger;
 
+		public $wcfmmp_withdrawal_options = array();
+
 		public function __construct() {
 			$this->wcfmmp_ledger     = new PagBank_Test_Wcfm_Ledger();
 			$this->wcfmmp_commission = new PagBank_Test_Wcfm_Commission();
@@ -150,6 +159,29 @@ if ( ! class_exists( 'PagBank_Test_Wcfm_Order' ) ) {
 		public function get_currency() {
 			return 'BRL';
 		}
+	}
+}
+
+if ( ! class_exists( 'WC_Order_Item' ) ) {
+	class WC_Order_Item extends PagBank_Test_Order_Item {}
+	class WC_Order_Item_Product extends WC_Order_Item {}
+}
+
+if ( ! function_exists( 'get_wcfm_marketplace_disallow_active_order_payment_methods' ) ) {
+	function get_wcfm_marketplace_disallow_active_order_payment_methods() {
+		return $GLOBALS['pagbank_test_wcfm_reverse_methods'] ?? array();
+	}
+}
+
+if ( ! function_exists( 'is_admin' ) ) {
+	function is_admin() {
+		return $GLOBALS['pagbank_test_is_admin'] ?? false;
+	}
+}
+
+if ( ! function_exists( 'wp_doing_cron' ) ) {
+	function wp_doing_cron() {
+		return $GLOBALS['pagbank_test_doing_cron'] ?? false;
 	}
 }
 
