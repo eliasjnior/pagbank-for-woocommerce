@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
+	CARDS,
+	Checkout,
 	CUSTOMER_STATE,
 	expectOrderStatus,
 	forgetSavedCards,
@@ -7,11 +9,13 @@ import {
 	mockOrder,
 	orderNotes,
 	php,
+	waitForOrder,
 } from "./helpers.ts";
 import { dokanBalance, marketplace, receivedBy, STORE, VENDOR_1, VENDOR_2 } from "./marketplace.ts";
 import {
 	cardOf,
 	expectSubscriptionStatus,
+	GATEWAY,
 	installed,
 	removeSubscriptions,
 	renew,
@@ -143,3 +147,61 @@ for (const name of ["dokan", "wcfm"] as const) {
 		});
 	});
 }
+
+/** The commissions WCFM wrote for an order, in cents. */
+const wcfmCommissions = (id: number) =>
+	php(
+		`global $wpdb; echo implode( ',', $wpdb->get_col( $wpdb->prepare( "SELECT ROUND(total_commission * 100) FROM {$wpdb->prefix}wcfm_marketplace_orders WHERE order_id = %d", ${id} ) ) );`,
+	);
+
+test.describe("wcfm, early renewal", () => {
+	test.beforeAll(() => {
+		test.setTimeout(120_000);
+		marketplace("wcfm");
+	});
+
+	test.beforeEach(async () => {
+		removeSubscriptions();
+		forgetSavedCards();
+		await mock("POST", "reset");
+	});
+
+	test.afterAll(() => {
+		removeSubscriptions();
+		forgetSavedCards();
+	});
+
+	// Only the classic checkout copies the metadata of the subscription to this order.
+	test("classic checkout records its commission and payout once", async ({ page }) => {
+		const { subscription } = await subscribe(page, "mkt-v1-assinatura");
+		const before = LEDGERS.wcfm("vendor1");
+
+		await page.goto(`/my-account/view-subscription/${subscription}/`);
+		await page.locator("a.subscription_renewal_early").click();
+		await page.waitForURL(/\/checkout\/?$/);
+		await page.goto("/legacy-checkout/");
+
+		const checkout = new Checkout(page, "classic");
+
+		await checkout.choose(GATEWAY);
+		await checkout.fillCard(GATEWAY, CARDS.approved);
+		await checkout.submit();
+
+		const renewal = await waitForOrder(page);
+
+		await expectOrderStatus(renewal, "processing");
+		expect(await receivedBy(renewal)).toEqual({
+			[VENDOR_1]: EARNING,
+			[STORE]: PRICE - EARNING,
+		});
+
+		complete(renewal);
+		await mock("POST", `orders/${(await mockOrder(renewal)).id}/webhook`);
+
+		expect(wcfmCommissions(renewal)).toBe(String(EARNING));
+		expect(LEDGERS.wcfm("vendor1")).toEqual({
+			owed: before.owed,
+			payouts: before.payouts + 1,
+		});
+	});
+});

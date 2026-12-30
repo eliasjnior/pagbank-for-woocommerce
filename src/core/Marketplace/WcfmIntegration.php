@@ -48,8 +48,7 @@ class WcfmIntegration extends MarketplaceIntegration {
 		add_action( 'wcfm_vendor_settings_update', array( $this, 'save_vendor_settings' ), 10, 2 );
 		add_action( 'wcfmmp_order_processed', array( $this, 'retry_vendor_payouts' ), 20 );
 		add_action( 'woocommerce_order_refunded', array( $this, 'note_split_refund' ), 10, 2 );
-		// Before WCFM, which writes the commission rows of the renewal at 20.
-		add_filter( 'wcs_renewal_order_created', array( $this, 'forget_copied_processed_flag' ), 5 );
+		add_filter( 'wc_subscriptions_renewal_order_data', array( $this, 'keep_processed_flag_off_renewals' ) );
 	}
 
 	/**
@@ -66,19 +65,19 @@ class WcfmIntegration extends MarketplaceIntegration {
 	/**
 	 * Let WCFM write the commissions of a subscription renewal.
 	 *
-	 * WooCommerce Subscriptions copies WCFM's processed flag of the first order to every renewal.
-	 * WCFM clears it on another instance of the order, then skips this one as already processed.
+	 * WooCommerce Subscriptions copies the metadata of the first order to its subscription and from
+	 * there to every renewal. With the flag of an order WCFM already processed, it skips the renewal.
 	 *
-	 * @param mixed $renewal_order Renewal order (WC_Order).
+	 * @param mixed $data Data copied to the renewal, by meta key.
 	 *
-	 * @return mixed The same value.
+	 * @return mixed Data without the flag, or the same value when it is not an array.
 	 */
-	public function forget_copied_processed_flag( $renewal_order = null ) {
-		if ( $renewal_order instanceof WC_Order ) {
-			$renewal_order->delete_meta_data( '_wcfmmp_order_processed' );
+	public function keep_processed_flag_off_renewals( $data = array() ) {
+		if ( is_array( $data ) ) {
+			unset( $data['_wcfmmp_order_processed'] );
 		}
 
-		return $renewal_order;
+		return $data;
 	}
 
 	/**

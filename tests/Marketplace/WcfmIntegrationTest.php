@@ -171,24 +171,19 @@ class WcfmIntegrationTest extends TestCase {
 		$this->assertSame( array( 7 => 26.5 ), $this->wcfm->get_vendor_earnings( $renewal ), 'rows written at renewal creation' );
 	}
 
-	public function test_renewal_forgets_the_processed_flag_copied_from_the_first_order(): void {
-		$renewal = $this->order( 4 );
-		$renewal->update_meta_data( '_wcfmmp_order_processed', 'yes' );
-		$renewal->update_meta_data( '_billing_cpf', '52998224725' );
+	public function test_renewal_does_not_copy_the_processed_flag(): void {
+		$data = array( '_billing_cpf' => '52998224725' );
 
-		$this->assertSame( $renewal, $this->wcfm->forget_copied_processed_flag( $renewal ) );
-		$this->assertSame( '', $renewal->get_meta( '_wcfmmp_order_processed' ) );
-		$this->assertSame( '52998224725', $renewal->get_meta( '_billing_cpf' ) );
+		$this->assertSame( $data, $this->wcfm->keep_processed_flag_off_renewals( $data + array( '_wcfmmp_order_processed' => 'yes' ) ) );
+		$this->assertSame( $data, $this->wcfm->keep_processed_flag_off_renewals( $data ), 'subscription without the flag' );
 	}
 
-	public function test_renewal_filter_returns_anything_else_untouched(): void {
-		$other = new \stdClass();
-
-		foreach ( array( null, false, 4, 'renewal', array( 4 ), $other ) as $value ) {
-			$this->assertSame( $value, $this->wcfm->forget_copied_processed_flag( $value ) );
+	public function test_renewal_data_of_another_shape_is_returned_untouched(): void {
+		foreach ( array( null, false, 4, '_wcfmmp_order_processed', new \stdClass() ) as $value ) {
+			$this->assertSame( $value, $this->wcfm->keep_processed_flag_off_renewals( $value ) );
 		}
 
-		$this->assertNull( $this->wcfm->forget_copied_processed_flag() );
+		$this->assertSame( array(), $this->wcfm->keep_processed_flag_off_renewals() );
 	}
 
 	public function test_earnings_are_empty_without_wcfm_marketplace(): void {
