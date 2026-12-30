@@ -421,6 +421,8 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'maximum_installments'               => $this->maximum_installments,
 				'transfer_of_interest_enabled'       => $this->transfer_of_interest_enabled,
 				'maximum_installments_interest_free' => $this->maximum_installments_interest_free,
+				// WooCommerce prints the page of a refused payment in the same request, so nothing has to be stored.
+				'chosen_installments'                => absint( $this->get_posted_field( $this->card_field_prefix . '-installments' ) ),
 				'card_public_key'                    => isset( $connect_data['public_key'] ) ? $connect_data['public_key'] : null,
 				// 3DS settings.
 				'threeds_enabled'                    => $this->threeds_enabled,

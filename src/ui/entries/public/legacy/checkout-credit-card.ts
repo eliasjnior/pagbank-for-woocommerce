@@ -64,6 +64,8 @@ interface GatewayConfig {
 		maximum_installments: number;
 		transfer_of_interest_enabled: boolean;
 		maximum_installments_interest_free: number;
+		/** What the payment refused by this same request had, or zero. */
+		chosen_installments: number;
 		card_public_key: string;
 		threeds_enabled: boolean;
 		threeds_allow_unauthenticated: boolean;
@@ -1045,6 +1047,8 @@ const init = (): void => {
 	const readyForSubmit = new Set<string>();
 
 	gateways.forEach((gateway) => {
+		chosenInstallments ??= gateway.settings.chosen_installments || null;
+
 		wcForms.checkout.on(`checkout_place_order_${gateway.gateway_id}`, () => {
 			if (readyForSubmit.has(gateway.gateway_id)) {
 				// Second pass triggered by us after async work completed.
