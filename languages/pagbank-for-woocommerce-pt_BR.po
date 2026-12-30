@@ -1196,6 +1196,22 @@ msgstr "PagBank: o reembolso foi debitado de todos os recebedores do split, a lo
 msgid "PagBank: vendor %1$d received %2$s less through the split than their WCFM commission. Pay the difference outside PagBank."
 msgstr "PagBank: o vendedor %1$d recebeu pelo split %2$s a menos que a comissão dele no WCFM. Pague a diferença por fora."
 
+#: src/core/Marketplace/WcfmRenewalRepair.php
+msgid "PagBank: WCFM has no commission of this renewal, charged by an earlier version of the plugin, and PagBank did not say whether the vendors received their share. Nothing was recorded: check it in PagBank before paying the vendors."
+msgstr "PagBank: o WCFM não tem a comissão desta renovação, cobrada por uma versão anterior do plugin, e o PagBank não informou se os vendedores receberam a parte deles. Nada foi registrado: confira no PagBank antes de pagar os vendedores."
+
+#. translators: %s: one "account: amount" entry per line.
+#: src/core/Marketplace/WcfmRenewalRepair.php
+#, php-format
+msgid "PagBank: WCFM had no commission of this renewal, charged by an earlier version of the plugin. It was recorded now as already paid, with what PagBank confirmed it sent to the vendors through the split:<br>%s"
+msgstr "PagBank: o WCFM não tinha a comissão desta renovação, cobrada por uma versão anterior do plugin. Ela foi registrada agora como já paga, com o que o PagBank confirmou ter enviado aos vendedores pelo split:<br>%s"
+
+#. translators: %s: one "account: amount" entry per line.
+#: src/core/Marketplace/WcfmRenewalRepair.php
+#, php-format
+msgid "PagBank: WCFM has no commission of this renewal, charged by an earlier version of the plugin. Nothing was recorded, because the split PagBank made does not match what WCFM has or calculates for the vendors now. Check it before paying them. Sent by PagBank:<br>%s"
+msgstr "PagBank: o WCFM não tem a comissão desta renovação, cobrada por uma versão anterior do plugin. Nada foi registrado, porque o split feito pelo PagBank não corresponde ao que o WCFM tem ou calcula para os vendedores hoje. Confira antes de pagar os vendedores. Enviado pelo PagBank:<br>%s"
+
 #: src/core/Presentation/AccessLinksApi.php
 msgid "Link not found."
 msgstr "Link não encontrado."

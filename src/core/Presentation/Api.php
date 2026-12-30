@@ -867,6 +867,49 @@ class Api {
 	}
 
 	/**
+	 * Get who received each part of a split charge.
+	 *
+	 * @param string $split_id The PagBank split ID.
+	 *
+	 * @return array|WP_Error Decoded split payload, or WP_Error on non-200 / network failure.
+	 */
+	public function get_split( string $split_id ) {
+		$url = $this->get_api_url( 'splits/' . rawurlencode( $split_id ) );
+
+		$headers = array(
+			'Authorization' => $this->connect->get_access_token(),
+			'Content-Type'  => 'application/json',
+		);
+
+		$this->log_api_request( 'GET', $url, null, $headers );
+
+		$args = array(
+			'method'  => 'GET',
+			'headers' => $headers,
+		);
+
+		$response = $this->request( $url, $args );
+
+		if ( is_wp_error( $response ) ) {
+			$this->log_api_request_error( $response );
+
+			return $response;
+		}
+
+		$response_code         = wp_remote_retrieve_response_code( $response );
+		$response_body         = wp_remote_retrieve_body( $response );
+		$decoded_response_body = json_decode( $response_body, true );
+
+		$this->log_api_response( $response_code, $response_body );
+
+		if ( 200 !== $response_code || ! is_array( $decoded_response_body ) ) {
+			return new WP_Error( 'pagbank_get_split_failed', 'PagBank get split failed', $decoded_response_body );
+		}
+
+		return $decoded_response_body;
+	}
+
+	/**
 	 * Get the 3DS SDK API URL.
 	 *
 	 * @param string $path The path to append to the API URL.

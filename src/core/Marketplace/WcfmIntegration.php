@@ -8,6 +8,7 @@
 namespace PagBank_WooCommerce\Marketplace;
 
 use PagBank_WooCommerce\Presentation\Helpers;
+use Throwable;
 use WC_Order;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -28,6 +29,21 @@ class WcfmIntegration extends MarketplaceIntegration {
 	 * Option with when this version first ran; older orders were split without `_pagbank_split`.
 	 */
 	public const SPLIT_META_SINCE_OPTION = 'pagbank_wcfm_split_meta_since';
+
+	/**
+	 * Order meta WCFM sets, followed by the vendor id, once it adjusted the cents of the transaction charge.
+	 */
+	private const CHARGE_ADJUSTED_META_PREFIX = '_wcfmmp_vendor_transacton_charge_adjusted_';
+
+	/**
+	 * Order meta with what the repair of the old renewals did to the order, one of the OUTCOME_* values.
+	 */
+	public const REPAIR_META = '_pagbank_wcfm_renewal_repair';
+
+	/**
+	 * The repair started to write in WCFM, and has to finish if the request ended halfway.
+	 */
+	public const REPAIR_WRITING = 'writing';
 
 	/**
 	 * Orders whose payouts wait while WCFM handles their failure: order id => whether this request holds the lock.
@@ -65,7 +81,11 @@ class WcfmIntegration extends MarketplaceIntegration {
 		add_action( 'woocommerce_order_status_changed', array( $this, 'hold_payouts_of_failed_order' ), 29, 3 );
 		add_action( 'woocommerce_order_status_changed', array( $this, 'recheck_payouts_of_failed_order' ), 31, 3 );
 		add_action( 'woocommerce_order_refunded', array( $this, 'note_split_refund' ), 10, 2 );
-		add_filter( 'wc_subscriptions_renewal_order_data', array( $this, 'keep_processed_flag_off_renewals' ) );
+		add_filter( 'wc_subscriptions_renewal_order_data', array( $this, 'keep_wcfm_flags_off_renewals' ) );
+		// Before the items exist: without HPOS, WCFM writes the commissions as soon as a renewal with items is saved.
+		add_filter( 'wcs_renewal_order_items', array( $this, 'set_renewal_payment_method' ), 10, 3 );
+
+		( new WcfmRenewalRepair( $this ) )->register_hooks();
 	}
 
 	/**
@@ -80,21 +100,57 @@ class WcfmIntegration extends MarketplaceIntegration {
 	}
 
 	/**
-	 * Let WCFM write the commissions of a subscription renewal.
+	 * Let WCFM write the commissions of a subscription renewal as it does for a first payment.
 	 *
 	 * WooCommerce Subscriptions copies the metadata of the first order to its subscription and from
-	 * there to every renewal. With the flag of an order WCFM already processed, it skips the renewal.
+	 * there to every renewal. With the flag of an order WCFM already processed, it skips the renewal,
+	 * and with the one of the transaction charge, it leaves out the cents lost by dividing it by the items.
 	 *
 	 * @param mixed $data Data copied to the renewal, by meta key.
 	 *
-	 * @return mixed Data without the flag, or the same value when it is not an array.
+	 * @return mixed Data without the flags, or the same value when it is not an array.
 	 */
-	public function keep_processed_flag_off_renewals( $data = array() ) {
-		if ( is_array( $data ) ) {
-			unset( $data['_wcfmmp_order_processed'] );
+	public function keep_wcfm_flags_off_renewals( $data = array() ) {
+		if ( ! is_array( $data ) ) {
+			return $data;
 		}
 
-		return $data;
+		unset( $data['_wcfmmp_order_processed'] );
+
+		return array_filter(
+			$data,
+			static fn( $key ) => ! str_starts_with( (string) $key, self::CHARGE_ADJUSTED_META_PREFIX ),
+			ARRAY_FILTER_USE_KEY
+		);
+	}
+
+	/**
+	 * Tell WCFM how an automatic renewal will be paid before it writes the commissions.
+	 *
+	 * WooCommerce Subscriptions only sets the payment method after creating the renewal, and WCFM
+	 * needs it to deduct the transaction charge of the method.
+	 *
+	 * @param mixed $items         Items that will be copied to the renewal.
+	 * @param mixed $renewal_order Renewal order.
+	 * @param mixed $subscription  Subscription.
+	 *
+	 * @return mixed The same items.
+	 */
+	public function set_renewal_payment_method( $items = array(), $renewal_order = null, $subscription = null ) {
+		if (
+			$renewal_order instanceof WC_Order
+			&& '' === (string) $renewal_order->get_payment_method()
+			&& $subscription instanceof WC_Order
+			&& (float) $subscription->get_total() > 0
+			&& is_callable( array( $subscription, 'is_manual' ) )
+			&& ! $subscription->is_manual()
+			&& in_array( $subscription->get_payment_method(), self::SPLIT_GATEWAYS, true )
+		) {
+			$renewal_order->set_payment_method( $subscription->get_payment_method() );
+			$renewal_order->save();
+		}
+
+		return $items;
 	}
 
 	/**
@@ -228,7 +284,7 @@ class WcfmIntegration extends MarketplaceIntegration {
 	protected function get_order_payouts( WC_Order $order ): array {
 		$payouts = parent::get_order_payouts( $order );
 
-		if ( ! empty( $payouts ) || ! $this->is_legacy_split_order( $order ) ) {
+		if ( ! empty( $payouts ) || ! $this->is_legacy_split_order( $order ) || $this->is_left_to_repair( $order ) ) {
 			return $payouts;
 		}
 
@@ -333,6 +389,10 @@ class WcfmIntegration extends MarketplaceIntegration {
 			}
 		}
 
+		if ( $this->is_left_to_repair( $order ) ) {
+			return $order;
+		}
+
 		// WCFM fires wcfmmp_order_processed, which leads back here, even when it wrote no commission.
 		if ( null === $wcfm || empty( $item_ids ) || isset( $this->restoring_orders[ $order_id ] ) ) {
 			return $order;
@@ -362,6 +422,21 @@ class WcfmIntegration extends MarketplaceIntegration {
 		$order->delete_meta_data( '_wcfmmp_order_processed' );
 		$order->save_meta_data();
 
+		$this->write_commissions( $wcfm, $order );
+
+		// The payouts may already be booked, by wcfmmp_order_processed.
+		return Helpers::get_fresh_order( $order_id );
+	}
+
+	/**
+	 * Make WCFM write the commissions of an order, whose flags the caller already removed.
+	 *
+	 * @param object   $wcfm  WCFM Marketplace.
+	 * @param WC_Order $order Paid order.
+	 */
+	private function write_commissions( object $wcfm, WC_Order $order ): void {
+		$order_id = $order->get_id();
+
 		$this->restoring_orders[ $order_id ] = true;
 
 		try {
@@ -374,9 +449,248 @@ class WcfmIntegration extends MarketplaceIntegration {
 		foreach ( $this->get_commission_ids( $order_id ) as $commission_id ) {
 			$wcfm->wcfmmp_ledger->wcfmmp_ledger_status_update( $commission_id, $order->get_status() );
 		}
+	}
 
-		// The payouts may already be booked, by wcfmmp_order_processed.
-		return Helpers::get_fresh_order( $order_id );
+	/**
+	 * Whether the order is a renewal an earlier version charged, which did not store what it split.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private function is_old_renewal( WC_Order $order ): bool {
+		$paid = $order->get_date_paid();
+
+		return '' !== (string) $order->get_meta( '_subscription_renewal' )
+			&& null !== $paid
+			&& $paid->getTimestamp() < (int) get_option( self::SPLIT_META_SINCE_OPTION, 0 )
+			&& ! $order->get_meta( self::SPLIT_META );
+	}
+
+	/**
+	 * Whether only WcfmRenewalRepair may record the order, since what PagBank paid the vendors is not known here.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private function is_left_to_repair( WC_Order $order ): bool {
+		return $this->is_old_renewal( $order ) && empty( $this->get_commission_ids( $order->get_id() ) );
+	}
+
+	/**
+	 * Whether the order is a paid renewal of an earlier version that WCFM knows nothing about.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public function is_repairable_renewal( WC_Order $order ): bool {
+		return $order->is_paid()
+			&& in_array( $order->get_payment_method(), self::SPLIT_GATEWAYS, true )
+			&& '' === (string) $order->get_meta( self::REPAIR_META )
+			&& (float) $order->get_total_refunded() <= 0
+			&& empty( $order->get_refunds() )
+			&& $this->is_left_to_repair( $order );
+	}
+
+	/**
+	 * Record an old renewal in WCFM with what PagBank confirmed it sent to the vendors.
+	 *
+	 * Without the messages, e-mails and dates of a sale made today. Called again after a request that
+	 * ended halfway, it finishes the work.
+	 *
+	 * @param int    $order_id Order id.
+	 * @param array  $payouts  Per vendor id: `account` and `amount` in cents.
+	 * @param string $split_id PagBank split id.
+	 *
+	 * @return bool|null Whether it was recorded, null when another request is working on the order.
+	 *
+	 * @throws Throwable When WCFM fails, to try again later.
+	 */
+	public function record_old_renewal( int $order_id, array $payouts, string $split_id ): ?bool {
+		if ( ! $this->lock_payouts( $order_id ) ) {
+			return null;
+		}
+
+		$order = null;
+
+		try {
+			$wcfm  = $this->wcfm();
+			$order = Helpers::get_fresh_order( $order_id );
+
+			if ( null === $wcfm || null === $order ) {
+				return false;
+			}
+
+			if ( self::REPAIR_WRITING !== $order->get_meta( self::REPAIR_META ) ) {
+				if ( ! $this->is_repairable_renewal( $order ) || ! $this->can_settle( $wcfm, $order, $payouts ) ) {
+					return false;
+				}
+
+				$this->start_repair( $order, $payouts, $split_id );
+			}
+
+			if ( empty( $this->get_commission_ids( $order_id ) ) ) {
+				$this->write_commissions( $wcfm, $order );
+			}
+
+			// WCFM saved its own copy of the metadata.
+			$order   = Helpers::get_fresh_order( $order_id ) ?? $order;
+			$payouts = (array) $order->get_meta( self::SPLIT_META );
+
+			if ( empty( $this->get_commission_ids( $order_id ) ) ) {
+				$this->undo_repair( $order );
+
+				return false;
+			}
+
+			$recorded = array();
+			$created  = array();
+
+			foreach ( $payouts as $vendor_id => $payout ) {
+				$existing = $this->get_withdrawals( $order_id, (int) $vendor_id );
+				$rows     = array_map( 'intval', array_column( $this->find_commissions( $order_id, (int) $vendor_id ), 'ID' ) );
+
+				$recorded[ $vendor_id ] = empty( $existing )
+					? $this->insert_settled_withdrawal( $wcfm, $order, (int) $vendor_id, $rows, (int) $payout['amount'] )
+					: (int) $existing[0]['ID'];
+
+				if ( empty( $existing ) ) {
+					$created[] = $recorded[ $vendor_id ];
+				}
+
+				$this->link_commissions( $recorded[ $vendor_id ], $rows );
+
+				foreach ( $rows as $commission_id ) {
+					$wcfm->wcfmmp_commission->wcfmmp_commission_withdrawal_id_update( $recorded[ $vendor_id ], $commission_id );
+				}
+			}
+
+			$this->backdate( $order, $created );
+
+			$order->update_meta_data( self::WITHDRAWALS_META, $recorded );
+			$order->update_meta_data( self::REPAIR_META, WcfmRenewalRepair::OUTCOME_REPAIRED );
+			$order->save_meta_data();
+
+			return true;
+		} catch ( Throwable $e ) {
+			// Without commissions the whole repair can start again.
+			if ( null !== $order && self::REPAIR_WRITING === $order->get_meta( self::REPAIR_META ) && empty( $this->get_commission_ids( $order_id ) ) ) {
+				$this->undo_repair( $order );
+			}
+
+			throw $e;
+		} finally {
+			$this->unlock_payouts( $order_id );
+		}
+	}
+
+	/**
+	 * Whether the payouts can be recorded without paying a vendor twice in WCFM.
+	 *
+	 * Version 2.0 recorded a withdrawal without commissions when the webhook of the renewal arrived. A single
+	 * one of the same amount is used, and any other case is left for the merchant.
+	 *
+	 * @param object   $wcfm    WCFM Marketplace.
+	 * @param WC_Order $order   Renewal.
+	 * @param array    $payouts Per vendor id: `account` and `amount` in cents.
+	 */
+	private function can_settle( object $wcfm, WC_Order $order, array $payouts ): bool {
+		// WCFM settles the orders of these methods by itself, as money the vendor received from the customer.
+		if (
+			! empty( $wcfm->wcfmmp_withdrawal_options['withdrawal_reverse'] )
+			&& function_exists( 'get_wcfm_marketplace_disallow_active_order_payment_methods' )
+			&& array_key_exists( $order->get_payment_method(), (array) get_wcfm_marketplace_disallow_active_order_payment_methods() )
+		) {
+			return false;
+		}
+
+		foreach ( $payouts as $vendor_id => $payout ) {
+			$withdrawals = $this->get_withdrawals( $order->get_id(), (int) $vendor_id );
+
+			if ( empty( $withdrawals ) ) {
+				continue;
+			}
+
+			if (
+				count( $withdrawals ) > 1
+				|| '' !== (string) $withdrawals[0]['commission_ids']
+				|| 'completed' !== $withdrawals[0]['withdraw_status']
+				|| abs( SplitPayment::to_cents( (float) $withdrawals[0]['withdraw_amount'] ) - (int) $payout['amount'] ) > 1
+			) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Store what the repair will record, before WCFM writes anything.
+	 *
+	 * @param WC_Order $order    Renewal.
+	 * @param array    $payouts  Per vendor id: `account` and `amount` in cents.
+	 * @param string   $split_id PagBank split id.
+	 */
+	private function start_repair( WC_Order $order, array $payouts, string $split_id ): void {
+		foreach ( $order->get_items() as $item ) {
+			wc_delete_order_item_meta( $item->get_id(), '_wcfmmp_order_item_processed' );
+		}
+
+		foreach ( array_keys( $payouts ) as $vendor_id ) {
+			$order->delete_meta_data( self::CHARGE_ADJUSTED_META_PREFIX . $vendor_id );
+		}
+
+		$order->delete_meta_data( '_wcfmmp_order_processed' );
+		// WCFM would tell the vendors about a new order.
+		$order->update_meta_data( '_wcfmmp_order_email_triggered', 'yes' );
+		$order->update_meta_data( self::SPLIT_META, $payouts );
+		$order->update_meta_data( self::SPLIT_ID_META, $split_id );
+		// The hooks of WCFM must not book these payouts the usual way, with messages to the vendors.
+		$order->update_meta_data( self::PAYOUTS_RECORDED_META, time() );
+		$order->update_meta_data( self::PAYOUTS_NOTED_META, time() );
+		$order->update_meta_data( self::REPAIR_META, self::REPAIR_WRITING );
+		$order->save_meta_data();
+	}
+
+	/**
+	 * Forget a repair for which WCFM wrote no commission.
+	 *
+	 * @param WC_Order $order Renewal.
+	 */
+	private function undo_repair( WC_Order $order ): void {
+		foreach ( array( self::SPLIT_META, self::SPLIT_ID_META, self::PAYOUTS_RECORDED_META, self::PAYOUTS_NOTED_META, self::REPAIR_META ) as $key ) {
+			$order->delete_meta_data( $key );
+		}
+
+		$order->save_meta_data();
+	}
+
+	/**
+	 * Create a withdrawal that is already completed, without the message WCFM sends when one changes to it.
+	 *
+	 * @param object   $wcfm      WCFM Marketplace.
+	 * @param WC_Order $order     Renewal.
+	 * @param int      $vendor_id Vendor user id.
+	 * @param int[]    $rows      Commission row ids.
+	 * @param int      $paid      Amount PagBank sent the vendor, in cents.
+	 *
+	 * @return int Withdrawal id.
+	 */
+	private function insert_settled_withdrawal( object $wcfm, WC_Order $order, int $vendor_id, array $rows, int $paid ): int {
+		$amount        = number_format( $paid / 100, 2, '.', '' );
+		$withdrawal_id = (int) $wcfm->wcfmmp_withdraw->wcfmmp_withdrawal_processed(
+			$vendor_id,
+			$order->get_id(),
+			implode( ',', $rows ),
+			$order->get_payment_method(),
+			$amount,
+			$amount,
+			0,
+			'completed',
+			'by_split_pay',
+			0
+		);
+
+		$wcfm->wcfmmp_ledger->wcfmmp_ledger_status_update( $withdrawal_id, 'completed', 'withdraw' );
+		$this->describe_withdrawal( $wcfm, $withdrawal_id, $order, $amount );
+
+		return $withdrawal_id;
 	}
 
 	/**
@@ -533,6 +847,109 @@ class WcfmIntegration extends MarketplaceIntegration {
 	}
 
 	/**
+	 * Withdrawals WCFM has of a vendor for the order alone.
+	 *
+	 * @param int $order_id  Order id.
+	 * @param int $vendor_id Vendor user id.
+	 *
+	 * @return array[] Rows with `ID`, `commission_ids`, `withdraw_amount` and `withdraw_status`.
+	 */
+	protected function get_withdrawals( int $order_id, int $vendor_id ): array {
+		global $wpdb;
+
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ID, commission_ids, withdraw_amount, withdraw_status FROM `{$wpdb->prefix}wcfm_marketplace_withdraw_request`
+				WHERE order_ids = %s AND vendor_id = %d ORDER BY ID ASC",
+				(string) $order_id,
+				$vendor_id
+			),
+			ARRAY_A
+		);
+	}
+
+	/**
+	 * Say in a withdrawal which commissions it paid.
+	 *
+	 * @param int   $withdrawal_id Withdrawal id.
+	 * @param int[] $rows          Commission row ids.
+	 */
+	protected function link_commissions( int $withdrawal_id, array $rows ): void {
+		global $wpdb;
+
+		$wpdb->update(
+			"{$wpdb->prefix}wcfm_marketplace_withdraw_request",
+			array(
+				'commission_ids' => implode( ',', $rows ),
+				'withdraw_note'  => __( 'PagBank', 'pagbank-for-woocommerce' ),
+			),
+			array( 'ID' => $withdrawal_id ),
+			array( '%s', '%s' ),
+			array( '%d' )
+		);
+	}
+
+	/**
+	 * Give what the repair wrote the dates of the renewal, since WCFM counts it as a sale of today.
+	 *
+	 * @param WC_Order $order       Renewal.
+	 * @param int[]    $withdrawals Withdrawals the repair created.
+	 */
+	protected function backdate( WC_Order $order, array $withdrawals ): void {
+		global $wpdb;
+
+		$date_paid = $order->get_date_paid();
+		$paid      = $date_paid->date( 'Y-m-d H:i:s' );
+		$sold      = ( $order->get_date_created() ?? $date_paid )->date( 'Y-m-d H:i:s' );
+		$ledger    = "{$wpdb->prefix}wcfm_marketplace_vendor_ledger";
+
+		$wpdb->update(
+			"{$wpdb->prefix}wcfm_marketplace_orders",
+			array(
+				'created'              => $sold,
+				'commission_paid_date' => $paid,
+			),
+			array( 'order_id' => $order->get_id() )
+		);
+
+		foreach ( $this->get_commission_ids( $order->get_id() ) as $commission_id ) {
+			$wpdb->update(
+				$ledger,
+				array(
+					'created'               => $sold,
+					'reference_update_date' => $paid,
+				),
+				array(
+					'reference_id' => $commission_id,
+					'reference'    => 'order',
+				)
+			);
+		}
+
+		foreach ( $withdrawals as $withdrawal_id ) {
+			$wpdb->update(
+				"{$wpdb->prefix}wcfm_marketplace_withdraw_request",
+				array(
+					'created'            => $paid,
+					'withdraw_paid_date' => $paid,
+				),
+				array( 'ID' => $withdrawal_id )
+			);
+			$wpdb->update(
+				$ledger,
+				array(
+					'created'               => $paid,
+					'reference_update_date' => $paid,
+				),
+				array(
+					'reference_id' => $withdrawal_id,
+					'reference'    => 'withdraw',
+				)
+			);
+		}
+	}
+
+	/**
 	 * Whether WCFM no longer has the withdrawals recorded for the order.
 	 *
 	 * @param WC_Order $order Order.
@@ -649,15 +1066,27 @@ class WcfmIntegration extends MarketplaceIntegration {
 		);
 
 		$wcfm->wcfmmp_withdraw->wcfmmp_withdraw_status_update_by_withdrawal( $withdrawal_id, 'completed', __( 'PagBank', 'pagbank-for-woocommerce' ) );
+		$this->describe_withdrawal( $wcfm, $withdrawal_id, $order, $amount );
+
+		do_action( 'wcfmmp_withdrawal_request_approved', $withdrawal_id );
+
+		return $withdrawal_id;
+	}
+
+	/**
+	 * Say in WCFM what the withdrawal is.
+	 *
+	 * @param object   $wcfm          WCFM Marketplace.
+	 * @param int      $withdrawal_id Withdrawal id.
+	 * @param WC_Order $order         Order.
+	 * @param string   $amount        Amount PagBank sent the vendor.
+	 */
+	private function describe_withdrawal( object $wcfm, int $withdrawal_id, WC_Order $order, string $amount ): void {
 		$wcfm->wcfmmp_withdraw->wcfmmp_update_withdrawal_meta( $withdrawal_id, 'withdraw_amount', $amount );
 		$wcfm->wcfmmp_withdraw->wcfmmp_update_withdrawal_meta( $withdrawal_id, 'currency', $order->get_currency() );
 		$wcfm->wcfmmp_withdraw->wcfmmp_update_withdrawal_meta( $withdrawal_id, 'transaction_id', (string) $order->get_meta( '_pagbank_charge_id' ) );
 
 		$this->describe_withdrawal_in_ledger( $withdrawal_id, $order );
-
-		do_action( 'wcfmmp_withdrawal_request_approved', $withdrawal_id );
-
-		return $withdrawal_id;
 	}
 
 

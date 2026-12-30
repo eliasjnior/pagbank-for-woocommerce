@@ -230,7 +230,9 @@ On Dokan and on WCFM, with a credit card on the Blocks checkout. Skipped without
 | --- | --- |
 | renewal is split again, and its payout recorded once | The first payment and the automatic renewal, charged to the saved card, give 90% to the vendor and 10% to the store. What the marketplace owes the vendor does not change, with one payout per order, even when the webhook of the renewal arrives again |
 | renewal leaves out only the vendor whose account was removed | A subscription with products of two vendors: the renewal is paid, the other vendor receives its share, and the marketplace keeps owing the one left out, which the order note tells |
-| wcfm, early renewal: classic checkout records its commission and payout once | "Renew now" in My Account, paid on the classic checkout, the only one that copies the metadata of the subscription to the order: one commission and one payout, even when the webhook arrives again |
+| wcfm, renewals: classic checkout records its commission and payout once | "Renew now" in My Account, paid on the classic checkout, the only one that copies the metadata of the subscription to the order: one commission and one payout, even when the webhook arrives again |
+| wcfm, renewals: automatic renewal deducts the transaction charge as the first payment does | With a charge for the credit card in the withdrawal settings of WCFM, the split, the commission and the payout of the renewal are the ones of the first payment |
+| wcfm, renewals: renewal charged by an earlier version is recorded once, without telling anyone | A renewal turned into one of version 2.0.3, without commissions. The repair the admin schedules records its commission and payout on the day of the renewal, with an order note, no e-mail, no WCFM message and the same order status. A second run changes nothing |
 
 ### Checkout settings (`checkout-settings.spec.ts`)
 

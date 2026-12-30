@@ -261,7 +261,10 @@ export function orderRoutes(services: Services) {
 				payment: { id: split.charge_id },
 				...receiver,
 			})),
-			links: [link("SELF", `${API}/splits/${split.id}`)],
+			links: [
+				link("SELF", `${API}/splits/${split.id}`),
+				link("CHARGE", `${API}/charges/${split.charge_id}`),
+			],
 		});
 	});
 
