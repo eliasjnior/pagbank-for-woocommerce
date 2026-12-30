@@ -1,11 +1,6 @@
 import { entryPath, hasEntry } from "./helpers/changelog.ts";
-import {
-	composerContentHash,
-	currentVersion,
-	readFile,
-	versionDeclarations,
-	writeFile,
-} from "./helpers/version.ts";
+import { syncMetadata } from "./helpers/metadata.ts";
+import { currentVersion, readFile, writeFile } from "./helpers/version.ts";
 
 const usage = "Usage: pnpm bump <major|minor|patch|X.Y.Z>";
 
@@ -48,26 +43,11 @@ if (!isNewer(nextParts, currentParts)) {
 	process.exit(1);
 }
 
-for (const { label, file, pattern } of versionDeclarations) {
-	const contents = readFile(file);
-	const match = contents.match(pattern);
-
-	if (!match) {
-		console.error(`Could not find the ${label} in ${file}.`);
-		process.exit(1);
-	}
-
-	writeFile(file, contents.replace(pattern, match[0].replace(match[1], next)));
-}
-
-const lock = readFile("composer.lock");
 writeFile(
-	"composer.lock",
-	lock.replace(
-		/"content-hash": "[0-9a-f]+"/,
-		`"content-hash": "${composerContentHash(readFile("composer.json"))}"`,
-	),
+	"package.json",
+	readFile("package.json").replace(`"version": "${current}"`, `"version": "${next}"`),
 );
+syncMetadata();
 
 if (!hasEntry(next)) {
 	writeFile(entryPath(next), "");

@@ -25,6 +25,8 @@ This README covers development. The store-facing description and installation gu
 | WordPress | 6.7+ |
 | WooCommerce | 9.9+ |
 
+These come from [`plugin.config.json`](plugin.config.json), with the versions the plugin was tested up to. After editing it, run `pnpm sync:metadata`, which updates the plugin header, `readme.txt`, `composer.json`, `.phpcs.xml` and this table, and commit everything. CI reads it for its PHP versions and refuses files that do not match.
+
 Development also needs Docker, Node 26 (`mise.toml`) and pnpm (the version is pinned in `package.json`).
 
 ## Getting started
@@ -171,7 +173,8 @@ Keep a worktree's `.env` once WordPress is installed, since its URL is stored in
 | `pnpm make:pot` | Generates `languages/pagbank-for-woocommerce.pot` (not committed) |
 | `pnpm make:translations` | Merges a fresh `.pot` into the pt_BR `.po`, compiles it and lists what still needs translating |
 | `pnpm bump <major\|minor\|patch\|X.Y.Z>` | Sets the new version everywhere it is declared and opens its changelog entry |
-| `pnpm check:version` | Checks that every version declaration matches `package.json` |
+| `pnpm sync:metadata` | Writes the versions of `plugin.config.json` and `package.json` in every file that repeats them |
+| `pnpm check:version` | Checks that those files match, and that the version has its changelog |
 | `pnpm export` | Builds the production zip into `build/` and verifies its contents |
 | `pnpm wp <command>` | Runs WP-CLI against the development site |
 | `pnpm tunnel:url` | Prints the public URL PagBank sends webhooks to |
@@ -288,12 +291,12 @@ wordpress_org_assets/  Banners, icons and screenshots for WordPress.org
 
 Every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). A pull request only runs the jobs its files can affect (a docs or template change skips the PHP, UI and package jobs; a workflow change runs everything), and **CI result**, the one required check, passes when no job failed:
 
-- PHPCS, PHPStan, and PHPUnit on PHP 8.1 to 8.6
+- PHPCS, PHPStan, and PHPUnit on every supported PHP version
 - Biome, TypeScript and the tests of the PagBank mock
 - Conventional Commits on every commit and on the PR title (the squash commit on `main`)
 - A package build that checks version consistency, fails when the pt_BR catalog misses a string of the current code, and verifies that the zip has every asset the PHP enqueues and nothing from development
 - [Plugin Check](https://wordpress.org/plugins/plugin-check/), the WordPress.org review tool, on the built zip: errors fail the job, warnings are annotated
-- A smoke test that installs the zip with WooCommerce on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and on the latest one (PHP 8.6), then checks that every gateway registers, the storefront and the gateway settings screens render, and the plugin logs no PHP errors. `scripts/smoke-test.sh` runs the same checks against any local wp-env site (on `WP_ENV_PORT`, 8888 by default, or `BASE_URL`)
+- A smoke test that installs the zip with WooCommerce on the oldest supported stack and on the latest one, both from `plugin.config.json`, with a warning when a newer WordPress or WooCommerce than the declared one is out, then checks that every gateway registers, the storefront and the gateway settings screens render, and the plugin logs no PHP errors. `scripts/smoke-test.sh` runs the same checks against any local wp-env site (on `WP_ENV_PORT`, 8888 by default, or `BASE_URL`)
 - The [end-to-end tests](#end-to-end-tests), with the zip installed and PagBank mocked
 - The end-to-end tests of WooCommerce Subscriptions, in a job of their own. The plugin comes from the private repository `eliasjnior/woocommerce-subscriptions`, opened by the read-only deploy key in the `WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY` secret; push a new version to its `main` branch to test with it. Pull requests from forks have no access to secrets and skip the job, which uploads no traces because they would publish files of the plugin
 
@@ -301,7 +304,7 @@ The zip built for each PR is attached to the workflow run, so it can be installe
 
 ## Releasing
 
-1. Create the `vX.Y.Z` release branch from `main`, and from it a branch such as `chore/bump-X.Y.Z`. There, run `pnpm bump patch` (or `minor`, `major`, an exact `X.Y.Z`). It updates `package.json`, `composer.json` and the `composer.lock` hash, the plugin header and `PAGBANK_WOOCOMMERCE_VERSION`, `phpstan-bootstrap.php` and the `Stable tag` in `readme.txt`, and creates `changelog/X.Y.Z.md`.
+1. Create the `vX.Y.Z` release branch from `main`, and from it a branch such as `chore/bump-X.Y.Z`. There, run `pnpm bump patch` (or `minor`, `major`, an exact `X.Y.Z`). It updates `package.json` and, as `pnpm sync:metadata` does, `composer.json` and the `composer.lock` hash, the plugin header and `PAGBANK_WOOCOMMERCE_VERSION`, `phpstan-bootstrap.php` and the `Stable tag` in `readme.txt`, and creates `changelog/X.Y.Z.md`.
 2. List the changes in that file, one `* ` item per line, and run `pnpm make:translations` if translatable strings changed.
 3. Merge that and the release's other pull requests into `vX.Y.Z`, then open a pull request from `vX.Y.Z` to `main` and merge it once CI passes.
 4. Run the **Release** workflow from `main` (Actions → Release → Run workflow).

@@ -10,34 +10,6 @@ export const readFile = (file: string): string => Fs.readFileSync(Path.join(root
 export const writeFile = (file: string, contents: string): void =>
 	Fs.writeFileSync(Path.join(rootDir, file), contents);
 
-/**
- * Every place that declares the plugin version. The first capture group is the version.
- */
-export const versionDeclarations: Array<{ label: string; file: string; pattern: RegExp }> = [
-	{ label: "package.json version", file: "package.json", pattern: /^\t"version": "([^"]+)"/m },
-	{
-		label: "composer.json version",
-		file: "composer.json",
-		pattern: /^ {4}"version": "([^"]+)"/m,
-	},
-	{
-		label: "plugin header Version",
-		file: "pagbank-for-woocommerce.php",
-		pattern: /^ \* Version: (\S+)$/m,
-	},
-	{
-		label: "PAGBANK_WOOCOMMERCE_VERSION",
-		file: "pagbank-for-woocommerce.php",
-		pattern: /define\( 'PAGBANK_WOOCOMMERCE_VERSION', '([^']+)' \)/,
-	},
-	{
-		label: "phpstan-bootstrap.php constant",
-		file: "phpstan-bootstrap.php",
-		pattern: /define\( 'PAGBANK_WOOCOMMERCE_VERSION', '([^']+)' \)/,
-	},
-	{ label: "readme.txt Stable tag", file: "readme.txt", pattern: /^Stable tag: (\S+)$/m },
-];
-
 export const currentVersion = (): string => JSON.parse(readFile("package.json")).version;
 
 /**

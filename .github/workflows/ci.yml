@@ -53,8 +53,12 @@ jobs:
       php: ${{ steps.filter.outputs.php }}
       ui: ${{ steps.filter.outputs.ui }}
       plugin: ${{ steps.filter.outputs.plugin }}
+      config: ${{ steps.config.outputs.config }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - id: config
+        run: |
+          echo "config=$(jq -c '. + { newestPhp: .php[-1] }' plugin.config.json)" >> "$GITHUB_OUTPUT"
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
@@ -72,9 +76,9 @@ jobs:
           # Changes to CI itself run everything, so a workflow edit is always exercised.
           ci='^\.github/(workflows|actions)/'
           declare -A areas=(
-            [php]='\.php$|^composer\.(json|lock)$|^\.phpcs\.xml$|^phpstan|^phpunit\.xml$|^tests/'
+            [php]='\.php$|^composer\.(json|lock)$|^\.phpcs\.xml$|^phpstan|^phpunit\.xml$|^plugin\.config\.json$|^tests/'
             [ui]='^src/ui/|^scripts/|^dev/|^e2e/|^playwright\.config\.ts$|^package\.json$|^pnpm-lock\.yaml$|^biome\.json$|^tsconfig\.json$'
-            [plugin]='^src/|^changelog/|^languages/|^scripts/|^dev/|^e2e/|^playwright\.config\.ts$|^docker/|^docker-compose\.yml$|^pagbank-for-woocommerce\.php$|^readme\.txt$|^phpstan-bootstrap\.php$|^composer\.(json|lock)$|^package\.json$|^pnpm-lock\.yaml$'
+            [plugin]='^src/|^changelog/|^languages/|^scripts/|^dev/|^e2e/|^playwright\.config\.ts$|^docker/|^docker-compose\.yml$|^pagbank-for-woocommerce\.php$|^readme\.txt$|^plugin\.config\.json$|^phpstan-bootstrap\.php$|^composer\.(json|lock)$|^package\.json$|^pnpm-lock\.yaml$'
           )
 
           for area in "${!areas[@]}"; do
@@ -84,6 +88,17 @@ jobs:
               echo "$area=false" >> "$GITHUB_OUTPUT"
             fi
           done
+
+  # Always runs: the files it compares belong to every area, and to none. Node alone runs the script.
+  metadata:
+    name: Versions and requirements
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+      - run: node scripts/check-version.ts
 
   phpcs:
     name: PHP coding standards
@@ -130,8 +145,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Every version the plugin header and composer.json accept.
-        php: ["8.1", "8.2", "8.3", "8.4", "8.5", "8.6"]
+        php: ${{ fromJSON(needs.changes.outputs.config).php }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/setup-php
@@ -186,9 +200,6 @@ jobs:
           tools: wp-cli:3.0.1 # Same as docker/wordpress/Dockerfile: make-pot's output differs between releases.
       - uses: ./.github/actions/setup-node
 
-      - name: Check version consistency
-        run: pnpm check:version
-
       - name: Build assets
         run: |
           pnpm exec tsx scripts/build-ui.ts
@@ -241,7 +252,7 @@ jobs:
 
   smoke-test:
     name: Smoke test (${{ matrix.stack }})
-    needs: package
+    needs: [changes, package]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -249,11 +260,11 @@ jobs:
         # The oldest stack the plugin header accepts, and the current releases.
         include:
           - stack: oldest
-            php: "8.1"
-            wordpress: '"https://wordpress.org/wordpress-6.7.zip"'
-            woocommerce: https://downloads.wordpress.org/plugin/woocommerce.9.9.0.zip
+            php: ${{ fromJSON(needs.changes.outputs.config).php[0] }}
+            wordpress: '"https://wordpress.org/wordpress-${{ fromJSON(needs.changes.outputs.config).wordpress.min }}.zip"'
+            woocommerce: https://downloads.wordpress.org/plugin/woocommerce.${{ fromJSON(needs.changes.outputs.config).woocommerce.min }}.0.zip
           - stack: latest
-            php: "8.6"
+            php: ${{ fromJSON(needs.changes.outputs.config).newestPhp }}
             wordpress: "null"
             woocommerce: woocommerce
     env:
@@ -317,6 +328,26 @@ jobs:
 
       - name: Run the smoke test
         run: cd "$SITE" && "$GITHUB_WORKSPACE/scripts/smoke-test.sh"
+
+      # Only a warning: a new WordPress must not block unrelated pull requests.
+      - name: Compare with the versions declared as tested
+        if: matrix.stack == 'latest'
+        env:
+          CONFIG: ${{ needs.changes.outputs.config }}
+        run: |
+          cd "$SITE"
+          wp() { npx --yes "@wordpress/env@$WP_ENV_VERSION" run cli wp "$@" 2>/dev/null; }
+          compare() {
+            local running tested
+            running=$(grep -oE '^[0-9]+\.[0-9]+' <<<"$3" | head -n 1)
+            tested=$(jq -r ".$2.tested" <<<"$CONFIG")
+            echo "$1: running $running, declared as tested up to $tested"
+            if [ "$running" != "$tested" ] && [ "$(printf '%s\n' "$running" "$tested" | sort -V | tail -n 1)" = "$running" ]; then
+              echo "::warning file=plugin.config.json::$1 $running is out and passed the smoke test, but $2.tested is $tested."
+            fi
+          }
+          compare WordPress wordpress "$(wp core version)"
+          compare WooCommerce woocommerce "$(wp plugin get woocommerce --field=version)"
 
   # Pays with every method in a browser, with the zip installed and PagBank mocked (dev/pagbank-mock).
   # Each shard has its own site, since the tests of one site run one at a time. Without --fully-parallel,
@@ -415,7 +446,7 @@ jobs:
   result:
     name: CI result
     if: always()
-    needs: [branch-name, changes, phpcs, phpstan, phpunit, ui, commits, package, plugin-check, smoke-test, e2e, subscriptions]
+    needs: [branch-name, changes, metadata, phpcs, phpstan, phpunit, ui, commits, package, plugin-check, smoke-test, e2e, subscriptions]
     runs-on: ubuntu-latest
     steps:
       - env:
