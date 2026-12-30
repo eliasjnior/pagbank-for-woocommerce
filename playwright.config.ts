@@ -21,7 +21,8 @@ export default defineConfig({
 		screenshot: "only-on-failure",
 	},
 	projects: [
-		{ name: "setup", testMatch: /.*\.setup\.ts/ },
+		{ name: "setup", testMatch: /.*\.setup\.ts/, teardown: "language" },
+		{ name: "language", testMatch: /.*\.teardown\.ts/ },
 		{
 			name: "chromium",
 			use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 1000 } },

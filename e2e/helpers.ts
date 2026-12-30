@@ -57,6 +57,17 @@ export const setGatewaySettings = (gateway: string, settings: Record<string, str
 		`$k = 'woocommerce_${gateway}_settings'; update_option( $k, array_merge( (array) get_option( $k, array() ), json_decode( '${JSON.stringify(settings)}', true ) ) );`,
 	);
 
+/** The tests read the texts of the source. An interrupted run leaves its backup, which has the real language. */
+export const useEnglish = () =>
+	php(
+		`add_option( 'pagbank_dev_e2e_language', get_option( 'WPLANG', '' ), '', false ); update_option( 'WPLANG', '' );`,
+	);
+
+export const restoreLanguage = () =>
+	php(
+		`update_option( 'WPLANG', get_option( 'pagbank_dev_e2e_language', '' ) ); delete_option( 'pagbank_dev_e2e_language' );`,
+	);
+
 /** A saved card hides the card form of the classic checkout. */
 export const forgetSavedCards = () =>
 	php(
