@@ -372,30 +372,31 @@ test("wcfm: a refund debits the vendor of the refunded items", async ({ page }) 
 	expect(orderNotes(id)).toContain("who the refund was debited from");
 	expect(orderNotes(id)).not.toContain("debited from every split receiver");
 
-	// Without items nobody can tell who sold what was refunded, so it follows what each one has left.
-	expect(refund(`wc_get_order( ${id} )`, 60)).toBe("refunded");
+	expect(refundItem("mkt-v2-curso", 60)).toBe("refunded");
 	expect(await debitedFrom(id)).toEqual({
 		[VENDOR_1]: 10_800,
 		[VENDOR_2]: 5_400,
 		[STORE]: 1_800,
 	});
 
+	// Refunding all that is left needs no items.
 	expect(refund(`wc_get_order( ${id} )`, 60)).toBe("refunded");
 	expect(await debitedFrom(id)).toEqual(await receivedBy(id));
 });
 
-test("wcfm: a refund without items is debited from everyone in proportion", async ({ page }) => {
+test("wcfm: a refund without items is refused, unless it is of the whole order", async ({
+	page,
+}) => {
 	test.setTimeout(120_000);
 	marketplace("wcfm");
 
 	const id = await buyFromTwoVendors(page, CARD);
 
 	await expectOrderStatus(id, "processing");
-	expect(refund(`wc_get_order( ${id} )`, 24)).toBe("refunded");
-	expect(await debitedFrom(id)).toEqual({
-		[VENDOR_1]: 1_080,
-		[VENDOR_2]: 1_080,
-		[STORE]: 240,
-	});
+	expect(refund(`wc_get_order( ${id} )`, 24)).toContain("each refunded item");
+	expect((await mockOrder(id)).charges?.[0].amount.summary.refunded).toBe(0);
+
+	expect(refund(`wc_get_order( ${id} )`, 240)).toBe("refunded");
+	expect(await debitedFrom(id)).toEqual(await receivedBy(id));
 	expect(orderNotes(id)).toContain("debited from every split receiver");
 });

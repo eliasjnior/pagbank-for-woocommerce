@@ -10,6 +10,7 @@ namespace PagBank_WooCommerce\Marketplace;
 use PagBank_WooCommerce\Presentation\Helpers;
 use WC_Order;
 use WC_Order_Refund;
+use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -65,9 +66,9 @@ class SplitRefund {
 	 * @param WC_Order                $order  Order being refunded: the one the buyer paid or a sub-order.
 	 * @param int                     $cents  Amount being refunded.
 	 *
-	 * @return array<string, int>|null Null leaves it to PagBank, which debits everyone in proportion.
+	 * @return array<string, int>|WP_Error|null Null leaves it to PagBank, which debits everyone in proportion.
 	 */
-	public function filter_debits( ?array $debits, WC_Order $order, int $cents ): ?array {
+	public function filter_debits( ?array $debits, WC_Order $order, int $cents ) {
 		unset( $this->in_progress[ $order->get_id() ] );
 
 		$root    = $order->get_parent_id() ? wc_get_order( $order->get_parent_id() ) : $order;
@@ -80,12 +81,22 @@ class SplitRefund {
 		$refund  = self::find_refund_in_progress( $order, $cents );
 		$parts   = null !== $refund ? $this->marketplace->get_refund_parts( $root, $order, $refund, $cents ) : null;
 		$charge  = (int) $root->get_meta( '_pagbank_charge_amount' );
+		$charge  = $charge > 0 ? $charge : SplitPayment::to_cents( (float) $root->get_total() );
+		$before  = $this->marketplace->get_refunded_cents( $root );
 		$tracked = self::get_tracked( $root );
+
+		if ( null === $parts && $before + $cents < $charge ) {
+			return new WP_Error(
+				'pagbank_split_refund_without_items',
+				__( 'This order was split between vendors, and the total alone does not say who to debit. Enter the quantity or the amount of each refunded item. Nobody was debited.', 'pagbank-for-woocommerce' ) // phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
+			);
+		}
+
 		$vendors = self::share(
 			array_map( static fn( array $payout ): int => (int) $payout['amount'], $payouts ),
-			$charge > 0 ? $charge : SplitPayment::to_cents( (float) $root->get_total() ),
+			$charge,
 			$cents,
-			$this->marketplace->get_refunded_cents( $root ),
+			$before,
 			$tracked,
 			$parts
 		);
@@ -124,7 +135,7 @@ class SplitRefund {
 		$is_whole   = $before + $cents >= $charge;
 
 		// PagBank refuses its own proportion once a refund of the charge named who to debit.
-		if ( $charge <= 0 || ( ! $is_tracked && ( $is_whole || null === $parts ) ) ) {
+		if ( $charge <= 0 || ( $is_whole ? ! $is_tracked : null === $parts ) ) {
 			return null;
 		}
 
@@ -137,8 +148,6 @@ class SplitRefund {
 
 			if ( $is_whole ) {
 				$debit = $left;
-			} elseif ( null === $parts ) {
-				$debit = intdiv( $cents * $left, $charge - $before );
 			} else {
 				$part  = $parts[ $vendor_id ] ?? null;
 				$debit = null === $part || $part['whole'] <= 0 ? 0 : (int) round( $payout * $part['part'] / $part['whole'] );

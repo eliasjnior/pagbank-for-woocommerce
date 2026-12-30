@@ -153,8 +153,8 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | dokan: a refund goes through the order of the vendor and settles the balance | A sale does not change what the vendors can withdraw, since PagBank already paid them. The parent order refuses the refund, the order of the vendor accepts it, PagBank takes the money only from that vendor and the store, and no balance changes. Once the orders of the vendors refunded everything, the webhook of the cancelled charge does not cancel the parent |
 | dokan: the order the customer paid refunds its interest, and nothing else | One cent more is refused. Only the store pays for it, and the balances of the vendors do not change |
 | wcfm, dokan: offers only what the commission of the store can pay the fee of | The installments, the boleto and the Pix whose fee is more than the store's share are not offered, at the checkout and on the payment link, and the customer is told what to do when PagBank refuses the card |
-| wcfm: a refund debits the vendor of the refunded items | The other vendor pays nothing, and an order note says who was debited. A later refund without items is shared by what each one has left, and the last one takes the rest |
-| wcfm: a refund without items is debited from everyone in proportion | PagBank decides, and an order note says so |
+| wcfm: a refund debits the vendor of the refunded items | The other vendor pays nothing, and an order note says who was debited. The last refund, without items, takes what each one has left |
+| wcfm: a refund without items is refused, unless it is of the whole order | Nobody is debited, and the message asks for the items. The refund of the whole order takes from each one what they received |
 
 ### Saved cards (`saved-cards.spec.ts`)
 

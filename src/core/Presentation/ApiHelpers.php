@@ -1425,30 +1425,26 @@ class ApiHelpers {
 			/**
 			 * Cents to debit from each vendor account for the refund of a split charge.
 			 *
-			 * @param array|null $debits Null lets PagBank debit every receiver in proportion.
-			 * @param WC_Order   $order  Order being refunded.
-			 * @param int        $cents  Amount being refunded.
+			 * @param array|WP_Error|null $debits Null lets PagBank debit every receiver in proportion. An error refuses the refund.
+			 * @param WC_Order            $order  Order being refunded.
+			 * @param int                 $cents  Amount being refunded.
 			 */
 			$debits = apply_filters( 'pagbank_refund_debits', null, $order, Helpers::format_money_cents( $amount ) );
-			$refund = ChargeRefund::refund( $api, $order, $pagbank_charge_id, $amount, $debits );
+			$refund = is_wp_error( $debits ) ? $debits : ChargeRefund::refund( $api, $order, $pagbank_charge_id, $amount, $debits );
 
 			$error = is_wp_error( $refund ) ? OrderErrorAlerts::classify( 400, OrderErrorAlerts::parse_errors( $refund->get_error_data() ) ) : null;
 
-			// The customer must not wait for the money because PagBank did not take who to debit.
-			if ( null !== $debits && is_wp_error( $refund ) && in_array( $error, array( OrderErrorAlerts::KEY_SPLIT, OrderErrorAlerts::KEY_SPLIT_FEE ), true ) ) {
-				$refusal = $refund->get_error_message();
-				$debits  = null;
-				$refund  = ChargeRefund::refund( $api, $order, $pagbank_charge_id, $amount );
-
-				if ( ! is_wp_error( $refund ) ) {
-					$order->add_order_note(
-						sprintf(
-							/* translators: %s: reason. */
-							__( 'PagBank did not accept debiting the refund only from who sold the items, so it was debited from the store and every vendor in proportion to what each one received. %s', 'pagbank-for-woocommerce' ), // phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
-							$refusal
-						)
-					);
-				}
+			// Without the receivers PagBank would accept it, but debit vendors who did not sell the items.
+			if ( is_array( $debits ) && in_array( $error, array( OrderErrorAlerts::KEY_SPLIT, OrderErrorAlerts::KEY_SPLIT_FEE ), true ) ) {
+				$refund = new WP_Error(
+					$refund->get_error_code(),
+					sprintf(
+						/* translators: %s: reason. */
+						__( 'PagBank did not accept debiting the refund only from who sold the items, so nobody was debited. %s', 'pagbank-for-woocommerce' ),
+						$refund->get_error_message()
+					),
+					$refund->get_error_data()
+				);
 			}
 
 			if ( is_wp_error( $refund ) ) {

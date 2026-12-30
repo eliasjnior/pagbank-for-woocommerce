@@ -1162,6 +1162,10 @@ msgstr "PagBank: os vendedores %s não têm identificador de conta PagBank e fic
 msgid "One of the vendors in your cart cannot receive payments through PagBank right now. Remove their products and try again."
 msgstr "Um dos vendedores do seu carrinho não pode receber pagamentos pelo PagBank no momento. Remova os produtos dele e tente novamente."
 
+#: src/core/Marketplace/SplitRefund.php
+msgid "This order was split between vendors, and the total alone does not say who to debit. Enter the quantity or the amount of each refunded item. Nobody was debited."
+msgstr "Este pedido foi dividido entre vendedores, e só o valor total não diz de quem debitar. Informe a quantidade ou o valor de cada item reembolsado. Ninguém foi debitado."
+
 #. translators: %s: amount debited from the store.
 #: src/core/Marketplace/SplitRefund.php
 #, php-format
@@ -1319,8 +1323,8 @@ msgstr "O valor do reembolso deve ser maior que zero."
 #. translators: %s: reason.
 #: src/core/Presentation/ApiHelpers.php
 #, php-format
-msgid "PagBank did not accept debiting the refund only from who sold the items, so it was debited from the store and every vendor in proportion to what each one received. %s"
-msgstr "O PagBank não aceitou debitar o reembolso apenas de quem vendeu os itens, então ele foi debitado da loja e de todos os vendedores, na proporção do que cada um recebeu. %s"
+msgid "PagBank did not accept debiting the refund only from who sold the items, so nobody was debited. %s"
+msgstr "O PagBank não aceitou debitar o reembolso apenas de quem vendeu os itens, então ninguém foi debitado. %s"
 
 #: src/core/Presentation/ApiHelpers.php
 msgid "PagBank did not answer, so the refund may or may not have been made. Try the same amount again: the plugin does not refund it twice."
