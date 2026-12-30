@@ -11,6 +11,7 @@ import {
 	expectOrderStatus,
 	forgetInstallments,
 	forgetSavedCards,
+	type MockOrder,
 	mock,
 	mockOrder,
 	orderMeta,
@@ -88,10 +89,40 @@ test.describe("installments with interest", () => {
 			await page.locator(INSTALLMENTS).selectOption("6");
 			await checkout.submit();
 
-			const [charge] = (await mockOrder(await waitForOrder(page))).charges ?? [];
+			const id = await waitForOrder(page);
+			const [charge] = (await mockOrder(id)).charges ?? [];
 
+			// The plan of six installments, three without interest, that production answered.
 			expect(charge.payment_method.installments).toBe(6);
-			expect(charge.amount.value).toBeGreaterThan(120_000);
+			expect(charge.amount).toMatchObject({
+				value: 128_472,
+				fees: { buyer: { interest: { total: 8_472, installments: 3 } } },
+			});
+			await expectOrderStatus(id, "processing");
+			expect(totals(id)).toEqual({ total: 128_472, fees: 1 });
+			await expect(page.locator(".woocommerce-table--order-details")).toContainText(
+				/1[.,]284[.,]72/,
+			);
+		});
+
+		test(`${kind} checkout adds nothing to a plan the store pays the interest of`, async ({
+			page,
+		}) => {
+			const checkout = new Checkout(page, kind);
+
+			await checkout.open("test-1200");
+			await checkout.choose("pagbank_credit_card");
+			await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+			await page.locator(INSTALLMENTS).selectOption("3");
+			await checkout.submit();
+
+			const id = await waitForOrder(page);
+			const [charge] = (await mockOrder(id)).charges ?? [];
+
+			expect(charge.payment_method.installments).toBe(3);
+			expect(charge.amount.value).toBe(120_000);
+			expect(charge.amount.fees).toBeUndefined();
+			expect(totals(id)).toEqual({ total: 120_000, fees: 0 });
 		});
 
 		// What the sandbox answers to every calculation.
@@ -161,6 +192,111 @@ test.describe("installments with interest", () => {
 				`$o = wc_get_order( ${id} ); echo wp_json_encode( array( 'total' => (int) round( $o->get_total() * 100 ), 'fees' => count( $o->get_fees() ) ) );`,
 			),
 		);
+
+	test("charges interest from the second installment when the store pays none", async ({
+		page,
+	}) => {
+		const checkout = new Checkout(page, "blocks");
+
+		setGatewaySettings("pagbank_credit_card", { maximum_installments_interest_free: "1" });
+
+		try {
+			await checkout.open("test-1200");
+			await checkout.choose("pagbank_credit_card");
+			await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+			await page.locator(INSTALLMENTS).selectOption("2");
+			await checkout.submit();
+
+			const id = await waitForOrder(page);
+
+			expect((await mockOrder(id)).charges?.[0].amount).toMatchObject({
+				value: 126_312,
+				fees: { buyer: { interest: { total: 6_312, installments: 2 } } },
+			});
+			expect(totals(id)).toEqual({ total: 126_312, fees: 1 });
+		} finally {
+			setGatewaySettings("pagbank_credit_card", { maximum_installments_interest_free: "3" });
+		}
+	});
+
+	test("refunds the interest with the rest of the order", async ({ page }) => {
+		const checkout = new Checkout(page, "blocks");
+		const refund = (amount: number) =>
+			php(
+				`$r = wc_create_refund( array( 'order_id' => ${id}, 'amount' => ${amount}, 'refund_payment' => true ) ); echo is_wp_error( $r ) ? $r->get_error_message() : 'refunded';`,
+			);
+		const charge = async () => (await mockOrder(id)).charges?.[0];
+
+		await checkout.open("test-1200");
+		await checkout.choose("pagbank_credit_card");
+		await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+		await page.locator(INSTALLMENTS).selectOption("6");
+		await checkout.submit();
+
+		const id = await waitForOrder(page);
+
+		await expectOrderStatus(id, "processing");
+
+		expect(refund(1200)).toBe("refunded");
+		expect(await charge()).toMatchObject({
+			status: "PAID",
+			amount: { summary: { refunded: 120_000 } },
+		});
+		expect(orderStatus(id)).toBe("processing");
+
+		expect(refund(84.72)).toBe("refunded");
+		expect(await charge()).toMatchObject({
+			status: "CANCELED",
+			amount: { summary: { refunded: 128_472 } },
+		});
+		await expectOrderStatus(id, "refunded");
+		expect(totals(id)).toEqual({ total: 128_472, fees: 1 });
+	});
+
+	test("adds the interest of a charge whose answer was lost", async ({ page }) => {
+		test.slow();
+
+		const checkout = new Checkout(page, "classic");
+
+		await checkout.open("test-1200");
+		await checkout.choose("pagbank_credit_card");
+		await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+		await page.locator(INSTALLMENTS).selectOption("6");
+		// The plugin gives up after 15 seconds, and PagBank creates the order after 20.
+		await mock("POST", "faults/timeout");
+		await checkout.submit();
+		await expect(checkout.error.first()).toBeVisible({ timeout: 30_000 });
+		await expect
+			.poll(async () => (await mock<unknown[]>("GET", "orders")).length, { timeout: 30_000 })
+			.toBe(1);
+
+		const [{ reference_id, charges }] = await mock<MockOrder[]>("GET", "orders");
+		const id = Number(reference_id.split(":")[0]);
+
+		await expectOrderStatus(id, "processing");
+		expect(orderMeta(id, "_pagbank_charge_id")).toBe(charges?.[0].id);
+		expect(totals(id)).toEqual({ total: 128_472, fees: 1 });
+	});
+
+	test("Checkout PagBank adds the interest the customer chose on its page", async ({ page }) => {
+		const checkout = new Checkout(page, "classic");
+
+		await checkout.open("test-1200");
+		await checkout.choose("pagbank_checkout");
+		await checkout.submit();
+		await page.waitForURL(/\/pagamento\?code=CHEC_/);
+		await page.getByLabel("Installments").selectOption("6");
+		await page.getByRole("button", { name: "Pay", exact: true }).click();
+
+		const id = await waitForOrder(page);
+
+		await expectOrderStatus(id, "processing");
+		expect((await mockOrder(id)).charges?.[0].amount).toMatchObject({
+			value: 135_072,
+			fees: { buyer: { interest: { total: 15_072, installments: 6 } } },
+		});
+		expect(totals(id)).toEqual({ total: 135_072, fees: 1 });
+	});
 
 	test("blocks checkout waits for the plans of the new total", async ({ page }) => {
 		const checkout = new Checkout(page, "blocks");

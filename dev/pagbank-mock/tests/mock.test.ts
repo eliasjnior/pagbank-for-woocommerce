@@ -462,6 +462,47 @@ test("prices installments and keeps the interest-free ones at the order total", 
 	assert.ok(plans[5].amount.value > 30_000);
 });
 
+test("keeps the interest of a charge and refuses the one that does not fit", async () => {
+	const pay = (total: number, installments: number) => {
+		const { payment_method } = card(APPROVED);
+
+		return call(
+			"POST",
+			"/orders",
+			order({
+				payment_method: { ...payment_method, installments: 8 },
+				amount: {
+					value: 10_887,
+					fees: { buyer: { interest: { total, installments } } },
+					currency: "BRL",
+				},
+			}),
+		);
+	};
+	const paid = await pay(887, 4);
+
+	assert.equal(paid.status, 201);
+	assert.deepEqual(paid.json.charges[0].amount, {
+		value: 10_887,
+		fees: { buyer: { interest: { total: 887, installments: 4 } } },
+		currency: "BRL",
+		summary: { total: 10_887, paid: 10_887, refunded: 0 },
+	});
+
+	for (const [total, installments, field] of [
+		[10_887, 4, "total"],
+		[887, 9, "installments"],
+	] as const) {
+		const { status, json } = await pay(total, installments);
+
+		assert.equal(status, 400);
+		assert.equal(
+			json.error_messages[0].parameter_name,
+			`charges[0].amount.fees.buyer.interest.${field}`,
+		);
+	}
+});
+
 test("authenticates 3DS with a challenge and carries the result to the charge", async () => {
 	const { json: session } = await call("POST", "/checkout-sdk/sessions");
 	const headers = { Authorization: session.session };
@@ -574,6 +615,38 @@ test("pays a hosted checkout and sends the customer back", async () => {
 	await until(() => received("22:x").length === 1);
 	assert.equal((received("22:x")[0].body as Json).charges[0].amount.value, 25_000);
 	assert.match((received("22:x")[0].body as Json).id, /^ORDE_/);
+});
+
+test("charges interest for the installments of a hosted checkout", async () => {
+	const { json } = await call(
+		"POST",
+		"/checkouts",
+		{
+			reference_id: "23:x",
+			items: [{ name: "Item", quantity: 1, unit_amount: 6_000 }],
+			payment_notification_urls: ["http://store.test/hook"],
+		},
+		{ Authorization: `Bearer ${connection.access_token}` },
+	);
+	const pay = json.links.find(({ rel }: Json) => rel === "PAY").href.replace(PUBLIC_URL, "");
+	const send = (installments: string) =>
+		app.request(pay, {
+			method: "POST",
+			body: new URLSearchParams({ method: "CREDIT_CARD", installments, outcome: "PAID" }),
+		});
+
+	assert.equal((await send("99")).status, 400);
+	await send("12");
+	await until(() => received("23:x").length === 1);
+
+	const [charge] = (received("23:x")[0].body as Json).charges;
+
+	// What production answered for R$ 60.00 in 12 installments.
+	assert.equal(charge.amount.value, 7_447);
+	assert.deepEqual(charge.amount.fees, {
+		buyer: { interest: { total: 1_447, installments: 12 } },
+	});
+	assert.equal(charge.payment_method.installments, 12);
 });
 
 test("escapes order data on the dashboard", async () => {

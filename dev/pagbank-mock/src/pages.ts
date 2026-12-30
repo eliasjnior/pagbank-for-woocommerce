@@ -118,6 +118,9 @@ export const authorizePage = (query: Record<string, string>) =>
 		</form></main>`,
 	);
 
+/** Installments of the hosted page, all but the first with interest. */
+export const PAGE_INSTALLMENTS = [1, 6, 12];
+
 export const checkoutPage = (checkout: Checkout) =>
 	page(
 		"Checkout PagBank",
@@ -127,6 +130,7 @@ export const checkoutPage = (checkout: Checkout) =>
 			checkout.status === "ACTIVE"
 				? html`<form method="post" class="stack">
 			<label>Method <select name="method"><option value="CREDIT_CARD">Credit card</option><option value="DEBIT_CARD">Debit card</option><option value="PIX">Pix</option><option value="BOLETO">Boleto</option></select></label>
+			<label>Installments <select name="installments">${PAGE_INSTALLMENTS.map((installments) => html`<option value="${installments}">${installments}x${installments > 1 ? " with interest" : ""}</option>`)}</select></label>
 			<button name="outcome" value="PAID">Pay</button>
 			<button name="outcome" value="WAITING">Leave awaiting payment</button>
 			<button name="outcome" value="DECLINED">Decline</button>

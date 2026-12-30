@@ -33,6 +33,10 @@ export const CONTRACT: Record<string, Fact> = {
 		source: "production",
 		note: "amount.fees.buyer.interest comes back on the charge and on reads, with the installments that have interest; paid and declined charges alike, in the sandbox too; without interest there is no amount.fees, and no charge ever showed the fee of the seller",
 	},
+	"Refused buyer interest": {
+		source: "assumed",
+		note: "a total that is the whole amount, or more installments than the charge has",
+	},
 	"POST /orders Pix charge": {
 		source: "sandbox",
 		note: "charge.qr_code.text and links QRCODE.PNG / QRCODE.BASE64",
@@ -85,7 +89,7 @@ export const CONTRACT: Record<string, Fact> = {
 	},
 	"Interest on the charges of Checkout PagBank": {
 		source: "production",
-		note: "installments and fees.buyer.interest, as on the charges of the card form; the page of the mock only charges in one installment",
+		note: "installments and fees.buyer.interest, as on the charges of the card form; the plans the page of the mock offers are made up",
 	},
 	"POST /public-keys": { source: "sandbox", note: "200; the docs say 201" },
 	"POST /checkout-sdk/sessions": { source: "sandbox", note: "201; the docs say 200" },

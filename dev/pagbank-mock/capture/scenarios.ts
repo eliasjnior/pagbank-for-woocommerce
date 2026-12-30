@@ -325,6 +325,33 @@ export const SCENARIOS: Record<string, Scenario> = {
 			await pay("3x no interest", 120_000, 3);
 		},
 	},
+	"card-interest": {
+		question: "Which values of the interest paid by the buyer are refused?",
+		run: async (client) => {
+			const key = await publicKey(client);
+			// Valid in the docs: R$ 100 in 8 installments, 4 of them with R$ 8.87 of interest.
+			const create = (step: string, total: number, installments: number) =>
+				createOrder(
+					client,
+					step,
+					charge(
+						client,
+						10_000,
+						{ ...card(key, APPROVED), installments: 8 },
+						{
+							amount: {
+								value: 10_887,
+								fees: { buyer: { interest: { total, installments } } },
+								currency: "BRL",
+							},
+						},
+					),
+				);
+
+			await create("interest of the whole amount", 10_887, 4);
+			await create("interest on more installments than the charge", 887, 9);
+		},
+	},
 	refund: {
 		question: "Partial and total refund, a repeated key and a charge that is already refunded",
 		production: true,

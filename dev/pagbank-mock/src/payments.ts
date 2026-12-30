@@ -14,6 +14,16 @@ const PIX_TEXT =
 const BOLETO_LIMITS = [20, 25_000_000];
 const BOLETO_BARCODE = "03399853012970000024227020901016278150000015000";
 
+/** What the buyer pays by number of installments with interest, as a production account answered. */
+export const INTEREST = [
+	1, 1.0349, 1.0526, 1.0706, 1.0887, 1.1071, 1.1256, 1.1444, 1.1633, 1.1825, 1.2018, 1.2213,
+	1.2411,
+];
+
+/** Rounded first: 1.0349 * 120000 is not exact in floating point. */
+export const addInterest = (value: number, installments: number) =>
+	Math.round(Number((value * INTEREST[installments]).toFixed(4)));
+
 export const now = () => new Date().toISOString();
 
 export const link = (

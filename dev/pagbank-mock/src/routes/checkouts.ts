@@ -2,8 +2,15 @@ import { Hono } from "hono";
 import { authenticate, readJson, type Services } from "../context.ts";
 import { STATUS } from "../contract.ts";
 import { ApiError, notFound } from "../errors.ts";
-import { checkoutPage, deepLinkPage } from "../pages.ts";
-import { applyStatus, approvedResponse, changeStatus, link, now } from "../payments.ts";
+import { checkoutPage, deepLinkPage, PAGE_INSTALLMENTS } from "../pages.ts";
+import {
+	addInterest,
+	applyStatus,
+	approvedResponse,
+	changeStatus,
+	link,
+	now,
+} from "../payments.ts";
 import { type CheckoutInput, checkoutSchema, isCheckoutItemName, parse } from "../schemas.ts";
 import { type Charge, type Checkout, newId, type Order } from "../store.ts";
 
@@ -177,7 +184,24 @@ export function checkoutRoutes(services: Services) {
 			notification_urls: input.payment_notification_urls ?? input.notification_urls ?? [],
 			links: [link("SELF", `https://sandbox.api.pagseguro.com/orders/${id}`)],
 		};
-		const charge = externalCharge(order, method, checkout.total);
+		const installments = method === "CREDIT_CARD" ? Number(form.installments ?? 1) : 1;
+
+		if (!PAGE_INSTALLMENTS.includes(installments)) {
+			return c.html(checkoutPage(checkout), 400);
+		}
+
+		const value = installments > 1 ? addInterest(checkout.total, installments) : checkout.total;
+		const charge = externalCharge(order, method, value);
+
+		if (method === "CREDIT_CARD") {
+			charge.payment_method.installments = installments;
+		}
+
+		if (installments > 1) {
+			charge.amount.fees = {
+				buyer: { interest: { total: value - checkout.total, installments } },
+			};
+		}
 
 		store.state.orders[id] = order;
 		checkout.order_id = id;

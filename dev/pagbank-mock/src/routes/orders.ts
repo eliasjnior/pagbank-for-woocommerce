@@ -4,7 +4,9 @@ import { authenticate, readJson, type Services } from "../context.ts";
 import { STATUS } from "../contract.ts";
 import { ApiError, invalidParameter, notFound } from "../errors.ts";
 import {
+	addInterest,
 	createCharge,
+	INTEREST,
 	link,
 	now,
 	pixText,
@@ -18,13 +20,8 @@ import {
 import { cancelSchema, orderSchema, parse } from "../schemas.ts";
 import { newId, type Order } from "../store.ts";
 
-/** What the buyer pays by number of installments with interest, as a production account answered. */
-const INTEREST = [
-	1, 1.0349, 1.0526, 1.0706, 1.0887, 1.1071, 1.1256, 1.1444, 1.1633, 1.1825, 1.2018, 1.2213,
-	1.2411,
-];
 const MINIMUM_INSTALLMENT = 500;
-/** What the seller pays without installments, in cents, as the same account answered. Debit cards have no quote. */
+/** What the seller pays without installments, in cents, as a production account answered. Debit cards have no quote. */
 const SELLER_FEES: Record<string, (value: number) => number> = {
 	CREDIT_CARD: (value) => Math.round(value * 0.0439 + 40),
 	PIX: (value) => Math.round(value * 0.0099),
@@ -179,8 +176,7 @@ export function orderRoutes(services: Services) {
 		const plans = Array.from({ length: Math.max(1, max) }, (_, index) => {
 			const installments = index + 1;
 			const charged = installments === 1 ? 0 : Math.max(0, installments - free);
-			// Rounded first: 1.0349 * 120000 is not exact in floating point.
-			const total = Math.round(Number((value * INTEREST[charged]).toFixed(4)));
+			const total = addInterest(value, charged);
 			const cost = Math.round(value * INSTALLMENTS_COST[installments]);
 			const seller = sellerFee + Math.max(0, cost - (total - value));
 			const fees = {

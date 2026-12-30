@@ -22,7 +22,7 @@ export interface MockOrder {
 	charges?: Array<{
 		id: string;
 		status: string;
-		amount: { value: number; summary: { refunded: number } };
+		amount: { value: number; fees?: unknown; summary: { refunded: number } };
 		payment_method: Record<string, unknown>;
 	}>;
 }
