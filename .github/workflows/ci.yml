@@ -17,32 +17,22 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Changes reach a vX.Y.Z release branch from a typed branch (feat/..., fix/...) or Renovate,
-  # and only a release branch reaches the default branch. Rulesets on this plan cannot match the source branch.
+  # Changes reach a release/X.Y.Z branch from a typed branch (feat/..., fix/...) or Renovate. The default branch
+  # takes release branches, and typed ones that leave the plugin as it was released, such as a fix of the CI.
+  # Rulesets on this plan cannot match the source branch.
   # A stacked PR targets the typed branch below it until GitHub retargets it, so it follows the same rule.
   branch-name:
     name: Branch name
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - env:
           HEAD: ${{ github.head_ref }}
           BASE: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          release='^v[0-9]+\.[0-9]+\.[0-9]+$'
-          typed='^((feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)/[a-z0-9][a-z0-9._-]*|renovate/.+)$'
-          if [ "$BASE" = "$DEFAULT_BRANCH" ]; then
-            allowed=$release expected="a release branch (vX.Y.Z)"
-          elif [[ $BASE =~ $release || $BASE =~ $typed ]]; then
-            allowed=$typed expected="<type>/<name>, e.g. feat/pix-refunds or fix/boleto-email"
-          else
-            exit 0
-          fi
-          if [[ ! $HEAD =~ $allowed ]]; then
-            echo "::error::Pull requests into $BASE must come from $expected, not $HEAD."
-            exit 1
-          fi
+        run: scripts/check-branch.sh
 
   # Pull requests only run the jobs their files can affect. Skipped jobs count as passing in CI result,
   # the single required check, because a skipped matrix job never reports under its expanded name.
