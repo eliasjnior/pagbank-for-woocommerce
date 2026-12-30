@@ -194,7 +194,8 @@ class Hooks {
 		if ( $order->get_payment_method() === 'pagbank_credit_card' ) {
 			$installments_meta = $order->get_meta( '_pagbank_credit_card_installments' );
 
-			if ( empty( $installments_meta ) ) {
+			// WooCommerce leaves the row out when the total is zero, as in a free trial.
+			if ( empty( $installments_meta ) || ! isset( $total_rows['payment_method'] ) ) {
 				return $total_rows;
 			}
 

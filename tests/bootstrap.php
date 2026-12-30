@@ -978,6 +978,12 @@ if ( ! function_exists( 'wp_enqueue_style' ) ) {
 	}
 }
 
+if ( ! function_exists( 'woocommerce_register_additional_checkout_field' ) ) {
+	function woocommerce_register_additional_checkout_field( $options ) {
+		$GLOBALS['pagbank_test_checkout_fields'][ $options['id'] ] = $options;
+	}
+}
+
 if ( ! function_exists( 'get_option' ) ) {
 	function get_option( $option, $default_value = false ) {
 		return $GLOBALS['pagbank_test_options'][ $option ] ?? $default_value;

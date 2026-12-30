@@ -317,7 +317,7 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 - **Country of the phone**: the 3DS authentication with a foreign cellphone.
 - **Address lookup**: the order of the fields next to another plugin that moves the postal code (unit tests only) and the Tab key outside Chromium, the real ViaCEP and BrasilAPI, the limit of lookups per minute, and the autofill of the browser, which the formatting test imitates by writing the whole value at once.
 - **E-mails**, the settings screens of the gateways, and the notices about a lost connection or a refused order.
-- **Environments**: only Chromium on a desktop screen, and only the latest WordPress and WooCommerce. Older versions only get the smoke test in CI.
+- **Environments**: only Chromium on a desktop screen, and only the latest WordPress and WooCommerce. Older versions only get the smoke test in CI. On WooCommerce 9.9 some tests fail for reasons of its own: it has no wallet buttons and no shipping phone in My Account, and its Blocks checkout loses a click on "Place order" made just before it saves the address.
 - **The real webhook path**: the mock calls WordPress directly, not through the public tunnel.
 
 ### Known problems with no test

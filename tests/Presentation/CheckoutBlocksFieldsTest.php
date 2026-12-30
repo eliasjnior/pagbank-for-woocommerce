@@ -11,6 +11,8 @@ use PagBank_WooCommerce\Presentation\Blocks\CheckoutBlocksFields;
 use PagBank_WooCommerce\Presentation\CheckoutFieldsSettings;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use WC_Order;
+use WP_REST_Request;
 
 /**
  * Class CheckoutBlocksFieldsTest.
@@ -158,10 +160,36 @@ class CheckoutBlocksFieldsTest extends TestCase {
 	}
 
 	/**
+	 * WooCommerce 9.9 only takes rules that start at the properties of the document, and shows and
+	 * requires every field when they are a whole schema.
+	 */
+	public function test_rules_start_at_the_customer(): void {
+		$GLOBALS['pagbank_test_checkout_fields'] = array();
+		$GLOBALS['pagbank_test_options']         = array(
+			'woocommerce_checkout_company_field' => 'hidden',
+			CheckoutFieldsSettings::OPTION       => array( 'groups' => array_fill_keys( array_keys( CheckoutFieldsSettings::GROUPS ), array( 'enabled' => true ) ) ),
+		);
+
+		( new ReflectionClass( CheckoutBlocksFields::class ) )->newInstanceWithoutConstructor()->register_additional_checkout_fields();
+
+		$fields                          = $GLOBALS['pagbank_test_checkout_fields'];
+		$GLOBALS['pagbank_test_options'] = array();
+
+		$this->assertArrayHasKey( 'pagbank/company', $fields );
+		$this->assertArrayHasKey( 'pagbank/ie', $fields );
+
+		foreach ( $fields as $id => $field ) {
+			foreach ( array_filter( array( $field['required'], $field['hidden'] ) ) as $rule ) {
+				$this->assertSame( array( 'customer' ), array_keys( $rule ), $id );
+			}
+		}
+	}
+
+	/**
 	 * What the classic checkout receives replaces only the copies the order has.
 	 */
 	public function test_update_order_copies(): void {
-		$order = new \WC_Order(
+		$order = new WC_Order(
 			1,
 			'',
 			false,
@@ -190,5 +218,44 @@ class CheckoutBlocksFieldsTest extends TestCase {
 		$this->assertSame( '(11) 98765-4321', $order->get_meta( '_wc_billing/pagbank/cellphone' ) );
 		$this->assertFalse( $order->meta_exists( '_wc_billing/pagbank/address-number' ) );
 		$this->assertFalse( $order->meta_exists( '_wc_billing/pagbank/tax-id' ) );
+	}
+
+	/**
+	 * WooCommerce 9.9 empties the hidden fields before the plugin does, and leaves the interop meta as it was.
+	 *
+	 * @dataProvider foreign_person_types
+	 *
+	 * @param string $blocks_value What WooCommerce saved for the hidden person type.
+	 */
+	public function test_a_foreign_order_has_no_person_type( string $blocks_value ): void {
+		$GLOBALS['pagbank_test_checkout_fields'] = array( 'pagbank/persontype' => array() );
+
+		$order = new WC_Order(
+			1,
+			'',
+			false,
+			array(
+				'billing_country'                => 'PT',
+				'_billing_persontype'            => '1',
+				'_wc_billing/pagbank/persontype' => $blocks_value,
+			)
+		);
+
+		( new CheckoutBlocksFields() )->clear_hidden_order_fields( $order, new WP_REST_Request( 'POST' ) );
+
+		unset( $GLOBALS['pagbank_test_checkout_fields'] );
+
+		$this->assertSame( '', $order->get_meta( '_billing_persontype' ) );
+		$this->assertSame( '', $order->get_meta( '_wc_billing/pagbank/persontype' ) );
+	}
+
+	/**
+	 * What each WooCommerce saves for a hidden field.
+	 */
+	public static function foreign_person_types(): array {
+		return array(
+			'emptied by WooCommerce' => array( '' ),
+			'sent as it was'         => array( '1' ),
+		);
 	}
 }

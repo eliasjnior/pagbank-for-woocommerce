@@ -59,7 +59,7 @@
 }
 
 // WooCommerce does not use flex this narrow, and `order` needs it.
-@container (width < 400px) {
+@mixin narrow-form {
 	.wc-block-checkout__shipping-fields,
 	.wc-block-checkout__billing-fields {
 		.wc-block-components-address-form:has(
@@ -73,7 +73,7 @@
 	}
 }
 
-@container (min-width: 700px) {
+@mixin wide-form {
 	.wc-block-checkout__shipping-fields,
 	.wc-block-checkout__billing-fields {
 		.wc-block-components-address-form {
@@ -99,6 +99,23 @@
 			@include lines-after-street;
 		}
 	}
+}
+
+@container (width < 400px) {
+	@include narrow-form;
+}
+
+@container (min-width: 700px) {
+	@include wide-form;
+}
+
+// WooCommerce 9.9 has no container to query, only the classes it sets by width.
+.wc-block-checkout.is-mobile {
+	@include narrow-form;
+}
+
+.wc-block-checkout.is-large {
+	@include wide-form;
 }
 
 // =============================================================================

@@ -71,7 +71,11 @@ async function fillFields(page: Page, values: Record<string, string>) {
 /** The order-pay page has the form of the classic checkout. */
 const payment = (page: Page) => new Checkout(page, "classic");
 
-/** The page comes back with the error, and the card form only works once its scripts have run. */
+/**
+ * The page comes back with the error, and the card form only works once its scripts have run.
+ *
+ * WooCommerce before 11.3 does not select the method of the order again: choose it before paying.
+ */
 async function expectError(page: Page) {
 	await expect(page.locator(ERROR).first()).toBeVisible();
 	await page.waitForLoadState();
@@ -290,6 +294,7 @@ test.describe("order created by the store", () => {
 		expect(await mock("GET", "orders")).toEqual([]);
 		await expect(field(page, "document")).toHaveValue("11111111111");
 
+		await payment(page).choose("pagbank_boleto");
 		await field(page, "document").fill("11.222.333/0001-81");
 		await payment(page).submit();
 		await waitForOrder(page);
@@ -317,6 +322,7 @@ test.describe("order created by the store", () => {
 		await expectError(page);
 		await expect(field(page, "email")).toHaveValue("ana@example.com");
 
+		await payment(page).choose("pagbank_pix");
 		await field(page, "email").fill("souza@example.com");
 		await payment(page).submit();
 		await waitForOrder(page);
