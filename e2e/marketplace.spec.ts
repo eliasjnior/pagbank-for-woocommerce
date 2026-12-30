@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
 import {
 	CARDS,
@@ -13,13 +12,14 @@ import {
 	setGatewaySettings,
 	waitForOrder,
 } from "./helpers.ts";
-
-const VENDOR_1 = "ACCO_00000000-0000-0000-0000-000000000001";
-const VENDOR_2 = "ACCO_00000000-0000-0000-0000-000000000002";
-const STORE = "ACCO_00000000-0000-0000-0000-000000000100";
-
-const marketplace = (name: string) =>
-	execFileSync("./scripts/marketplace.sh", [name], { stdio: ["ignore", "pipe", "pipe"] });
+import {
+	dokanBalance as balance,
+	marketplace,
+	receivedBy,
+	STORE,
+	VENDOR_1,
+	VENDOR_2,
+} from "./marketplace.ts";
 
 const CARD = "pagbank_credit_card";
 const WITH_INTEREST = {
@@ -29,25 +29,6 @@ const WITH_INTEREST = {
 	maximum_installments_interest_free: "3",
 };
 const WITHOUT_INSTALLMENTS = { installments_enabled: "no", transfer_of_interest_enabled: "no" };
-
-/** What each account received of the only split. */
-async function receivedBy() {
-	const [split] = await mock<
-		Array<{ receivers: Array<{ account: { id: string }; amount: { value: number } }> }>
-	>("GET", "splits");
-
-	return Object.fromEntries(
-		split.receivers.map(({ account, amount }) => [account.id, amount.value]),
-	);
-}
-
-/** What the vendor can withdraw. PagBank already paid the vendor, so a sale must not change it. */
-const balance = (vendor: string) =>
-	Number(
-		php(
-			`echo dokan()->vendor->get( get_user_by( 'login', '${vendor}' )->ID )->get_balance( false );`,
-		),
-	);
 
 const refund = (code: string, amount = 60) =>
 	php(
@@ -105,9 +86,9 @@ for (const name of ["wcfm", "dokan"] as const) {
 
 		for (const gateway of ["pagbank_credit_card", "pagbank_pix"] as const) {
 			test(`splits ${gateway} between two vendors and the store`, async ({ page }) => {
-				await buyFromTwoVendors(page, gateway);
+				const id = await buyFromTwoVendors(page, gateway);
 
-				expect(await receivedBy()).toEqual({
+				expect(await receivedBy(id)).toEqual({
 					[VENDOR_1]: 10_800,
 					[VENDOR_2]: 10_800,
 					[STORE]: 2_400,
@@ -123,7 +104,7 @@ for (const name of ["wcfm", "dokan"] as const) {
 
 				// R$ 240.00 plus the R$ 16.94 of interest, which only changes the share of the store.
 				expect((await mockOrder(id)).charges?.[0].amount.value).toBe(25_694);
-				expect(await receivedBy()).toEqual({
+				expect(await receivedBy(id)).toEqual({
 					[VENDOR_1]: 10_800,
 					[VENDOR_2]: 10_800,
 					[STORE]: 4_094,
@@ -174,15 +155,10 @@ for (const name of ["wcfm", "dokan"] as const) {
 			await payment.submit();
 			expect(await waitForOrder(page)).toBe(id);
 
-			const [split] = await mock<
-				Array<{ receivers: Array<{ account: { id: string }; amount: { value: number } }> }>
-			>("GET", "splits");
+			const received = await receivedBy(id);
 
-			expect(split.receivers.map(({ account }) => account.id).sort()).toEqual([
-				VENDOR_1,
-				STORE,
-			]);
-			expect(split.receivers.reduce((total, { amount }) => total + amount.value, 0)).toBe(
+			expect(Object.keys(received).sort()).toEqual([VENDOR_1, STORE]);
+			expect(Object.values(received).reduce((total, amount) => total + amount, 0)).toBe(
 				(await mockOrder(id)).charges?.[0].amount.value,
 			);
 		});

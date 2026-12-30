@@ -209,6 +209,15 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | address changed in My Account of a subscription bought on each checkout | The button that opens its billing form, the number, neighborhood and cellphone that follow the street, shipping that leaves the billing data alone, and the next renewal with the new address |
 | address changed in My Account of a single subscription, whose form shows its own values | The form starts with the number of the subscription, not of the account, and only that subscription changes |
 
+### Subscriptions of vendors (`subscriptions-split.spec.ts`)
+
+On Dokan and on WCFM, with a credit card on the Blocks checkout. Skipped without WooCommerce Subscriptions, as above.
+
+| Test | What it checks |
+| --- | --- |
+| renewal is split again, and its payout recorded once | The first payment and the automatic renewal, charged to the saved card, give 90% to the vendor and 10% to the store. What the marketplace owes the vendor does not change, with one payout per order, even when the webhook of the renewal arrives again |
+| renewal leaves out only the vendor whose account was removed | A subscription with products of two vendors: the renewal is paid, the other vendor receives its share, and the marketplace keeps owing the one left out, which the order note tells |
+
 ### Checkout settings (`checkout-settings.spec.ts`)
 
 | Test | What it checks |
@@ -273,7 +282,7 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 
 ### Planned for the next pull request
 
-- **WooCommerce Subscriptions**: subscriptions of marketplace vendors, resubscribing and switching plans.
+- **WooCommerce Subscriptions**: resubscribing and switching plans. With marketplace vendors: free trials, a failed renewal, the classic checkout, and refunds of a renewal.
 - **WCFM and Dokan**: boleto, the classic checkout, products with shipping, coupons, commissions other than 90%, the payout notes, a charge cancelled in the PagBank dashboard, and "Connect with PagBank" in the vendor dashboard.
 - **WCFM**: refunds of a split order.
 - **Dokan**: an order paid while its orders still do not count in the balance of the vendor.

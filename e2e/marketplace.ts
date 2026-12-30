@@ -1,0 +1,34 @@
+import { execFileSync } from "node:child_process";
+import { mock, mockOrder, php } from "./helpers.ts";
+
+export const VENDOR_1 = "ACCO_00000000-0000-0000-0000-000000000001";
+export const VENDOR_2 = "ACCO_00000000-0000-0000-0000-000000000002";
+export const STORE = "ACCO_00000000-0000-0000-0000-000000000100";
+
+export const marketplace = (name: "dokan" | "wcfm" | "off") =>
+	execFileSync("./scripts/marketplace.sh", [name], { stdio: ["ignore", "pipe", "pipe"] });
+
+/** What each account received of the charge of an order. */
+export async function receivedBy(id: number): Promise<Record<string, number>> {
+	const charge = (await mockOrder(id)).charges?.[0].id;
+	const splits = await mock<
+		Array<{
+			charge_id: string;
+			receivers: Array<{ account: { id: string }; amount: { value: number } }>;
+		}>
+	>("GET", "splits");
+
+	return Object.fromEntries(
+		(splits.find(({ charge_id }) => charge_id === charge)?.receivers ?? []).map(
+			({ account, amount }) => [account.id, amount.value],
+		),
+	);
+}
+
+/** What the vendor can withdraw. PagBank already paid the vendor, so a sale must not change it. */
+export const dokanBalance = (vendor: string) =>
+	Number(
+		php(
+			`echo dokan()->vendor->get( get_user_by( 'login', '${vendor}' )->ID )->get_balance( false );`,
+		),
+	);

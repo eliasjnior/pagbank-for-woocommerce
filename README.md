@@ -265,7 +265,7 @@ A rerun without the variables keeps the ids already saved; only a vendor with no
 
 ### Subscriptions
 
-With WooCommerce Subscriptions in `private-plugins/`, `pnpm subscriptions <on|off>` turns it on or off in a store without vendors, which sells `test-sub` (R$ 29,90 per month) and `test-sub-trial` (the same with a 7-day free trial). `pnpm marketplace <dokan|wcfm>` activates it too, and vendor1 gets `mkt-v1-assinatura` and `mkt-v1-assinatura-trial`, with the same prices; `pnpm marketplace off` deactivates everything.
+With WooCommerce Subscriptions in `private-plugins/`, `pnpm subscriptions <on|off>` turns it on or off in a store without vendors, which sells `test-sub` (R$ 29,90 per month) and `test-sub-trial` (the same with a 7-day free trial). `pnpm marketplace <dokan|wcfm>` activates it too, and vendor1 gets `mkt-v1-assinatura` and `mkt-v1-assinatura-trial`, with the same prices, and vendor2 gets `mkt-v2-assinatura`; `pnpm marketplace off` deactivates everything.
 
 After updating the copy, `scripts/private-plugins.sh` installs it again in a site that is already set up.
 
