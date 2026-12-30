@@ -28,6 +28,12 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
+      - name: Require the default branch
+        if: ${{ !inputs.dry-run && github.ref_name != github.event.repository.default_branch }}
+        run: |
+          echo "::error::Deploys run from ${{ github.event.repository.default_branch }}, not ${{ github.ref_name }}."
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - id: version
@@ -41,16 +47,6 @@ jobs:
 
       - name: Install Subversion
         run: command -v svn >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q subversion; }
-
-      - name: Ensure the SVN tag does not exist yet
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          tags=$(svn ls --non-interactive "$SVN_URL/tags/")
-          if grep -Fxq "$VERSION/" <<< "$tags"; then
-            echo "::error::$SVN_URL/tags/$VERSION already exists. WordPress.org tags are never overwritten."
-            exit 1
-          fi
 
       - name: Download the GitHub release
         env:
@@ -100,25 +96,29 @@ jobs:
           find . -type f | sort
           echo "::endgroup::"
 
-          if [ "$DRY_RUN" = true ]; then
-            verb="Would deploy"
+          tags=$(svn ls --non-interactive "$SVN_URL/tags/")
+          if grep -Fxq "$VERSION/" <<< "$tags"; then
+            tag="already exists, so it is only compared with the release"
           else
-            verb="Deploying"
+            tag="to be created"
           fi
           {
-            echo "## $verb $VERSION to WordPress.org"
+            [ "$DRY_RUN" = true ] && echo "## Would deploy $VERSION to WordPress.org" || echo "## Deploying $VERSION to WordPress.org"
             echo
-            echo "- Source: GitHub release \`$VERSION\`, provenance verified"
-            echo "- Target: $SVN_URL/tags/$VERSION"
-            echo "- Files: $count"
-            echo
-            echo "| Path | Files |"
-            echo "| --- | --- |"
-            find . -type f | cut -d/ -f2 | sort | uniq -c | awk '{ print "| `" $2 "` | " $1 " |" }'
-            echo
-            echo "Only \`tags/$VERSION\` is written; \`trunk/\` and \`assets/\` are untouched. WordPress.org keeps"
-            echo "serving the version named by \`Stable tag\` in \`trunk/readme.txt\` until trunk is updated to $VERSION."
+            echo "- Source: GitHub release \`$VERSION\`, provenance verified, $count files"
+            echo "- \`tags/$VERSION\`: $tag"
+            echo "- \`trunk/\` and \`assets/\`: updated after the zip WordPress.org serves passes the end-to-end tests"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: List the changes to trunk and assets
+        if: inputs.dry-run
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: >-
+          scripts/wordpress-org-commit.sh --dry-run
+          --trunk "$RUNNER_TEMP/plugin/pagbank-for-woocommerce"
+          --assets wordpress_org_assets
+          "Update trunk to version $VERSION"
 
       - if: ${{ !inputs.dry-run }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -128,8 +128,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  deploy:
-    name: Deploy
+  tag:
+    name: Create the SVN tag
     needs: prepare
     if: ${{ !inputs.dry-run }}
     runs-on: ubuntu-latest
@@ -146,21 +146,19 @@ jobs:
       - name: Install Subversion
         run: command -v svn >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q subversion; }
 
-      # Checked again because the environment's reviewers may approve long after prepare ran.
-      - name: Ensure the SVN tag does not exist yet
-        run: |
-          tags=$(svn ls --non-interactive "$SVN_URL/tags/")
-          if grep -Fxq "$VERSION/" <<< "$tags"; then
-            echo "::error::$SVN_URL/tags/$VERSION already exists. WordPress.org tags are never overwritten."
-            exit 1
-          fi
-
+      # An existing tag is never overwritten: a deploy that stopped halfway goes on from it, and the
+      # next job refuses it when it differs from the release.
       # --no-ignore: svn's default global-ignores would silently drop matching files from the import.
       - name: Import into the SVN tag
         env:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
         run: |
+          tags=$(svn ls --non-interactive "$SVN_URL/tags/")
+          if grep -Fxq "$VERSION/" <<< "$tags"; then
+            echo "::notice::$SVN_URL/tags/$VERSION already exists and is left as it is."
+            exit 0
+          fi
           unzip -q "release/pagbank-for-woocommerce-$VERSION.zip" -d "$RUNNER_TEMP/plugin"
           printf '%s' "$SVN_PASSWORD" | svn import "$RUNNER_TEMP/plugin/pagbank-for-woocommerce" "$SVN_URL/tags/$VERSION" \
             --message "Tag version $VERSION" \
@@ -169,4 +167,90 @@ jobs:
             --no-auth-cache \
             --username "$SVN_USERNAME" \
             --password-from-stdin
-          echo "Deployed $VERSION to $SVN_URL/tags/$VERSION." >> "$GITHUB_STEP_SUMMARY"
+
+  download:
+    name: Download from WordPress.org
+    needs: [prepare, tag]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      ZIP: pagbank-for-woocommerce-${{ needs.prepare.outputs.version }}-wordpress-org.zip
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pagbank-for-woocommerce-${{ needs.prepare.outputs.version }}.zip
+          path: release
+          skip-decompress: true
+
+      # WordPress.org builds the zip some minutes after the tag, or after someone confirms the
+      # release by e-mail when the plugin requires it.
+      - name: Wait for the zip of the tag
+        run: |
+          url="https://downloads.wordpress.org/plugin/pagbank-for-woocommerce.$VERSION.zip"
+          for _ in $(seq 80); do
+            if curl -fsSL -o "$ZIP" "$url"; then
+              echo "Downloaded $url"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::$url is not available yet. Run this job again when it is."
+          exit 1
+
+      - name: Compare it with the GitHub release
+        run: |
+          unzip -q "$ZIP" -d published
+          unzip -q "release/pagbank-for-woocommerce-$VERSION.zip" -d released
+          if ! diff -r released published; then
+            echo "::error::WordPress.org serves files that differ from the GitHub release $VERSION."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ${{ env.ZIP }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+  e2e:
+    name: End-to-end tests
+    needs: [prepare, download]
+    uses: ./.github/workflows/e2e.yml
+    with:
+      zip: pagbank-for-woocommerce-${{ needs.prepare.outputs.version }}-wordpress-org.zip
+    secrets:
+      WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY: ${{ secrets.WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY }}
+
+  # Stores get the version from here on: WordPress.org serves the Stable tag of trunk/readme.txt.
+  trunk:
+    name: Update trunk and assets
+    needs: [prepare, e2e]
+    runs-on: ubuntu-latest
+    environment: wordpress-org
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      ZIP: pagbank-for-woocommerce-${{ needs.prepare.outputs.version }}-wordpress-org.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ env.ZIP }}
+          path: release
+          skip-decompress: true
+
+      - name: Install Subversion
+        run: command -v svn >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q subversion; }
+
+      - name: Commit
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        run: |
+          unzip -q "release/$ZIP" -d "$RUNNER_TEMP/plugin"
+          scripts/wordpress-org-commit.sh \
+            --trunk "$RUNNER_TEMP/plugin/pagbank-for-woocommerce" \
+            --assets wordpress_org_assets \
+            "Update trunk to version $VERSION"

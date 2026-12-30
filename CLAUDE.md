@@ -156,7 +156,7 @@ pnpm checkout-fields <linknacional|brazilian-market|off>
 pnpm subscriptions <on|off>
 ```
 
-`private-plugins/` holds paid plugins, as zips or folders. It is gitignored and must stay so: this repository is public. CI gets WooCommerce Subscriptions from a private repository, in the `subscriptions` job, which must not upload artifacts.
+`private-plugins/` holds paid plugins, as zips or folders. It is gitignored and must stay so: this repository is public. CI gets WooCommerce Subscriptions from a private repository, in the `subscriptions` job of `e2e.yml`, which must not upload artifacts.
 
 ### WordPress CLI
 ```bash
@@ -346,7 +346,7 @@ that proves the contract is loose.
 - Package: a production build with the compiled translations, `scripts/check-translations.ts` against a fresh `make-pot` (every string translated in the pt_BR `.po`, with references that still place it in the right `.mo`/JSON files), then the zip and its verification
 - Plugin Check on the zip. It also scans `src/templates/`, which `.phpcs.xml` leaves out
 - Smoke test on the oldest supported stack and the latest one, from `plugin.config.json`; it warns when a WordPress or WooCommerce newer than `tested` is out
-- End-to-end tests with the zip installed and PagBank mocked, split with `--shard` between jobs that each set up a site of their own; the ones of WooCommerce Subscriptions run in the `subscriptions` job, which takes every `e2e/subscriptions*.spec.ts`. `--fully-parallel` lets Playwright split a file, so a test cannot depend on another one of its file. When the jobs get slow, add a shard to the matrix
+- End-to-end tests with the zip installed and PagBank mocked, split with `--shard` between jobs that each set up a site of their own, in `e2e.yml`, which the deploy calls too; the ones of WooCommerce Subscriptions run in its `subscriptions` job, which takes every `e2e/subscriptions*.spec.ts`. `--fully-parallel` lets Playwright split a file, so a test cannot depend on another one of its file. When the jobs get slow, add a shard to the matrix
 
 What this means when changing code:
 
@@ -357,6 +357,8 @@ What this means when changing code:
 Stacked pull requests: split a large change with `gh stack init --base release/X.Y.Z feat/a`, then `gh stack add feat/b` for each layer; `gh stack init` otherwise bases the stack on `main`. Each layer is a typed branch whose PR targets the one below it, and every PR is held to the release branch's rules (`CI result`), with CI running on its own diff. Keep a stack's branches in one worktree, since git refuses to check out a branch another worktree holds, and `gh stack rebase`/`sync` switch between them. Merging a PR also merges every unmerged PR below it, bottom-up, and GitHub retargets the next one to `release/X.Y.Z`; auto-merge does not work on stacks.
 
 Releases: create `release/X.Y.Z` from `main`, bump and fill `changelog/X.Y.Z.md` on a `chore/` branch merged into it, merge `release/X.Y.Z` into `main`, then run the **Release** workflow from `main`. It tags `X.Y.Z` (no `v`, matching the WordPress.org SVN tags) and publishes the zip with a build provenance attestation and the changelog entry as notes.
+
+WordPress.org: **Deploy to WordPress.org** creates `tags/X.Y.Z` from the release zip, waits for the zip WordPress.org publishes for it, runs `e2e.yml` with that download and only then updates `trunk/` and `assets/`, which is when stores get the version. **Update the WordPress.org assets** sends `wordpress_org_assets/` alone. Both write through `scripts/wordpress-org-commit.sh`, which mirrors the folders, deletions included.
 
 ## WooCommerce Integration Points
 
