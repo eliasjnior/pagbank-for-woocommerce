@@ -31,7 +31,7 @@ export const CONTRACT: Record<string, Fact> = {
 	},
 	"POST /orders buyer interest": {
 		source: "production",
-		note: "amount.fees.buyer.interest comes back on the charge and on reads, with the installments that have interest; paid and declined charges alike, in the sandbox too; without interest there is no amount.fees, and no charge ever showed the fee of the seller",
+		note: "amount.fees.buyer.interest comes back on the charge and on reads, with the installments that have interest; paid and declined charges alike, in the sandbox too; without interest there is no amount.fees, and no charge ever showed the fee of the seller. PagBank keeps the interest: the statement of a R$ 74.47 charge, R$ 14.47 of it interest, showed R$ 60.00 gross and R$ 3.03 of fees, what the fee calculator quotes for the seller",
 	},
 	"Refused buyer interest": {
 		source: "assumed",
