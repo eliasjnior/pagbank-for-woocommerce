@@ -51,6 +51,7 @@ export interface CardPaymentMethodSettings {
 }
 
 export interface CardMessages {
+	card_unavailable: string;
 	invalid_public_key: string;
 	invalid_holder_name: string;
 	invalid_card_number: string;
@@ -60,7 +61,7 @@ export interface CardMessages {
 	invalid_card_bin: string;
 	installments_error: string;
 	// 3DS messages
-	threeds_session_error: string;
+	threeds_unavailable: string;
 	threeds_auth_error: string;
 	threeds_change_payment_method: string;
 	invalid_cellphone: string;

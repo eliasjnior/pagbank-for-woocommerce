@@ -13,6 +13,7 @@ import { createPortal } from "@wordpress/element";
 import { __ } from "@wordpress/i18n";
 import { useEffect, useRef, useState } from "react";
 import { formatSavedCardNumber } from "@/shared/card";
+import { getCustomerMessage } from "@/shared/card-payment";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
 import { CardPreview, SecuritySeal, use3DS } from "../../shared";
 import { useInstallments } from "../hooks/useInstallments";
@@ -100,21 +101,29 @@ export const SavedTokenContent = ({
 			}
 
 			if (cardId) {
-				const result = await authenticatePayment({
-					authenticate,
-					card: { id: cardId },
-					...payment,
-				});
+				try {
+					const result = await authenticatePayment({
+						authenticate,
+						card: { id: cardId },
+						...payment,
+					});
 
-				if ("error" in result) {
+					if ("error" in result) {
+						return {
+							type: emitResponse.responseTypes.ERROR,
+							message: result.error,
+							messageContext: emitResponse.noticeContexts.PAYMENTS,
+						};
+					}
+
+					threedsFields = result.fields;
+				} catch (error) {
 					return {
 						type: emitResponse.responseTypes.ERROR,
-						message: result.error,
+						message: getCustomerMessage(error, settings.messages.card_unavailable),
 						messageContext: emitResponse.noticeContexts.PAYMENTS,
 					};
 				}
-
-				threedsFields = result.fields;
 			}
 
 			return {
