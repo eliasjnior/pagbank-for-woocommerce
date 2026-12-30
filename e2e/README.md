@@ -282,7 +282,7 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 
 ### Planned for the next pull request
 
-- **WooCommerce Subscriptions**: resubscribing and switching plans. With marketplace vendors: free trials, a failed renewal, the classic checkout, and refunds of a renewal.
+- **WooCommerce Subscriptions**: resubscribing and switching plans. With marketplace vendors: free trials, a failed renewal, an early renewal, the classic checkout, and refunds of a renewal.
 - **WCFM and Dokan**: boleto, the classic checkout, products with shipping, coupons, commissions other than 90%, the payout notes, a charge cancelled in the PagBank dashboard, and "Connect with PagBank" in the vendor dashboard.
 - **WCFM**: refunds of a split order.
 - **Dokan**: an order paid while its orders still do not count in the balance of the vendor.

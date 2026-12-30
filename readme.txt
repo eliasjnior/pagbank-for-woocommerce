@@ -370,6 +370,7 @@ How it works:
 * Fixed subscription renewals that kept failing after the customer corrected the data PagBank had refused.
 * Fixed declined subscription renewals, which left the order pending: it now fails, and WooCommerce Subscriptions can notify the customer and try again.
 * Fixed subscriptions that kept charging the old card after the customer paid a declined renewal with another one.
+* Fixed the vendor commissions of subscription renewals, which WCFM Marketplace did not record.
 * Fixed subscriptions with a free trial being refused when the store passes the installment interest on to the customer.
 * Fixed the classic checkout offering installments for subscriptions, which are always charged in a single payment.
 * Fixed the installment interest staying on the order after PagBank declined or cancelled the payment, which charged it again on the next one.
