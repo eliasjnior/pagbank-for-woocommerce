@@ -37,6 +37,13 @@ class WcfmIntegration extends MarketplaceIntegration {
 	private array $failing_orders = array();
 
 	/**
+	 * Orders whose commissions WCFM is writing again: order id => true.
+	 *
+	 * @var array<int, bool>
+	 */
+	private array $restoring_orders = array();
+
+	/**
 	 * Instance.
 	 */
 	private static ?WcfmIntegration $instance = null;
@@ -316,12 +323,18 @@ class WcfmIntegration extends MarketplaceIntegration {
 
 		// WCFM leaves the vendor on the items whose commission it wrote, even after deleting it.
 		foreach ( $order->get_items() as $item ) {
+			// WCFM reads the price of the product, and breaks when it was deleted.
+			if ( ! is_callable( array( $item, 'get_product' ) ) || ! $item->get_product() ) {
+				return $order;
+			}
+
 			if ( (int) $item->get_meta( '_vendor_id' ) > 0 ) {
 				$item_ids[] = $item->get_id();
 			}
 		}
 
-		if ( null === $wcfm || empty( $item_ids ) ) {
+		// WCFM fires wcfmmp_order_processed, which leads back here, even when it wrote no commission.
+		if ( null === $wcfm || empty( $item_ids ) || isset( $this->restoring_orders[ $order_id ] ) ) {
 			return $order;
 		}
 
@@ -349,7 +362,13 @@ class WcfmIntegration extends MarketplaceIntegration {
 		$order->delete_meta_data( '_wcfmmp_order_processed' );
 		$order->save_meta_data();
 
-		$wcfm->wcfmmp_commission->wcfmmp_checkout_order_processed( $order_id, null, $order );
+		$this->restoring_orders[ $order_id ] = true;
+
+		try {
+			$wcfm->wcfmmp_commission->wcfmmp_checkout_order_processed( $order_id, null, $order );
+		} finally {
+			unset( $this->restoring_orders[ $order_id ] );
+		}
 
 		// WCFM writes the ledger line as pending and only updates it when the status of the order changes.
 		foreach ( $this->get_commission_ids( $order_id ) as $commission_id ) {

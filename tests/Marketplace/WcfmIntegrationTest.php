@@ -387,6 +387,33 @@ class WcfmIntegrationTest extends TestCase {
 		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_commission->processed );
 	}
 
+	public function test_commissions_wcfm_cannot_write_are_asked_for_once(): void {
+		$this->order_without_commissions( 49, $this->payouts( 1000 ) );
+
+		// WCFM says it processed an order even when none of its products has a vendor anymore.
+		$this->wcfm->wcfm->wcfmmp_commission->on_process = function ( $order_id ) {
+			if ( count( $this->wcfm->wcfm->wcfmmp_commission->processed ) > 5 ) {
+				throw new \RuntimeException( 'Endless recursion.' );
+			}
+
+			$this->wcfm->retry_vendor_payouts( $order_id );
+		};
+
+		$this->wcfm->maybe_record_vendor_payouts( 49 );
+
+		$this->assertSame( array( 49 ), $this->wcfm->wcfm->wcfmmp_commission->processed );
+		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_withdraw->calls );
+	}
+
+	public function test_an_order_with_a_deleted_product_is_left_alone(): void {
+		$order = $this->order_without_commissions( 50, $this->payouts( 1000 ) );
+
+		$order->items['line_item'][55]->product = false;
+		$this->wcfm->maybe_record_vendor_payouts( 50 );
+
+		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_commission->processed );
+	}
+
 	public function test_an_unpaid_order_gets_no_commissions(): void {
 		$order       = $this->order_without_commissions( 44, $this->payouts( 1000 ) );
 		$order->paid = false;
