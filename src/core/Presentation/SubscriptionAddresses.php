@@ -355,7 +355,9 @@ class SubscriptionAddresses {
 			return $field;
 		}
 
-		return '<p class="form-row form-row-wide">' . esc_html__( 'Your subscriptions keep their own address. To change it, open the subscription in your account.', 'pagbank-for-woocommerce' ) . '</p>';
+		$text = __( 'Your subscriptions keep their own address. To change it, open the subscription in your account.', 'pagbank-for-woocommerce' );
+
+		return '<p class="form-row form-row-wide">' . esc_html( $text ) . '</p>';
 	}
 
 	/**
