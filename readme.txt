@@ -392,6 +392,7 @@ How it works:
 * Fixed orders completed by a payment of another amount, such as the one of an old Checkout PagBank link, and orders missing the installment interest when the store did not receive the answer of the checkout.
 * Fixed the payment link of an order, which now asks for the customer data PagBank needs when it is missing or was refused, and asks for the card security code based on the order and not on the cart.
 * Fixed other payment methods that process the card in the browser failing on the payment link of an order when the PagBank credit or debit card is active.
+* Fixed the 3DS authentication starting again on the payment link of an order when another plugin, such as a captcha, held the form for a moment.
 * Fixed the message shown when the card form is sent before the page finishes loading, which told the customer to contact support.
 * Fixed boletos issued after 21:00 being due one day later than configured.
 * Fixed the Pix e-mail, which showed the expiration in UTC instead of the timezone of the store.
