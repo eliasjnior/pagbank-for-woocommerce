@@ -664,6 +664,7 @@ if ( ! class_exists( 'PagBank_Test_Order_Item' ) ) {
 	class PagBank_Test_Order_Item {
 
 		public $id = 0;
+		public $type = 'line_item';
 		public $product_id;
 		public $meta;
 		public $total;

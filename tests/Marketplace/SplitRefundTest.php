@@ -110,7 +110,7 @@ class SplitRefundTest extends TestCase {
 			'the same part of each vendor'      => array( null, 12000, 0, self::NOTHING, array( 7 => self::part( 6000, 12000 ), 9 => self::part( 6000, 12000 ) ) ),
 			'typed only as a total'             => array( null, 6000, 0, self::NOTHING, null ),
 			'the rest after a refund that told' => array( array( 7 => 5400, 9 => 10800 ), 18000, 6000, $tracked, null ),
-			'a total after a refund that told'  => array( array( 7 => 1800, 9 => 3600 ), 6000, 6000, $tracked, null ),
+			'a total after a refund that told'  => array( null, 6000, 6000, $tracked, null ),
 			'after a proportional refund'       => array( array( 7 => 9720 ), 12000, 2400, self::NOTHING, array( 7 => self::part( 12000, 12000, true ) ) ),
 			'a vendor paid above the price'     => array( array( 7 => 6000 ), 6000, 0, self::NOTHING, array( 7 => self::part( 9000, 9000, true ) ) ),
 			'an unknown charge'                 => array( null, 6000, 0, self::NOTHING, array(), 0 ),
@@ -208,12 +208,48 @@ class SplitRefundTest extends TestCase {
 		$this->assertSame( array( self::VENDOR_A => 10800 ), $split_refund->filter_debits( null, $order, 12000 ) );
 	}
 
-	public function test_wcfm_leaves_a_refund_without_items_to_pagbank(): void {
+	public function test_wcfm_refuses_a_partial_refund_without_items(): void {
 		$order = $this->wcfm_order();
 
 		$this->refund( $order, '50.00', array() );
+		$this->use_marketplace( new SplitRefundWcfm() );
 
+		$result = ApiHelpers::process_order_refund( new Api( 'sandbox' ), $order, 50.0 );
+
+		$this->assertTrue( is_wp_error( $result ) );
+		$this->assertStringContainsString( 'each refunded item', $result->get_error_message() );
+		$this->assertCount( 0, $GLOBALS['pagbank_test_http_requests'] );
+		$this->assertCount( 1, $order->notes );
+	}
+
+	public function test_wcfm_leaves_the_whole_refund_without_items_to_pagbank(): void {
+		$order = $this->wcfm_order();
+
+		$this->refund( $order, '240.00', array() );
+
+		$this->assertNull( $this->use_marketplace( new SplitRefundWcfm() )->filter_debits( null, $order, 24000 ) );
+	}
+
+	public function test_wcfm_needs_no_items_when_one_vendor_sold_everything(): void {
+		$order = $this->wcfm_order();
+		$split = $order->meta[ MarketplaceIntegration::SPLIT_META ];
+
+		$order->meta[ MarketplaceIntegration::SPLIT_META ] = array( 7 => array( 'amount' => 21600 ) + $split[7] );
+		$GLOBALS['pagbank_test_wcfm_product_vendors'][200] = 7;
+
+		$this->refund( $order, '50.00', array() );
+
+		// The same as PagBank's own proportion.
 		$this->assertNull( $this->use_marketplace( new SplitRefundWcfm() )->filter_debits( null, $order, 5000 ) );
+	}
+
+	public function test_wcfm_debits_the_interest_only_from_the_store(): void {
+		$order  = $this->wcfm_order();
+		$refund = $this->refund( $order, '10.00', array( 60 => 10.0 ) );
+
+		$refund->items[0]->type = 'fee';
+
+		$this->assertSame( array(), $this->use_marketplace( new SplitRefundWcfm() )->filter_debits( null, $order, 1000 ) );
 	}
 
 	public function test_an_order_without_a_split_is_left_alone(): void {

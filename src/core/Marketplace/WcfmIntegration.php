@@ -749,7 +749,7 @@ class WcfmIntegration extends MarketplaceIntegration {
 	}
 
 	/**
-	 * How much of each vendor's items a refund returns, or null when it was typed only as a total.
+	 * How much of each vendor's items a refund returns, or null when only a total was typed and more than one could have sold it.
 	 *
 	 * @param WC_Order        $root   Order the buyer paid.
 	 * @param WC_Order        $order  Order being refunded, the same one: WCFM has no sub-orders.
@@ -780,8 +780,18 @@ class WcfmIntegration extends MarketplaceIntegration {
 		$returned  = $sum_items( $refund );
 		$total     = array_sum( $returned );
 
+		if ( $total <= 0 && ! empty( $refund->get_items( 'fee' ) ) ) {
+			// The interest and the other fees are the store's.
+			return array();
+		}
+
 		if ( $total <= 0 ) {
-			return null;
+			if ( 1 !== count( $wholes ) ) {
+				return null;
+			}
+
+			$returned = array( array_key_first( $wholes ) => $cents );
+			$total    = $cents;
 		}
 
 		$before = array();

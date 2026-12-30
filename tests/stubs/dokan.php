@@ -262,8 +262,8 @@ if ( ! class_exists( 'PagBank_Test_Dokan_Refund' ) ) {
 
 		public $items = array();
 
-		public function get_items() {
-			return $this->items;
+		public function get_items( $types = 'line_item' ) {
+			return array_filter( $this->items, static fn( $item ) => in_array( $item->type ?? 'line_item', (array) $types, true ) );
 		}
 
 		public $refunded_payment = true;
