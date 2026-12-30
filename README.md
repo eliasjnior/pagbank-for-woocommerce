@@ -2,7 +2,7 @@
 
 WordPress plugin that adds PagBank payments to WooCommerce: credit card, debit card, Pix, boleto, Pay with PagBank and Checkout PagBank, on both the classic and the Blocks checkout. Google Pay and Apple Pay are in development behind feature flags, for the Blocks checkout on WooCommerce 10.6 or newer.
 
-This README covers development. The store-facing description, installation guide and changelog live in [`readme.txt`](readme.txt), which is what WordPress.org publishes.
+This README covers development. The store-facing description and installation guide live in [`readme.txt`](readme.txt), and the changelog in [`changelog/`](changelog), one file per version. The production zip has both together, which is what WordPress.org publishes.
 
 ## Features
 
@@ -301,12 +301,12 @@ The zip built for each PR is attached to the workflow run, so it can be installe
 
 ## Releasing
 
-1. Create the `vX.Y.Z` release branch from `main`, and from it a branch such as `chore/bump-X.Y.Z`. There, run `pnpm bump patch` (or `minor`, `major`, an exact `X.Y.Z`). It updates `package.json`, `composer.json` and the `composer.lock` hash, the plugin header and `PAGBANK_WOOCOMMERCE_VERSION`, `phpstan-bootstrap.php` and the `Stable tag` in `readme.txt`, and adds the `= X.Y.Z - YYYY-MM-DD =` changelog heading.
-2. List the changes under that heading in `readme.txt`, and run `pnpm make:translations` if translatable strings changed.
+1. Create the `vX.Y.Z` release branch from `main`, and from it a branch such as `chore/bump-X.Y.Z`. There, run `pnpm bump patch` (or `minor`, `major`, an exact `X.Y.Z`). It updates `package.json`, `composer.json` and the `composer.lock` hash, the plugin header and `PAGBANK_WOOCOMMERCE_VERSION`, `phpstan-bootstrap.php` and the `Stable tag` in `readme.txt`, and creates `changelog/X.Y.Z.md`.
+2. List the changes in that file, one `* ` item per line, and run `pnpm make:translations` if translatable strings changed.
 3. Merge that and the release's other pull requests into `vX.Y.Z`, then open a pull request from `vX.Y.Z` to `main` and merge it once CI passes.
 4. Run the **Release** workflow from `main` (Actions → Release → Run workflow).
 
-The workflow reads the version from `package.json`, reruns CI, tags the commit as `X.Y.Z`, and publishes a GitHub release with the production zip and the changelog entry as notes. The zip carries a build provenance attestation, which `gh attestation verify <zip> --repo <owner>/<repo>` checks.
+The workflow reads the version from `package.json`, reruns CI, tags the commit as `X.Y.Z`, and publishes a GitHub release with the production zip and `changelog/X.Y.Z.md` as notes. The zip carries a build provenance attestation, which `gh attestation verify <zip> --repo <owner>/<repo>` checks.
 
 ## Deploying to WordPress.org
 
@@ -325,7 +325,7 @@ svn propset svn:mime-type image/png *.png
 svn commit -m "Update the assets"
 ```
 
-WordPress.org serves the version named by `Stable tag` in `trunk/readme.txt`, so a new tag is not the default download until trunk is updated to point at it.
+WordPress.org serves the version named by `Stable tag` in `trunk/readme.txt`, so a new tag is not the default download until trunk is updated to point at it. Copy the files from the SVN tag, not from this repository: here `readme.txt` has no changelog, which only the zip gets.
 
 ## Contributing
 

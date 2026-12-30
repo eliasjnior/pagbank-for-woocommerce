@@ -74,7 +74,7 @@ jobs:
           declare -A areas=(
             [php]='\.php$|^composer\.(json|lock)$|^\.phpcs\.xml$|^phpstan|^phpunit\.xml$|^tests/'
             [ui]='^src/ui/|^scripts/|^dev/|^e2e/|^playwright\.config\.ts$|^package\.json$|^pnpm-lock\.yaml$|^biome\.json$|^tsconfig\.json$'
-            [plugin]='^src/|^languages/|^scripts/|^dev/|^e2e/|^playwright\.config\.ts$|^docker/|^docker-compose\.yml$|^pagbank-for-woocommerce\.php$|^readme\.txt$|^phpstan-bootstrap\.php$|^composer\.(json|lock)$|^package\.json$|^pnpm-lock\.yaml$'
+            [plugin]='^src/|^changelog/|^languages/|^scripts/|^dev/|^e2e/|^playwright\.config\.ts$|^docker/|^docker-compose\.yml$|^pagbank-for-woocommerce\.php$|^readme\.txt$|^phpstan-bootstrap\.php$|^composer\.(json|lock)$|^package\.json$|^pnpm-lock\.yaml$'
           )
 
           for area in "${!areas[@]}"; do

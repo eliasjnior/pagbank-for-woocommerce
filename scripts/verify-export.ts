@@ -129,6 +129,12 @@ async function verify() {
 		}
 	}
 
+	const readme = (await files.get("readme.txt")?.async("string")) ?? "";
+
+	if (!readme.includes(`\n== Changelog ==\n\n= ${data.version} =\n* `)) {
+		errors.push(`readme.txt does not open its changelog with the entry of ${data.version}`);
+	}
+
 	const installed = files.get("vendor/composer/installed.json");
 
 	if (installed) {

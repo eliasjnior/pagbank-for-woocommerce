@@ -40,11 +40,6 @@ export const versionDeclarations: Array<{ label: string; file: string; pattern: 
 
 export const currentVersion = (): string => JSON.parse(readFile("package.json")).version;
 
-const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-export const changelogHeading = (version: string): RegExp =>
-	new RegExp(`^= ${escapeRegExp(version)} - \\d{4}-\\d{2}-\\d{2} =$`, "m");
-
 /**
  * Mirrors PHP's json_encode() without flags: escaped slashes, \uXXXX for non-ASCII
  * and empty objects as [] (Composer decodes composer.json into arrays).

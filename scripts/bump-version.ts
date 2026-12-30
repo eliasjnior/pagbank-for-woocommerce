@@ -1,5 +1,5 @@
+import { entryPath, hasEntry } from "./helpers/changelog.ts";
 import {
-	changelogHeading,
 	composerContentHash,
 	currentVersion,
 	readFile,
@@ -69,15 +69,9 @@ writeFile(
 	),
 );
 
-// The changelog runs oldest to newest and is the last section of readme.txt.
-const readme = readFile("readme.txt");
-
-if (!changelogHeading(next).test(readme)) {
-	const today = new Date().toLocaleDateString("sv-SE");
-	writeFile("readme.txt", `${readme.trimEnd()}\n\n= ${next} - ${today} =\n`);
+if (!hasEntry(next)) {
+	writeFile(entryPath(next), "");
 }
 
 console.log(`Bumped ${current} to ${next}.`);
-console.log(
-	"Next: list the changes under the new readme.txt changelog entry; the release notes come from it.",
-);
+console.log(`Next: list the changes in ${entryPath(next)}, one "* " item per line.`);

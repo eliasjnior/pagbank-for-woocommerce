@@ -1,5 +1,5 @@
+import { changelogErrors, entryPath, hasEntry } from "./helpers/changelog.ts";
 import {
-	changelogHeading,
 	composerContentHash,
 	currentVersion,
 	readFile,
@@ -17,9 +17,11 @@ for (const { label, file, pattern } of versionDeclarations) {
 	}
 }
 
-if (!changelogHeading(version).test(readFile("readme.txt"))) {
-	errors.push(`readme.txt has no changelog entry for ${version}`);
+if (!hasEntry(version)) {
+	errors.push(`${entryPath(version)} is missing`);
 }
+
+errors.push(...changelogErrors());
 
 if (
 	JSON.parse(readFile("composer.lock"))["content-hash"] !==

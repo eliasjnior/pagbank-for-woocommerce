@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
 
 import data from "../package.json";
+import { fillChangelog } from "./helpers/changelog.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -97,7 +98,12 @@ async function createZip() {
 			filesToInclude.some((include) => filePath.startsWith(include));
 
 		if (shouldInclude) {
-			folder.file(filePath, Fs.readFileSync(file));
+			const contents = Fs.readFileSync(file);
+
+			folder.file(
+				filePath,
+				filePath === "readme.txt" ? fillChangelog(contents.toString()) : contents,
+			);
 			fileCount++;
 		}
 	}

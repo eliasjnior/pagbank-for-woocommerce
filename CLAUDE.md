@@ -329,6 +329,7 @@ that proves the contract is loose.
 
 - Vite outputs to `dist/` (scripts by entry name, `dist/styles/`, `dist/images/`)
 - `scripts/export.ts` zips only `dist/`, `languages/`, `src/core/`, `src/templates/`, `vendor/` (installed with `--no-dev`), `composer.json`, the main plugin file and `readme.txt`, dropping dotfiles and `vendor/bin`
+- `readme.txt` has a placeholder instead of the changelog: `scripts/export.ts` replaces it with `changelog/X.Y.Z.md` of every version, newest first, because WordPress.org cuts the section after 5,000 words. A change stores notice goes in the file of the open version, one `* ` item per line, without dates
 - `scripts/verify-export.ts` then rejects development files, sources, source maps and dev dependencies, and requires every `dist/...` path the shipped PHP references, the pt_BR `.po` and `.mo` and the JSON file of every script the `.po` references to exist in the zip (the `.pot` is left out)
 
 ## Continuous Integration & Releases
@@ -351,7 +352,7 @@ What this means when changing code:
 
 Stacked pull requests: split a large change with `gh stack init --base vX.Y.Z feat/a`, then `gh stack add feat/b` for each layer; `gh stack init` otherwise bases the stack on `main`. Each layer is a typed branch whose PR targets the one below it, and every PR is held to the release branch's rules (`CI result`), with CI running on its own diff. Keep a stack's branches in one worktree, since git refuses to check out a branch another worktree holds, and `gh stack rebase`/`sync` switch between them. Merging a PR also merges every unmerged PR below it, bottom-up, and GitHub retargets the next one to `vX.Y.Z`; auto-merge does not work on stacks.
 
-Releases: create `vX.Y.Z` from `main`, bump and write the `readme.txt` changelog entry on a `chore/` branch merged into it, merge `vX.Y.Z` into `main`, then run the **Release** workflow from `main`. It tags `X.Y.Z` (no `v`, matching the WordPress.org SVN tags and avoiding clashes with release branches) and publishes the zip with a build provenance attestation and the changelog entry as notes.
+Releases: create `vX.Y.Z` from `main`, bump and fill `changelog/X.Y.Z.md` on a `chore/` branch merged into it, merge `vX.Y.Z` into `main`, then run the **Release** workflow from `main`. It tags `X.Y.Z` (no `v`, matching the WordPress.org SVN tags and avoiding clashes with release branches) and publishes the zip with a build provenance attestation and the changelog entry as notes.
 
 ## WooCommerce Integration Points
 
