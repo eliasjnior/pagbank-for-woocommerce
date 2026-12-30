@@ -34,7 +34,7 @@ pnpm install
 pnpm run setup
 ```
 
-`pnpm run setup` installs the dependencies, starts the Docker stack, builds the assets and installs WordPress with WooCommerce and Storefront as a Brazilian store in BRL with the plugin active: WooCommerce's sample products, one sample order per payment outcome (`scripts/seed-orders.php`, 3DS results included), the shop as the home page, the Blocks checkout at `/checkout/` and the shortcode one at `/legacy-checkout/`, and no sidebar on any page. Brazilian Market and LinkNacional's Brazilian checkout fields plugins are installed but inactive, so the plugin's own fields are the ones in use; activate one to test the interop. The Astra and OceanWP themes are installed but inactive too (see [Themes](#themes)). The site runs in development mode: `WP_DEBUG` and `SCRIPT_DEBUG` on, errors shown and logged to `logs/debug.log`. The setup is safe to run again. Use `pnpm run setup`, not `pnpm setup`, which is a built-in pnpm command.
+`pnpm run setup` installs the dependencies, starts the Docker stack, builds the assets and installs WordPress with WooCommerce and Storefront as a Brazilian store, in Portuguese and in BRL, with the plugin active: WooCommerce's sample products, one sample order per payment outcome (`scripts/seed-orders.php`, 3DS results included), the shop as the home page, the Blocks checkout at `/checkout/` and the shortcode one at `/legacy-checkout/`, and no sidebar on any page. Brazilian Market and LinkNacional's Brazilian checkout fields plugins are installed but inactive, so the plugin's own fields are the ones in use; activate one to test the interop. The Astra and OceanWP themes are installed but inactive too (see [Themes](#themes)). The site runs in development mode: `WP_DEBUG` and `SCRIPT_DEBUG` on, errors shown and logged to `logs/debug.log`. The setup is safe to run again; on a site that already existed it changes the language, but not the titles of the pages. Use `pnpm run setup`, not `pnpm setup`, which is a built-in pnpm command.
 
 | Service | URL |
 | --- | --- |
@@ -189,7 +189,7 @@ pnpm test:e2e                           # everything, in 5 to 15 minutes
 pnpm test:e2e --grep "classic checkout" # part of it; --ui opens Playwright's own interface
 ```
 
-[`e2e/README.md`](e2e/README.md) lists what each test checks and what is not covered yet; update it along with the tests. The tests share one site, so they run one at a time, and they empty the mock's orders and the carts. They refuse to run when the site is not using the mock. Traces and screenshots of failures are in `logs/e2e`.
+[`e2e/README.md`](e2e/README.md) lists what each test checks and what is not covered yet; update it along with the tests. The tests share one site, so they run one at a time, and they empty the mock's orders and the carts. They refuse to run when the site is not using the mock. The site is in English while they run, and goes back to its language at the end. Traces and screenshots of failures are in `logs/e2e`.
 
 `pnpm test:e2e:package` runs them against the newest zip in `build/`, which is what CI does.
 

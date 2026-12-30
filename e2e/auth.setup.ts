@@ -6,6 +6,7 @@ import {
 	CUSTOMER_STATE,
 	forgetSavedCards,
 	setGatewaySettings,
+	useEnglish,
 } from "./helpers.ts";
 
 setup("the site uses the mock", () => {
@@ -13,6 +14,7 @@ setup("the site uses the mock", () => {
 
 	expect(mode, "Run `pnpm pagbank mock` first: these tests never call the real API").toBe("mock");
 
+	useEnglish();
 	setGatewaySettings("pagbank_credit_card", {
 		threeds_enabled: "no",
 		installments_enabled: "no",

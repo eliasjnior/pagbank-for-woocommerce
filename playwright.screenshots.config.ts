@@ -7,7 +7,8 @@ export default defineConfig({
 	timeout: 60_000,
 	retries: 0,
 	projects: [
-		{ name: "setup", testMatch: /.*\.setup\.ts/ },
+		{ name: "setup", testMatch: /.*\.setup\.ts/, teardown: "language" },
+		{ name: "language", testMatch: /.*\.teardown\.ts/ },
 		{
 			name: "screenshots",
 			testMatch: /wordpress-org\.screenshots\.ts/,
