@@ -319,11 +319,17 @@ jobs:
         run: cd "$SITE" && "$GITHUB_WORKSPACE/scripts/smoke-test.sh"
 
   # Pays with every method in a browser, with the zip installed and PagBank mocked (dev/pagbank-mock).
+  # Each shard has its own site, since the tests of one site run one at a time. Without --fully-parallel,
+  # Playwright would never split a file.
   e2e:
-    name: End-to-end tests
+    name: End-to-end tests (${{ matrix.shard }})
     needs: package
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     env:
       PAGBANK_MODE: mock
       PAGBANK_WEBHOOK_TUNNEL: 0
@@ -342,15 +348,19 @@ jobs:
       - run: mkdir build && unzip -q "release/$ZIP" -d build/e2e-package
         env:
           ZIP: ${{ needs.package.outputs.zip }}
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --only-shell chromium
       - run: pnpm run setup
-      - run: pnpm test:e2e
+      # The subscriptions tests, all skipped here, would leave the last shards with less to do.
+      - run: pnpm test:e2e --fully-parallel --shard="$SHARD/$SHARDS" '/(?!subscriptions)[a-z-]+\.spec\.ts'
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
       - if: failure()
         run: docker compose logs --tail 200 wordpress pagbank-mock
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
-          name: e2e
+          name: e2e-${{ matrix.shard }}
           path: |
             logs/e2e
             logs/debug.log
@@ -360,11 +370,15 @@ jobs:
   # Pull requests from forks receive no secrets, so they skip this job; everywhere else a missing copy fails it.
   # It uploads no artifacts: this repository is public, and the traces would carry files of the plugin.
   subscriptions:
-    name: End-to-end tests (Subscriptions)
+    name: End-to-end tests (Subscriptions, ${{ matrix.shard }})
     needs: package
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     env:
       PAGBANK_MODE: mock
       PAGBANK_WEBHOOK_TUNNEL: 0
@@ -389,9 +403,12 @@ jobs:
       - run: mkdir build && unzip -q "release/$ZIP" -d build/e2e-package
         env:
           ZIP: ${{ needs.package.outputs.zip }}
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --only-shell chromium
       - run: pnpm run setup
-      - run: pnpm test:e2e e2e/subscriptions.spec.ts
+      - run: pnpm test:e2e --fully-parallel --shard="$SHARD/$SHARDS" e2e/subscriptions
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
       - if: failure()
         run: docker compose logs --tail 200 wordpress pagbank-mock
 
