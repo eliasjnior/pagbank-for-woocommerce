@@ -667,7 +667,8 @@ if ( ! class_exists( 'PagBank_Test_Order_Item' ) ) {
 		public $product_id;
 		public $meta;
 		public $total;
-		public $name = '';
+		public $name    = '';
+		public $product = true;
 
 		public function __construct( $product_id = 0, $meta = array(), $total = 0.0 ) {
 			$this->product_id = $product_id;
@@ -689,6 +690,10 @@ if ( ! class_exists( 'PagBank_Test_Order_Item' ) ) {
 
 		public function get_product_id() {
 			return $this->product_id;
+		}
+
+		public function get_product() {
+			return $this->product;
 		}
 
 		public function get_meta( $key, $single = true ) {

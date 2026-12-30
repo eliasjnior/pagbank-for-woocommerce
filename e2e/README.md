@@ -138,6 +138,7 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | offers only the methods PagBank can split | On WCFM and on Dokan, both checkouts: credit card, Pix and boleto for a product of a vendor |
 | the payment link follows the items of the order, not the cart | On WCFM and on Dokan: the methods offered with a vendor's product only in the cart and only in the order, and the split of the order |
 | does not sell the products of a vendor without an account | On WCFM and on Dokan |
+| wcfm: a decline that arrives while the customer pays again keeps the commissions | Both checkouts, with the webhook of the declined charge sent while PagBank still answers the second payment. The order ends with one commission and one payout, also when WCFM only deletes them after the payment |
 | dokan: a refund goes through the order of the vendor and settles the balance | A sale does not change what the vendors can withdraw, since PagBank already paid them. The parent order refuses the refund, the order of the vendor accepts it, and the balances then follow what PagBank took from each one. Once the orders of the vendors refunded everything, the webhook of the cancelled charge does not cancel the parent |
 | dokan: the order the customer paid refunds its interest, and nothing else | One cent more is refused. What PagBank took of the interest from each vendor goes back to their balance |
 
@@ -307,7 +308,6 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 
 ### Known problems with no test
 
-- On WCFM, when the webhook of a declined charge arrives while the customer is already paying the same order again, WCFM deletes the commissions it had just written, and neither them nor the payout are recorded for the paid order.
 - With interest passed on to the customer, the Blocks checkout shows a single installment when PagBank cannot calculate the plans and only reports the error after the customer submits.
 - PagBank refuses fractional quantities, which some plugins allow, and e-mails longer than 60 characters.
 - PagBank's firewall refuses names that look like an attack, such as `drop table`. The plugin removes tags, but cannot rewrite the rest.

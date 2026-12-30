@@ -32,3 +32,26 @@ export const dokanBalance = (vendor: string) =>
 			`echo dokan()->vendor->get( get_user_by( 'login', '${vendor}' )->ID )->get_balance( false );`,
 		),
 	);
+
+const wcfmRows = (columns: string, table: string, where: string) =>
+	php(
+		`global $wpdb; echo implode( PHP_EOL, $wpdb->get_col( "SELECT ${columns} FROM {$wpdb->prefix}${table} WHERE ${where} ORDER BY ID" ) );`,
+	)
+		.split("\n")
+		.filter(Boolean);
+
+/** Each commission WCFM wrote for the order, in cents, and whether it is still owed. */
+export const wcfmCommissions = (id: number) =>
+	wcfmRows(
+		"CONCAT( ROUND( total_commission * 100 ), ' ', withdraw_status )",
+		"wcfm_marketplace_orders",
+		`order_id = ${id}`,
+	);
+
+/** Each payout recorded in WCFM for the order, in cents. */
+export const wcfmPayouts = (id: number) =>
+	wcfmRows(
+		"CONCAT( ROUND( withdraw_amount * 100 ), ' ', withdraw_status )",
+		"wcfm_marketplace_withdraw_request",
+		`order_ids = '${id}'`,
+	);

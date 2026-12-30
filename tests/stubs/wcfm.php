@@ -17,6 +17,14 @@ if ( ! function_exists( 'esc_html' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wc_delete_order_item_meta' ) ) {
+	function wc_delete_order_item_meta( $item_id, $meta_key ) {
+		$GLOBALS['pagbank_test_deleted_item_meta'][] = array( $item_id, $meta_key );
+
+		return true;
+	}
+}
+
 if ( ! function_exists( 'wcfm_get_vendor_id_by_post' ) ) {
 	function wcfm_get_vendor_id_by_post( $product_id = '' ) {
 		return $GLOBALS['pagbank_test_wcfm_product_vendors'][ $product_id ] ?? '';
@@ -38,6 +46,23 @@ if ( ! class_exists( 'PagBank_Test_Wcfm_Commission' ) ) {
 		public $gross_sales = array();
 		public $commissions = array();
 		public $calculated  = array();
+
+		/** Order ids whose commissions were written, and what writing them does. */
+		public $processed  = array();
+		public $on_process = null;
+
+		public function wcfmmp_checkout_order_processed( $order_id, $order_posted, $order = '' ) {
+			if ( $order->get_meta( '_wcfmmp_order_processed' ) ) {
+				return;
+			}
+
+			$this->processed[] = $order_id;
+			$order->update_meta_data( '_wcfmmp_order_processed', 'yes' );
+
+			if ( $this->on_process ) {
+				( $this->on_process )( $order_id );
+			}
+		}
 
 		public function wcfmmp_split_pay_vendor_wise_gross_sales( $order ) {
 			return $this->gross_sales;
@@ -80,6 +105,20 @@ if ( ! class_exists( 'PagBank_Test_Wcfm_Withdraw' ) ) {
 	}
 }
 
+if ( ! class_exists( 'PagBank_Test_Wcfm_Ledger' ) ) {
+	/**
+	 * Fake `$WCFMmp->wcfmmp_ledger` recording the status of each line.
+	 */
+	class PagBank_Test_Wcfm_Ledger {
+
+		public $statuses = array();
+
+		public function wcfmmp_ledger_status_update( $reference_id, $reference_status = 'completed', $reference = 'order' ) {
+			$this->statuses[ $reference_id ] = $reference_status;
+		}
+	}
+}
+
 if ( ! class_exists( 'PagBank_Test_Wcfm' ) ) {
 	/**
 	 * Fake `$WCFMmp` global.
@@ -88,8 +127,10 @@ if ( ! class_exists( 'PagBank_Test_Wcfm' ) ) {
 
 		public $wcfmmp_commission;
 		public $wcfmmp_withdraw;
+		public $wcfmmp_ledger;
 
 		public function __construct() {
+			$this->wcfmmp_ledger     = new PagBank_Test_Wcfm_Ledger();
 			$this->wcfmmp_commission = new PagBank_Test_Wcfm_Commission();
 			$this->wcfmmp_withdraw   = new PagBank_Test_Wcfm_Withdraw();
 		}

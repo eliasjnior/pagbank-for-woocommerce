@@ -229,6 +229,8 @@ export function controlRoutes(services: Services) {
 		return done(c);
 	});
 
+	app.get("/__mock/faults", (c) => c.json(store.state.faults));
+
 	app.post("/__mock/faults", async (c) => c.json(addFault(await readJson(c)), 201));
 
 	app.post("/__mock/faults/clear", (c) => {
