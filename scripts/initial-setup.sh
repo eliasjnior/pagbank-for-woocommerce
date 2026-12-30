@@ -18,8 +18,11 @@ WP_URL=${WP_URL:-http://wordpress.localhost}
 mkdir -p logs vendor
 docker compose up -d --wait >logs/docker-up.log 2>&1 &
 docker_up=$!
-./scripts/composer.sh install
-pnpm run build
+# CI tests the production zip, which already has both
+if [ -z "${PAGBANK_PLUGIN_DIR:-}" ]; then
+	./scripts/composer.sh install
+	pnpm run build
+fi
 if ! wait "$docker_up"; then
 	cat logs/docker-up.log
 	exit 1
@@ -86,18 +89,6 @@ for theme in $(wp theme list --status=inactive --field=name); do
 	fi
 done
 
-# A Brazilian store that is open and ready to check out
-wp option update woocommerce_default_country 'BR:SP'
-wp option update woocommerce_currency BRL
-wp option update woocommerce_currency_pos left_space
-wp option update woocommerce_price_thousand_sep .
-wp option update woocommerce_price_decimal_sep ,
-wp option update woocommerce_store_address 'Rua de Teste, 100'
-wp option update woocommerce_store_city 'São Paulo'
-wp option update woocommerce_store_postcode '01001-000'
-wp option update woocommerce_coming_soon no
-wp option update woocommerce_onboarding_profile '{"skipped":true}' --format=json
-
 # WooCommerce's own sample catalogue: simple, variable, grouped and downloadable products with images
 if [ "$(wp post list --post_type=product --format=count)" = 0 ]; then
 	wp plugin install wordpress-importer --activate
@@ -105,27 +96,11 @@ if [ "$(wp post list --post_type=product --format=count)" = 0 ]; then
 	wp plugin uninstall wordpress-importer --deactivate
 fi
 
-# The shop is the home page, and the cart and checkout use Storefront's template without a sidebar
-wp option update show_on_front page
-wp option update page_on_front "$(wp option get woocommerce_shop_page_id)"
-for page in cart checkout; do
-	wp post meta update "$(wp option get "woocommerce_${page}_page_id")" _wp_page_template template-fullwidth.php
-done
-
-# Only the titles and the contents of the pages are translated: the addresses are the ones in the docs
-for page in shop:shop cart:cart checkout:checkout myaccount:my-account; do
-	wp post update "$(wp option get "woocommerce_${page%%:*}_page_id")" --post_name="${page#*:}"
-done
+# Settings, pages and PagBank gateways
+wp eval-file /repo/scripts/store-settings.php
 
 # The widgets of a new WordPress land in Storefront's sidebar, which every other page would show
 wp widget reset sidebar-1
-
-# Checkout is the Blocks one; the shortcode checkout stays reachable for testing the classic flow
-if [ -z "$(wp post list --post_type=page --name=legacy-checkout --field=ID)" ]; then
-	wp post create --post_type=page --post_status=publish --post_title='Finalizar compra (clássico)' --post_name=legacy-checkout \
-		--post_content='<!-- wp:shortcode -->[woocommerce_checkout]<!-- /wp:shortcode -->' \
-		--meta_input='{"_wp_page_template":"template-fullwidth.php"}'
-fi
 
 # The real connection below must not land on the mock's options
 pagbank_mode=${PAGBANK_MODE:-$(./scripts/pagbank-mode.sh status)}
@@ -144,14 +119,6 @@ for environment in sandbox production; do
 	elif [ "$environment" = sandbox ] && ! wp option get woocommerce_pagbank_connect_data_sandbox >/dev/null 2>&1; then
 		echo "No sandbox PagBank connection in $main_env, so the site uses the mocked API. To use the real one, connect the plugin once and run pnpm pagbank:save-credentials."
 		pagbank_mode=mock
-	fi
-done
-
-# A new site starts with every PagBank gateway enabled on sandbox, even when production is
-# connected too; settings saved later are left alone.
-for gateway in $(wp wc payment_gateway list --user=wordpress --field=id | grep '^pagbank_'); do
-	if ! wp option get "woocommerce_${gateway}_settings" >/dev/null 2>&1; then
-		wp option update "woocommerce_${gateway}_settings" '{"enabled":"yes","environment":"sandbox"}' --format=json
 	fi
 done
 

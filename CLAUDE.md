@@ -341,7 +341,7 @@ that proves the contract is loose.
 - Package: `check:version`, a production build with the compiled translations, `scripts/check-translations.ts` against a fresh `make-pot` (every string translated in the pt_BR `.po`, with references that still place it in the right `.mo`/JSON files), then the zip and its verification
 - Plugin Check on the zip. It also scans `src/templates/`, which `.phpcs.xml` leaves out
 - Smoke test on the oldest supported stack (PHP 8.1, WordPress 6.7, WooCommerce 9.9) and the latest one (PHP 8.6)
-- End-to-end tests with the zip installed and PagBank mocked
+- End-to-end tests with the zip installed and PagBank mocked, split with `--shard` between jobs that each set up a site of their own; the ones of WooCommerce Subscriptions run in the `subscriptions` job, which takes every `e2e/subscriptions*.spec.ts`. `--fully-parallel` lets Playwright split a file, so a test cannot depend on another one of its file. When the jobs get slow, add a shard to the matrix
 
 What this means when changing code:
 
