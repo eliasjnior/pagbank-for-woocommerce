@@ -6,6 +6,9 @@
  * WooCommerce Subscriptions copies the new address to the subscriptions, but only the fields WooCommerce
  * has setters for. The renewals would mix the new street with the old number, neighborhood and document.
  *
+ * The address of the account does not reach the subscriptions of a customer who pays with PagBank: it is
+ * changed on each subscription.
+ *
  * @package PagBank_WooCommerce\Presentation
  */
 
@@ -29,6 +32,16 @@ class SubscriptionAddresses {
 	 * The fields that describe the address, not the customer.
 	 */
 	private const ADDRESS_FIELDS = array( 'pagbank/address-number', 'pagbank/neighborhood' );
+
+	/**
+	 * The statuses in which WooCommerce Subscriptions lets the customer change the address.
+	 */
+	private const RENEWING_STATUSES = array( 'active', 'on-hold' );
+
+	/**
+	 * The option of WooCommerce Subscriptions that copies the address of the account to every subscription.
+	 */
+	private const UPDATE_ALL_FIELD = 'update_all_subscriptions_addresses';
 
 	/**
 	 * Instance.
@@ -70,6 +83,12 @@ class SubscriptionAddresses {
 		add_action( 'woocommerce_store_api_checkout_update_customer_from_request', array( $this, 'stop' ), 11 );
 		// After WooCommerce Subscriptions fills in the other fields (10).
 		add_filter( 'woocommerce_address_to_edit', array( $this, 'fill_from_subscription' ), 20, 2 );
+		// After every callback that adds to the option, such as the one for gifts.
+		add_filter( 'woocommerce_form_field_checkbox', array( $this, 'replace_update_all_option' ), PHP_INT_MAX, 2 );
+		add_filter( 'wcs_view_subscription_actions', array( $this, 'add_billing_address_action' ), 11, 2 );
+		// Around the text WooCommerce Subscriptions prints on this form (10).
+		add_action( 'woocommerce_after_edit_address_form_billing', array( $this, 'start_billing_form_text' ), 9 );
+		add_action( 'woocommerce_after_edit_address_form_billing', array( $this, 'stop_billing_form_text' ), 11 );
 	}
 
 	/**
@@ -95,7 +114,12 @@ class SubscriptionAddresses {
 		$this->stop();
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- WooCommerce verified the nonce of the form.
-		if ( ! isset( $_POST['update_all_subscriptions_addresses'] ) && ! isset( $_POST['update_subscription_address'] ) ) {
+		if ( isset( $_POST[ self::UPDATE_ALL_FIELD ] ) && self::pays_subscriptions_with_pagbank( (int) $user_id ) ) {
+			// The form does not offer it, but a page opened before still sends it.
+			unset( $_POST[ self::UPDATE_ALL_FIELD ] );
+		}
+
+		if ( ! isset( $_POST[ self::UPDATE_ALL_FIELD ] ) && ! isset( $_POST['update_subscription_address'] ) ) {
 			return;
 		}
 
@@ -316,6 +340,104 @@ class SubscriptionAddresses {
 		}
 
 		return $address;
+	}
+
+	/**
+	 * Tell where to change the address of a subscription, instead of offering to change all of them.
+	 *
+	 * @param mixed $field The HTML of the field.
+	 * @param mixed $key   The name of the field.
+	 *
+	 * @return mixed
+	 */
+	public function replace_update_all_option( $field = '', $key = '' ) {
+		if ( self::UPDATE_ALL_FIELD !== $key || ! self::pays_subscriptions_with_pagbank( get_current_user_id() ) ) {
+			return $field;
+		}
+
+		$text = __( 'Your subscriptions keep their own address. To change it, open the subscription in your account.', 'pagbank-for-woocommerce' );
+
+		return '<p class="form-row form-row-wide">' . esc_html( $text ) . '</p>';
+	}
+
+	/**
+	 * Offer to change the billing address of a subscription: WooCommerce Subscriptions only does it for shipping.
+	 *
+	 * @param mixed $actions      The buttons of the subscription.
+	 * @param mixed $subscription The subscription.
+	 *
+	 * @return mixed
+	 */
+	public function add_billing_address_action( $actions = array(), $subscription = null ) {
+		$user_id = get_current_user_id();
+
+		if (
+			! is_array( $actions )
+			|| ! $subscription instanceof WC_Order
+			|| (int) $subscription->get_user_id() !== $user_id
+			|| ! $subscription->has_status( self::RENEWING_STATUSES )
+			|| ! self::pays_subscriptions_with_pagbank( $user_id )
+		) {
+			return $actions;
+		}
+
+		$actions['pagbank_change_billing_address'] = array(
+			'url'  => esc_url( add_query_arg( 'subscription', $subscription->get_id(), wc_get_endpoint_url( 'edit-address', 'billing', wc_get_page_permalink( 'myaccount' ) ) ) ),
+			'name' => __( 'Change billing address', 'pagbank-for-woocommerce' ),
+			'role' => 'link',
+		);
+
+		return $actions;
+	}
+
+	/**
+	 * Start correcting the text of the billing form of a subscription, which only speaks of shipping.
+	 */
+	public function start_billing_form_text(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only chooses a text.
+		if ( isset( $_GET['subscription'] ) ) {
+			add_filter( 'gettext_woocommerce-subscriptions', array( $this, 'get_billing_form_text' ) );
+		}
+	}
+
+	/**
+	 * Stop correcting the text.
+	 */
+	public function stop_billing_form_text(): void {
+		remove_filter( 'gettext_woocommerce-subscriptions', array( $this, 'get_billing_form_text' ) );
+	}
+
+	/**
+	 * The text of the billing form of a subscription.
+	 */
+	public function get_billing_form_text(): string {
+		return __( 'This changes the billing address of the subscription and of your account.', 'pagbank-for-woocommerce' );
+	}
+
+	/**
+	 * Whether a customer has subscriptions that PagBank renews.
+	 *
+	 * The others keep what WooCommerce Subscriptions does.
+	 *
+	 * @param int $user_id User ID.
+	 */
+	private static function pays_subscriptions_with_pagbank( int $user_id ): bool {
+		if ( ! $user_id || ! function_exists( 'wcs_get_users_subscriptions' ) ) {
+			return false;
+		}
+
+		foreach ( wcs_get_users_subscriptions( $user_id ) as $subscription ) {
+			// The list also has the gifts the customer receives, which someone else pays.
+			if (
+				(int) $subscription->get_user_id() === $user_id
+				&& $subscription->has_status( self::RENEWING_STATUSES )
+				&& str_starts_with( (string) $subscription->get_payment_method(), 'pagbank_' )
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

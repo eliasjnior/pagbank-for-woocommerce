@@ -2821,6 +2821,18 @@ msgstr "Padrão"
 msgid "Valid until %s"
 msgstr "Válido até %s"
 
+#: src/core/Presentation/SubscriptionAddresses.php
+msgid "Your subscriptions keep their own address. To change it, open the subscription in your account."
+msgstr "Suas assinaturas mantêm o próprio endereço. Para alterá-lo, abra a assinatura na sua conta."
+
+#: src/core/Presentation/SubscriptionAddresses.php
+msgid "Change billing address"
+msgstr "Alterar endereço de cobrança"
+
+#: src/core/Presentation/SubscriptionAddresses.php
+msgid "This changes the billing address of the subscription and of your account."
+msgstr "Isso altera o endereço de cobrança da assinatura e o da sua conta."
+
 #: src/core/Presentation/ThreeDSAuthentication.php
 msgid "Authenticated by the card issuer, which is responsible in case of a fraud chargeback."
 msgstr "Autenticado pelo banco emissor do cartão, que assume a responsabilidade em caso de chargeback por fraude."
