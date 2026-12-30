@@ -1,0 +1,109 @@
+name: End-to-end tests
+
+# Called by CI with the zip it built, and by the deploy with the zip WordPress.org serves.
+on:
+  workflow_call:
+    inputs:
+      zip:
+        description: Artifact with the zip of the plugin, uploaded by the same run
+        type: string
+        required: true
+    secrets:
+      WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Pays with every method in a browser, with the zip installed and PagBank mocked (dev/pagbank-mock).
+  # Each shard has its own site, since the tests of one site run one at a time. Without --fully-parallel,
+  # Playwright would never split a file.
+  e2e:
+    name: Shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    env:
+      PAGBANK_MODE: mock
+      PAGBANK_WEBHOOK_TUNNEL: 0
+      # The runner sometimes has 443 taken already, and the tests only use HTTP.
+      WP_HTTPS_PORT: 8443
+      PAGBANK_PLUGIN_DIR: ./build/e2e-package/pagbank-for-woocommerce
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-node
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ inputs.zip }}
+          path: release
+          skip-decompress: true
+      # unzip creates the target folder, but not its parent
+      - run: mkdir build && unzip -q "release/$ZIP" -d build/e2e-package
+        env:
+          ZIP: ${{ inputs.zip }}
+      - run: pnpm exec playwright install --only-shell chromium
+      - run: pnpm run setup
+      # The subscriptions tests, all skipped here, would leave the last shards with less to do.
+      - run: pnpm test:e2e --fully-parallel --shard="$SHARD/$SHARDS" '/(?!subscriptions)[a-z-]+\.spec\.ts'
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+      - if: failure()
+        run: docker compose logs --tail 200 wordpress pagbank-mock
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: e2e-${{ matrix.shard }}
+          path: |
+            logs/e2e
+            logs/debug.log
+          retention-days: 7
+
+  # WooCommerce Subscriptions is a paid plugin, kept in a private repository that a read-only deploy key opens.
+  # Pull requests from forks receive no secrets, so they skip this job; everywhere else a missing copy fails it.
+  # It uploads no artifacts: this repository is public, and the traces would carry files of the plugin.
+  subscriptions:
+    name: Subscriptions, shard ${{ matrix.shard }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    env:
+      PAGBANK_MODE: mock
+      PAGBANK_WEBHOOK_TUNNEL: 0
+      # The runner sometimes has 443 taken already, and the tests only use HTTP.
+      WP_HTTPS_PORT: 8443
+      PAGBANK_PLUGIN_DIR: ./build/e2e-package/pagbank-for-woocommerce
+      PAGBANK_REQUIRE_SUBSCRIPTIONS: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: eliasjnior/woocommerce-subscriptions
+          ssh-key: ${{ secrets.WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY }}
+          path: private-plugins/woocommerce-subscriptions
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ inputs.zip }}
+          path: release
+          skip-decompress: true
+      - run: mkdir build && unzip -q "release/$ZIP" -d build/e2e-package
+        env:
+          ZIP: ${{ inputs.zip }}
+      - run: pnpm exec playwright install --only-shell chromium
+      - run: pnpm run setup
+      - run: pnpm test:e2e --fully-parallel --shard="$SHARD/$SHARDS" e2e/subscriptions
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+      - if: failure()
+        run: docker compose logs --tail 200 wordpress pagbank-mock

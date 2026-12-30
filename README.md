@@ -313,22 +313,21 @@ The workflow reads the version from `package.json`, reruns CI, tags the commit a
 
 ## Deploying to WordPress.org
 
-Run the **Deploy to WordPress.org** workflow (Actions → Deploy to WordPress.org → Run workflow) from the ref whose `package.json` holds the version to ship. It downloads that version's GitHub release zip, verifies its provenance attestation, and imports it into `tags/X.Y.Z` of the plugin's SVN repository. It refuses when the release is missing or still a draft, and when the SVN tag already exists. `trunk/` and `assets/` are never touched.
+Run the **Deploy to WordPress.org** workflow from `main` (Actions → Deploy to WordPress.org → Run workflow), after the release. It:
 
-`dry-run` is on by default: the run does every check and lists the files it would import, but writes nothing. Untick it to deploy. The SVN write runs in the `wordpress-org` environment, which holds the `SVN_USERNAME` and `SVN_PASSWORD` secrets and can require a reviewer's approval.
+1. Downloads the GitHub release zip of the version in `package.json` and verifies its provenance attestation. A missing or draft release stops it.
+2. Imports the zip into `tags/X.Y.Z` of the plugin's SVN repository. An existing tag is never overwritten.
+3. Waits for WordPress.org to publish the zip of that tag, downloads it and compares it with the release.
+4. Runs the end-to-end tests with that download.
+5. Copies it to `trunk/`, and `wordpress_org_assets/` to `assets/`, in a single commit. WordPress.org serves the version named by `Stable tag` in `trunk/readme.txt`, so stores only get the update at this step.
 
-`assets/` holds what `wordpress_org_assets/` has: banners, icons and screenshots. WordPress.org shows them as soon as they are committed there, with the captions of the `readme.txt` of the stable tag, so commit both together:
+When a step fails, nothing reached the stores. Use **Re-run failed jobs**, or run the workflow again: it goes on from the existing tag. If the version itself is broken, release the next patch, since the tag stays.
 
-```bash
-svn checkout https://plugins.svn.wordpress.org/pagbank-for-woocommerce/assets /tmp/pagbank-assets
-cp wordpress_org_assets/*.png /tmp/pagbank-assets/
-cd /tmp/pagbank-assets
-svn add --force *.png
-svn propset svn:mime-type image/png *.png
-svn commit -m "Update the assets"
-```
+`dry-run` is on by default: the run verifies the release and lists what would change in `trunk/` and `assets/`, but writes nothing. Untick it to deploy.
 
-WordPress.org serves the version named by `Stable tag` in `trunk/readme.txt`, so a new tag is not the default download until trunk is updated to point at it. Copy the files from the SVN tag, not from this repository: here `readme.txt` has no changelog, which only the zip gets.
+`assets/` holds what `wordpress_org_assets/` has: banners, icons and screenshots. To replace them between releases, merge the new images into `main` and run the **Update the WordPress.org assets** workflow, which has the same `dry-run`. The captions come from the `readme.txt` of the stable version, so a screenshot added or moved needs a release. Both workflows also delete from SVN what is not in the source folder.
+
+The SVN writes run in the `wordpress-org` environment (Settings → Environments), which must hold the `SVN_USERNAME` and `SVN_PASSWORD` secrets. Restrict it to `main`. If it requires a reviewer, the deploy asks for approval twice: for the tag and for trunk.
 
 ## Contributing
 
