@@ -7,7 +7,7 @@
 		"schedule:weekly",
 		"helpers:pinGitHubActionDigests"
 	],
-	"baseBranchPatterns": ["/^v\\d+\\.\\d+\\.\\d+$/"],
+	"baseBranchPatterns": ["/^release\\/\\d+\\.\\d+\\.\\d+$/", "v2.1.0"],
 	"useBaseBranchConfig": "merge",
 	"labels": ["dependencies"],
 	"minimumReleaseAge": "3 days",

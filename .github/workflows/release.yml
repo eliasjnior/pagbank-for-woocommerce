@@ -37,7 +37,7 @@ jobs:
       - id: version
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
-      # Tags carry the bare version, like the WordPress.org SVN tags, so they never clash with vX.Y.Z branches.
+      # Tags carry the bare version, like the WordPress.org SVN tags.
       - name: Ensure the tag does not exist yet
         env:
           VERSION: ${{ steps.version.outputs.version }}

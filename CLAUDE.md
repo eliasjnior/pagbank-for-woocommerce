@@ -341,7 +341,7 @@ that proves the contract is loose.
 
 - PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on every PHP of `plugin.config.json`, Biome, `tsc`, the mock's tests
 - commitlint on every commit and on the PR title, which becomes the squash commit on `main`; commit body lines are limited to 100 characters
-- Branch name: pull requests into a `vX.Y.Z` release branch must come from `<type>/<name>` (Conventional Commits types, lowercase) or `renovate/...`, and pull requests into `main` only from a `vX.Y.Z` branch. Name new branches that way; a layer of a stack must be typed too, since its base is the typed branch below it
+- Branch name: pull requests into a `release/X.Y.Z` release branch must come from `<type>/<name>` (Conventional Commits types, lowercase) or `renovate/...`, and pull requests into `main` from a `release/X.Y.Z` branch whose `package.json` has that version, or from `docs/`, `test/`, `build/`, `ci/` or `chore/` when they do not change the plugin (`scripts/check-branch.sh`). Name new branches that way; a layer of a stack must be typed too, since its base is the typed branch below it
 - Versions and requirements: `check:version`, on every pull request
 - Package: a production build with the compiled translations, `scripts/check-translations.ts` against a fresh `make-pot` (every string translated in the pt_BR `.po`, with references that still place it in the right `.mo`/JSON files), then the zip and its verification
 - Plugin Check on the zip. It also scans `src/templates/`, which `.phpcs.xml` leaves out
@@ -354,9 +354,9 @@ What this means when changing code:
 - A new gateway needs its id in `GATEWAYS` in `scripts/smoke-test.sh`; a new enqueued asset must be produced by the build
 - Do not edit the plugin version, nor the minimum and tested versions, in the files that repeat them: they come from `package.json` and `plugin.config.json` through `scripts/helpers/metadata.ts`, where a new place must be added; `pnpm bump` also fixes the `composer.lock` content-hash, which depends on the `composer.json` version
 
-Stacked pull requests: split a large change with `gh stack init --base vX.Y.Z feat/a`, then `gh stack add feat/b` for each layer; `gh stack init` otherwise bases the stack on `main`. Each layer is a typed branch whose PR targets the one below it, and every PR is held to the release branch's rules (`CI result`), with CI running on its own diff. Keep a stack's branches in one worktree, since git refuses to check out a branch another worktree holds, and `gh stack rebase`/`sync` switch between them. Merging a PR also merges every unmerged PR below it, bottom-up, and GitHub retargets the next one to `vX.Y.Z`; auto-merge does not work on stacks.
+Stacked pull requests: split a large change with `gh stack init --base release/X.Y.Z feat/a`, then `gh stack add feat/b` for each layer; `gh stack init` otherwise bases the stack on `main`. Each layer is a typed branch whose PR targets the one below it, and every PR is held to the release branch's rules (`CI result`), with CI running on its own diff. Keep a stack's branches in one worktree, since git refuses to check out a branch another worktree holds, and `gh stack rebase`/`sync` switch between them. Merging a PR also merges every unmerged PR below it, bottom-up, and GitHub retargets the next one to `release/X.Y.Z`; auto-merge does not work on stacks.
 
-Releases: create `vX.Y.Z` from `main`, bump and fill `changelog/X.Y.Z.md` on a `chore/` branch merged into it, merge `vX.Y.Z` into `main`, then run the **Release** workflow from `main`. It tags `X.Y.Z` (no `v`, matching the WordPress.org SVN tags and avoiding clashes with release branches) and publishes the zip with a build provenance attestation and the changelog entry as notes.
+Releases: create `release/X.Y.Z` from `main`, bump and fill `changelog/X.Y.Z.md` on a `chore/` branch merged into it, merge `release/X.Y.Z` into `main`, then run the **Release** workflow from `main`. It tags `X.Y.Z` (no `v`, matching the WordPress.org SVN tags) and publishes the zip with a build provenance attestation and the changelog entry as notes.
 
 ## WooCommerce Integration Points
 

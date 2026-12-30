@@ -304,9 +304,9 @@ The zip built for each PR is attached to the workflow run, so it can be installe
 
 ## Releasing
 
-1. Create the `vX.Y.Z` release branch from `main`, and from it a branch such as `chore/bump-X.Y.Z`. There, run `pnpm bump patch` (or `minor`, `major`, an exact `X.Y.Z`). It updates `package.json` and, as `pnpm sync:metadata` does, `composer.json` and the `composer.lock` hash, the plugin header and `PAGBANK_WOOCOMMERCE_VERSION`, `phpstan-bootstrap.php` and the `Stable tag` in `readme.txt`, and creates `changelog/X.Y.Z.md`.
+1. Create the `release/X.Y.Z` release branch from `main`, and from it a branch such as `chore/bump-X.Y.Z`. There, run `pnpm bump patch` (or `minor`, `major`, an exact `X.Y.Z`). It updates `package.json` and, as `pnpm sync:metadata` does, `composer.json` and the `composer.lock` hash, the plugin header and `PAGBANK_WOOCOMMERCE_VERSION`, `phpstan-bootstrap.php` and the `Stable tag` in `readme.txt`, and creates `changelog/X.Y.Z.md`.
 2. List the changes in that file, one `* ` item per line, and run `pnpm make:translations` if translatable strings changed.
-3. Merge that and the release's other pull requests into `vX.Y.Z`, then open a pull request from `vX.Y.Z` to `main` and merge it once CI passes.
+3. Merge that and the release's other pull requests into `release/X.Y.Z`, then open a pull request from `release/X.Y.Z` to `main` and merge it once CI passes.
 4. Run the **Release** workflow from `main` (Actions → Release → Run workflow).
 
 The workflow reads the version from `package.json`, reruns CI, tags the commit as `X.Y.Z`, and publishes a GitHub release with the production zip and `changelog/X.Y.Z.md` as notes. The zip carries a build provenance attestation, which `gh attestation verify <zip> --repo <owner>/<repo>` checks.
@@ -336,13 +336,14 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/), enf
 
 Branches follow the release flow, enforced by the **Branch name** job:
 
-- Work happens on `<type>/<name>` branches (`feat/pix-refunds`, `fix/boleto-email`, with the Conventional Commits types) and is merged into a `vX.Y.Z` release branch. Renovate also targets the release branches.
-- Only a `vX.Y.Z` branch is merged into `main`.
+- Work happens on `<type>/<name>` branches (`feat/pix-refunds`, `fix/boleto-email`, with the Conventional Commits types) and is merged into a `release/X.Y.Z` release branch. Renovate also targets the release branches.
+- A `release/X.Y.Z` branch is merged into `main`, with that same version in `package.json`.
+- `docs/`, `test/`, `build/`, `ci/` and `chore/` branches can also go straight to `main`, for example to fix the CI between releases, as long as they do not change the plugin: `src/`, `languages/`, `changelog/`, `readme.txt`, the main plugin file or the dependencies. Then bring `main` into the open release branch with a pull request from a `chore/` branch, using a merge commit.
 
 A large change can go up as a [stack of pull requests](https://docs.github.com/en/pull-requests/get-started/stacked-prs-quickstart), each one reviewed on its own diff. With the [`gh stack`](https://github.com/github/gh-stack) extension (`gh extension install github/gh-stack`), base the stack on the release branch, since it defaults to `main`:
 
 ```bash
-gh stack init --base vX.Y.Z feat/pix-refunds-api   # bottom layer, targets vX.Y.Z
+gh stack init --base release/X.Y.Z feat/pix-refunds-api   # bottom layer, targets release/X.Y.Z
 gh stack add feat/pix-refunds-ui                    # targets feat/pix-refunds-api
 gh stack submit                                     # push and open the stacked PRs
 gh stack sync                                       # after a merge: rebase what is left
@@ -350,7 +351,7 @@ gh stack sync                                       # after a merge: rebase what
 
 Every layer is a `<type>/<name>` branch and must pass **CI result**, as on the release branch. Merging a pull request also merges the ones below it, and GitHub then retargets the next one to the release branch. Keep a stack in one worktree, because `gh stack` switches between its branches.
 
-`main` and the `vX.Y.Z` branches are protected: no direct pushes or force pushes, and every pull request needs the CI checks to pass.
+`main` and the `release/*` branches are protected: no direct pushes or force pushes, and every pull request needs the CI checks to pass.
 
 ## License
 
