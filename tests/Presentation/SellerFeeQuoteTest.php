@@ -37,7 +37,7 @@ class FakeFeesApi extends Api {
 		return new WP_Error( 'pagbank_get_order_failed' );
 	}
 
-	public function seller_fees( array $query ) {
+	public function seller_fees( array $query, int $timeout = 15 ) {
 		$this->queries[] = $query;
 
 		return $this->answer;

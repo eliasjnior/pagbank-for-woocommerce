@@ -20,6 +20,7 @@ import {
 	marketplace,
 	receivedBy,
 	STORE,
+	setStoreCommission,
 	VENDOR_1,
 	VENDOR_2,
 	wcfmCommissions,
@@ -166,6 +167,59 @@ for (const name of ["wcfm", "dokan"] as const) {
 			expect(Object.values(received).reduce((total, amount) => total + amount, 0)).toBe(
 				(await mockOrder(id)).charges?.[0].amount.value,
 			);
+		});
+
+		test("offers only what the commission of the store can pay the fee of", async ({
+			page,
+		}) => {
+			test.setTimeout(120_000);
+			setGatewaySettings(CARD, WITH_INTEREST);
+
+			const offers = (gateway: string) =>
+				page.locator(`#radio-control-wc-payment-method-options-${gateway}`);
+
+			try {
+				const checkout = new Checkout(page, "blocks");
+
+				// The store keeps R$ 12.00 of R$ 120.00, and three interest-free installments cost R$ 12.51.
+				await checkout.open("mkt-v1-curso");
+				await expect(offers("pagbank_boleto")).toBeVisible();
+				await checkout.choose(CARD);
+				await checkout.fillCard(CARD, CARDS.approved);
+				await expect
+					.poll(() =>
+						page
+							.locator('select[id^="pagbank"][id*="installments"]:visible option')
+							.evaluateAll((options) =>
+								options.map((option) => (option as HTMLOptionElement).value),
+							),
+					)
+					.toEqual(["1", "2", "4", "5", "6", "7", "8", "9", "10", "11", "12"]);
+
+				// R$ 2.40 pays the fee of a Pix, R$ 1.19, but not of a boleto, R$ 2.99.
+				setStoreCommission(name, 2);
+				await checkout.open("mkt-v1-curso");
+				await expect(offers("pagbank_pix")).toBeVisible();
+				await expect(offers("pagbank_boleto")).toHaveCount(0);
+
+				await page.goto(createOrder({ customer: true, sku: "mkt-v1-curso" }).url);
+				await expect(page.locator("#payment_method_pagbank_pix")).toHaveCount(1);
+				await expect(page.locator("#payment_method_pagbank_boleto")).toHaveCount(0);
+
+				// Nothing is left for the store, so PagBank refuses the card too.
+				setStoreCommission(name, 0);
+				await checkout.open("mkt-v1-curso");
+				await expect(offers("pagbank_pix")).toHaveCount(0);
+				await checkout.choose(CARD);
+				await checkout.fillCard(CARD, CARDS.approved);
+				await checkout.submit();
+				await expect(checkout.error.first()).toContainText("Choose fewer installments", {
+					timeout: 20_000,
+				});
+			} finally {
+				setStoreCommission(name, 10);
+				setGatewaySettings(CARD, WITHOUT_INSTALLMENTS);
+			}
 		});
 
 		test("does not sell the products of a vendor without an account", async ({ page }) => {

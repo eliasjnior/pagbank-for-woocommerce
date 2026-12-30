@@ -41,6 +41,10 @@ class FakeMarketplace extends MarketplaceIntegration {
 		return null;
 	}
 
+	public function estimate_vendor_earnings( WC_Order $purchase ): ?array {
+		return $this->earnings;
+	}
+
 	protected function forget_previous_payouts( WC_Order $order ): bool {
 		return true;
 	}

@@ -8,6 +8,14 @@ export const STORE = "ACCO_00000000-0000-0000-0000-000000000100";
 export const marketplace = (name: "dokan" | "wcfm" | "off") =>
 	execFileSync("./scripts/marketplace.sh", [name], { stdio: ["ignore", "pipe", "pipe"] });
 
+/** Percentage of each sale that stays with the store. */
+export const setStoreCommission = (name: "dokan" | "wcfm", percentage: number) =>
+	php(
+		name === "dokan"
+			? `( new \\WeDevs\\Dokan\\Commission\\Settings\\GlobalSetting( 0 ) )->save( array( 'type' => 'fixed', 'percentage' => '${percentage}', 'flat' => '0' ) );`
+			: `update_option( 'wcfm_commission_options', array( 'commission_percent' => '${100 - percentage}' ) + get_option( 'wcfm_commission_options' ) );`,
+	);
+
 async function receiversOf(id: number) {
 	const charge = (await mockOrder(id)).charges?.[0].id;
 	const splits = await mock<

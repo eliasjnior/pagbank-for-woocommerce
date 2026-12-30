@@ -213,6 +213,59 @@ class WcfmIntegration extends MarketplaceIntegration {
 	}
 
 	/**
+	 * What each vendor would earn with the products, by the commission rules of WCFM.
+	 *
+	 * Shipping and taxes, which WCFM may also give them, are left out.
+	 *
+	 * @param WC_Order $purchase Order being paid, or the cart as an order that is not saved.
+	 */
+	public function estimate_vendor_earnings( WC_Order $purchase ): ?array {
+		$wcfm = $this->wcfm();
+
+		// The charge of each payment method, often there to cover this very fee, is only calculated on a saved order.
+		if ( null === $wcfm || 'no' !== ( $wcfm->wcfmmp_withdrawal_options['transaction_charge_type'] ?? 'no' ) ) {
+			return null;
+		}
+
+		$earnings = array();
+
+		/**
+		 * Line items.
+		 *
+		 * @var WC_Order_Item_Product $item
+		 */
+		foreach ( $purchase->get_items() as $item ) {
+			$product_id = (int) $item->get_product_id();
+			$vendor_id  = $this->get_product_vendor_id( $product_id );
+			$total      = (float) $item->get_total();
+
+			// WCFM takes a zero as "use the price of the product".
+			if ( $vendor_id <= 0 || $total <= 0 ) {
+				continue;
+			}
+
+			$settings = get_user_meta( $vendor_id, 'wcfmmp_profile_settings', true );
+
+			if ( 'global' !== ( $settings['withdrawal']['transaction_mode'] ?? 'global' ) ) {
+				return null;
+			}
+
+			$variation_id = (int) $item->get_variation_id();
+			$quantity     = $item->get_quantity();
+			$rule         = $wcfm->wcfmmp_product->wcfmmp_get_product_commission_rule( $product_id, $variation_id, $vendor_id, $total, $quantity );
+			$earning      = (float) $wcfm->wcfmmp_commission->wcfmmp_get_order_item_commission( 0, $vendor_id, $product_id, $variation_id, $total, $quantity, $rule );
+
+			if ( 'yes' === ( $rule['tax_enable'] ?? 'no' ) ) {
+				$earning -= $earning * (float) $rule['tax_percent'] / 100;
+			}
+
+			$earnings[ $vendor_id ] = ( $earnings[ $vendor_id ] ?? 0.0 ) + $earning;
+		}
+
+		return $earnings;
+	}
+
+	/**
 	 * Record in WCFM that PagBank paid each vendor directly.
 	 *
 	 * Each vendor gets one completed withdrawal linked to their commission rows, the
