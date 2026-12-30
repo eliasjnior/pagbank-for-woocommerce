@@ -380,4 +380,59 @@ class SubscriptionAddressesTest extends TestCase {
 
 		$this->assertSame( $form, ( new SubscriptionAddresses() )->fill_from_subscription( $form, 'billing' ) );
 	}
+
+	/**
+	 * Who pays a subscription with PagBank changes its address on it, not in the account.
+	 */
+	public function test_the_address_of_the_account_does_not_reach_the_subscriptions(): void {
+		$subscription         = $this->subscription();
+		$subscription->status = 'active';
+
+		$GLOBALS['pagbank_test_subscriptions'][50] = $subscription;
+
+		$this->submit( $subscription );
+
+		$this->assertArrayNotHasKey( 'update_all_subscriptions_addresses', $_POST );
+		$this->assertSame( self::OLD, $subscription->meta );
+
+		$addresses = new SubscriptionAddresses();
+
+		$this->assertStringNotContainsString( '<input', $addresses->replace_update_all_option( '<input>', 'update_all_subscriptions_addresses' ) );
+		$this->assertSame( '<input>', $addresses->replace_update_all_option( '<input>', 'another_field' ) );
+	}
+
+	/**
+	 * Subscriptions PagBank does not renew keep the option of WooCommerce Subscriptions.
+	 *
+	 * @dataProvider other_subscriptions
+	 *
+	 * @param string $gateway The payment method.
+	 * @param string $status  The status.
+	 * @param int    $user_id Who pays it.
+	 */
+	public function test_the_option_stays_for_other_subscriptions( string $gateway, string $status, int $user_id ): void {
+		$subscription          = new WC_Order( 50, $gateway, false, self::OLD );
+		$subscription->user_id = $user_id;
+		$subscription->status  = $status;
+
+		$GLOBALS['pagbank_test_subscriptions'][50] = $subscription;
+
+		$addresses = new SubscriptionAddresses();
+		$addresses->start( self::USER );
+
+		$this->assertArrayHasKey( 'update_all_subscriptions_addresses', $_POST );
+		$this->assertSame( '<input>', $addresses->replace_update_all_option( '<input>', 'update_all_subscriptions_addresses' ) );
+		$this->assertSame( array(), $addresses->add_billing_address_action( array(), $subscription ) );
+	}
+
+	/**
+	 * Subscriptions PagBank does not renew for the customer.
+	 */
+	public static function other_subscriptions(): array {
+		return array(
+			'another gateway' => array( 'stripe', 'active', self::USER ),
+			'cancelled'       => array( 'pagbank_credit_card', 'cancelled', self::USER ),
+			'a gift'          => array( 'pagbank_credit_card', 'active', 8 ),
+		);
+	}
 }

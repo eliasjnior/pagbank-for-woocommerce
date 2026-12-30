@@ -336,6 +336,12 @@ if ( ! class_exists( 'WC_Customer' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wcs_get_users_subscriptions' ) ) {
+	function wcs_get_users_subscriptions( $user_id ) {
+		return $GLOBALS['pagbank_test_subscriptions'] ?? array();
+	}
+}
+
 if ( ! function_exists( 'wcs_get_subscription' ) ) {
 	function wcs_get_subscription( $subscription_id ) {
 		return $GLOBALS['pagbank_test_subscriptions'][ $subscription_id ] ?? false;

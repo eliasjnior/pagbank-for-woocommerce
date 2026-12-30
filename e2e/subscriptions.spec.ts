@@ -964,33 +964,71 @@ test.describe("address changed in My Account", () => {
 		cellphone: "(21) 98888-7777",
 	};
 
+	const shipping = {
+		postcode: "30130-010",
+		address_1: "Avenida Afonso Pena",
+		number: "88",
+		neighborhood: "Funcionários",
+	};
+
+	test("of the account, which the subscriptions do not follow", async ({ page }) => {
+		const { subscription } = await subscribe(page);
+		const [previous] = fieldsOf([subscription]);
+
+		for (const type of ["billing", "shipping"]) {
+			await page.goto(`/my-account/edit-address/${type}/`);
+			await expect(
+				page.getByText("Your subscriptions keep their own address."),
+			).toBeVisible();
+			await expect(page.locator("#update_all_subscriptions_addresses")).toHaveCount(0);
+		}
+
+		await changeAddress(page, "billing/", billing);
+		await changeAddress(page, "shipping/", shipping);
+
+		expect(fieldsOf([subscription])).toEqual([previous]);
+
+		const renewed = await renewedAddress(subscription);
+
+		expect(renewed?.street).toBeTruthy();
+		expect(renewed?.street).not.toBe(shipping.address_1);
+		expect(renewed?.number).not.toBe(shipping.number);
+	});
+
 	for (const kind of ["blocks", "classic"] as CheckoutKind[]) {
-		test(`of every subscription, bought on the ${kind} checkout`, async ({ page }) => {
-			const { subscription: first } = await subscribe(page, "test-sub", kind);
-			const { subscription: second } = await subscribe(page, "test-sub", kind);
+		test(`of a subscription bought on the ${kind} checkout, which the renewal uses`, async ({
+			page,
+		}) => {
+			const { subscription } = await subscribe(page, "test-sub", kind);
+			const [previous] = fieldsOf([subscription]);
 
-			const shipping = fieldsOf([first, second]).map((fields) => fields.split(" ").at(-1));
+			await page.goto(`/my-account/view-subscription/${subscription}/`);
+			await page.getByRole("link", { name: "Change billing address" }).click();
+			await expect(
+				page.getByText(
+					"This changes the billing address of the subscription and of your account.",
+				),
+			).toBeVisible();
 
-			await changeAddress(page, "billing/", billing);
+			await changeAddress(page, `billing/?subscription=${subscription}`, billing);
 
 			const changed = `77 Centro (21) 98888-7777 ${kind === "blocks" ? "77" : "-"}`;
 
-			expect(fieldsOf([first, second])).toEqual(
-				shipping.map((number) => `${changed} ${number}`),
-			);
+			expect(fieldsOf([subscription])).toEqual([`${changed} ${previous.split(" ").at(-1)}`]);
 
-			await changeAddress(page, "shipping/", {
-				postcode: "30130-010",
-				address_1: "Avenida Afonso Pena",
-				number: "88",
-				neighborhood: "Funcionários",
-			});
+			// The classic checkout leaves this virtual subscription without a shipping address.
+			if (kind === "blocks") {
+				await changeAddress(page, `shipping/?subscription=${subscription}`, shipping);
 
-			expect(fieldsOf([first, second])).toEqual([`${changed} 88`, `${changed} 88`]);
-			expect(await renewedAddress(first)).toMatchObject({
-				street: "Avenida Afonso Pena",
-				number: "88",
-				locality: "Funcionários",
+				expect(fieldsOf([subscription])).toEqual([`${changed} 88`]);
+			}
+
+			const { address_1, number, neighborhood } = kind === "blocks" ? shipping : billing;
+
+			expect(await renewedAddress(subscription)).toMatchObject({
+				street: address_1,
+				number,
+				locality: neighborhood,
 			});
 		});
 	}
