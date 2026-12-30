@@ -42,8 +42,13 @@ On the Blocks checkout, a coupon applied as the last thing before paying. WooCom
 
 | Test | What it checks |
 | --- | --- |
-| checkout charges the plan PagBank calculated | Six installments with interest, on both checkouts |
+| checkout charges the plan PagBank calculated | Six installments with interest, on both checkouts: the amount and the interest sent to PagBank, those of a production account, and the interest on the order |
 | order screen shows the interest, the fee and the net | Six installments with interest: the PagBank panel of the order, after the background quote of the fee |
+| checkout adds nothing to a plan the store pays the interest of | Three installments, on both checkouts: the charge and the order keep the total |
+| charges interest from the second installment when the store pays none | Two installments, both with interest |
+| refunds the interest with the rest of the order | In two parts: the order only ends as `refunded` once the interest is back too |
+| adds the interest of a charge whose answer was lost | The creation times out, and the webhook completes the order with the interest |
+| Checkout PagBank adds the interest the customer chose on its page | The order gets the interest, which the charge tells as those of the card form do |
 | checkout charges nothing when PagBank cannot calculate | The error of the installment calculation reaches the customer and no order is created, on both checkouts |
 | blocks checkout waits for the plans of the new total | A payment while the interest is being recalculated after a coupon is stopped, and the plan shown afterwards is the one charged |
 | blocks checkout keeps the chosen plan when the recalculation fails | After a coupon: the payment is stopped and asks for the plans again, and the chosen number of installments is charged once they arrive |
@@ -128,10 +133,12 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | Test | What it checks |
 | --- | --- |
 | splits between two vendors and the store | On WCFM and on Dokan, credit card and Pix: 90% to each vendor and 10% to the store, with virtual products on the Blocks checkout |
+| splits the interest of the installments to the store | On WCFM and on Dokan, six installments on a credit card: the split sent to PagBank gives the vendors the same as without interest |
 | offers only the methods PagBank can split | On WCFM and on Dokan, both checkouts: credit card, Pix and boleto for a product of a vendor |
 | the payment link follows the items of the order, not the cart | On WCFM and on Dokan: the methods offered with a vendor's product only in the cart and only in the order, and the split of the order |
 | does not sell the products of a vendor without an account | On WCFM and on Dokan |
 | dokan: a refund goes through the order of the vendor and settles the balance | A sale does not change what the vendors can withdraw, since PagBank already paid them. The parent order refuses the refund, the order of the vendor accepts it, and the balances then follow what PagBank took from each one. Once the orders of the vendors refunded everything, the webhook of the cancelled charge does not cancel the parent |
+| dokan: the order the customer paid refunds its interest, and nothing else | One cent more is refused. What PagBank took of the interest from each vendor goes back to their balance |
 
 ### Saved cards (`saved-cards.spec.ts`)
 
@@ -268,6 +275,7 @@ Except for 3D Secure, each test pays a boleto, which carries the address, after 
 - **WCFM and Dokan**: boleto, the classic checkout, products with shipping, coupons, commissions other than 90%, the payout notes, a charge cancelled in the PagBank dashboard, and "Connect with PagBank" in the vendor dashboard.
 - **WCFM**: refunds of a split order.
 - **Dokan**: an order paid while its orders still do not count in the balance of the vendor.
+- **Refused interest**: which inconsistent values PagBank refuses is assumed, since the `card-interest` capture scenario was never run in the sandbox. The plans the Checkout PagBank page of the mock offers are made up too.
 - **Real split answers**: the `split` capture scenario was never run, because it needs two sandbox seller accounts. What the mock answers comes from the documentation.
 
 ### Other gaps

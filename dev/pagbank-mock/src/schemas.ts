@@ -132,14 +132,51 @@ const paymentMethod = z.discriminatedUnion("type", [
 	}),
 ]);
 
-const charge = z.looseObject({
-	reference_id: z.string().max(200).optional(),
-	description: z.string().max(100, REFUSED).optional(),
-	amount: z.looseObject({ value: positiveCents, currency: z.literal("BRL") }),
-	payment_method: paymentMethod,
-	recurring: z.looseObject({ type: z.enum(["INITIAL", "SUBSEQUENT"]) }).optional(),
-	splits: splits.optional(),
+/** Interest the buyer pays, which `amount.value` already includes. */
+const fees = z.looseObject({
+	buyer: z.looseObject({
+		interest: z.looseObject({ total: positiveCents, installments: z.int().min(1) }),
+	}),
 });
+
+const charge = z
+	.looseObject({
+		reference_id: z.string().max(200).optional(),
+		description: z.string().max(100, REFUSED).optional(),
+		amount: z.looseObject({
+			value: positiveCents,
+			currency: z.literal("BRL"),
+			fees: fees.optional(),
+		}),
+		payment_method: paymentMethod,
+		recurring: z.looseObject({ type: z.enum(["INITIAL", "SUBSEQUENT"]) }).optional(),
+		splits: splits.optional(),
+	})
+	.superRefine(({ amount, payment_method }, context) => {
+		const interest = amount.fees?.buyer.interest;
+
+		if (!interest) {
+			return;
+		}
+
+		const installments =
+			payment_method.type === "CREDIT_CARD" ? payment_method.installments : 1;
+		const refuse = (field: string) =>
+			context.addIssue({
+				code: "custom",
+				message: REFUSED,
+				path: ["amount", "fees", "buyer", "interest", field],
+			});
+
+		if (interest.total >= amount.value) {
+			refuse("total");
+		}
+
+		// Equal when the store pays the interest of none of them.
+		if (interest.installments > installments) {
+			refuse("installments");
+		}
+	});
 
 export type ChargeInput = z.infer<typeof charge>;
 
