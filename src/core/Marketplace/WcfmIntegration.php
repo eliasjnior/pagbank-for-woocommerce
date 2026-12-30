@@ -48,6 +48,7 @@ class WcfmIntegration extends MarketplaceIntegration {
 		add_action( 'wcfm_vendor_settings_update', array( $this, 'save_vendor_settings' ), 10, 2 );
 		add_action( 'wcfmmp_order_processed', array( $this, 'retry_vendor_payouts' ), 20 );
 		add_action( 'woocommerce_order_refunded', array( $this, 'note_split_refund' ), 10, 2 );
+		add_filter( 'wc_subscriptions_renewal_order_data', array( $this, 'keep_processed_flag_off_renewals' ) );
 	}
 
 	/**
@@ -59,6 +60,24 @@ class WcfmIntegration extends MarketplaceIntegration {
 		}
 
 		return self::$instance;
+	}
+
+	/**
+	 * Let WCFM write the commissions of a subscription renewal.
+	 *
+	 * WooCommerce Subscriptions copies the metadata of the first order to its subscription and from
+	 * there to every renewal. With the flag of an order WCFM already processed, it skips the renewal.
+	 *
+	 * @param mixed $data Data copied to the renewal, by meta key.
+	 *
+	 * @return mixed Data without the flag, or the same value when it is not an array.
+	 */
+	public function keep_processed_flag_off_renewals( $data = array() ) {
+		if ( is_array( $data ) ) {
+			unset( $data['_wcfmmp_order_processed'] );
+		}
+
+		return $data;
 	}
 
 	/**

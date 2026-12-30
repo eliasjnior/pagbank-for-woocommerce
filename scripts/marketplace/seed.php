@@ -524,9 +524,9 @@ function mkt_seed_variable_product( array $data, array $variations ): void {
 /**
  * Seeds the subscription products when WooCommerce Subscriptions is active.
  *
- * @param int $vendor_id Vendor that sells them.
+ * @param array $vendor_ids Login => user id.
  */
-function mkt_seed_subscriptions( int $vendor_id ): void {
+function mkt_seed_subscriptions( array $vendor_ids ): void {
 	if ( ! class_exists( 'WC_Product_Subscription' ) ) {
 		WP_CLI::log( 'WooCommerce Subscriptions not installed: see "Subscriptions" in the README to seed subscription products.' );
 		return;
@@ -534,7 +534,7 @@ function mkt_seed_subscriptions( int $vendor_id ): void {
 
 	$base = array(
 		'class'   => WC_Product_Subscription::class,
-		'author'  => $vendor_id,
+		'author'  => $vendor_ids['vendor1'],
 		'price'   => '29.90',
 		'virtual' => true,
 	);
@@ -552,6 +552,12 @@ function mkt_seed_subscriptions( int $vendor_id ): void {
 				'_subscription_trial_length' => '7',
 				'_subscription_trial_period' => 'day',
 			),
+		),
+		array(
+			'sku'    => 'mkt-v2-assinatura',
+			'name'   => 'Assinatura Mensal (Vendor 2)',
+			'author' => $vendor_ids['vendor2'],
+			'meta'   => array(),
 		),
 	);
 
@@ -573,7 +579,7 @@ function mkt_seed_subscriptions( int $vendor_id ): void {
 		mkt_seed_product( $data );
 	}
 
-	WP_CLI::log( 'Subscription products seeded for vendor1.' );
+	WP_CLI::log( 'Subscription products seeded for vendor1 and vendor2.' );
 }
 
 /**
@@ -633,7 +639,7 @@ function mkt_seed_products( array $vendor_ids ): void {
 		)
 	);
 
-	mkt_seed_subscriptions( $vendor_ids['vendor1'] );
+	mkt_seed_subscriptions( $vendor_ids );
 }
 
 /**

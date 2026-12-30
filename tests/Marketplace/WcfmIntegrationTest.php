@@ -171,6 +171,21 @@ class WcfmIntegrationTest extends TestCase {
 		$this->assertSame( array( 7 => 26.5 ), $this->wcfm->get_vendor_earnings( $renewal ), 'rows written at renewal creation' );
 	}
 
+	public function test_renewal_does_not_copy_the_processed_flag(): void {
+		$data = array( '_billing_cpf' => '52998224725' );
+
+		$this->assertSame( $data, $this->wcfm->keep_processed_flag_off_renewals( $data + array( '_wcfmmp_order_processed' => 'yes' ) ) );
+		$this->assertSame( $data, $this->wcfm->keep_processed_flag_off_renewals( $data ), 'subscription without the flag' );
+	}
+
+	public function test_renewal_data_of_another_shape_is_returned_untouched(): void {
+		foreach ( array( null, false, 4, '_wcfmmp_order_processed', new \stdClass() ) as $value ) {
+			$this->assertSame( $value, $this->wcfm->keep_processed_flag_off_renewals( $value ) );
+		}
+
+		$this->assertSame( array(), $this->wcfm->keep_processed_flag_off_renewals() );
+	}
+
 	public function test_earnings_are_empty_without_wcfm_marketplace(): void {
 		$this->wcfm->wcfm = null;
 
