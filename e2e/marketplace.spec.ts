@@ -5,9 +5,11 @@ import {
 	CUSTOMER_STATE,
 	createOrder,
 	expectOrderStatus,
+	type MockOrder,
 	mock,
 	mockOrder,
 	orderNotes,
+	orderStatus,
 	php,
 	setGatewaySettings,
 	waitForOrder,
@@ -19,6 +21,8 @@ import {
 	STORE,
 	VENDOR_1,
 	VENDOR_2,
+	wcfmCommissions,
+	wcfmPayouts,
 } from "./marketplace.ts";
 
 const CARD = "pagbank_credit_card";
@@ -171,9 +175,60 @@ for (const name of ["wcfm", "dokan"] as const) {
 	});
 }
 
+for (const kind of ["classic", "blocks"] as const) {
+	test(`wcfm: a decline that arrives while the customer pays again keeps the commissions, ${kind} checkout`, async ({
+		page,
+	}) => {
+		test.setTimeout(120_000);
+		marketplace("wcfm");
+
+		const checkout = new Checkout(page, kind);
+
+		// The test sends the webhook itself, at the worst moment.
+		await mock("PUT", "settings", { webhooks: false });
+		await checkout.open("mkt-v1-curso");
+		await checkout.choose(CARD);
+		await checkout.fillCard(CARD, CARDS.declined);
+		await checkout.submit();
+		await expect(checkout.error.first()).toBeVisible({ timeout: 20_000 });
+
+		const [declined] = await mock<MockOrder[]>("GET", "orders");
+		const id = Number(declined.reference_id.split(":")[0]);
+
+		await mock("POST", "faults", { delay_ms: 10_000 });
+		await checkout.fillCard(CARD, CARDS.approved);
+		await checkout.submit();
+		// The fault is only taken once WCFM wrote the commissions and the order was sent to PagBank.
+		await expect.poll(async () => (await mock<unknown[]>("GET", "faults")).length).toBe(0);
+		await mock("POST", `orders/${declined.id}/webhook`);
+		expect(orderStatus(id)).toBe("failed");
+
+		expect(await waitForOrder(page)).toBe(id);
+		await expectOrderStatus(id, "processing");
+		expect(wcfmCommissions(id)).toEqual(["10800 completed"]);
+		expect(wcfmPayouts(id)).toEqual(["10800 completed"]);
+
+		// The webhook of the payment finds everything recorded.
+		await mock("POST", `orders/${(await mockOrder(id)).id}/webhook`);
+		expect(wcfmCommissions(id)).toEqual(["10800 completed"]);
+		expect(wcfmPayouts(id)).toEqual(["10800 completed"]);
+		expect(await receivedBy(id)).toEqual({ [VENDOR_1]: 10_800, [STORE]: 1_200 });
+
+		// The end of a webhook that failed the order just before the payment, and reaches WCFM just after it.
+		php(
+			`do_action( 'woocommerce_order_status_changed', ${id}, 'pending', 'failed', wc_get_order( ${id} ) );`,
+		);
+		expect(wcfmCommissions(id)).toEqual(["10800 completed"]);
+		expect(wcfmPayouts(id)).toEqual(["10800 completed"]);
+	});
+}
+
 test("dokan: a refund goes through the order of the vendor and settles the balance", async ({
 	page,
 }) => {
+	test.setTimeout(120_000);
+	marketplace("dokan");
+
 	const before = [balance("vendor1"), balance("vendor2")];
 	const id = await buyFromTwoVendors(page, "pagbank_credit_card");
 	const refunded = async () => (await mockOrder(id)).charges?.[0].amount.summary.refunded;
@@ -210,6 +265,8 @@ test("dokan: a refund goes through the order of the vendor and settles the balan
 test("dokan: the order the customer paid refunds its interest, and nothing else", async ({
 	page,
 }) => {
+	test.setTimeout(120_000);
+	marketplace("dokan");
 	setGatewaySettings(CARD, WITH_INTEREST);
 
 	try {

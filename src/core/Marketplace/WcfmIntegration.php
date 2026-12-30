@@ -30,6 +30,13 @@ class WcfmIntegration extends MarketplaceIntegration {
 	public const SPLIT_META_SINCE_OPTION = 'pagbank_wcfm_split_meta_since';
 
 	/**
+	 * Orders whose payouts wait while WCFM handles their failure: order id => whether this request holds the lock.
+	 *
+	 * @var array<int, bool>
+	 */
+	private array $failing_orders = array();
+
+	/**
 	 * Instance.
 	 */
 	private static ?WcfmIntegration $instance = null;
@@ -47,6 +54,9 @@ class WcfmIntegration extends MarketplaceIntegration {
 		add_filter( 'wcfm_form_custom_validation', array( $this, 'validate_vendor_settings' ), 10, 2 );
 		add_action( 'wcfm_vendor_settings_update', array( $this, 'save_vendor_settings' ), 10, 2 );
 		add_action( 'wcfmmp_order_processed', array( $this, 'retry_vendor_payouts' ), 20 );
+		// Around WCFM, which deletes the commissions of a failed order at priority 30.
+		add_action( 'woocommerce_order_status_changed', array( $this, 'hold_payouts_of_failed_order' ), 29, 3 );
+		add_action( 'woocommerce_order_status_changed', array( $this, 'recheck_payouts_of_failed_order' ), 31, 3 );
 		add_action( 'woocommerce_order_refunded', array( $this, 'note_split_refund' ), 10, 2 );
 		add_filter( 'wc_subscriptions_renewal_order_data', array( $this, 'keep_processed_flag_off_renewals' ) );
 	}
@@ -248,7 +258,106 @@ class WcfmIntegration extends MarketplaceIntegration {
 	 * @param int $order_id Order id.
 	 */
 	public function retry_vendor_payouts( int $order_id ): void {
+		// Without HPOS, WCFM writes the commissions again halfway through deleting everything else of the order.
+		if ( isset( $this->failing_orders[ $order_id ] ) ) {
+			return;
+		}
+
 		$this->maybe_record_vendor_payouts( $order_id );
+	}
+
+	/**
+	 * Keep another request from booking the payouts while WCFM deletes the commissions of a failed order.
+	 *
+	 * @param int    $order_id    Order id.
+	 * @param string $status_from Previous status.
+	 * @param string $status_to   New status.
+	 */
+	public function hold_payouts_of_failed_order( int $order_id, string $status_from, string $status_to ): void {
+		if ( 'failed' === $status_to ) {
+			$this->failing_orders[ $order_id ] = $this->lock_payouts( $order_id );
+		}
+	}
+
+	/**
+	 * Book again what WCFM deleted when the customer paid the order while this request failed it.
+	 *
+	 * @param int    $order_id    Order id.
+	 * @param string $status_from Previous status.
+	 * @param string $status_to   New status.
+	 */
+	public function recheck_payouts_of_failed_order( int $order_id, string $status_from, string $status_to ): void {
+		if ( 'failed' !== $status_to ) {
+			return;
+		}
+
+		if ( ! empty( $this->failing_orders[ $order_id ] ) ) {
+			$this->unlock_payouts( $order_id );
+		}
+
+		unset( $this->failing_orders[ $order_id ] );
+
+		Helpers::clear_order_cache( $order_id );
+		$this->maybe_record_vendor_payouts( $order_id );
+	}
+
+	/**
+	 * Write the commissions, and forget the payouts, that WCFM deleted of an order that ended up paid.
+	 *
+	 * WCFM deletes them when the order fails and only writes them at the checkout. A decline
+	 * that arrives while the customer pays again fails the order after that moment.
+	 *
+	 * @param WC_Order $order Paid order.
+	 */
+	protected function restore_commissions( WC_Order $order ): ?WC_Order {
+		$wcfm     = $this->wcfm();
+		$order_id = $order->get_id();
+		$item_ids = array();
+
+		// WCFM leaves the vendor on the items whose commission it wrote, even after deleting it.
+		foreach ( $order->get_items() as $item ) {
+			if ( (int) $item->get_meta( '_vendor_id' ) > 0 ) {
+				$item_ids[] = $item->get_id();
+			}
+		}
+
+		if ( null === $wcfm || empty( $item_ids ) ) {
+			return $order;
+		}
+
+		$has_commissions = ! empty( $this->get_commission_ids( $order_id ) );
+
+		if ( $has_commissions && ! $this->has_lost_withdrawals( $order ) ) {
+			return $order;
+		}
+
+		// WCFM deletes the withdrawals along with the commissions.
+		$this->forget_previous_payouts( $order );
+		$order->delete_meta_data( self::PAYOUTS_RECORDED_META );
+
+		if ( $has_commissions ) {
+			$order->save_meta_data();
+
+			return $order;
+		}
+
+		// The flags survive when they were written while WCFM was deleting, and make it skip the order.
+		foreach ( $item_ids as $item_id ) {
+			wc_delete_order_item_meta( $item_id, '_wcfmmp_order_item_processed' );
+		}
+
+		$order->delete_meta_data( '_wcfmmp_order_processed' );
+		$order->save_meta_data();
+
+		$wcfm->wcfmmp_commission->wcfmmp_checkout_order_processed( $order_id, null, $order );
+
+		// WCFM writes the ledger line as pending and only updates it when the status of the order changes.
+		foreach ( $this->get_commission_ids( $order_id ) as $commission_id ) {
+			$wcfm->wcfmmp_ledger->wcfmmp_ledger_status_update( $commission_id, $order->get_status() );
+		}
+
+		// The payouts may already be booked, by wcfmmp_order_processed.
+		return Helpers::get_fresh_order( $order_id );
 	}
 
 	/**
@@ -389,6 +498,41 @@ class WcfmIntegration extends MarketplaceIntegration {
 		);
 
 		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Every commission row WCFM has of the order, refunded and trashed ones included.
+	 *
+	 * @param int $order_id Order id.
+	 *
+	 * @return int[]
+	 */
+	protected function get_commission_ids( int $order_id ): array {
+		global $wpdb;
+
+		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM `{$wpdb->prefix}wcfm_marketplace_orders` WHERE order_id = %d", $order_id ) ) );
+	}
+
+	/**
+	 * Whether WCFM no longer has the withdrawals recorded for the order.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private function has_lost_withdrawals( WC_Order $order ): bool {
+		$recorded = $order->get_meta( self::WITHDRAWALS_META );
+
+		return is_array( $recorded ) && ! empty( $recorded ) && ! $this->has_withdrawals( $order->get_id() );
+	}
+
+	/**
+	 * Whether WCFM has a withdrawal of the order.
+	 *
+	 * @param int $order_id Order id.
+	 */
+	protected function has_withdrawals( int $order_id ): bool {
+		global $wpdb;
+
+		return null !== $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM `{$wpdb->prefix}wcfm_marketplace_withdraw_request` WHERE order_ids = %s LIMIT 1", (string) $order_id ) );
 	}
 
 	/**

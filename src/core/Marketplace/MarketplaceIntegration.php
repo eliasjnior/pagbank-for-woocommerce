@@ -451,6 +451,17 @@ abstract class MarketplaceIntegration {
 	abstract protected function forget_previous_payouts( WC_Order $order ): bool;
 
 	/**
+	 * Write the commissions the marketplace lost of a paid order, before its payouts are booked.
+	 *
+	 * @param WC_Order $order Paid order.
+	 *
+	 * @return WC_Order|null The order as it is afterwards.
+	 */
+	protected function restore_commissions( WC_Order $order ): ?WC_Order {
+		return $order;
+	}
+
+	/**
 	 * Record the vendor payouts once the split order is paid.
 	 *
 	 * @param int $order_id Order id.
@@ -472,6 +483,7 @@ abstract class MarketplaceIntegration {
 		try {
 			// Re-read under the lock: the request that held it may have just set the flags.
 			$order   = Helpers::get_fresh_order( $order_id );
+			$order   = null !== $order ? $this->restore_commissions( $order ) : null;
 			$payouts = null !== $order ? $this->get_order_payouts( $order ) : array();
 
 			if ( empty( $payouts ) || $order->get_meta( self::PAYOUTS_RECORDED_META ) ) {

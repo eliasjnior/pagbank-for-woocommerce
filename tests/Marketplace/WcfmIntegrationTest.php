@@ -22,6 +22,13 @@ class TestableWcfmIntegration extends WcfmIntegration {
 	public $wcfm;
 	public $rows      = array();
 	public $relabeled = array();
+	public $locks     = array();
+
+	/** Ids of the refunded and trashed rows, by order. */
+	public $hidden_rows  = array();
+	public $is_lock_free = true;
+
+	public $has_withdrawals = true;
 
 	public function __construct() {}
 
@@ -32,6 +39,26 @@ class TestableWcfmIntegration extends WcfmIntegration {
 	protected function find_commissions( int $order_id, int $vendor_id ): array {
 		return $this->rows[ $order_id ][ $vendor_id ] ?? array();
 	}
+
+	protected function get_commission_ids( int $order_id ): array {
+		return array_merge( $this->hidden_rows[ $order_id ] ?? array(), ...array_map( fn( $rows ) => array_column( $rows, 'ID' ), array_values( $this->rows[ $order_id ] ?? array() ) ) );
+	}
+
+	protected function has_withdrawals( int $order_id ): bool {
+		return $this->has_withdrawals;
+	}
+
+	protected function lock_payouts( int $order_id ): bool {
+		$this->locks[] = 'lock';
+
+		return $this->is_lock_free;
+	}
+
+	protected function unlock_payouts( int $order_id ): void {
+		$this->locks[] = 'unlock';
+	}
+
+	protected function retry_later( string $hook, array $args ): void {}
 
 	protected function describe_withdrawal_in_ledger( int $withdrawal_id, \WC_Order $order ): void {
 		$this->relabeled[] = $withdrawal_id;
@@ -56,6 +83,7 @@ class WcfmIntegrationTest extends TestCase {
 		$GLOBALS['pagbank_test_renewal_orders']     = array();
 		$GLOBALS['pagbank_test_action_args']        = array();
 		$GLOBALS['pagbank_test_rendered_templates'] = array();
+		$GLOBALS['pagbank_test_deleted_item_meta']  = array();
 		$GLOBALS['pagbank_test_wcfm_vendors']       = array( 7, 9 );
 		$GLOBALS['pagbank_test_wcfm_product_vendors'] = array(
 			100 => 7,
@@ -297,6 +325,124 @@ class WcfmIntegrationTest extends TestCase {
 		$this->wcfm->retry_vendor_payouts( 13 );
 
 		$this->assertSame( '1', $this->wcfm->wcfm->wcfmmp_withdraw->calls[0][3] );
+	}
+
+	/** A paid order whose rows WCFM deleted, and writes again when asked to. */
+	private function order_without_commissions( int $id, array $payouts ): PagBank_Test_Wcfm_Order {
+		$order         = $this->paid_split_order( $id, $payouts );
+		$order->status = 'processing';
+		$item          = new \PagBank_Test_Order_Item( 100, array( '_vendor_id' => '7' ) );
+		$item->id      = 55;
+
+		$order->items['line_item'] = array( 55 => $item );
+		$order->update_meta_data( '_wcfmmp_order_processed', 'yes' );
+
+		$this->wcfm->wcfm->wcfmmp_commission->on_process = function ( $order_id ) {
+			$this->wcfm->rows[ $order_id ] = array( 7 => array( $this->row( 30, '10.00' ) ) );
+
+			// Hooked on wcfmmp_order_processed.
+			$this->wcfm->retry_vendor_payouts( $order_id );
+		};
+
+		return $order;
+	}
+
+	public function test_lost_commissions_are_written_and_paid_once(): void {
+		$order = $this->order_without_commissions( 40, $this->payouts( 1000 ) );
+
+		$this->wcfm->maybe_record_vendor_payouts( 40 );
+		$this->wcfm->maybe_record_vendor_payouts( 40 );
+
+		$this->assertSame( array( 40 ), $this->wcfm->wcfm->wcfmmp_commission->processed );
+		$this->assertSame( array( array( 55, '_wcfmmp_order_item_processed' ) ), $GLOBALS['pagbank_test_deleted_item_meta'] );
+		$this->assertCount( 5, $this->wcfm->wcfm->wcfmmp_withdraw->calls );
+		$this->assertSame( array( 7 => 101 ), $order->get_meta( WcfmIntegration::WITHDRAWALS_META ) );
+		$this->assertSame( array( 30 => 'processing' ), $this->wcfm->wcfm->wcfmmp_ledger->statuses );
+	}
+
+	public function test_lost_commissions_are_written_for_an_order_without_split(): void {
+		$this->order_without_commissions( 41, array() );
+
+		$this->wcfm->maybe_record_vendor_payouts( 41 );
+
+		$this->assertSame( array( 41 ), $this->wcfm->wcfm->wcfmmp_commission->processed );
+		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_withdraw->calls, 'the store still owes the vendor' );
+	}
+
+	public function test_an_order_with_only_refunded_or_trashed_commissions_gets_no_new_ones(): void {
+		$this->order_without_commissions( 42, $this->payouts( 1000 ) );
+		$this->wcfm->hidden_rows[42] = array( 9 );
+
+		$this->wcfm->maybe_record_vendor_payouts( 42 );
+
+		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_commission->processed );
+	}
+
+	public function test_an_order_whose_commissions_wcfm_never_wrote_is_left_alone(): void {
+		$order = $this->order_without_commissions( 43, array() );
+
+		$order->items['line_item'] = array( 55 => new \PagBank_Test_Order_Item( 100 ) );
+		$this->wcfm->maybe_record_vendor_payouts( 43 );
+
+		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_commission->processed );
+	}
+
+	public function test_an_unpaid_order_gets_no_commissions(): void {
+		$order       = $this->order_without_commissions( 44, $this->payouts( 1000 ) );
+		$order->paid = false;
+
+		$this->wcfm->recheck_payouts_of_failed_order( 44, 'pending', 'failed' );
+
+		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_commission->processed );
+	}
+
+	public function test_commissions_deleted_after_the_payment_are_booked_again(): void {
+		$order                = $this->order_without_commissions( 45, $this->payouts( 1000 ) );
+		$this->wcfm->rows[45] = array( 7 => array( $this->row( 29, '10.00' ) ) );
+		$this->wcfm->maybe_record_vendor_payouts( 45 );
+		$this->wcfm->locks = array();
+
+		$this->wcfm->hold_payouts_of_failed_order( 45, 'pending', 'failed' );
+		$this->assertSame( array( 'lock' ), $this->wcfm->locks );
+
+		$this->wcfm->rows[45] = array();
+		$this->wcfm->recheck_payouts_of_failed_order( 45, 'pending', 'failed' );
+
+		$this->assertSame( array( 'lock', 'unlock' ), array_slice( $this->wcfm->locks, 0, 2 ) );
+		$this->assertSame( array( 7 => 102 ), $order->get_meta( WcfmIntegration::WITHDRAWALS_META ) );
+	}
+
+	public function test_payouts_deleted_after_the_payment_are_booked_again_for_the_rows_wcfm_wrote(): void {
+		$order                = $this->order_without_commissions( 48, $this->payouts( 1000 ) );
+		$this->wcfm->rows[48] = array( 7 => array( $this->row( 29, '10.00' ) ) );
+		$this->wcfm->maybe_record_vendor_payouts( 48 );
+
+		$this->wcfm->hold_payouts_of_failed_order( 48, 'pending', 'failed' );
+		$this->wcfm->rows[48]         = array( 7 => array( $this->row( 31, '10.00' ) ) );
+		$this->wcfm->has_withdrawals = false;
+		$this->wcfm->retry_vendor_payouts( 48 );
+		$this->assertCount( 5, $this->wcfm->wcfm->wcfmmp_withdraw->calls, 'WCFM is still deleting' );
+
+		$this->wcfm->recheck_payouts_of_failed_order( 48, 'pending', 'failed' );
+
+		$this->assertSame( array(), $this->wcfm->wcfm->wcfmmp_commission->processed );
+		$this->assertSame( array( 7 => 102 ), $order->get_meta( WcfmIntegration::WITHDRAWALS_META ) );
+	}
+
+	public function test_a_lock_that_was_not_taken_is_not_released(): void {
+		$this->wcfm->is_lock_free = false;
+
+		$this->wcfm->hold_payouts_of_failed_order( 46, 'pending', 'failed' );
+		$this->wcfm->recheck_payouts_of_failed_order( 46, 'pending', 'failed' );
+
+		$this->assertSame( array( 'lock' ), $this->wcfm->locks );
+	}
+
+	public function test_other_statuses_do_not_hold_the_payouts(): void {
+		$this->wcfm->hold_payouts_of_failed_order( 47, 'pending', 'processing' );
+		$this->wcfm->recheck_payouts_of_failed_order( 47, 'pending', 'processing' );
+
+		$this->assertSame( array(), $this->wcfm->locks );
 	}
 
 	public function test_payout_ignores_rows_wcfm_already_settled(): void {
