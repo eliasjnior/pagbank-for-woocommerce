@@ -348,12 +348,16 @@ How it works:
 * Added split payments with Dokan, including refunds and subscription renewals.
 * Added "Connect with PagBank" to the vendor payment settings of Dokan and WCFM, so the vendor does not have to copy the account identifier.
 * Added alerts, by e-mail and in the admin, when the PagBank connection cannot be renewed or when PagBank refuses payments for a reason only the store can solve, such as a missing Pix key.
+* Added a PagBank panel to the order screen, with the status of the payment, the card, the installments and their interest, the refunds, and an estimate of the PagBank fee and of the net amount.
 * Added support for PHP 8.4, 8.5 and 8.6.
 * Improved split payments with WCFM Marketplace: the shares follow its commission rules, the payouts are recorded in it, and refunds and subscription renewals are supported.
 * Improved the card form at checkout, with an illustrated card, and the list of saved cards, with the brand and the expiry date.
 * Improved the messages of declined cards, which now tell the customer what to do, with the full reason in an order note.
 * Improved refund error messages, showing the reason for the refusal given by PagBank (e.g. insufficient balance) and what to do about it.
 * Improved the PagBank connection screen, with a readable list of permissions.
+* Improved the e-mails to the store: they go to the recipients of the WooCommerce "New order" e-mail, in its template, and say which payment method and order had the problem.
+* Improved the address form when the lookup by postal code is on: the postal code is now asked before the street.
+* Improved the name of the installment interest on the order, now "Installment interest (12x)".
 * Changed the Brazilian checkout fields to be hidden and not required for addresses in other countries.
 * Changed boleto and 3DS to use the legal name in purchases with a CNPJ.
 * Changed the minimum PHP version to 8.1.
@@ -362,6 +366,8 @@ How it works:
 * Fixed amounts sent to PagBank up to 1 cent below the order total.
 * Fixed subscriptions that could not be bought with a credit card in the block checkout.
 * Fixed the change of card of a subscription in My Account, which always failed.
+* Fixed subscriptions whose address changed when the customer edited the address of the account. It is now changed on each subscription, which has a button for the billing address too, and the number, neighborhood and documents follow it.
+* Fixed subscription renewals that kept failing after the customer corrected the data PagBank had refused.
 * Fixed declined subscription renewals, which left the order pending: it now fails, and WooCommerce Subscriptions can notify the customer and try again.
 * Fixed subscriptions that kept charging the old card after the customer paid a declined renewal with another one.
 * Fixed subscriptions with a free trial being refused when the store passes the installment interest on to the customer.
@@ -370,15 +376,18 @@ How it works:
 * Fixed credit card payments accepting installments from a tampered request in stores that have them turned off.
 * Fixed the block checkout charging a number of installments different from the one shown after the total or the card changed. Installments below R$ 5.00 without interest are now refused.
 * Fixed the block checkout going back to a single installment without telling the customer when the installments with interest could not be calculated again.
+* Fixed the chosen number of installments going back to one after a change of shipping, coupon or card, or after a declined payment of an existing order.
 * Fixed the classic checkout getting stuck when the installments with interest could not be calculated, and showing the installments of the card typed before.
 * Fixed the 3DS authentication ignoring the address number, the phone and the country of the phone typed in the fields of the "Calculadora de Frete e Campos Checkout para o Brasil" plugin.
 * Fixed card numbers and expiry dates suggested by the keyboard being dropped in the classic checkout when the phone mask of that plugin is on.
 * Fixed refunded orders being moved to Cancelled by the webhook.
 * Fixed partial refunds shown as errors even when approved by PagBank, and a second refund of the same amount being refused.
+* Fixed refunds of orders paid in an environment (sandbox or production) different from the one the payment method uses now.
 * Fixed payments refused because of long names and addresses, HTML in product names, digits in the customer name, "+" in the e-mail or discounts that do not divide evenly by the quantity.
 * Fixed the order status update by the webhook when looking up the charge at PagBank fails.
 * Fixed orders that stayed unpaid when the customer paid with Pay with PagBank or Checkout PagBank after a card payment under review was declined.
 * Fixed payments confirmed by PagBank being ignored when the store did not receive the answer of the checkout and the order had an earlier payment attempt.
+* Fixed orders completed twice, with repeated e-mails, when the confirmation of PagBank arrived during the checkout, and paid orders going back to waiting when the customer generated another Pix or boleto.
 * Fixed payments that nobody noticed: the store is now told, by an order note and an e-mail, when an order is paid twice, with a different amount or after changing to another payment method.
 * Fixed orders completed by a payment of another amount, such as the one of an old Checkout PagBank link, and orders missing the installment interest when the store did not receive the answer of the checkout.
 * Fixed the payment link of an order, which now asks for the customer data PagBank needs when it is missing or was refused, and asks for the card security code based on the order and not on the cart.
@@ -391,6 +400,7 @@ How it works:
 * Fixed the sync of customer data between the classic checkout, the block checkout and My Account.
 * Fixed links to PagBank pages that changed address: the sign-up page and the payment in the order note.
 * Fixed the size of the payment method icons at checkout in some themes.
+* Fixed the borders of the saved cards and the icon of the credit card in My Account in some themes.
 * Fixed a PHP warning in the admin when a payment method title is read outside a screen.
 * Fixed the card security code and the encrypted card being written to the WooCommerce logs. Logs from earlier versions may still contain them: delete them in WooCommerce > Status > Logs.
 * Fixed the PagBank connection log, which recorded access and refresh tokens in clear text.
