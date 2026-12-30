@@ -53,9 +53,6 @@ wp rewrite structure '/%postname%/'
 # The store is in Portuguese, like its customers; the end-to-end tests switch it to English while they run
 locale=pt_BR
 wp language core install "$locale" --activate
-wp option update timezone_string America/Sao_Paulo
-wp option update date_format 'j \d\e F \d\e Y'
-wp option update time_format H:i
 
 # Its language pack comes before the activation, which creates the pages of the store
 wp plugin is-installed woocommerce || wp plugin install woocommerce
@@ -83,11 +80,15 @@ for theme in $extra_themes; do
 		wp theme install "$theme"
 	fi
 done
+unused_themes=()
 for theme in $(wp theme list --status=inactive --field=name); do
 	if [[ " $extra_themes " != *" $theme "* ]]; then
-		wp theme delete "$theme"
+		unused_themes+=("$theme")
 	fi
 done
+if [ ${#unused_themes[@]} -gt 0 ]; then
+	wp theme delete "${unused_themes[@]}"
+fi
 
 # WooCommerce's own sample catalogue: simple, variable, grouped and downloadable products with images
 if [ "$(wp post list --post_type=product --format=count)" = 0 ]; then

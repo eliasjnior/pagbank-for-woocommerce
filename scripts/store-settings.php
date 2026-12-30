@@ -14,6 +14,9 @@ if ( ! defined( 'WP_CLI' ) || 'development' !== wp_get_environment_type() ) {
 
 // A Brazilian store that is open and ready to check out.
 $options = array(
+	'timezone_string'                => 'America/Sao_Paulo',
+	'date_format'                    => 'j \d\e F \d\e Y',
+	'time_format'                    => 'H:i',
 	'woocommerce_default_country'    => 'BR:SP',
 	'woocommerce_currency'           => 'BRL',
 	'woocommerce_currency_pos'       => 'left_space',
