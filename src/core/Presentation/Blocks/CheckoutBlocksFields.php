@@ -207,17 +207,17 @@ class CheckoutBlocksFields {
 			return $locale;
 		}
 
+		// The company (30) and the phone (100) are there by default. WooCommerce 9.9 warns
+		// about fields only the locale has, when it does not say whether they are required.
 		$anchors = array(
 			'first_name' => 10,
 			'last_name'  => 20,
-			'company'    => 30,
 			'country'    => 40,
 			'address_1'  => 50,
 			'address_2'  => 60,
 			'city'       => 70,
 			'state'      => 80,
 			'postcode'   => 90,
-			'phone'      => 100,
 		);
 
 		$state = LegacyCheckoutFields::plugin_state();
@@ -275,8 +275,8 @@ class CheckoutBlocksFields {
 		// defaultFields indexes and is stable regardless of other plugins.
 
 		$person_type    = CheckoutFieldsSettings::fixed_person_type();
-		$not_individual = '' === $person_type ? array( 'anyOf' => array( self::rule_country_is_not_brazil(), self::rule_persontype_is_legal_person() ) ) : self::rule_country_is_not_brazil();
-		$not_company    = '' === $person_type ? array( 'anyOf' => array( self::rule_country_is_not_brazil(), self::rule_persontype_is_not_legal_person() ) ) : self::rule_country_is_not_brazil();
+		$not_individual = '' === $person_type ? self::any_rule( self::rule_country_is_not_brazil(), self::rule_persontype_is_legal_person() ) : self::rule_country_is_not_brazil();
+		$not_company    = '' === $person_type ? self::any_rule( self::rule_country_is_not_brazil(), self::rule_persontype_is_not_legal_person() ) : self::rule_country_is_not_brazil();
 
 		if ( self::is_ours( 'document' ) && '' === $person_type ) {
 			// Person type selector - shown only for Brazil. Mirrors the classic
@@ -493,7 +493,7 @@ class CheckoutBlocksFields {
 				'type'                       => $options ? 'select' : 'text',
 				'show_in_order_confirmation' => false,
 				'required'                   => $required ? self::rule_country_is_brazil() : false,
-				'hidden'                     => 1 === count( $hidden ) ? $hidden[0] : array( 'anyOf' => $hidden ),
+				'hidden'                     => self::any_rule( ...$hidden ),
 			);
 
 			if ( $required ) {
@@ -606,24 +606,33 @@ class CheckoutBlocksFields {
 	 * alongside the core address properties. A `properties` check passes when the
 	 * property is missing, so a rule that needs it there must say so.
 	 *
+	 * The properties of the document come at the top level because WooCommerce 9.9
+	 * does not take a whole schema there: it ignores one, and shows every field.
+	 *
 	 * @param string $property Address property, e.g. `country`.
 	 * @param array  $schema   Schema of its value.
 	 * @param bool   $present  Whether a missing property fails the rule.
 	 */
 	private static function address_rule( string $property, array $schema, bool $present = false ): array {
 		return array(
-			'type'       => 'object',
-			'properties' => array(
-				'customer' => array(
-					'properties' => array(
-						'address' => array_merge(
-							array( 'properties' => array( $property => $schema ) ),
-							$present ? array( 'required' => array( $property ) ) : array()
-						),
+			'customer' => array(
+				'properties' => array(
+					'address' => array_merge(
+						array( 'properties' => array( $property => $schema ) ),
+						$present ? array( 'required' => array( $property ) ) : array()
 					),
 				),
 			),
 		);
+	}
+
+	/**
+	 * Conditional rule: any of the address rules.
+	 *
+	 * @param array ...$rules Rules from address_rule().
+	 */
+	private static function any_rule( array ...$rules ): array {
+		return array( 'customer' => array( 'anyOf' => array_column( $rules, 'customer' ) ) );
 	}
 
 	/**
@@ -747,14 +756,19 @@ class CheckoutBlocksFields {
 				}
 
 				foreach ( self::order_hidden_fields( $address ) as $field_id ) {
-					if ( ! $checkout_fields->is_field( $field_id ) || '' === (string) $order->get_meta( self::blocks_meta_key( $group, $field_id ) ) ) {
+					if ( ! $checkout_fields->is_field( $field_id ) ) {
 						continue;
 					}
 
-					$checkout_fields->persist_field_for_order( $field_id, '', $order, $group, false );
+					// WooCommerce 9.9 already sends a hidden field empty, and the interop meta ignores an empty person type.
+					$legacy_key = self::legacy_meta_key( $field_id, $group, true );
 
-					if ( 'pagbank/persontype' === $field_id ) {
-						$order->update_meta_data( self::legacy_meta_key( $field_id, $group, true ), '' );
+					if ( 'pagbank/persontype' === $field_id && '' !== (string) $order->get_meta( $legacy_key ) ) {
+						$order->update_meta_data( $legacy_key, '' );
+					}
+
+					if ( '' !== (string) $order->get_meta( self::blocks_meta_key( $group, $field_id ) ) ) {
+						$checkout_fields->persist_field_for_order( $field_id, '', $order, $group, false );
 					}
 				}
 			}
