@@ -18,6 +18,10 @@ export const defaultCardPaymentMethodSettings: Omit<CardPaymentMethodSettings, "
 	api_3ds_session_url: "",
 	threeds_nonce: "",
 	messages: {
+		card_unavailable: __(
+			"Unable to process the card. Please reload the page and try again, or use a different payment method.",
+			"pagbank-for-woocommerce",
+		),
 		invalid_public_key: __("Invalid public key.", "pagbank-for-woocommerce"),
 		invalid_holder_name: __("Invalid cardholder name.", "pagbank-for-woocommerce"),
 		invalid_card_number: __("Invalid card number.", "pagbank-for-woocommerce"),
@@ -30,8 +34,8 @@ export const defaultCardPaymentMethodSettings: Omit<CardPaymentMethodSettings, "
 			"pagbank-for-woocommerce",
 		),
 		// 3DS messages
-		threeds_session_error: __(
-			"Unable to start card validation. Please try again.",
+		threeds_unavailable: __(
+			"Unable to validate the card right now. Please try again or use a different payment method.",
 			"pagbank-for-woocommerce",
 		),
 		threeds_auth_error: __(

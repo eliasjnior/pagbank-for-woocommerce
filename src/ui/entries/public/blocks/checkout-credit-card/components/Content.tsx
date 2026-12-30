@@ -12,6 +12,7 @@ import type {
 import { decodeEntities } from "@wordpress/html-entities";
 import cardValidator from "card-validator";
 import { useEffect, useRef, useState } from "react";
+import { getCustomerMessage, getPagBankSdk } from "@/shared/card-payment";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
 import { CardForm, convertTwoDigitsYearToFourDigits, getCardBin, use3DS } from "../../shared";
 import { useInstallments } from "../hooks/useInstallments";
@@ -198,7 +199,7 @@ export const Content = ({
 				);
 
 				// Encrypt card using PagBank SDK
-				const encryptedCard = PagSeguro.encryptCard({
+				const encryptedCard = getPagBankSdk(settings.messages).encryptCard({
 					publicKey: settings.card_public_key,
 					holder: holder.trim(),
 					number: cardNumber,
@@ -278,10 +279,7 @@ export const Content = ({
 			} catch (error) {
 				return {
 					type: emitResponse.responseTypes.ERROR,
-					message:
-						error instanceof Error
-							? error.message
-							: settings.messages.invalid_card_number,
+					message: getCustomerMessage(error, settings.messages.card_unavailable),
 					messageContext: emitResponse.noticeContexts.PAYMENTS,
 				};
 			}

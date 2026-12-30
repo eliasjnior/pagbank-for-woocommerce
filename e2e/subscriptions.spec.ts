@@ -772,6 +772,31 @@ test.describe("change of card", () => {
 		}
 	});
 
+	test("explains that the 3DS session failed, then takes the same card", async ({ page }) => {
+		const { subscription } = await subscribe(page);
+		const session = /_3ds_session/;
+
+		setGatewaySettings(GATEWAY, { threeds_enabled: "yes" });
+
+		try {
+			await page.route(session, (route) => route.abort());
+			await openCardChange(page, subscription);
+			await newCard(page, CARDS.frictionless);
+			await page.locator("#place_order").click();
+			await expect(page.locator(".woocommerce-error, .is-error").first()).toHaveText(
+				"Unable to validate the card right now. Please try again or use a different payment method.",
+			);
+			await expect(page.locator(".blockUI.blockOverlay")).toHaveCount(0);
+
+			await page.unroute(session);
+			await page.locator("#place_order").click();
+			await expectChanged(page);
+			expect(cardOf(subscription).last4).toBe(CARDS.frictionless.slice(-4));
+		} finally {
+			setGatewaySettings(GATEWAY, { threeds_enabled: "no" });
+		}
+	});
+
 	test("asks for the cellphone 3DS needs and the subscription does not have", async ({
 		page,
 	}) => {

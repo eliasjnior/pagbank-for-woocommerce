@@ -176,6 +176,7 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			'threeds_saved_cards'                => (object) ( $this->gateway ? $this->gateway->get_saved_cards_requiring_threeds() : array() ),
 			'saved_cards'                        => (object) SavedCards::get_cards( $this->name ),
 			'messages'                           => array(
+				'card_unavailable'              => __( 'Unable to process the card. Please reload the page and try again, or use a different payment method.', 'pagbank-for-woocommerce' ),
 				'invalid_public_key'            => __( 'Invalid public key.', 'pagbank-for-woocommerce' ),
 				'invalid_holder_name'           => __( 'Invalid cardholder name.', 'pagbank-for-woocommerce' ),
 				'invalid_card_number'           => __( 'Invalid card number.', 'pagbank-for-woocommerce' ),
@@ -185,7 +186,7 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 				'invalid_card_bin'              => __( 'Card BIN not found.', 'pagbank-for-woocommerce' ),
 				'installments_error'            => __( 'Failed to load installments. Please try again.', 'pagbank-for-woocommerce' ),
 				// 3DS messages.
-				'threeds_session_error'         => __( 'Unable to start card validation. Please try again.', 'pagbank-for-woocommerce' ),
+				'threeds_unavailable'           => __( 'Unable to validate the card right now. Please try again or use a different payment method.', 'pagbank-for-woocommerce' ),
 				'threeds_auth_error'            => __( 'Unable to validate your card. Please try again or use a different card.', 'pagbank-for-woocommerce' ),
 				'threeds_change_payment_method' => __( 'This card cannot be authenticated. Please use a different payment method.', 'pagbank-for-woocommerce' ),
 				'invalid_cellphone'             => __( 'The cellphone number is not valid.', 'pagbank-for-woocommerce' ),

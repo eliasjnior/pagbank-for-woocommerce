@@ -3,6 +3,13 @@ import cardValidator from "card-validator";
 import escapeHtml from "escape-html";
 import jQuery from "jquery";
 import parsePhoneNumber from "libphonenumber-js/mobile";
+import {
+	authenticateThreeDS,
+	CustomerError,
+	getCustomerMessage,
+	getPagBankSdk,
+	requestThreeDSSession,
+} from "@/shared/card-payment";
 import { getClosestInstallments } from "@/shared/installments";
 import { readPhoneWithCountry } from "@/shared/linknacional-phone";
 import {
@@ -33,17 +40,13 @@ interface ThreeDSSession {
 	expires_at: number;
 }
 
-interface ThreeDSResult {
-	status: "AUTH_FLOW_COMPLETED" | "AUTH_NOT_SUPPORTED" | "CHANGE_PAYMENT_METHOD";
-	id?: string;
-}
-
 interface GatewayConfig {
 	gateway_id: string;
 	card_field_prefix: string;
 	card_type: "CREDIT_CARD" | "DEBIT_CARD";
 	messages: {
 		inputs_not_found: string;
+		card_unavailable: string;
 		invalid_public_key: string;
 		invalid_holder_name: string;
 		invalid_card_number: string;
@@ -51,7 +54,7 @@ interface GatewayConfig {
 		invalid_security_code: string;
 		invalid_encrypted_card: string;
 		invalid_card_bin: string;
-		threeds_session_error: string;
+		threeds_unavailable: string;
 		threeds_auth_error: string;
 		threeds_change_payment_method: string;
 		invalid_cellphone: string;
@@ -145,21 +148,21 @@ const fetch3DSSession = async (gateway: GatewayConfig): Promise<ThreeDSSession> 
 		return cached;
 	}
 
-	const { data } = await axios.get<{ success: boolean; data: ThreeDSSession }>(
-		gateway.settings.api_3ds_session_url,
-		{
-			params: {
-				nonce: gateway.settings.threeds_nonce,
-			},
-		},
+	const session = await requestThreeDSSession<ThreeDSSession>(
+		async (signal) =>
+			(
+				await axios.get(gateway.settings.api_3ds_session_url, {
+					signal,
+					params: {
+						nonce: gateway.settings.threeds_nonce,
+					},
+				})
+			).data,
+		gateway.messages,
 	);
 
-	if (!data.success) {
-		throw new Error(gateway.messages.threeds_session_error);
-	}
-
-	sessionCache.set(gateway.gateway_id, data.data);
-	return data.data;
+	sessionCache.set(gateway.gateway_id, session);
+	return session;
 };
 
 /**
@@ -204,27 +207,16 @@ const sanitizePagBankEmail = (email: string): string => email.trim().toLowerCase
 const authenticate3DS = async (
 	gateway: GatewayConfig,
 	params: ThreeDSAuthParams,
-): Promise<ThreeDSResult> => {
-	const session = await fetch3DSSession(gateway);
+): Promise<PagSeguro3DSAuthenticationResponse> => {
+	const { session } = await fetch3DSSession(gateway);
 
-	const env = gateway.settings.environment === "production" ? "PROD" : "SANDBOX";
-
-	PagSeguro.setUp({
-		session: session.session,
-		env,
-	});
+	// Same cleaning the order API applies to the holder (ApiHelpers::get_card_holder_name).
+	const sanitizedCardHolder = sanitizePagBankName(params.cardHolder) || params.customer.name;
 
 	try {
-		// PagSeguro.authenticate3DS returns a Promise that rejects with
-		// PagSeguroError (e.g. on HTTP 400 from the authentications endpoint).
-		// Awaiting it directly lets that rejection bubble to processEncryptedCard's
-		// try/catch — the previous callback-only wrapper would hang forever in
-		// those cases because onFailure/onError don't fire for SDK-level errors.
-		// Same cleaning the order API applies to the holder (ApiHelpers::get_card_holder_name).
-		const sanitizedCardHolder = sanitizePagBankName(params.cardHolder) || params.customer.name;
-
-		const result = await PagSeguro.authenticate3DS({
-			data: {
+		return await authenticateThreeDS(
+			{ session, env: gateway.settings.environment === "production" ? "PROD" : "SANDBOX" },
+			{
 				customer: {
 					name: params.customer.name,
 					email: sanitizePagBankEmail(params.customer.email),
@@ -245,24 +237,12 @@ const authenticate3DS = async (
 				billingAddress: params.billingAddress,
 				dataOnly: false,
 			},
-			beforeChallenge: (challengeInfo) => {
-				challengeInfo.open();
-			},
-		});
-
-		return {
-			status: result.status as ThreeDSResult["status"],
-			id: result.id,
-		};
-	} catch (err) {
-		// Don't surface SDK-internal messages to users (e.g. "POST ... return 400").
-		// Log for debugging and show a friendly message instead.
-		if (err instanceof PagSeguro.PagSeguroError) {
-			console.error("3DS authentication error:", err.detail);
-		} else {
-			console.error("3DS authentication error:", err);
-		}
-		throw new Error(gateway.messages.threeds_auth_error);
+			gateway.messages,
+		);
+	} catch (error) {
+		// The session may be what failed, and the customer is told to try again.
+		sessionCache.delete(gateway.gateway_id);
+		throw error;
 	}
 };
 
@@ -294,14 +274,14 @@ const buildCustomerPhones = (raw: string, cellphoneErrorMsg: string): ThreeDSCus
 	// an empty array makes the authentication call fail. Treat "no phone" the
 	// same as "invalid phone" so the user gets a clear error and fills it in.
 	if (!raw) {
-		throw new Error(cellphoneErrorMsg);
+		throw new CustomerError(cellphoneErrorMsg);
 	}
 	const parsed = parsePhoneNumber(raw, "BR");
 	if (!parsed) {
-		throw new Error(cellphoneErrorMsg);
+		throw new CustomerError(cellphoneErrorMsg);
 	}
 	if (parsed.getType() !== "MOBILE") {
-		throw new Error(cellphoneErrorMsg);
+		throw new CustomerError(cellphoneErrorMsg);
 	}
 	const national = parsed.nationalNumber.replace(/\D/g, "");
 	return [
@@ -483,12 +463,12 @@ const authenticatePayment = async (
 	}
 
 	if (result.status === "CHANGE_PAYMENT_METHOD") {
-		throw new Error(gateway.messages.threeds_change_payment_method);
+		throw new CustomerError(gateway.messages.threeds_change_payment_method);
 	}
 
 	if (result.status === "AUTH_NOT_SUPPORTED") {
 		if (!gateway.settings.threeds_allow_unauthenticated || !threedsStatusInput) {
-			throw new Error(gateway.messages.threeds_not_supported);
+			throw new CustomerError(gateway.messages.threeds_not_supported);
 		}
 
 		threedsStatusInput.value = result.status;
@@ -526,7 +506,7 @@ const requireInstallments = (gateway: GatewayConfig): void => {
 		loadInstallments?.();
 	}
 
-	throw new Error(gateway.messages.installments_error);
+	throw new CustomerError(gateway.messages.installments_error);
 };
 
 const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> => {
@@ -568,7 +548,7 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 			cardExpiryInput == null ||
 			cardCvcInput == null
 		) {
-			throw new Error(gateway.messages.inputs_not_found);
+			throw new CustomerError(gateway.messages.inputs_not_found);
 		}
 
 		const convertTwoDigitsYearToFourDigits = (year: string): string => {
@@ -600,22 +580,22 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 		} => {
 			const cardHolderValidation = cardValidator.cardholderName(holder);
 			if (!cardHolderValidation.isValid) {
-				throw new Error(gateway.messages.invalid_holder_name);
+				throw new CustomerError(gateway.messages.invalid_holder_name);
 			}
 
 			const cardNumberValidation = cardValidator.number(number);
 			if (cardNumberValidation.card == null || !cardNumberValidation.isValid) {
-				throw new Error(gateway.messages.invalid_card_number);
+				throw new CustomerError(gateway.messages.invalid_card_number);
 			}
 
 			const cardExpirationDateValidation = cardValidator.expirationDate(expiryDate);
 			if (!cardExpirationDateValidation.isValid) {
-				throw new Error(gateway.messages.invalid_card_expiry_date);
+				throw new CustomerError(gateway.messages.invalid_card_expiry_date);
 			}
 
 			const cardCvcValidation = cardValidator.cvv(cvc);
 			if (!cardCvcValidation.isValid) {
-				throw new Error(gateway.messages.invalid_security_code);
+				throw new CustomerError(gateway.messages.invalid_security_code);
 			}
 
 			return {
@@ -640,7 +620,7 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 
 		requireInstallments(gateway);
 
-		const encryptedCard = PagSeguro.encryptCard({
+		const encryptedCard = getPagBankSdk(gateway.messages).encryptCard({
 			publicKey: gateway.settings.card_public_key,
 			holder: card.holder,
 			number: card.number,
@@ -661,7 +641,7 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 		if (encryptedCard.hasErrors) {
 			const errors = encryptedCard.errors.map((item) => messages[item.code]);
 
-			throw new Error(errors[0]);
+			throw new CustomerError(errors[0]);
 		}
 
 		const encryptedCardInput = document.getElementById(
@@ -673,11 +653,11 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 		) as HTMLInputElement | null;
 
 		if (!encryptedCardInput) {
-			throw new Error(gateway.messages.invalid_encrypted_card);
+			throw new CustomerError(gateway.messages.invalid_encrypted_card);
 		} else if (!cardBinInput) {
-			throw new Error(gateway.messages.invalid_card_bin);
+			throw new CustomerError(gateway.messages.invalid_card_bin);
 		} else if (!encryptedCard.encryptedCard) {
-			throw new Error(gateway.messages.invalid_encrypted_card);
+			throw new CustomerError(gateway.messages.invalid_encrypted_card);
 		}
 
 		encryptedCardInput.value = encryptedCard.encryptedCard;
@@ -697,9 +677,7 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 
 		return true;
 	} catch (error: unknown) {
-		if (error instanceof Error) {
-			submitCheckoutError(error.message);
-		}
+		submitCheckoutError(getCustomerMessage(error, gateway.messages.card_unavailable));
 
 		return false;
 	}

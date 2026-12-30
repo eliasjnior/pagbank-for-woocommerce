@@ -516,6 +516,20 @@ msgstr "Campos não encontrados."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
+msgid "Unable to process the card. Please reload the page and try again, or use a different payment method."
+msgstr "Não foi possível processar o cartão. Recarregue a página e tente novamente ou use outro método de pagamento."
+
+#: src/core/Gateways/CreditCardPaymentGateway.php
+#: src/core/Presentation/Blocks/CreditCardBlocksSupport.php
+#: src/core/Presentation/Blocks/DebitCardBlocksSupport.php
+#: dist/public/blocks/checkout-apple-pay.js
+#: dist/public/blocks/checkout-boleto.js
+#: dist/public/blocks/checkout-checkout.js
+#: dist/public/blocks/checkout-credit-card.js
+#: dist/public/blocks/checkout-debit-card.js
+#: dist/public/blocks/checkout-google-pay.js
+#: dist/public/blocks/checkout-pay-with-pagbank.js
+#: dist/public/blocks/checkout-pix.js
 msgid "Invalid public key."
 msgstr "Chave pública inválida."
 
@@ -614,8 +628,8 @@ msgstr "O bin do cartão não foi encontrado."
 #: dist/public/blocks/checkout-google-pay.js
 #: dist/public/blocks/checkout-pay-with-pagbank.js
 #: dist/public/blocks/checkout-pix.js
-msgid "Unable to start card validation. Please try again."
-msgstr "Não foi possível iniciar a validação do cartão. Tente novamente."
+msgid "Unable to validate the card right now. Please try again or use a different payment method."
+msgstr "Não foi possível validar o cartão agora. Tente novamente ou use outro método de pagamento."
 
 #: src/core/Gateways/CreditCardPaymentGateway.php
 #: src/core/Presentation/Blocks/CreditCardBlocksSupport.php

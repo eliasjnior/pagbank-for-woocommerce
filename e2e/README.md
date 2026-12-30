@@ -29,6 +29,17 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | 3DS: debit declined when the customer refuses the challenge | The customer sees an error and the charge is `DECLINED` |
 | 3DS: debit card without 3DS never reaches PagBank | A card without 3DS is stopped before an order is created |
 
+### Errors of the card form (`card-errors.spec.ts`)
+
+The first two run on the credit and debit cards of both checkouts, a saved card on the Blocks checkout, the payment page of an order and "Add payment method" in My Account. The others run on both checkouts and on the payment page of an order, with the clock of the page moved forward.
+
+| Test | What it checks |
+| --- | --- |
+| explains that the 3DS session failed, then takes the same card | The message of the store instead of the one of the browser, and a single charge when the customer tries again |
+| explains that the PagBank SDK did not load | With the script blocked, as an ad blocker does: the message, and the form is free again. Also with a saved card on the classic checkout, where only 3DS needs the script |
+| a step of 3DS never comes, and its late answer charges nothing | The session, the two requests before the challenge and the one after it: the form is free again after 30 seconds, the late answer opens no challenge and creates no order, and another attempt charges once |
+| waits for a customer who takes minutes in the challenge | 15 minutes at the bank, and the payment goes on |
+
 ### Total right before paying (`cart-total.spec.ts`)
 
 On the Blocks checkout, a coupon applied as the last thing before paying. WooCommerce hands payment methods the total of the previous render, which only the submission of the checkout refreshes.
@@ -205,6 +216,7 @@ WooCommerce Subscriptions is paid, so these tests are skipped without a copy in 
 | change of card reaches every subscription of the customer | The option of WooCommerce Subscriptions to update all of them at once |
 | change of card authenticates the R$ 1 with 3DS | The amount authenticated is the one charged |
 | change of card asks again for the document PagBank refused | The form shows it after the refusal, the subscription keeps no record of it, and the next renewal sends the corrected one |
+| change of card explains that the 3DS session failed, then takes the same card | The message of the store, and the card changed on the second attempt |
 | change of card asks for the cellphone 3DS needs and the subscription does not have | The cellphone and the address number are asked in the form only with 3DS, a landline shows an error, and the subscription keeps both |
 | address changed in My Account of the account | The form has no option to change the subscriptions, which keep their address, and the next renewal sends the old one |
 | address changed in My Account of a subscription bought on each checkout | The button that opens its billing form, the number, neighborhood and cellphone that follow the street, shipping that leaves the billing data alone, and the next renewal with the new address |
