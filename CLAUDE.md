@@ -182,6 +182,8 @@ src/
 │   │   ├── Api.php                # PagBank API client
 │   │   ├── ApiHelpers.php         # Order → API payload builders
 │   │   ├── WebhookHandler.php
+│   │   ├── WebhookTest.php        # Test of whether the hosting blocks the webhooks
+│   │   ├── PendingOrderCheck.php  # Asks PagBank about the unpaid orders
 │   │   ├── ChargeRefund.php       # Refunds of an order, with background retries
 │   │   ├── OrderPaymentPanel.php  # "PagBank" panel of the order screen, from PaymentDetails and SellerFeeQuote
 │   │   ├── OrderErrorAlerts.php   # Order notes and admin alerts for refused payments
@@ -232,6 +234,8 @@ src/
    - An order may be paid by an earlier charge while the checkout waits for PagBank. Pix, boleto and the redirect gateways then drop the new code or link (`OrderErrorAlerts::is_paid_meanwhile()`), and a later payment of it is reported by its webhook; cards and wallets use `is_paid_by_another_charge()`
    - The checkout, a renewal and the webhook of the same charge may confirm it at once, each with its own copy of the order: complete a card or wallet payment with `WebhookHandler::complete_payment()`, never `payment_complete()`, which would repeat the notes, e-mails and hooks. It reads the order again under a MySQL lock
    - Read an order another request may have changed with `Helpers::get_fresh_order()`: a second `wc_get_order()` may answer from caches
+   - `WebhookTest` sends the store a webhook like PagBank's, whose `reference_id` is `0:{token}`. The handler answers it with a hash of the token, which proves that the plugin was reached: `classify()` explains any other answer. Keep the payload realistic, since ModSecurity reacts to its URLs. The request leaves from the store, so a refusal is conclusive and a success is not entirely
+   - `PendingOrderCheck` gives each unpaid order its own Action Scheduler action, which schedules the next one: every 20 minutes while a Pix, QR code or PagBank page is valid, daily for a boleto until 2 business days after the due date, hourly and then daily for a card under review. It applies what it finds with `WebhookHandler::apply_charge()`, and nothing while the order already has that status. The daily sweep resumes the orders without a scheduled check, except those whose last one already ran (`_pagbank_check_done`). When PagBank does not answer the last check, it is repeated for one more day. The payments of a checkout come in `orders[]` of `GET /checkouts/{id}`, which PagBank does not document; a Pix made on its page is valid for 24 hours, longer than the page
 
 5. **Frontend Build**: `scripts/build-ui.ts` builds every entry listed in `scripts/helpers/vite-config.ts` as its own IIFE in `dist/`, with WordPress/WooCommerce packages mapped to their globals (`externals`) instead of bundled
 

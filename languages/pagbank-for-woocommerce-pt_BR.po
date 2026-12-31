@@ -2957,6 +2957,12 @@ msgstr "O checkout precisa usar HTTPS (SSL)."
 msgid "PagBank webhook received. Status verified via API: %1$s. Charge: %2$s."
 msgstr "Webhook PagBank recebido. Status verificado via API: %1$s. Cobrança: %2$s."
 
+#. translators: 1: charge status from API, 2: charge ID.
+#: src/core/Presentation/WebhookHandler.php
+#, php-format
+msgid "Payment checked in PagBank, without waiting for its webhook. Status: %1$s. Charge: %2$s."
+msgstr "Pagamento consultado no PagBank, sem esperar pelo webhook. Status: %1$s. Cobrança: %2$s."
+
 #: src/core/Presentation/WebhookHandler.php
 msgid "PagBank reported the charge as cancelled after the order was refunded. The order status was not changed."
 msgstr "O PagBank informou a cobrança como cancelada após o reembolso do pedido. O status do pedido não foi alterado."
@@ -3286,6 +3292,7 @@ msgid "Delete"
 msgstr "Excluir"
 
 #: dist/admin/gateway-settings.js
+#: dist/admin/general-settings.js
 #: dist/public/order-received/payment-instructions.js
 msgid "Copied!"
 msgstr "Copiado!"
@@ -4023,6 +4030,171 @@ msgstr "Adiciona os pontos, traços e parênteses enquanto o cliente digita, som
 #, js-format
 msgid "On the classic checkout, %s takes care of this field."
 msgstr "No checkout clássico, %s cuida deste campo."
+
+#: dist/admin/general-settings.js
+msgid "The webhook reached the store."
+msgstr "O webhook chegou à loja."
+
+#: dist/admin/general-settings.js
+msgid "The test leaves from your own server, so it cannot detect a firewall that only blocks the address of PagBank. If paid orders are still not updated, ask your hosting to check the logs of the firewall."
+msgstr "O teste sai do seu próprio servidor, então não percebe um firewall que bloqueie somente o endereço do PagBank. Se os pedidos pagos continuarem sem atualizar, peça para a hospedagem verificar os registros do firewall."
+
+#: dist/admin/general-settings.js
+msgid "Your hosting is blocking the webhooks."
+msgstr "A sua hospedagem está bloqueando os webhooks."
+
+#: dist/admin/general-settings.js
+msgid "The server refused the request before it reached the store. It is usually the ModSecurity firewall or a security plugin. Send the message below to the support of your hosting."
+msgstr "O servidor recusou a requisição antes que ela chegasse à loja. Normalmente é o firewall ModSecurity ou um plugin de segurança. Envie a mensagem abaixo para o suporte da sua hospedagem."
+
+#: dist/admin/general-settings.js
+msgid "Cloudflare is blocking the webhooks."
+msgstr "O Cloudflare está bloqueando os webhooks."
+
+#: dist/admin/general-settings.js
+msgid "In the Cloudflare panel, create a security rule that skips the protections for the address below. If your hosting manages Cloudflare, send it the message below."
+msgstr "No painel do Cloudflare, crie uma regra de segurança que ignore as proteções para o endereço abaixo. Se é a hospedagem que administra o Cloudflare, envie a ela a mensagem abaixo."
+
+#: dist/admin/general-settings.js
+msgid "The store asks for a password."
+msgstr "A loja está pedindo uma senha."
+
+#: dist/admin/general-settings.js
+msgid "The site is protected by a password, common on test sites, and PagBank does not have it. Remove the protection, or ask your hosting to leave the address below out of it."
+msgstr "O site está protegido por senha, o que é comum em sites de teste, e o PagBank não tem essa senha. Remova a proteção ou peça para a hospedagem deixar o endereço abaixo fora dela."
+
+#: dist/admin/general-settings.js
+msgid "The webhooks are being redirected."
+msgstr "Os webhooks estão sendo redirecionados."
+
+#: dist/admin/general-settings.js
+msgid "The store sends the address below to another one, and the webhook is lost on the way. Check the address of the site in Settings > General and the plugins that redirect pages or change the language."
+msgstr "A loja redireciona o endereço abaixo para outro, e o webhook se perde no caminho. Verifique o endereço do site em Configurações > Geral e os plugins que redirecionam páginas ou trocam o idioma."
+
+#: dist/admin/general-settings.js
+msgid "The address of the webhooks was not found."
+msgstr "O endereço dos webhooks não foi encontrado."
+
+#: dist/admin/general-settings.js
+msgid "Open Settings > Permalinks, save without changing anything and test again. If it continues, send the message below to the support of your hosting."
+msgstr "Abra Configurações > Links permanentes, salve sem mudar nada e teste de novo. Se continuar, envie a mensagem abaixo para o suporte da sua hospedagem."
+
+#: dist/admin/general-settings.js
+msgid "The store answered with an error."
+msgstr "A loja respondeu com um erro."
+
+#: dist/admin/general-settings.js
+msgid "The site may be in maintenance mode, or an error in a plugin or in the server is stopping the webhooks. Test again in a few minutes. If it continues, send the message below to the support of your hosting."
+msgstr "O site pode estar em manutenção, ou um erro em um plugin ou no servidor está impedindo os webhooks. Teste de novo em alguns minutos. Se continuar, envie a mensagem abaixo para o suporte da sua hospedagem."
+
+#: dist/admin/general-settings.js
+msgid "The security certificate of the store has a problem."
+msgstr "O certificado de segurança da loja está com problema."
+
+#: dist/admin/general-settings.js
+msgid "The secure connection to the store failed. Ask your hosting to check the SSL certificate, sending it the message below."
+msgstr "A conexão segura com a loja falhou. Peça para a hospedagem verificar o certificado SSL, enviando a mensagem abaixo."
+
+#: dist/admin/general-settings.js
+msgid "The test could not be completed."
+msgstr "Não foi possível concluir o teste."
+
+#: dist/admin/general-settings.js
+msgid "Your server could not open a connection to the store. Some hostings do not let a site call itself, so this does not prove that the webhooks are blocked. Send the message below to the support of your hosting to be sure."
+msgstr "O seu servidor não conseguiu se conectar à loja. Algumas hospedagens não deixam um site chamar a si mesmo, então isso não prova que os webhooks estão bloqueados. Para ter certeza, envie a mensagem abaixo para o suporte da sua hospedagem."
+
+#: dist/admin/general-settings.js
+msgid "Something else answered in place of the store."
+msgstr "Outra coisa respondeu no lugar da loja."
+
+#: dist/admin/general-settings.js
+msgid "The request was accepted but did not reach the PagBank plugin. A cache, a security check or a coming soon page may have answered. Leave the address below out of them and test again."
+msgstr "A requisição foi aceita, mas não chegou ao plugin do PagBank. Um cache, uma verificação de segurança ou uma página de \"em breve\" pode ter respondido. Deixe o endereço abaixo fora deles e teste de novo."
+
+#: dist/admin/general-settings.js
+msgid "Hello! My store receives payment notifications (webhooks) from PagBank, and the server is not letting them through. Please check the logs of the firewall (ModSecurity, WAF or similar) and allow these requests:"
+msgstr "Olá! A minha loja recebe notificações de pagamento (webhooks) do PagBank, e o servidor não está deixando que elas passem. Por favor, verifiquem os registros do firewall (ModSecurity, WAF ou similar) e liberem estas requisições:"
+
+#: dist/admin/general-settings.js
+msgid "Address:"
+msgstr "Endereço:"
+
+#: dist/admin/general-settings.js
+msgid "Time of the test:"
+msgstr "Horário do teste:"
+
+#: dist/admin/general-settings.js
+msgid "Answer:"
+msgstr "Resposta:"
+
+#: dist/admin/general-settings.js
+msgid "none"
+msgstr "nenhuma"
+
+#: dist/admin/general-settings.js
+msgid "Detail:"
+msgstr "Detalhe:"
+
+#: dist/admin/general-settings.js
+msgid "Message for the hosting"
+msgstr "Mensagem para a hospedagem"
+
+#: dist/admin/general-settings.js
+msgid "Copy message"
+msgstr "Copiar mensagem"
+
+#: dist/admin/general-settings.js
+msgid "Webhook test"
+msgstr "Teste do webhook"
+
+#: dist/admin/general-settings.js
+msgid "PagBank notifies your store when an order is paid. Some hostings block these notifications, called webhooks, and the orders stay unpaid. The test sends one like those of PagBank to your store and tells what to do if it does not arrive."
+msgstr "O PagBank avisa a sua loja quando um pedido é pago. Algumas hospedagens bloqueiam esses avisos, chamados de webhooks, e os pedidos continuam como não pagos. O teste envia para a sua loja um aviso igual aos do PagBank e diz o que fazer se ele não chegar."
+
+#: dist/admin/general-settings.js
+msgid "Testing..."
+msgstr "Testando..."
+
+#: dist/admin/general-settings.js
+msgid "Test webhook"
+msgstr "Testar webhook"
+
+#: dist/admin/general-settings.js
+#, js-format
+msgid "(code %d)"
+msgstr "(código %d)"
+
+#: dist/admin/general-settings.js
+msgid "Periodic check of the orders"
+msgstr "Verificação periódica dos pedidos"
+
+#: dist/admin/general-settings.js
+msgid "If a webhook fails, your store finds out by itself: it asks PagBank about the orders that are waiting for the payment and updates them."
+msgstr "Se um webhook falhar, a sua loja descobre sozinha: ela consulta no PagBank os pedidos que estão aguardando o pagamento e os atualiza."
+
+#: dist/admin/general-settings.js
+msgid "Check the unpaid orders periodically"
+msgstr "Verificar os pedidos pendentes periodicamente"
+
+#: dist/admin/general-settings.js
+msgid "Pix, Pay with PagBank and Checkout PagBank: every 20 minutes, until the code or the page expires."
+msgstr "Pix, Pagar com PagBank e Checkout PagBank: a cada 20 minutos, até o código ou a página expirar."
+
+#: dist/admin/general-settings.js
+msgid "Boleto: once a day, until 2 business days after the due date."
+msgstr "Boleto: uma vez por dia, até 2 dias úteis após o vencimento."
+
+#: dist/admin/general-settings.js
+msgid "Card under review by PagBank: every hour in the first 2 days, then once a day, for up to 10 days."
+msgstr "Cartão em análise pelo PagBank: a cada hora nos primeiros 2 dias e depois uma vez por dia, por até 10 dias."
+
+#: dist/admin/general-settings.js
+msgid "Payment confirmation"
+msgstr "Confirmação do pagamento"
+
+#: dist/admin/general-settings.js
+msgid "How your store learns that an order was paid."
+msgstr "Como a sua loja fica sabendo que um pedido foi pago."
 
 #: dist/admin/general-settings.js
 msgid "Checkout"

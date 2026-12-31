@@ -34,7 +34,7 @@ Here are some of the benefits of this integration:
 6. **Customer security:** let your customers save their card, at checkout or in My Account, without storing the card number, keeping sensitive data safe.
 7. **Transparent checkout:** let your customers pay without leaving your site, for a smooth and convenient shopping experience.
 8. **Payment instructions on the order page and in emails:** Pix and boleto are shown on the order page and in the customer email, with a scannable barcode for the boleto.
-9. **Automatically updated order status:** through the PagBank webhook, order statuses are updated automatically, so you can follow each transaction (approved, declined, cancelled, etc.).
+9. **Automatically updated order status:** through the PagBank webhook, order statuses are updated automatically, so you can follow each transaction (approved, declined, cancelled, etc.). If the hosting blocks the webhook, a test in the settings tells you, and the store can check the unpaid orders by itself.
 10. **Brazilian checkout fields included:** CPF/CNPJ, number, neighborhood and cellphone, plus optional tax and personal fields, without another plugin.
 11. **Split payments:** share each sale with the vendors of Dokan and WCFM Marketplace.
 12. **Alerts for the store:** an e-mail and a notice in the admin when the PagBank connection or a payment method needs your attention.

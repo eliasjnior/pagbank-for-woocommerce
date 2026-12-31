@@ -133,6 +133,10 @@
 		margin-bottom: $admin-card-padding;
 	}
 
+	&__content + &__section {
+		margin-top: $spacing-xl;
+	}
+
 	&__content {
 		display: flex;
 		flex-direction: column;
@@ -230,6 +234,30 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 		gap: $spacing-base;
+	}
+}
+
+// =============================================================================
+// Webhook Test
+// =============================================================================
+
+.pagbank-webhook-test {
+	.components-notice {
+		p {
+			margin: 0;
+
+			& + p {
+				margin-top: $spacing-xs;
+			}
+		}
+	}
+
+	&__message textarea {
+		display: block;
+		width: 100%;
+		margin-bottom: $spacing-sm;
+		font-family: monospace;
+		font-size: 12px;
 	}
 }
 

@@ -201,6 +201,19 @@ class WebhookHandler {
 	}
 
 	/**
+	 * Whether a reference_id is the one the plugin gave to an order.
+	 *
+	 * @param \WC_Order $order        WC order.
+	 * @param string    $reference_id Raw reference_id.
+	 */
+	public static function is_reference_of( \WC_Order $order, string $reference_id ): bool {
+		$parsed   = self::parse_reference_id( $reference_id );
+		$resolved = null !== $parsed ? self::resolve_order_from_reference( $parsed ) : null;
+
+		return null !== $resolved && $resolved->get_id() === $order->get_id();
+	}
+
+	/**
 	 * Map a PagBank charge status to the WooCommerce action the handler should take.
 	 *
 	 * Returns one of: 'on-hold', 'failed', 'cancelled', 'completed', or null when
@@ -532,9 +545,10 @@ class WebhookHandler {
 	 * @param \WC_Order $order     WC order resolved from the webhook.
 	 * @param array     $charge    Charge verified through the PagBank API.
 	 * @param string    $charge_id Charge id the webhook was verified against.
+	 * @param bool      $is_check  Whether the plugin asked for the charge, without a webhook.
 	 * @return string What was done, for logging.
 	 */
-	public static function apply_charge_status( \WC_Order $order, array $charge, string $charge_id ): string {
+	public static function apply_charge_status( \WC_Order $order, array $charge, string $charge_id, bool $is_check = false ): string {
 		$canonical_status    = isset( $charge['status'] ) ? (string) $charge['status'] : '';
 		$canonical_charge_id = isset( $charge['id'] ) ? (string) $charge['id'] : $charge_id;
 
@@ -566,14 +580,15 @@ class WebhookHandler {
 
 		PaymentDetails::record( $order, array( 'id' => $canonical_charge_id ) + $charge );
 
-		$order->add_order_note(
-			sprintf(
-				/* translators: 1: charge status from API, 2: charge ID. */
-				__( 'PagBank webhook received. Status verified via API: %1$s. Charge: %2$s.', 'pagbank-for-woocommerce' ),
-				$canonical_status,
-				$canonical_charge_id
-			)
-		);
+		/* translators: 1: charge status from API, 2: charge ID. */
+		$note = __( 'PagBank webhook received. Status verified via API: %1$s. Charge: %2$s.', 'pagbank-for-woocommerce' );
+
+		if ( $is_check ) {
+			/* translators: 1: charge status from API, 2: charge ID. */
+			$note = __( 'Payment checked in PagBank, without waiting for its webhook. Status: %1$s. Charge: %2$s.', 'pagbank-for-woocommerce' );
+		}
+
+		$order->add_order_note( sprintf( $note, $canonical_status, $canonical_charge_id ) );
 
 		switch ( self::map_charge_status( $canonical_status ) ) {
 			case 'on-hold':
@@ -793,19 +808,20 @@ class WebhookHandler {
 	 * @param array     $charge           Charge verified through the PagBank API.
 	 * @param string    $charge_id        Charge id the webhook was verified against.
 	 * @param string    $pagbank_order_id PagBank order of the charge.
+	 * @param bool      $is_check         Whether the plugin asked for the charge, without a webhook.
 	 * @return string What was done, for logging.
 	 */
-	public static function apply_charge( \WC_Order $order, array $charge, string $charge_id, string $pagbank_order_id ): string {
+	public static function apply_charge( \WC_Order $order, array $charge, string $charge_id, string $pagbank_order_id, bool $is_check = false ): string {
 		$stored_charge_id = (string) $order->get_meta( '_pagbank_charge_id' );
 
 		if (
 			! self::has_method_of_another_plugin( $order )
 			&& ( $stored_charge_id === $charge_id || ( '' === $stored_charge_id && 'PAID' !== ( $charge['status'] ?? '' ) ) )
 		) {
-			return self::apply_charge_status( $order, $charge, $charge_id );
+			return self::apply_charge_status( $order, $charge, $charge_id, $is_check );
 		}
 
-		return self::apply_other_charge( $order, array( 'id' => $charge_id ) + $charge, $pagbank_order_id );
+		return self::apply_other_charge( $order, array( 'id' => $charge_id ) + $charge, $pagbank_order_id, $is_check );
 	}
 
 	/**
@@ -817,9 +833,10 @@ class WebhookHandler {
 	 * @param \WC_Order $order            WC order resolved from the webhook.
 	 * @param array     $charge           Charge verified through the PagBank API.
 	 * @param string    $pagbank_order_id PagBank order of the charge.
+	 * @param bool      $is_check         Whether the plugin asked for the charge, without a webhook.
 	 * @return string What was done, for logging.
 	 */
-	public static function apply_other_charge( \WC_Order $order, array $charge, string $pagbank_order_id ): string {
+	public static function apply_other_charge( \WC_Order $order, array $charge, string $pagbank_order_id, bool $is_check = false ): string {
 		$charge_id = (string) $charge['id'];
 
 		if (
@@ -901,7 +918,7 @@ class WebhookHandler {
 		 */
 		do_action( 'pagbank_order_charge_replaced', $order, $charge );
 
-		return self::apply_charge_status( $order, $charge, $charge_id );
+		return self::apply_charge_status( $order, $charge, $charge_id, $is_check );
 	}
 
 	/**
@@ -939,7 +956,12 @@ class WebhookHandler {
 				)
 			);
 
-			$payload = json_decode( $input, true );
+			$payload     = json_decode( $input, true );
+			$test_answer = WebhookTest::get_answer( $payload );
+
+			if ( null !== $test_answer ) {
+				wp_send_json( $test_answer, 200 );
+			}
 
 			$raw_reference_id = isset( $payload['reference_id'] ) ? $payload['reference_id'] : null;
 			$parsed           = self::parse_reference_id( $raw_reference_id );

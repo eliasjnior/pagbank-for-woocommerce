@@ -59,6 +59,7 @@ export function checkoutRoutes(services: Services) {
 		...checkout.request,
 		created_at: checkout.created_at,
 		status: checkout.status,
+		...(checkout.order_id ? { orders: [{ id: checkout.order_id }] } : {}),
 		links: [
 			{
 				rel: "PAY",

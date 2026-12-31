@@ -85,6 +85,16 @@ class SettingsApi {
 
 		register_rest_route(
 			'pagbank/v1',
+			'/webhook-test',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'test_webhook' ),
+				'permission_callback' => array( $this, 'admin_permission_check' ),
+			)
+		);
+
+		register_rest_route(
+			'pagbank/v1',
 			'/settings/checkout',
 			array(
 				array(
@@ -119,6 +129,10 @@ class SettingsApi {
 							'required' => true,
 							'type'     => 'boolean',
 						),
+						'pending_check'   => array(
+							'required' => true,
+							'type'     => 'boolean',
+						),
 						'masks'           => array(
 							'required'             => true,
 							'type'                 => 'object',
@@ -144,6 +158,13 @@ class SettingsApi {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Test whether the webhooks of PagBank reach the store.
+	 */
+	public function test_webhook(): WP_REST_Response {
+		return new WP_REST_Response( WebhookTest::run(), 200 );
 	}
 
 	/**
@@ -198,6 +219,7 @@ class SettingsApi {
 				'number_shortcut' => $settings['number_shortcut'],
 				'postcode_lookup' => $settings['postcode_lookup'],
 				'phone_country'   => $settings['phone_country'],
+				'pending_check'   => PendingOrderCheck::is_enabled(),
 				'masks'           => $settings['masks'],
 				'groups'          => $groups,
 				'lookup_provider' => LegacyCheckoutFields::resolve_lookup_provider( $state ),
@@ -228,6 +250,8 @@ class SettingsApi {
 				'labels'          => $request->get_param( 'labels' ),
 			)
 		);
+
+		PendingOrderCheck::set_enabled( (bool) $request->get_param( 'pending_check' ) );
 
 		return $this->get_checkout_settings();
 	}
