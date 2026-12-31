@@ -119,8 +119,9 @@ pnpm test
 # Run specific test
 ./scripts/phpunit.sh path/to/test.php
 
-# Test the PagBank mock and the capture scenarios (no Docker)
+# Test the PagBank mock and the capture scenarios, and the scripts (no Docker)
 pnpm test:mock
+pnpm test:scripts
 
 # Playwright, on a running stack in mock mode; test:e2e:package uses the zip in build/
 pnpm pagbank mock && pnpm test:e2e
@@ -345,7 +346,7 @@ that proves the contract is loose.
 
 `.github/workflows/ci.yml` runs on every pull request (and is reused by the release). The `changes` job maps the changed files to the php, ui and plugin areas and pull requests skip the jobs of untouched areas; `CI result` aggregates every job and is the only required check, so a new job must be added to its `needs`, and a new path that affects a job must be added to the `changes` patterns:
 
-- PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on every PHP of `plugin.config.json`, Biome, `tsc`, the mock's tests
+- PHPCS (errors fail, warnings are annotated), PHPStan, PHPUnit on every PHP of `plugin.config.json`, Biome, `tsc`, the mock's tests, the tests of `scripts/`
 - commitlint on every commit and on the PR title, which becomes the squash commit on `main`; commit body lines are limited to 100 characters
 - Branch name: pull requests into a `release/X.Y.Z` release branch must come from `<type>/<name>` (Conventional Commits types, lowercase) or `renovate/...`, and pull requests into `main` from a `release/X.Y.Z` branch whose `package.json` has that version, or from `docs/`, `test/`, `build/`, `ci/` or `chore/` when they do not change the plugin (`scripts/check-branch.sh`). Name new branches that way; a layer of a stack must be typed too, since its base is the typed branch below it
 - Versions and requirements: `check:version`, on every pull request
@@ -353,6 +354,8 @@ that proves the contract is loose.
 - Plugin Check on the zip. It also scans `src/templates/`, which `.phpcs.xml` leaves out
 - Smoke test on the oldest supported stack and the latest one, from `plugin.config.json`; it warns when a WordPress or WooCommerce newer than `tested` is out
 - End-to-end tests with the zip installed and PagBank mocked, split with `--shard` between jobs that each set up a site of their own, in `e2e.yml`, which the deploy calls too; the ones of WooCommerce Subscriptions run in its `subscriptions` job, which takes every `e2e/subscriptions*.spec.ts`. `--fully-parallel` lets Playwright split a file, so a test cannot depend on another one of its file. When the jobs get slow, add a shard to the matrix
+
+`new-versions.yml` runs every day, outside the pull requests: `scripts/new-versions.ts` finds the versions of WordPress, WooCommerce and the other plugins that have no verdict yet (kept in an Actions cache), and `new-version.yml` runs `e2e.yml` with each one, runs its failures again with the new and the previous version, and opens an issue for what only the new one breaks. A plugin that the tests start to use needs an entry in `COMPONENTS` in `scripts/helpers/new-versions.ts`. The repository is public: nothing of WooCommerce Subscriptions but the names of the tests may leave those jobs.
 
 What this means when changing code:
 

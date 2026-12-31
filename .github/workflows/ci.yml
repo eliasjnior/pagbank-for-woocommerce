@@ -154,6 +154,7 @@ jobs:
       - run: pnpm exec biome ci src scripts dev e2e
       - run: pnpm exec tsc
       - run: pnpm test:mock
+      - run: pnpm test:scripts
 
   commits:
     name: Conventional commits

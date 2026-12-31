@@ -38,8 +38,12 @@ if ! wp core is-installed 2>/dev/null; then
 	wp post delete 1 2 --force
 fi
 
-# The image may ship an older WordPress than the latest WooCommerce requires
-wp core update
+if [ -n "${PAGBANK_VERSIONS:-}" ]; then
+	./scripts/pin-versions.sh
+else
+	# The image may ship an older WordPress than the latest WooCommerce requires
+	wp core update
+fi
 wp core update-db
 
 # Development mode: report everything, log it to logs/debug.log and load unminified scripts

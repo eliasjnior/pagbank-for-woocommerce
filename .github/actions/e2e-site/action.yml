@@ -1,0 +1,31 @@
+name: Set up the site of the end-to-end tests
+description: Install the zip of the plugin, Playwright and a store with PagBank mocked.
+
+inputs:
+  zip:
+    description: Artifact with the zip of the plugin, uploaded by the same run.
+    required: true
+  versions:
+    description: What to install from WordPress.org, as slug@version, instead of the latest.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup-node
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        name: ${{ inputs.zip }}
+        path: release
+        skip-decompress: true
+    # unzip creates the target folder, but not its parent
+    - run: mkdir build && unzip -q "release/$ZIP" -d build/e2e-package
+      shell: bash
+      env:
+        ZIP: ${{ inputs.zip }}
+    - run: pnpm exec playwright install --only-shell chromium
+      shell: bash
+    - run: pnpm run setup
+      shell: bash
+      env:
+        PAGBANK_VERSIONS: ${{ inputs.versions }}
