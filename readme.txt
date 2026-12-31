@@ -167,6 +167,7 @@ Follow the steps below to connect the plugin to your PagBank account:
 6. After connecting your PagBank account, configure the other options of each method, such as installments, 3D Secure authentication and payment deadline.
 7. Click **Save changes**.
 8. Go to **WooCommerce > Settings > PagBank** to review the checkout fields: their names, the optional ones and the address lookup by postal code.
+9. On the same screen, click **Test webhook** to check that your hosting lets the notifications of PagBank through. If it does not, the test gives you a message for its support. Meanwhile, the *Check the unpaid orders periodically* option, on by default, confirms the payments.
 
 To test a method in your store before offering it to everyone, set **Who can use it** to *Administrators only (testing)*, or to *People with an access link* to share it with whoever you choose. Then place an order with it, and change the option back to *Everyone* when you are done. In the *Production* environment these are real payments, which you can refund from the order.
 
@@ -204,6 +205,7 @@ How it works:
 12. Payouts of a Dokan vendor.
 13. PagBank account of a WCFM Marketplace vendor.
 14. Payment history of a WCFM Marketplace vendor.
+15. Webhook test and periodic check of the unpaid orders.
 
 == Changelog ==
 

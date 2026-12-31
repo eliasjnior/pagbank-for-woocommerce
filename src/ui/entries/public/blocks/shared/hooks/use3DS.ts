@@ -8,6 +8,7 @@ import apiFetch from "@wordpress/api-fetch";
 import { useCallback, useState } from "react";
 import { authenticateThreeDS, requestThreeDSSession } from "@/shared/card-payment";
 import { sanitizePagBankName, toPagBankCustomerName } from "@/shared/pagbank-name";
+import { getUniqueParam } from "@/shared/unique-param";
 import type { CardPaymentMethodSettings, CardType } from "../types";
 import { sanitizePagBankEmail } from "../utils";
 
@@ -97,7 +98,10 @@ export const use3DS = ({ settings, cardType }: Use3DSOptions): Use3DSReturn => {
 
 			try {
 				// Fetch a new session for each authentication
-				const query = new URLSearchParams({ nonce: settings.threeds_nonce });
+				const query = new URLSearchParams({
+					nonce: settings.threeds_nonce,
+					...getUniqueParam(),
+				});
 				const { session, env } = await requestThreeDSSession<SessionData>(
 					(signal) =>
 						apiFetch({ url: `${settings.api_3ds_session_url}?${query}`, signal }),

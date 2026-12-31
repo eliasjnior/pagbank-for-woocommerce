@@ -1,4 +1,5 @@
 import apiFetch from "@wordpress/api-fetch";
+import { getUniqueParam } from "@/shared/unique-param";
 
 document.querySelectorAll("[data-copy-clipboard]").forEach((element) => {
 	element.addEventListener("click", () => {
@@ -54,8 +55,7 @@ const orderStatusPoolingInit = (): void => {
 				try {
 					const url = new URL(`pagbank/v1/order/${orderId}/status`, restUrl);
 					url.searchParams.set("key", orderKey);
-					// A cache that ignores the headers of the answer would keep telling that the order is unpaid.
-					url.searchParams.set("_", String(Date.now()));
+					url.searchParams.set("_", getUniqueParam()._);
 
 					const data = await apiFetch<OrderStatusResponse>({
 						url: url.toString(),

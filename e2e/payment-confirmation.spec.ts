@@ -12,6 +12,7 @@ import {
 	orderStatus,
 	php,
 	SETTINGS_URL,
+	setGatewaySettings,
 	waitForOrder,
 } from "./helpers.ts";
 
@@ -207,6 +208,60 @@ test.describe("page cache", () => {
 		await waitForOrder(page);
 		await expect.poll(() => new Set(asked).size, { timeout: 20_000 }).toBeGreaterThan(1);
 	});
+
+	for (const kind of ["blocks", "classic"] as const) {
+		test(`${kind} checkout does not take the installments nor the 3DS session from a cache`, async ({
+			page,
+		}) => {
+			const asked: string[] = [];
+			const countOf = (endpoint: string) =>
+				asked.filter((url) => url.includes(endpoint)).length;
+
+			setGatewaySettings("pagbank_credit_card", {
+				installments_enabled: "yes",
+				maximum_installments: "12",
+				transfer_of_interest_enabled: "yes",
+				threeds_enabled: "yes",
+			});
+
+			try {
+				page.on("dialog", (dialog) => dialog.accept());
+				page.on("response", (response) => {
+					if (/pagbank_credit_card_(installments|3ds_session)/.test(response.url())) {
+						expect(response.headers()["cache-control"]).toContain("no-store");
+						asked.push(response.url());
+					}
+				});
+
+				const checkout = new Checkout(page, kind);
+
+				await checkout.open("test-1200");
+				await checkout.choose("pagbank_credit_card");
+
+				// Ends with a card already asked about, for the same total.
+				for (const [index, card] of [
+					CARDS.challenge,
+					CARDS.approved,
+					CARDS.challenge,
+				].entries()) {
+					await checkout.fillCard("pagbank_credit_card", card);
+					await expect.poll(() => countOf("_installments")).toBe(index + 1);
+				}
+
+				await checkout.submit();
+				await expectOrderStatus(await waitForOrder(page), "processing");
+				expect(countOf("_3ds_session")).toBe(1);
+				expect(new Set(asked).size).toBe(asked.length);
+				expect(asked.every((url) => /[?&]_=\d+/.test(url))).toBe(true);
+			} finally {
+				setGatewaySettings("pagbank_credit_card", {
+					installments_enabled: "no",
+					transfer_of_interest_enabled: "no",
+					threeds_enabled: "no",
+				});
+			}
+		});
+	}
 });
 
 test.describe("settings screen", () => {

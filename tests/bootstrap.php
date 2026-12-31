@@ -878,6 +878,10 @@ if ( ! function_exists( 'add_action' ) ) {
 	}
 }
 
+if ( ! function_exists( 'nocache_headers' ) ) {
+	function nocache_headers() {}
+}
+
 if ( ! function_exists( 'add_filter' ) ) {
 	function add_filter( $hook_name ) {
 		return true;

@@ -238,13 +238,18 @@ test.describe("admin", () => {
 		setGatewaySettings("pagbank_credit_card", { threeds_enabled: "no" });
 	});
 
-	test("9 and 10: checkout fields settings", async ({ page }) => {
+	test("9, 10 and 15: general settings", async ({ page }) => {
 		const group = (name: string) => page.locator(`.pagbank-field-group--${name}`);
 
 		setCheckoutFields({ number_shortcut: true, postcode_lookup: true });
 		await page.goto(SETTINGS_URL);
-		await shoot(page, 9, [header(page), group("document"), group("number")]);
+		await shoot(page, 9, [group("document"), group("number")]);
 		await shoot(page, 10, [group("postcode-lookup"), group("phone-country"), group("masks")]);
+		await shoot(page, 15, [
+			header(page),
+			card(page, "Teste do webhook"),
+			card(page, "Verificação periódica dos pedidos"),
+		]);
 		setCheckoutFields();
 	});
 });
