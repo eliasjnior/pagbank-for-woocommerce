@@ -2993,6 +2993,11 @@ msgstr "Identificadores para o suporte"
 msgid "View payment on PagBank"
 msgstr "Ver pagamento no PagBank"
 
+#: src/templates/checkout/legacy/checkout-installments-fields-transfer-of-interest.php
+#: dist/public/blocks/checkout-credit-card.js
+msgid "Type the card number to see the installments."
+msgstr "Digite o número do cartão para ver as parcelas."
+
 #: src/templates/emails/email-boleto-instructions.php
 #: src/templates/emails/plain/email-boleto-instructions.php
 msgid "Boleto payment instructions"
