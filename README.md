@@ -7,10 +7,10 @@ This README covers development. The store-facing description and installation gu
 ## Features
 
 - Transparent checkout for every payment method, on classic (shortcode) and Blocks checkout
-- Card tokenization, installments, 3D Secure authentication, and saved cards, which customers can also add in My Account
+- Card tokenization, installments with or without interest passed on to the customer, 3D Secure authentication, and saved cards, which customers can also add in My Account
 - Pix QR codes and boleto bank slips on the order page and in customer e-mails
 - Full and partial refunds from the order screen
-- Order status kept in sync through PagBank webhooks
+- Order status kept in sync through PagBank webhooks, with a test of whether the hosting blocks them and a periodic check of the unpaid orders
 - E-mail and admin alerts for a lost PagBank connection and for errors only the store can fix
 - Payment methods restricted to administrators or to people with an access link
 - WooCommerce Subscriptions renewals
@@ -166,6 +166,7 @@ Keep a worktree's `.env` once WordPress is installed, since its URL is stored in
 | `pnpm analyse` | Runs PHPStan |
 | `pnpm test` | Runs PHPUnit (`pnpm test path/to/Test.php` for one file) |
 | `pnpm test:mock` | Tests the PagBank mock and the capture scenarios (no Docker) |
+| `pnpm test:scripts` | Tests the scripts that find and judge new versions of WordPress and of the other plugins (no Docker) |
 | `pnpm test:e2e` | Pays with every method in a browser, against the development site in mock mode (see [End-to-end tests](#end-to-end-tests)) |
 | `pnpm test:e2e:package` | The same tests against the zip in `build/` |
 | `pnpm pagbank <mock\|sandbox\|status>` | Chooses between the mocked and the real PagBank |

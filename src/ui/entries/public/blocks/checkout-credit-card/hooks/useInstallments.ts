@@ -7,6 +7,7 @@
 import apiFetch from "@wordpress/api-fetch";
 import { useCallback, useEffect, useState } from "react";
 import { getClosestInstallments } from "@/shared/installments";
+import { getUniqueParam } from "@/shared/unique-param";
 import { calculateFixedInstallmentPlans, type InstallmentPlan } from "../../shared";
 import { useCartTotal } from "../../shared/cart-total";
 import { settings } from "../settings";
@@ -71,6 +72,7 @@ export const useInstallments = ({
 				const params = new URLSearchParams({
 					nonce: settings.nonce,
 					amount: String(cartTotalInCents / 100),
+					...getUniqueParam(),
 				});
 
 				if (paymentToken) {

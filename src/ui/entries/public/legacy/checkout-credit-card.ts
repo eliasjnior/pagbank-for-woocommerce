@@ -17,6 +17,7 @@ import {
 	toPagBankCompanyName,
 	toPagBankCustomerName,
 } from "@/shared/pagbank-name";
+import { getUniqueParam } from "@/shared/unique-param";
 import { initCardForm } from "./card-form";
 
 type CardBin = {
@@ -155,6 +156,7 @@ const fetch3DSSession = async (gateway: GatewayConfig): Promise<ThreeDSSession> 
 					signal,
 					params: {
 						nonce: gateway.settings.threeds_nonce,
+						...getUniqueParam(),
 					},
 				})
 			).data,
@@ -804,6 +806,7 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 						card_bin: data.type === "card_bin" ? data.cardBin : undefined,
 						payment_token:
 							data.type === "payment_token" ? data.paymentToken : undefined,
+						...getUniqueParam(),
 					},
 				});
 

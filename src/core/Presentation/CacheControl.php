@@ -42,6 +42,7 @@ class CacheControl {
 	 */
 	public function __construct() {
 		add_filter( 'rest_pre_dispatch', array( $this, 'handle_rest_request' ), 10, 3 );
+		add_action( 'woocommerce_api_request', array( $this, 'handle_wc_api_request' ) );
 	}
 
 	/**
@@ -58,6 +59,17 @@ class CacheControl {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Leave the installments, the 3DS session and the webhook out of the caches. WooCommerce only sends the headers.
+	 *
+	 * @param mixed $endpoint Name of the endpoint.
+	 */
+	public function handle_wc_api_request( $endpoint = '' ): void {
+		if ( is_string( $endpoint ) && str_starts_with( $endpoint, 'pagbank_' ) ) {
+			self::prevent();
+		}
 	}
 
 	/**

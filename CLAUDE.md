@@ -142,7 +142,7 @@ pnpm pagbank:capture [scenario...] [--sandbox]
 - `dev/pagbank-mock/` is a Hono + Zod server run by Node's type stripping (no build): the API, the OAuth and hosted checkout pages, webhooks, a dashboard and a control API under `/__mock/`
 - `dev/mu-plugins/pagbank-mock.php` diverts every PagBank host to it, including the browser SDK's 3DS calls, and fails closed: in mock mode nothing reaches PagBank. `src/` knows nothing about it, and must stay that way; `scripts/verify-export.ts` rejects a zip that contains or mentions the mock
 - `scripts/pagbank-mode.php` keeps one set of connection options per mode, so tokens never cross
-- When the plugin starts using another PagBank endpoint or field, add it to the mock and to `capture/scenarios.ts`, and record in `src/contract.ts` whether the answer comes from the `sandbox`, the `docs`, what the `plugin` requires, or is `assumed`
+- When the plugin starts using another PagBank endpoint or field, add it to the mock and to `capture/scenarios.ts`, and record in `dev/pagbank-mock/src/contract.ts` whether the answer comes from the `sandbox`, the `docs`, what the `plugin` requires, or is `assumed`
 - PagBank's webhook signature (`x-payload-signature`) does not work with Connect, so the plugin confirms every webhook by querying the API, and the mock does not sign them
 
 ### Third-party checkout fields
@@ -185,7 +185,7 @@ src/
 │   │   ├── WebhookHandler.php
 │   │   ├── WebhookTest.php        # Test of whether the hosting blocks the webhooks
 │   │   ├── PendingOrderCheck.php  # Asks PagBank about the unpaid orders
-│   │   ├── CacheControl.php       # Keeps the REST answers of the plugin out of page caches
+│   │   ├── CacheControl.php       # Keeps the REST and wc-api answers of the plugin out of page caches
 │   │   ├── ChargeRefund.php       # Refunds of an order, with background retries
 │   │   ├── OrderPaymentPanel.php  # "PagBank" panel of the order screen, from PaymentDetails and SellerFeeQuote
 │   │   ├── OrderErrorAlerts.php   # Order notes and admin alerts for refused payments
@@ -253,6 +253,8 @@ src/
    - Adding a card in My Account charges R$ 1 and refunds it (`CardCheck`), because storing a card does not prove it works. The charge belongs to no order: refunds are retried through Action Scheduler with a new idempotency key each time, and the merchant gets an e-mail when all of them fail
 
 10. **Pay for order**: WooCommerce prints no address fields on `order-pay`, so `OrderPayFields` asks there for what the chosen method needs and the order lacks, or for what PagBank refused before (`_pagbank_refused_fields`). The form of WooCommerce Subscriptions that changes the card asks for them too, saving them on the subscription. What is typed is only read with the nonce the fields print: it proves they were shown, and that WooCommerce had confirmed the e-mail of the guest. The fields keep the ids of the checkout, where the 3DS script reads them. Everything on that page must come from the order, never from the cart
+
+11. **Page Caches**: some caches ignore the headers of `CacheControl`, so a `GET` whose answer changes (order status, installments, 3DS session) also gets `getUniqueParam()` (`src/ui/shared/unique-param.ts`) in its address
 
 ### PSR-4 Autoloading
 
