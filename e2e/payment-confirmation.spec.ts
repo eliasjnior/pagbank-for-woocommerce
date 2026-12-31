@@ -191,6 +191,24 @@ test.describe("without webhooks", () => {
 	});
 });
 
+test.describe("page cache", () => {
+	test.use({ storageState: CUSTOMER_STATE });
+
+	test("the page of a Pix is not served from a cache", async ({ page }) => {
+		const asked: string[] = [];
+
+		page.on("response", (response) => {
+			if (/\/order\/\d+\/status/.test(decodeURIComponent(response.url()))) {
+				expect(response.headers()["cache-control"]).toContain("no-store");
+				asked.push(response.url());
+			}
+		});
+		await (await buy(page, "pagbank_pix")).submit();
+		await waitForOrder(page);
+		await expect.poll(() => new Set(asked).size, { timeout: 20_000 }).toBeGreaterThan(1);
+	});
+});
+
 test.describe("settings screen", () => {
 	test.use({ storageState: ADMIN_STATE });
 

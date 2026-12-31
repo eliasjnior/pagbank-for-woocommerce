@@ -34,7 +34,8 @@ export const useOrderStatus = (options: UseOrderStatusOptions): UseOrderStatusRe
 
 	const checkStatus = useCallback(async (): Promise<boolean> => {
 		try {
-			const url = `${options.restUrl}pagbank/v1/order/${options.orderId}/status?key=${options.orderKey}`;
+			// A cache that ignores the headers of the answer would keep telling that the order is unpaid.
+			const url = `${options.restUrl}pagbank/v1/order/${options.orderId}/status?key=${options.orderKey}&_=${Date.now()}`;
 			const data = await apiFetch<OrderStatusResponse>({
 				url,
 				headers: {

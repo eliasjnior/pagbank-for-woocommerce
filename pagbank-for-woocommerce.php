@@ -38,6 +38,7 @@ use PagBank_WooCommerce\Presentation\ChargeRefund;
 use PagBank_WooCommerce\Presentation\ConnectAjaxApi;
 use PagBank_WooCommerce\Presentation\ConnectHealth;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
+use PagBank_WooCommerce\Presentation\CacheControl;
 use PagBank_WooCommerce\Presentation\CardCheck;
 use PagBank_WooCommerce\Presentation\GeneralSettings;
 use PagBank_WooCommerce\Presentation\Helpers;
@@ -109,6 +110,7 @@ add_action(
 	OrderPaymentPanel::get_instance();
 	OrderStatusApi::get_instance();
 	SettingsApi::get_instance();
+	CacheControl::get_instance();
 	GatewayAccess::get_instance();
 	AccessLinksApi::get_instance();
 

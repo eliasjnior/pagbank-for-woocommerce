@@ -184,6 +184,7 @@ src/
 │   │   ├── WebhookHandler.php
 │   │   ├── WebhookTest.php        # Test of whether the hosting blocks the webhooks
 │   │   ├── PendingOrderCheck.php  # Asks PagBank about the unpaid orders
+│   │   ├── CacheControl.php       # Keeps the REST answers of the plugin out of page caches
 │   │   ├── ChargeRefund.php       # Refunds of an order, with background retries
 │   │   ├── OrderPaymentPanel.php  # "PagBank" panel of the order screen, from PaymentDetails and SellerFeeQuote
 │   │   ├── OrderErrorAlerts.php   # Order notes and admin alerts for refused payments

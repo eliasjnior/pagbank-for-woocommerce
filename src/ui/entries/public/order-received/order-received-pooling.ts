@@ -54,6 +54,8 @@ const orderStatusPoolingInit = (): void => {
 				try {
 					const url = new URL(`pagbank/v1/order/${orderId}/status`, restUrl);
 					url.searchParams.set("key", orderKey);
+					// A cache that ignores the headers of the answer would keep telling that the order is unpaid.
+					url.searchParams.set("_", String(Date.now()));
 
 					const data = await apiFetch<OrderStatusResponse>({
 						url: url.toString(),
