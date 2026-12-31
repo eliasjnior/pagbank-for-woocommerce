@@ -15,7 +15,7 @@ msgstr ""
 #. Plugin Name of the plugin
 #: pagbank-for-woocommerce.php
 msgid "PagBank for WooCommerce"
-msgstr "PagBank for WooCommerce"
+msgstr "PagBank para WooCommerce"
 
 #. Plugin URI of the plugin
 #: pagbank-for-woocommerce.php
