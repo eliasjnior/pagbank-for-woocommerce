@@ -205,6 +205,7 @@ How it works:
 12. Payouts of a Dokan vendor.
 13. PagBank account of a WCFM Marketplace vendor.
 14. Payment history of a WCFM Marketplace vendor.
+15. Webhook test and periodic check of the unpaid orders.
 
 == Changelog ==
 
