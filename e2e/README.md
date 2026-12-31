@@ -258,6 +258,22 @@ On Dokan and on WCFM, with a credit card on the Blocks checkout. Skipped without
 | my account edits the fields and the Blocks checkout offers them | An invalid IE, an exempt company saved as `ISENTO`, and the same values on the next Blocks checkout |
 | order screen edits the fields | On an order of each checkout |
 
+### Payment confirmation (`payment-confirmation.spec.ts`)
+
+The first ones run with the webhooks of the mock turned off.
+
+| Test | What it checks |
+| --- | --- |
+| a paid Pix is found by the check | The first check comes within 20 minutes, changes nothing while the Pix is unpaid and schedules the next one. Once paid, the order becomes `processing` and the checks stop |
+| a boleto is checked once a day | The time of the next check, and the payment |
+| a card under review is checked every hour | The time of the next check, and the order `failed` when PagBank declines the card |
+| a payment on the page of Checkout PagBank saves the order from being cancelled | WooCommerce asks before it cancels an unpaid order: cancelled without a payment, kept and completed with one |
+| nothing is checked while it is turned off | No check is scheduled, and turning it on starts those of the earlier orders, also of one whose checks were under way |
+| a boleto chosen on the page is followed after the page expires | The daily checks go on when PagBank does not answer one of them, and find the payment |
+| the webhook test reaches the store | The real request of the store to itself |
+| a blocked webhook gives a message for the hosting | With the answer of the endpoint replaced: the explanation and the message to copy |
+| the periodic check can be turned off | The switch is saved |
+
 ### Address lookup and formatting (`checkout-address.spec.ts`)
 
 The mock answers for ViaCEP and BrasilAPI; nothing reaches them.

@@ -51,6 +51,7 @@ use PagBank_WooCommerce\Presentation\OrderPaymentPanel;
 use PagBank_WooCommerce\Presentation\OrderStatusApi;
 use PagBank_WooCommerce\Presentation\PaymentDetails;
 use PagBank_WooCommerce\Presentation\PaymentGateways;
+use PagBank_WooCommerce\Presentation\PendingOrderCheck;
 use PagBank_WooCommerce\Presentation\PostcodeLookup;
 use PagBank_WooCommerce\Presentation\RenewalCorrections;
 use PagBank_WooCommerce\Presentation\SellerFeeQuote;
@@ -86,6 +87,7 @@ add_action(
 	}
 
 	register_deactivation_hook( __FILE__, array( ConnectHealth::class, 'unschedule_check' ) );
+	register_deactivation_hook( __FILE__, array( PendingOrderCheck::class, 'unschedule' ) );
 
 	if ( ! Helpers::is_woocommerce_activated() ) {
 		return;
@@ -100,6 +102,7 @@ add_action(
 	RenewalCorrections::get_instance();
 	ChargeRefund::get_instance();
 	WebhookHandler::get_instance();
+	PendingOrderCheck::get_instance();
 	InstallmentInterest::get_instance();
 	PaymentDetails::get_instance();
 	SellerFeeQuote::get_instance();

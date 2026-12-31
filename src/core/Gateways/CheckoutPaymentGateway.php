@@ -21,6 +21,7 @@ use PagBank_WooCommerce\Presentation\Connect;
 use PagBank_WooCommerce\Presentation\GatewayAccess;
 use PagBank_WooCommerce\Presentation\Helpers;
 use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
+use PagBank_WooCommerce\Presentation\PendingOrderCheck;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
 use WC_Order;
 use WC_Payment_Gateway;
@@ -215,6 +216,7 @@ class CheckoutPaymentGateway extends WC_Payment_Gateway {
 
 			// Update status to pending payment.
 			$order->update_status( 'pending', __( 'Awaiting payment via Checkout PagBank.', 'pagbank-for-woocommerce' ) );
+			PendingOrderCheck::start( $order );
 
 			// Get checkout redirect URL.
 			$checkout_url = $this->get_checkout_redirect_url( $response );

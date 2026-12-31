@@ -38,6 +38,8 @@ interface GeneralOptions {
 	postcode_lookup: boolean;
 	/** Whether the phones have a country selector. */
 	phone_country: boolean;
+	/** Whether PagBank is asked about the unpaid orders from time to time. */
+	pending_check: boolean;
 	/** The fields formatted while the customer types. */
 	masks: Record<Mask, boolean>;
 }
@@ -63,6 +65,7 @@ export const toSettings = ({
 	number_shortcut,
 	postcode_lookup,
 	phone_country,
+	pending_check,
 	masks,
 	groups,
 }: CheckoutSettingsResponse): CheckoutSettings => ({
@@ -71,6 +74,7 @@ export const toSettings = ({
 	number_shortcut,
 	postcode_lookup,
 	phone_country,
+	pending_check,
 	masks,
 	groups: Object.fromEntries(
 		groups.map(({ id, enabled, required }) => [id, { enabled, required }]),

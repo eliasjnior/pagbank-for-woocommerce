@@ -98,6 +98,10 @@ export const CONTRACT: Record<string, Fact> = {
 		source: "sandbox",
 		note: "201 (the docs say 200), and 401 for a token without Bearer",
 	},
+	"GET /checkouts/{id} orders": {
+		source: "production",
+		note: "orders[] with the id of each payment, missing before the first one; the checkout stays ACTIVE once paid, and a Pix made on the page is valid for 24 hours",
+	},
 	"Interest on the charges of Checkout PagBank": {
 		source: "production",
 		note: "installments and fees.buyer.interest, as on the charges of the card form; the plans the page of the mock offers are made up",
