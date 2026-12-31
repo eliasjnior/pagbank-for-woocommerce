@@ -1,0 +1,115 @@
+name: New versions
+
+# Tests the plugin with each new version of WordPress, of WooCommerce (both from the first beta) and of the
+# plugins it works with, and opens an issue when one of them breaks it. WordPress.org tells nobody about a
+# release, so this asks it every day. It never blocks a pull request or a release.
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: Versions to test instead of the new ones, as slug@version. The result is not recorded.
+        type: string
+        default: ""
+      dry-run:
+        description: Show the issue in the summary of the run instead of opening it
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: new-versions
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: Find new versions
+    runs-on: ubuntu-latest
+    outputs:
+      candidates: ${{ steps.detect.outputs.candidates }}
+      state: ${{ steps.detect.outputs.state }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # The versions that already have a verdict. A cache lasts while it is read at least once a week.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: tested-versions.json
+          key: tested-versions-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: tested-versions-
+      - id: detect
+        run: node scripts/new-versions.ts detect tested-versions.json $VERSIONS
+        env:
+          VERSIONS: ${{ inputs.versions }}
+
+  package:
+    name: Plugin package
+    needs: detect
+    if: needs.detect.outputs.candidates != '[]'
+    runs-on: ubuntu-latest
+    outputs:
+      zip: ${{ steps.zip.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-php
+        with:
+          composer-options: --no-dev --optimize-autoloader
+      - uses: ./.github/actions/setup-node
+      - id: zip
+        run: |
+          pnpm exec tsx scripts/build-ui.ts
+          pnpm exec tsx scripts/compile-translations.ts
+          pnpm exec tsx scripts/export.ts
+          echo "name=$(basename build/pagbank-for-woocommerce-*.zip)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: build/pagbank-for-woocommerce-*.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+  test:
+    name: ${{ matrix.candidate.name }} ${{ matrix.candidate.version }}
+    needs: [detect, package]
+    permissions:
+      contents: read
+      issues: write
+    strategy:
+      fail-fast: false
+      # Each one takes most of the jobs the account may run at once, and the pull requests need some.
+      max-parallel: 1
+      matrix:
+        candidate: ${{ fromJSON(needs.detect.outputs.candidates) }}
+    uses: ./.github/workflows/new-version.yml
+    with:
+      zip: ${{ needs.package.outputs.zip }}
+      candidate: ${{ toJSON(matrix.candidate) }}
+      id: ${{ matrix.candidate.slug }}-${{ matrix.candidate.version }}
+      dry-run: ${{ inputs.dry-run || false }}
+    secrets:
+      WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY: ${{ secrets.WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY }}
+
+  # Runs without candidates too: the versions of the first run are what the next ones are compared with.
+  record:
+    name: Record the tested versions
+    needs: [detect, test]
+    if: ${{ !cancelled() && needs.detect.result == 'success' && !inputs.versions && !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: outcome-*
+          path: outcomes
+      - run: |
+          mkdir -p outcomes
+          printf '%s' "$STATE" > tested-versions.json
+          find outcomes -name outcome.json -exec node scripts/new-versions.ts record tested-versions.json {} +
+        env:
+          STATE: ${{ needs.detect.outputs.state }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: tested-versions.json
+          key: tested-versions-${{ github.run_id }}-${{ github.run_attempt }}

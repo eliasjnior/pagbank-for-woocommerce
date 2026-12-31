@@ -1,0 +1,126 @@
+name: New version
+
+# Called by New versions for each version it finds. What fails runs again on two sites, one with the new version
+# and one with the previous, so neither an unstable test nor a bug of the plugin is blamed on the version.
+on:
+  workflow_call:
+    inputs:
+      zip:
+        type: string
+        required: true
+      candidate:
+        description: JSON of the version to test (Candidate in scripts/helpers/new-versions.ts)
+        type: string
+        required: true
+      id:
+        description: Name of the version in the artifacts
+        type: string
+        required: true
+      dry-run:
+        type: boolean
+        default: false
+    secrets:
+      WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Tests
+    uses: ./.github/workflows/e2e.yml
+    with:
+      zip: ${{ inputs.zip }}
+      versions: ${{ fromJSON(inputs.candidate).versions }}
+      tests: ${{ fromJSON(inputs.candidate).run.tests }}
+      shards: ${{ toJSON(fromJSON(inputs.candidate).run.shards) }}
+      subscriptions-tests: ${{ fromJSON(inputs.candidate).run.subscriptionsTests }}
+      subscriptions-shards: ${{ toJSON(fromJSON(inputs.candidate).run.subscriptionsShards) }}
+      failures: failures-${{ inputs.id }}
+    secrets:
+      WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY: ${{ secrets.WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY }}
+
+  # It uploads only the names of the tests: this repository is public, and WooCommerce Subscriptions is not.
+  confirm:
+    name: Failures again (${{ matrix.side }} version)
+    needs: e2e
+    if: ${{ !cancelled() && needs.e2e.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [new, previous]
+    env:
+      PAGBANK_MODE: mock
+      PAGBANK_WEBHOOK_TUNNEL: 0
+      WP_HTTPS_PORT: 8443
+      PAGBANK_PLUGIN_DIR: ./build/e2e-package/pagbank-for-woocommerce
+      PAGBANK_REQUIRE_SUBSCRIPTIONS: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: eliasjnior/woocommerce-subscriptions
+          ssh-key: ${{ secrets.WOOCOMMERCE_SUBSCRIPTIONS_DEPLOY_KEY }}
+          path: private-plugins/woocommerce-subscriptions
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: failures-${{ inputs.id }}-*
+          path: failures
+      # The first ones are enough for a verdict when a version breaks nearly everything.
+      - run: |
+          mkdir -p verdict failures
+          find failures -name failures.txt -exec cat {} + | sort -u | head -n 30 | tee verdict/failed.txt
+          grep '\.ts › ' verdict/failed.txt > tests.txt || true
+      - id: site
+        continue-on-error: true
+        uses: ./.github/actions/e2e-site
+        with:
+          zip: ${{ inputs.zip }}
+          versions: ${{ matrix.side == 'new' && fromJSON(inputs.candidate).versions || fromJSON(inputs.candidate).previousVersions }}
+      - name: Run them
+        env:
+          SITE: ${{ steps.site.outcome }}
+          SIDE: ${{ matrix.side }}
+        run: |
+          touch "verdict/$SIDE.txt"
+          if [ "$SITE" != success ] || { [ -s tests.txt ] && ! pnpm test:e2e --test-list tests.txt; }; then
+            node scripts/new-versions.ts failures | tee "verdict/$SIDE.txt"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: confirm-${{ inputs.id }}-${{ matrix.side }}
+          path: verdict
+          retention-days: 7
+
+  verdict:
+    name: Verdict
+    needs: [e2e, confirm]
+    if: ${{ !cancelled() && (needs.e2e.result == 'success' || needs.confirm.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: mkdir verdict
+      - if: needs.e2e.result == 'failure'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: confirm-${{ inputs.id }}-*
+          path: verdict
+          merge-multiple: true
+      - run: node scripts/new-versions.ts judge verdict
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          GH_TOKEN: ${{ github.token }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: outcome-${{ inputs.id }}
+          path: verdict/outcome.json
+          retention-days: 7

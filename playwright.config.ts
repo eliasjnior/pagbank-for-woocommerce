@@ -14,7 +14,9 @@ export default defineConfig({
 	expect: { timeout: 10_000 },
 	forbidOnly: Boolean(process.env.CI),
 	retries: process.env.CI ? 1 : 0,
-	reporter: process.env.CI ? [["github"], ["list"]] : "list",
+	reporter: process.env.CI
+		? [["github"], ["list"], ["json", { outputFile: "logs/e2e-report.json" }]]
+		: "list",
 	use: {
 		baseURL: process.env.WP_URL ?? "http://wordpress.localhost",
 		trace: "retain-on-failure",

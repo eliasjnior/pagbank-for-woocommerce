@@ -196,6 +196,18 @@ pnpm test:e2e --grep "classic checkout" # part of it; --ui opens Playwright's ow
 
 `pnpm test:e2e:package` runs them against the newest zip in `build/`. CI also tests the zip, with the tests split between several jobs, each with its own site.
 
+### New versions of WordPress and of the other plugins
+
+The **New versions** workflow asks WordPress.org every day for new versions of WordPress and WooCommerce (betas and release candidates too) and of Dokan, WCFM and the plugins with checkout fields. It runs the end-to-end tests with each one, keeping everything else on the last version that passed. The tests that fail run again with the new version and with the previous one, and only those that fail just with the new version open an issue, which later pre-releases of the same version comment on.
+
+When the tests fail with the previous version too, the run fails and the version is tested again the next day. The workflow can also be started by hand for chosen versions, such as `woocommerce@11.5.0-beta.1`, by default only showing the issue in the summary of the run. GitHub runs scheduled workflows only from `main`, and turns them off after 60 days without activity in the repository.
+
+To set up a new site with exact versions:
+
+```bash
+PAGBANK_VERSIONS="wordpress@7.2 woocommerce@11.5.0-beta.1" pnpm run setup
+```
+
 ### WordPress.org screenshots
 
 ```bash

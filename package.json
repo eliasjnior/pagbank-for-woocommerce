@@ -23,6 +23,7 @@
 		"analyse": "./scripts/phpstan.sh",
 		"test": "./scripts/phpunit.sh",
 		"test:mock": "node --test 'dev/pagbank-mock/tests/*.test.ts'",
+		"test:scripts": "node --test 'scripts/tests/*.test.ts'",
 		"test:e2e": "playwright test",
 		"screenshots": "playwright test -c playwright.screenshots.config.ts",
 		"test:e2e:package": "./scripts/e2e-package.sh",
