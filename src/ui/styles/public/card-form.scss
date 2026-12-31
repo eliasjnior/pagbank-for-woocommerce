@@ -371,6 +371,19 @@ $brand-colors: (
 		}
 	}
 
+	// Always takes its space, so the page does not move when it comes and goes.
+	.pagbank-installments-hint {
+		display: block;
+		margin: 4px 0 0;
+		font-size: 12px;
+		line-height: 1.4;
+		visibility: hidden;
+
+		&.is-visible {
+			visibility: visible;
+		}
+	}
+
 	// The panel of the saved card has its own spacing.
 	&.pagbank-card-form--saved .pagbank-field-installments {
 		margin-top: 0;

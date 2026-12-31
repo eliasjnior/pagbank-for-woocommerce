@@ -778,6 +778,8 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 			installmentsSelect.removeAttribute("disabled");
 		};
 
+		let hasFailed = false;
+
 		const getInstallments = async (data: GetInstallmentsDto): Promise<void> => {
 			const request = new AbortController();
 
@@ -817,8 +819,13 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 
 				console.error(error);
 
+				hasFailed = true;
 				setFailedInstallments();
-				submitCheckoutError(gateway.messages.installments_error);
+
+				// The error would take the focus away from who is typing. Leaving the field tries again.
+				if (document.activeElement !== cardNumberInput) {
+					submitCheckoutError(gateway.messages.installments_error);
+				}
 			} finally {
 				// A newer request keeps the form blocked.
 				if (installmentsRequest === request) {
@@ -828,13 +835,23 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 			}
 		};
 
+		const readCardBin = (): string => cardNumberInput.value.replace(/\D/g, "").substring(0, 6);
+		const hint = document.getElementById(`${prefix}-installments-hint`);
+		// Digits the plans on the screen, or the ones being loaded, are of.
+		let currentBin: string | null = null;
+
 		const handleChangePaymentToken = async (paymentToken: string): Promise<void> => {
 			installmentsRequest?.abort();
+			hasFailed = false;
 			installmentsSelect.innerHTML = "";
 			installmentsSelect.setAttribute("disabled", "disabled");
-			if (paymentToken === "new") {
-				const cardBin = cardNumberInput.value.replace(/\s/g, "").substring(0, 6);
-				if (cardBin !== null && cardBin.length === 6) {
+			currentBin = paymentToken === "new" ? readCardBin() : null;
+			hint?.classList.toggle("is-visible", currentBin !== null && currentBin.length < 6);
+
+			if (currentBin !== null) {
+				const cardBin = currentBin;
+
+				if (cardBin.length === 6) {
 					getInstallments({
 						type: "card_bin",
 						nonce,
@@ -873,9 +890,14 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 
 		loadInstallments();
 
-		cardNumberInput.addEventListener("change", () => {
-			handleChangePaymentToken("new");
-		});
+		// The mask of WooCommerce writes some digits by itself, which fires no `input`.
+		for (const event of ["input", "keyup", "change"]) {
+			cardNumberInput.addEventListener(event, () => {
+				if (readCardBin() !== currentBin || (event === "change" && hasFailed)) {
+					handleChangePaymentToken("new");
+				}
+			});
+		}
 	} catch (error) {
 		// Only missing markup lands here: log the details and show the customer a translated message.
 		console.error(error);

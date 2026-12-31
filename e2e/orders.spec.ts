@@ -484,6 +484,55 @@ test.describe("installments with interest", () => {
 		});
 	}
 
+	for (const place of ["blocks checkout", "classic checkout", "order-pay page"] as const) {
+		test(`${place} asks for the card number to show the installments`, async ({ page }) => {
+			const checkout = new Checkout(page, place === "blocks checkout" ? "blocks" : "classic");
+			const installments = page.locator(INSTALLMENTS);
+			const hint = page.locator(".pagbank-installments-hint");
+			const number = page.locator(
+				place === "blocks checkout"
+					? '[id^="pagbank-"][id$="-number"]:visible'
+					: "#pagbank_credit_card-card-number",
+			);
+			const formHeight = () =>
+				page
+					.locator(".pagbank-card-form:visible, .pagbank-credit-card-form:visible")
+					.first()
+					.evaluate((form) => form.getBoundingClientRect().height);
+
+			forgetSavedCards();
+
+			if (place === "order-pay page") {
+				await page.goto(createOrder({ customer: true, sku: "test-1200" }).url);
+			} else {
+				await checkout.open("test-1200");
+			}
+
+			await checkout.choose("pagbank_credit_card");
+			await expect(hint).toBeVisible();
+			await expect(installments).toBeDisabled();
+
+			const height = await formHeight();
+
+			// The mask of WooCommerce loses digits typed faster than a person does.
+			await number.pressSequentially(CARDS.approved.slice(0, 5), { delay: 60 });
+			await expect(hint).toBeVisible();
+
+			// The customer is still in the field.
+			await number.pressSequentially(CARDS.approved.slice(5), { delay: 60 });
+			await expect(installments.locator("option")).toHaveCount(12);
+			await expect(installments).toBeEnabled();
+			await expect(hint).toBeHidden();
+			await expect(number).toBeFocused();
+			expect((await number.inputValue()).replace(/\D/g, "")).toBe(CARDS.approved);
+			expect(await formHeight()).toBe(height);
+
+			await number.fill("");
+			await expect(hint).toBeVisible();
+			await expect(installments).toBeDisabled();
+		});
+	}
+
 	test.describe("classic form when the calculation fails", () => {
 		const CARD = "pagbank_credit_card";
 

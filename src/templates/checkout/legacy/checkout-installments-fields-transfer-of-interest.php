@@ -28,7 +28,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 			data-amount-cents="<?php echo esc_attr($total); ?>"
 			data-nonce="<?php echo esc_attr(wp_create_nonce('pagbank_get_installments')); ?>"
 			data-url="<?php echo esc_attr($gateway->get_api_installments_url()); ?>"
+			aria-describedby="<?php echo esc_attr($gateway->id); ?>-installments-hint"
 			disabled="disabled"
 		></select>
+		<small class="pagbank-installments-hint is-visible" id="<?php echo esc_attr($gateway->id); ?>-installments-hint">
+			<?php esc_html_e('Type the card number to see the installments.', 'pagbank-for-woocommerce'); ?>
+		</small>
 	</span>
 </p>
