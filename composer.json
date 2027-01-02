@@ -32,8 +32,7 @@
     },
     "require": {
         "php": ">=8.1 <8.7",
-        "jakeasmith/http_build_url": "^1.0.1",
-        "giggsey/libphonenumber-for-php": "^9.0.0"
+        "giggsey/libphonenumber-for-php-lite": "^9.0.0"
     },
     "config": {
         "platform": {

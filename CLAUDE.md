@@ -320,8 +320,7 @@ that proves the contract is loose.
 ## Important Dependencies
 
 ### PHP
-- `jakeasmith/http_build_url`: URL manipulation
-- `giggsey/libphonenumber-for-php`: Phone validation
+- `giggsey/libphonenumber-for-php-lite`: Phone validation. The full package adds 17 MB of geocoding, carrier and time zone data that the plugin does not use
 
 ### TypeScript
 - `autonumeric`: Currency input formatting

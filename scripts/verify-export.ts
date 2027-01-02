@@ -32,6 +32,10 @@ const forbidden: Array<[pattern: RegExp, reason: string]> = [
 		"dev dependency",
 	],
 	[
+		/^vendor\/giggsey\/(libphonenumber-for-php|locale)\//,
+		"phone data nothing uses; require the lite package",
+	],
+	[
 		/^(composer\.lock|package\.json|pnpm-lock\.yaml|phpunit\.xml|phpstan.*|README.*\.md|CLAUDE\.md)$/,
 		"dev file",
 	],
