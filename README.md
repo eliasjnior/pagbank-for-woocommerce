@@ -126,7 +126,7 @@ docker compose logs -f webhook-proxy                # every request that came th
 PAGBANK_WEBHOOK_TUNNEL=0 docker compose up -d       # run without the tunnel (or set it in .env)
 ```
 
-What the plugin did with each webhook is logged under the `pagbank_webhook` source in WooCommerce > Status > Logs. PagBank also posts `notificationCode=...&notificationType=transaction`, the notification of its older API, to the same address: the plugin ignores it on purpose, since the JSON webhook of the same payment is the one it uses. Quick tunnels have no uptime guarantee, so an order created before a restart keeps the old, dead URL.
+What the plugin did with each webhook is logged under the `pagbank_webhook` source in WooCommerce > Status > Logs. PagBank also posts `notificationCode=...&notificationType=transaction`, the notification of its older API, to the same address: the plugin ignores it on purpose, since the JSON webhook of the same payment is the one it uses. Personal data is hidden in the logs; `define( 'PAGBANK_SAFE_REQUEST_LOG', false );` in `wp-config.php` shows it, for debugging. Quick tunnels have no uptime guarantee, so an order created before a restart keeps the old, dead URL.
 
 ### Parallel worktrees
 

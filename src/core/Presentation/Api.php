@@ -1184,7 +1184,7 @@ class Api {
 				$context = self::mask_oauth_secrets( $context );
 			}
 
-			$log_context = array_merge( array( 'source' => $id ), self::mask_card_data( $context ) );
+			$log_context = array_merge( array( 'source' => $id ), self::mask_card_data( LogPrivacy::mask( $context ) ) );
 			$this->logger->log( $level, $message, $log_context );
 		}
 	}
