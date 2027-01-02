@@ -4,6 +4,8 @@
  * @package PagBank_WooCommerce
  */
 
+import type { SandboxCards } from "@/shared/sandbox-cards";
+
 export type CardType = "CREDIT_CARD" | "DEBIT_CARD";
 
 export interface InstallmentPlan {
@@ -38,6 +40,8 @@ export interface CardPaymentMethodSettings {
 	threeds_saved_cards?: Record<string, string>;
 	/** Saved cards of the customer, by payment token id. */
 	saved_cards?: Record<string, SavedCard>;
+	/** Test cards, only in sandbox. */
+	sandbox_cards?: SandboxCards | null;
 	messages: CardMessages;
 	installments_enabled: boolean;
 	maximum_installments: number;

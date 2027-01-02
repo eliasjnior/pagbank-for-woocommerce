@@ -174,6 +174,7 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			'api_3ds_session_url'                => $this->gateway ? $this->gateway->get_api_3ds_session_url() : '',
 			'threeds_nonce'                      => wp_create_nonce( 'pagbank_get_3ds_session' ),
 			'threeds_saved_cards'                => (object) ( $this->gateway ? $this->gateway->get_saved_cards_requiring_threeds() : array() ),
+			'sandbox_cards'                      => $this->gateway ? $this->gateway->get_sandbox_cards() : null,
 			'saved_cards'                        => (object) SavedCards::get_cards( $this->name ),
 			'messages'                           => array(
 				'card_unavailable'              => __( 'Unable to process the card. Please reload the page and try again, or use a different payment method.', 'pagbank-for-woocommerce' ),

@@ -29,6 +29,14 @@ Each test runs twice, on the Blocks checkout and on the classic one.
 | 3DS: debit declined when the customer refuses the challenge | The customer sees an error and the charge is `DECLINED` |
 | 3DS: debit card without 3DS never reaches PagBank | A card without 3DS is stopped before an order is created |
 
+### Test cards of the sandbox (`sandbox-cards.spec.ts`)
+
+| Test | What it checks |
+| --- | --- |
+| checkout: each group of cards of the popup | Credit without 3DS, with it required and with it optional, and debit: a click fills in the form, and the order and the charge end as the popup says |
+| every card of the popup is in the lists of PagBank, and fills in the form | Each number exists in the cards of the mock, and the number, name, expiry and CVV are filled in |
+| fills in the form of My Account | The same popup when adding a card |
+
 ### Errors of the card form (`card-errors.spec.ts`)
 
 The first two run on the credit and debit cards of both checkouts, a saved card on the Blocks checkout, the payment page of an order and "Add payment method" in My Account. The others run on both checkouts and on the payment page of an order, with the clock of the page moved forward.

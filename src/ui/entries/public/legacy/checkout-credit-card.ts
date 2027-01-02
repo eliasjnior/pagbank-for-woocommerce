@@ -3,6 +3,7 @@ import cardValidator from "card-validator";
 import escapeHtml from "escape-html";
 import jQuery from "jquery";
 import parsePhoneNumber from "libphonenumber-js/mobile";
+import { formatPreviewNumber } from "@/shared/card";
 import {
 	authenticateThreeDS,
 	CustomerError,
@@ -17,6 +18,7 @@ import {
 	toPagBankCompanyName,
 	toPagBankCustomerName,
 } from "@/shared/pagbank-name";
+import { mountSandboxCards, type SandboxCards } from "@/shared/sandbox-cards";
 import { getUniqueParam } from "@/shared/unique-param";
 import { initCardForm } from "./card-form";
 
@@ -78,6 +80,8 @@ interface GatewayConfig {
 		/** PagBank card id of the saved cards that must go through 3DS, by payment token id. */
 		threeds_saved_cards: Record<string, string>;
 		environment: "sandbox" | "production";
+		/** Test cards, only in sandbox. */
+		sandbox_cards: SandboxCards | null;
 	};
 }
 
@@ -685,7 +689,31 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 	}
 };
 
+const offerSandboxCards = ({
+	gateway_id: id,
+	settings: { sandbox_cards: cards },
+}: GatewayConfig): void => {
+	const container = document.querySelector<HTMLElement>(
+		`.pagbank-sandbox-cards[data-gateway="${id}"]`,
+	);
+
+	// The checkout replaces the form on every update, and then the container is empty again.
+	if (!cards || !container || container.hasChildNodes()) {
+		return;
+	}
+
+	mountSandboxCards(container, cards, ({ number, holder, expiry, cvc }) => {
+		const values = { number: formatPreviewNumber(number), holder, expiry, cvc };
+
+		for (const [field, value] of Object.entries(values)) {
+			jQuery(`#${id}-card-${field}`).val(value).trigger("input").trigger("change");
+		}
+	});
+};
+
 const bootstrapCheckout = (gateway: GatewayConfig): void => {
+	offerSandboxCards(gateway);
+
 	try {
 		if (!gateway.settings.installments_enabled) {
 			return;
@@ -1111,6 +1139,8 @@ const init = (): void => {
 
 	jQuery(() => {
 		initCardForm();
+		// My Account prints the form once, without the events of the checkout.
+		gateways.forEach(offerSandboxCards);
 
 		const isOrderReview = jQuery(document.body).hasClass("woocommerce-order-pay");
 

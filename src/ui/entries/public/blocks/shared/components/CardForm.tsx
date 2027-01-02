@@ -7,8 +7,9 @@
  */
 
 import { __ } from "@wordpress/i18n";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { detectCardBrand, formatPreviewNumber } from "@/shared/card";
+import { mountSandboxCards, type SandboxCards } from "@/shared/sandbox-cards";
 import { formatCardNumber, formatExpiry } from "../utils";
 import { CardPreview } from "./CardPreview";
 import { SecuritySeal } from "./SecuritySeal";
@@ -23,6 +24,7 @@ interface CardFormProps {
 	cvc: string;
 	onCvcChange: (value: string) => void;
 	logoUrl?: string;
+	sandboxCards?: SandboxCards | null;
 	idPrefix?: string;
 	children?: ReactNode;
 }
@@ -37,11 +39,27 @@ export const CardForm = ({
 	cvc,
 	onCvcChange,
 	logoUrl,
+	sandboxCards,
 	idPrefix = "pagbank-card",
 	children,
 }: CardFormProps): JSX.Element => {
 	const [isFlipped, setIsFlipped] = useState(false);
 	const brand = detectCardBrand(number);
+	const sandboxCardsRef = useRef<HTMLDivElement>(null);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the setters are stable, and mounting again would close the popup.
+	useEffect(() => {
+		if (!sandboxCards || !sandboxCardsRef.current) {
+			return;
+		}
+
+		return mountSandboxCards(sandboxCardsRef.current, sandboxCards, (card) => {
+			onNumberChange(formatCardNumber(card.number));
+			onHolderChange(card.holder);
+			onExpiryChange(card.expiry);
+			onCvcChange(card.cvc);
+		});
+	}, [sandboxCards]);
 
 	return (
 		<div className="pagbank-card-form">
@@ -56,6 +74,9 @@ export const CardForm = ({
 				/>
 
 				<div className="pagbank-card-form__fields">
+					{sandboxCards && (
+						<div className="pagbank-sandbox-cards" ref={sandboxCardsRef} />
+					)}
 					<div className="pagbank-card-group">
 						<div className="pagbank-card-cell pagbank-card-cell--number">
 							<label htmlFor={`${idPrefix}-number`}>

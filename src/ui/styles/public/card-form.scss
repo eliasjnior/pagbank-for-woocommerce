@@ -822,3 +822,168 @@ label[for^="radio-control-wc-payment-method-saved-tokens-"] {
 		}
 	}
 }
+
+// =============================================================================
+// Test cards of the sandbox
+// =============================================================================
+
+// Same specificity trick as the fields: themes style every button of the payment box.
+:is(#pagbank-card-form#pagbank-card-form#pagbank-card-form, .pagbank-sandbox-cards) {
+	button {
+		width: auto;
+		min-width: 0;
+		min-height: 0;
+		margin: 0;
+		border: 0;
+		background: none;
+		box-shadow: none;
+		color: $ink;
+		font-family: inherit;
+		font-weight: 400;
+		letter-spacing: normal;
+		line-height: 1.4;
+		text-decoration: none;
+		text-transform: none;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid $focus;
+			outline-offset: 2px;
+		}
+	}
+
+	.pagbank-sandbox-cards__button {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 4px 12px 4px 4px;
+		border: 1px solid #e5c98a;
+		border-radius: 999px;
+		background: #fffaf0;
+		font-size: 13px;
+
+		&:hover {
+			background: #fdf1d8;
+		}
+	}
+
+	.pagbank-sandbox-cards__badge {
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: #f6dfae;
+		color: #6b4700;
+		font-size: 11px;
+		font-weight: 600;
+	}
+
+	.pagbank-sandbox-cards__close {
+		padding: 0 6px;
+		color: $ink-soft;
+		font-size: 22px;
+		line-height: 1;
+	}
+
+	.pagbank-sandbox-cards__card {
+		display: flex;
+		align-items: center;
+		gap: 7px;
+		padding: 4px 9px 4px 5px;
+		border: 1px solid $line;
+		border-radius: $radius;
+		background: #fff;
+
+		&:hover {
+			border-color: $focus;
+			background: #f4f7ff;
+		}
+	}
+}
+
+.pagbank-sandbox-cards {
+	margin: 0 0 12px;
+}
+
+.pagbank-sandbox-cards__panel {
+	position: fixed;
+	inset: auto;
+	box-sizing: border-box;
+	width: 430px;
+	max-width: calc(100vw - 24px);
+	margin: 0;
+	padding: 14px 16px 16px;
+	overflow-y: auto;
+	border: 1px solid $line;
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 12px 32px #10151d38;
+	color: $ink;
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+.pagbank-sandbox-cards__header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.pagbank-sandbox-cards__title {
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.pagbank-card-form .pagbank-sandbox-cards__intro {
+	margin: 2px 0 0;
+	color: $ink-soft;
+	font-size: 13px;
+}
+
+.pagbank-sandbox-cards__scenario {
+	margin-top: 10px;
+	padding-top: 10px;
+	border-top: 1px solid #e7eaee;
+}
+
+.pagbank-sandbox-cards__name {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	font-weight: 600;
+
+	&::before {
+		content: "";
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: $danger;
+	}
+
+	.is-paid > &::before {
+		background: #1a7f4b;
+	}
+}
+
+.pagbank-sandbox-cards__description {
+	display: block;
+	margin: 1px 0 7px 15px;
+	color: $ink-soft;
+}
+
+.pagbank-sandbox-cards__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-inline-start: 15px;
+}
+
+.pagbank-sandbox-cards__note {
+	color: $ink-soft;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.pagbank-sandbox-cards__list .pagbank-card-brand {
+	width: 32px;
+	height: 20px;
+}

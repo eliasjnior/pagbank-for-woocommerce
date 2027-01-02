@@ -305,6 +305,7 @@ export const Content = ({
 				cvc={cvc}
 				onCvcChange={setCvc}
 				logoUrl={settings.logo_url}
+				sandboxCards={settings.sandbox_cards}
 				idPrefix="pagbank-debit-card"
 			/>
 		</div>
