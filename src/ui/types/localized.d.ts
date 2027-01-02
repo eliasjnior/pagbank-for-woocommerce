@@ -48,6 +48,7 @@ interface PagBankSettingsData {
 	walletUnmetRequirements?: string[];
 	storeUrl?: string;
 	generalSettingsUrl?: string;
+	logsUrl?: string;
 	iconUrl?: string;
 	logoUrl?: string;
 	isLocalhost?: boolean;

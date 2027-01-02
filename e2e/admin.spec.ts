@@ -123,3 +123,20 @@ test("connects the store through the authorization page", async ({ page }) => {
 		"ACCO_00000000-0000-0000-0000-000000000100",
 	);
 });
+
+test("opens the logs from the settings of a payment method", async ({ page }) => {
+	php(`foreach ( array( 'pagbank_pix', 'pagbank_boleto' ) as $source ) {
+		wc_get_logger()->info( 'An entry', array( 'source' => $source ) );
+	}`);
+
+	await page.goto("/wp-admin/admin.php?page=wc-settings&tab=checkout&section=pagbank_pix");
+
+	const popupPromise = page.waitForEvent("popup");
+
+	await page.locator(".pagbank-logs-links a").first().click();
+
+	const logs = (await popupPromise).locator("#logs-list-table-form, .wp-list-table").last();
+
+	await expect(logs).toContainText("pagbank_pix");
+	await expect(logs).not.toContainText("pagbank_boleto");
+});

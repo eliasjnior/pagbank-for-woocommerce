@@ -12,6 +12,7 @@ import { AccessSection } from "../access";
 import { SettingsCard } from "../common";
 import { PagBankConnect } from "../connect";
 import { FormInput, FormSelect, FormTextarea, FormToggle } from "../form";
+import { LogsLinks } from "./LogsLinks";
 
 interface BaseGatewaySettingsProps {
 	children?: React.ReactNode;
@@ -100,6 +101,7 @@ export const BaseGatewaySettings = ({ children }: BaseGatewaySettingsProps) => {
 							"pagbank-for-woocommerce",
 						)}
 					/>
+					<LogsLinks />
 				</div>
 			</SettingsCard>
 		</>

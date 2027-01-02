@@ -3602,6 +3602,18 @@ msgid "Refresh status"
 msgstr "Atualizar status"
 
 #: dist/admin/gateway-settings.js
+msgid "Logs of this payment method"
+msgstr "Logs deste método de pagamento"
+
+#: dist/admin/gateway-settings.js
+msgid "Webhook logs"
+msgstr "Logs do webhook"
+
+#: dist/admin/gateway-settings.js
+msgid "PagBank connection logs"
+msgstr "Logs da conexão com o PagBank"
+
+#: dist/admin/gateway-settings.js
 msgid "Enable payment method"
 msgstr "Ativar método de pagamento"
 

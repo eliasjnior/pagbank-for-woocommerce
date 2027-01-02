@@ -313,6 +313,7 @@ class PaymentGateways {
 				'storeUrl'                    => home_url(),
 				'settingsUrl'                 => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=' ),
 				'generalSettingsUrl'          => GeneralSettings::url(),
+				'logsUrl'                     => admin_url( 'admin.php?page=wc-status&tab=logs&source=' ),
 			)
 		);
 
