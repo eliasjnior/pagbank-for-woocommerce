@@ -1410,7 +1410,13 @@ class LegacyCheckoutFields {
 			}
 		}
 
-		if ( ! $will_add_document && ! $address_fields && ! $extras && ! $masks && ! $lookup && ! $phone ) {
+		$errors = $will_add_document ? self::document_errors() : array();
+
+		if ( in_array( self::resolve_mask_providers( self::plugin_state() )['postcode'], array( self::PROVIDED_BY_PAGBANK, self::PROVIDED_BY_NOBODY ), true ) ) {
+			$errors['postcode'] = __( 'Invalid CEP. Type its 8 digits.', 'pagbank-for-woocommerce' );
+		}
+
+		if ( ! $will_add_document && ! $address_fields && ! $extras && ! $errors && ! $masks && ! $lookup && ! $phone ) {
 			return;
 		}
 
@@ -1440,12 +1446,34 @@ class LegacyCheckoutFields {
 			'company'           => ! self::company_is_for_everyone(),
 			'extras'            => (object) $extras,
 			'no_number'         => self::is_ours( 'number' ) ? self::no_number_label() : '',
+			'errors'            => (object) $errors,
+		);
+
+		$style_path = plugin_dir_path( PAGBANK_WOOCOMMERCE_FILE_PATH ) . 'dist/styles/public/field-error.css';
+
+		wp_enqueue_style(
+			'pagbank-field-error',
+			plugins_url( 'dist/styles/public/field-error.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			array(),
+			PAGBANK_WOOCOMMERCE_VERSION . ( file_exists( $style_path ) ? '.' . filemtime( $style_path ) : '' )
 		);
 
 		wp_add_inline_script(
 			'pagbank-checkout-fields',
 			'window.PagBankCheckoutFieldsConfig = ' . wp_json_encode( $config ) . ';',
 			'before'
+		);
+	}
+
+	/**
+	 * What the customer reads below an invalid document.
+	 *
+	 * @return array{cpf:string,cnpj:string}
+	 */
+	public static function document_errors(): array {
+		return array(
+			'cpf'  => __( 'Invalid CPF. Please check the digits you entered.', 'pagbank-for-woocommerce' ),
+			'cnpj' => __( 'Invalid CNPJ. Please check the digits you entered.', 'pagbank-for-woocommerce' ),
 		);
 	}
 

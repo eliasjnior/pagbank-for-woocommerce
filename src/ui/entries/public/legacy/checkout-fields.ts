@@ -11,6 +11,8 @@
  * - CPF, CNPJ, cellphone and, if the store wants it, postal code and phone are
  *   masked as the customer types, and prefilled values are formatted on load.
  * - The postal code fills in the address, if the store wants it.
+ * - An invalid CPF, CNPJ or postal code is pointed out right away, as on the
+ *   Blocks checkout. The server still has the last word.
  *
  * Uses delegated listeners so the behavior survives the classic checkout DOM
  * churn (`updated_checkout` fragment replacements).
@@ -19,6 +21,7 @@
 import jQuery from "jquery";
 
 import { createAddressLookup, type LookupConfig } from "@/shared/address-lookup";
+import { isValidCnpj, isValidCpf } from "@/shared/documents";
 import { applyFieldMask, type Mask } from "@/shared/masks";
 import { syncNoNumber } from "@/shared/no-number";
 import { type PhoneCountryConfig, syncPhoneCountry } from "@/shared/phone-country";
@@ -42,7 +45,11 @@ interface CheckoutFieldsConfig {
 	extras: Record<string, { person_type: "" | "1" | "2"; required: boolean }>;
 	/** Label of the checkbox of an address without number, or empty without it. */
 	no_number: string;
+	/** What to say about an invalid value, only for the fields that are ours to check. */
+	errors: Partial<Record<CheckedField, string>>;
 }
+
+type CheckedField = "cpf" | "cnpj" | "postcode";
 
 declare global {
 	interface Window {
@@ -64,6 +71,7 @@ const config: CheckoutFieldsConfig = window.PagBankCheckoutFieldsConfig ?? {
 	company: true,
 	extras: {},
 	no_number: "",
+	errors: {},
 };
 
 const setPlainValue = (input: HTMLInputElement, value: string): void => {
@@ -282,6 +290,69 @@ const withAddresses = (action: "sync" | "show"): void => {
 	withAddress(action, "shipping");
 };
 
+/** When each field is complete, and whether its value is right. */
+const CHECKS: Record<CheckedField, { length: number; isValid: (value: string) => boolean }> = {
+	cpf: { length: 11, isValid: isValidCpf },
+	cnpj: { length: 14, isValid: (value) => isValidCnpj(value, config.alphanumeric_cnpj) },
+	postcode: { length: 8, isValid: (value) => /^\d{5}-?\d{3}$/.test(value.trim()) },
+};
+
+const ERROR_CLASS = "pagbank-field-error";
+// Names of WooCommerce, which removes the message and the mark by itself when the customer types.
+const INLINE_ERROR_CLASS = "checkout-inline-error-message";
+
+/**
+ * Point out an invalid value below its field. While the customer types, only
+ * once there is nothing left to type.
+ */
+const checkField = (input: HTMLInputElement, isTyping: boolean): void => {
+	const [, type, name] = input.id.match(/^(billing|shipping)_(cpf|cnpj|postcode)$/) ?? [];
+	const message = config.errors[name as CheckedField];
+	const row = input.closest(".form-row");
+
+	if (!message || !row) {
+		return;
+	}
+
+	const { length, isValid } = CHECKS[name as CheckedField];
+	const typed = input.value.replace(/[^0-9a-z]/gi, "").length;
+	const isWrong =
+		typed > 0 &&
+		(!isTyping || typed >= length) &&
+		countryIsBrazil(type as "billing" | "shipping") &&
+		!isValid(input.value);
+	const shown = row.querySelector(`.${ERROR_CLASS}`);
+
+	if (!isWrong) {
+		if (shown) {
+			shown.remove();
+			row.classList.remove("woocommerce-invalid");
+			input.removeAttribute("aria-invalid");
+			input.removeAttribute("aria-describedby");
+		}
+
+		return;
+	}
+
+	row.classList.remove("woocommerce-validated");
+	row.classList.add("woocommerce-invalid");
+	input.setAttribute("aria-invalid", "true");
+	input.setAttribute("aria-describedby", `${input.id}_description`);
+
+	if (!shown) {
+		// The one of the server, after a refused order, says the same.
+		row.querySelector(`.${INLINE_ERROR_CLASS}`)?.remove();
+
+		const error = document.createElement("p");
+
+		error.id = `${input.id}_description`;
+		error.className = `${INLINE_ERROR_CLASS} ${ERROR_CLASS}`;
+		error.setAttribute("role", "alert");
+		error.textContent = message;
+		row.append(error);
+	}
+};
+
 const applyPhoneCountry = (): void => {
 	for (const type of ["billing", "shipping"] as const) {
 		for (const field of config.phone?.fields ?? []) {
@@ -330,7 +401,16 @@ document.addEventListener("input", (event) => {
 	if (["billing_number", "shipping_number"].includes(target.id)) {
 		applyNoNumber();
 	}
+
+	checkField(target, true);
 });
+
+// Reaches the document after WooCommerce, on the form, marked any filled field as valid.
+jQuery(document).on(
+	"focusout change validate",
+	"#billing_cpf, #billing_cnpj, #billing_postcode, #shipping_postcode",
+	({ target }) => checkField(target as HTMLInputElement, false),
+);
 
 // SelectWoo triggers its changes through jQuery, which native listeners never get.
 jQuery(document).on(
@@ -339,6 +419,15 @@ jQuery(document).on(
 	() => {
 		applyVisibility();
 		applyPhoneCountry();
+
+		// The postal code of another country has its own rules.
+		for (const type of ["billing", "shipping"]) {
+			const postcode = document.getElementById(`${type}_postcode`);
+
+			if (postcode instanceof HTMLInputElement) {
+				checkField(postcode, false);
+			}
+		}
 	},
 );
 

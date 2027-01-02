@@ -57,6 +57,8 @@ The store asks [ViaCEP](https://viacep.com.br/) and, when it fails or does not k
 - Once shown they stay, even if the customer clears the CEP. An address that already has a street or a city, another country and a refused order show them too.
 - With the option off the fields are always there, with the same hint and loading state.
 
+**Invalid values are pointed out while typing.** A complete CPF or CNPJ with the wrong check digits gets its message at once, and an incomplete one when the customer leaves the field. `src/ui/shared/documents.ts` repeats the rules of `src/core/Validators`, which still decide when the order is placed: change them together. Blocks already checks the CEP; the classic checkout and My Account get ours, unless Brazilian Market or LinkNacional takes care of it.
+
 **The postal code comes before the street** while our lookup is on, so the customer types it first and finds the rest filled in: country, person type and documents, postal code, street, number, complement, neighborhood, city, state and phones, on both checkouts, billing and shipping, and in My Account. It has no switch of its own, because the order only makes sense with the lookup, and the other way around.
 
 - Only in Brazil. The order lives in the locale of the country (`CheckoutBlocksFields::pin_brazil_locale_priorities()`), so every other country keeps the one of WooCommerce, also when the customer changes the country in the form.

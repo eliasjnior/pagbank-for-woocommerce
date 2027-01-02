@@ -173,6 +173,7 @@ class CheckoutBlocksFields {
 			'lookup'            => $lookup,
 			'phone'             => $phone,
 			'no_number'         => $no_number,
+			'errors'            => (object) ( self::is_ours( 'document' ) ? LegacyCheckoutFields::document_errors() : array() ),
 		);
 
 		wp_add_inline_script(

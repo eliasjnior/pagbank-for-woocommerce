@@ -302,6 +302,8 @@ The mock answers for ViaCEP and BrasilAPI; nothing reaches them.
 | my account fills in and formats both addresses | Billing and shipping, and what is saved |
 | checkout formats what is typed, pasted and edited, only for Brazil | On both checkouts: CPF, CNPJ with letters, cellphone, CEP and phone, with the caret in place, and nothing for another country |
 | checkout leaves everything alone when it is turned off | On both checkouts: no formatting and no lookup |
+| blocks checkout points out an invalid document | The same for the CPF and the CNPJ, through the errors of WooCommerce, and none left behind by a field that was hidden |
+| classic checkout / my account points out an invalid document and postal code | Without submitting the form: a complete and wrong CPF and CNPJ while typing, a short CEP on leaving the field, and no message once corrected or in another country |
 | turns the lookup and each format off, and names the services | The settings screen and its defaults |
 
 ### Country of the phone (`checkout-phone.spec.ts`)

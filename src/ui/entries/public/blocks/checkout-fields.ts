@@ -13,6 +13,7 @@
  */
 
 import { createAddressLookup, type LookupConfig } from "@/shared/address-lookup";
+import { isValidCnpj, isValidCpf } from "@/shared/documents";
 import { applyFieldMask, type Mask, maskDocumentForDisplay } from "@/shared/masks";
 import { syncNoNumber } from "@/shared/no-number";
 import { type PhoneCountryConfig, syncPhoneCountry } from "@/shared/phone-country";
@@ -27,6 +28,8 @@ interface BlocksCheckoutFieldsConfig {
 	phone: PhoneCountryConfig | null;
 	/** Label of the checkbox of an address without number, or empty without it. */
 	no_number: string;
+	/** What to say about an invalid document, only when the fields are ours. */
+	errors: Partial<Record<"cpf" | "cnpj", string>>;
 }
 
 type StoreAddress = Record<string, string | undefined>;
@@ -38,7 +41,12 @@ interface WcCartStoreSelect {
 	};
 }
 
+interface WcValidationStoreDispatch {
+	setValidationErrors?: (errors: Record<string, { message: string; hidden: boolean }>) => void;
+}
+
 interface WpData {
+	dispatch?: (store: string) => WcValidationStoreDispatch | undefined;
 	select?: (store: string) => WcCartStoreSelect | undefined;
 	subscribe?: (callback: () => void) => void;
 }
@@ -61,6 +69,7 @@ const config: BlocksCheckoutFieldsConfig = window.PagBankBlocksCheckoutFieldsCon
 	lookup: null,
 	phone: null,
 	no_number: "",
+	errors: {},
 };
 
 const nativeValueSetter = Object.getOwnPropertyDescriptor(
@@ -144,6 +153,44 @@ const syncAddresses = (): void => {
 	}
 };
 
+/**
+ * Point out an invalid CPF or CNPJ, which WooCommerce only learns from the server when the order
+ * is placed. While the customer types, only once there is nothing left to type.
+ */
+const checkDocument = (input: HTMLInputElement, isTyping: boolean): void => {
+	const [, type, name] = input.id.match(/^(billing|shipping)-pagbank-(cpf|cnpj)$/) ?? [];
+	const message = config.errors[name as "cpf" | "cnpj"];
+
+	if (!message) {
+		return;
+	}
+
+	// WooCommerce validates the field on the same events, and would clear the error.
+	window.setTimeout(() => {
+		const { value } = input;
+		const typed = value.replace(/[^0-9a-z]/gi, "").length;
+		const isValid =
+			name === "cpf" ? isValidCpf(value) : isValidCnpj(value, config.alphanumeric_cnpj);
+
+		if (
+			input.isConnected &&
+			typed > 0 &&
+			(!isTyping || typed >= (name === "cpf" ? 11 : 14)) &&
+			!isValid
+		) {
+			window.wp?.data?.dispatch?.("wc/store/validation")?.setValidationErrors?.({
+				[`${type}_pagbank/${name}`]: { message, hidden: false },
+			});
+		}
+	});
+};
+
+document.addEventListener("focusout", ({ target }) => {
+	if (target instanceof HTMLInputElement) {
+		checkDocument(target, false);
+	}
+});
+
 document.addEventListener("input", (event) => {
 	const target = event.target;
 
@@ -163,6 +210,8 @@ document.addEventListener("input", (event) => {
 	if (target.closest(".wc-block-components-address-form__postcode")) {
 		withAddress("lookUp", type);
 	}
+
+	checkDocument(target, true);
 });
 
 // =============================================================================
