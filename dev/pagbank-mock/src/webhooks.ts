@@ -49,7 +49,7 @@ export class Webhooks {
 						method: "POST",
 						timeout: 30_000,
 						headers: {
-							// The plugin compares this value exactly, without a charset.
+							// As PagBank sends it, without a charset.
 							"Content-Type": "application/json",
 							"Content-Length": Buffer.byteLength(body),
 							"x-product-origin": checkoutId ? "CHECKOUT" : "ORDER",

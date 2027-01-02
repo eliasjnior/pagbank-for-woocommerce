@@ -68,7 +68,7 @@ class MerchantEmail {
 						ob_end_clean();
 					}
 
-					wc_get_logger()->error( 'The WooCommerce mailer failed: ' . $e->getMessage(), array( 'source' => 'pagbank_emails' ) );
+					wc_get_logger()->error( 'An e-mail to the store failed in the WooCommerce mailer and was sent as plain text: ' . $e->getMessage(), array( 'source' => 'pagbank_emails' ) );
 
 					return wp_mail( (string) get_option( 'admin_email' ), $subject, self::get_plain_text( $paragraphs ) );
 				}

@@ -287,6 +287,39 @@ class ApiTest extends TestCase {
 	}
 
 	/**
+	 * Entries of several requests are mixed in one log, so the answer repeats which one it is of.
+	 */
+	public function test_the_logged_answer_says_its_request(): void {
+		$logs = $this->get_logs_of( 'create_order', self::card_body(), array( 400, '{"error_messages":[]}' ) );
+
+		$this->assertSame( array( 'debug', 'Request to PagBank: POST /orders' ), array_slice( $logs[0], 0, 2 ) );
+		$this->assertSame( array( 'error', 'Answer from PagBank to POST /orders: HTTP 400' ), array_slice( $logs[1], 0, 2 ) );
+		$this->assertSame( 'POST /orders', $logs[1][2]['request'] );
+		$this->assertIsInt( $logs[1][2]['duration_ms'] );
+	}
+
+	public function test_the_charge_lookup_the_sandbox_lacks_is_not_logged_as_an_error(): void {
+		$levels = array();
+
+		foreach ( array( 'sandbox', 'production' ) as $environment ) {
+			$GLOBALS['pagbank_test_logs']           = array();
+			$GLOBALS['pagbank_test_http_responses'] = array( array( 400, '<!doctype html>' ) );
+
+			$this->assertInstanceOf( \WP_Error::class, ( new Api( $environment, 'pagbank_webhook' ) )->get_charge( 'CHAR_1', 'token' ) );
+
+			$levels[ $environment ] = $GLOBALS['pagbank_test_logs'][1][1][0];
+		}
+
+		$this->assertSame(
+			array(
+				'sandbox'    => 'debug',
+				'production' => 'error',
+			),
+			$levels
+		);
+	}
+
+	/**
 	 * Contexts the API client sent to the logger.
 	 */
 	private function logged_contexts(): array {

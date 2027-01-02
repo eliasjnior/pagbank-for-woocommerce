@@ -137,7 +137,7 @@ class PaymentDetails {
 			$fresh->save_meta_data();
 		} catch ( Throwable $e ) {
 			wc_get_logger()->warning(
-				'The payment details could not be saved: ' . $e->getMessage(),
+				sprintf( 'The payment details of order %d could not be saved: %s', $order->get_id(), $e->getMessage() ),
 				array(
 					'source'   => 'pagbank_payment_details',
 					'order_id' => $order->get_id(),

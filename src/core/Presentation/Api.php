@@ -55,6 +55,21 @@ class Api {
 	private bool $is_sandbox;
 
 	/**
+	 * Error of a charge lookup in the sandbox, which only returns orders.
+	 */
+	public const ERROR_SANDBOX_CHARGE = 'pagbank_sandbox_charge_unavailable';
+
+	/**
+	 * Method and path of the last request, for the log entry of its answer.
+	 */
+	private string $last_request = '';
+
+	/**
+	 * How long the last request took, in milliseconds.
+	 */
+	private int $last_duration = 0;
+
+	/**
 	 * Api constructor.
 	 *
 	 * @param string      $environment The environment to use.
@@ -153,7 +168,7 @@ class Api {
 		);
 
 		$this->log(
-			'OAuth URL generated',
+			'PagBank login page opened to connect the store',
 			'pagbank_oauth',
 			array(
 				'url'           => $url,
@@ -816,6 +831,13 @@ class Api {
 		$response_body         = wp_remote_retrieve_body( $response );
 		$decoded_response_body = json_decode( $response_body, true );
 
+		// The sandbox always answers this to a lookup that works in production, so it is not an error.
+		if ( $this->is_sandbox && 400 === $response_code ) {
+			$this->log( sprintf( 'Answer from PagBank to %s: HTTP 400, as expected in the sandbox, which does not return charges', $this->last_request ) );
+
+			return new WP_Error( self::ERROR_SANDBOX_CHARGE, 'The sandbox does not return charges' );
+		}
+
 		$this->log_api_response( $response_code, $response_body );
 
 		if ( 200 !== $response_code ) {
@@ -1249,7 +1271,7 @@ class Api {
 		}
 
 		$this->log(
-			'API Request (' . $method . ' ' . $url . ')',
+			'Request to PagBank: ' . self::describe_request( $method, $url ),
 			$log_id,
 			$context
 		);
@@ -1283,9 +1305,11 @@ class Api {
 	 */
 	private function log_api_request_error( WP_Error $error, ?string $log_id = null ): void {
 		$this->log(
-			'API Request Error (' . $error->get_error_code() . ')',
+			sprintf( 'No answer from PagBank to %s: %s', $this->last_request, $error->get_error_message() ),
 			$log_id,
 			array(
+				'request'       => $this->last_request,
+				'duration_ms'   => $this->last_duration,
 				'error_code'    => $error->get_error_code(),
 				'error_message' => $error->get_error_message(),
 				'error_data'    => $error->get_error_data(),
@@ -1311,9 +1335,11 @@ class Api {
 		}
 
 		$this->log(
-			'API Response (' . $response_code . ')',
+			sprintf( 'Answer from PagBank to %s: HTTP %d', $this->last_request, $response_code ),
 			$log_id,
 			array(
+				'request'       => $this->last_request,
+				'duration_ms'   => $this->last_duration,
 				'response_code' => $response_code,
 				'response_body' => null !== $decoded_body && json_last_error() === JSON_ERROR_NONE ? $decoded_body : $response_body,
 			),
@@ -1346,7 +1372,23 @@ class Api {
 		);
 		$request_args = wp_parse_args( $args, $default_args );
 
-		return wp_remote_request( $url, $request_args );
+		$started_at = microtime( true );
+		$response   = wp_remote_request( $url, $request_args );
+
+		$this->last_request  = self::describe_request( (string) ( $request_args['method'] ?? 'GET' ), $url );
+		$this->last_duration = (int) round( ( microtime( true ) - $started_at ) * 1000 );
+
+		return $response;
+	}
+
+	/**
+	 * Method and path of a request. The query string may be long or carry credentials.
+	 *
+	 * @param string $method The request method.
+	 * @param string $url    The request URL.
+	 */
+	private static function describe_request( string $method, string $url ): string {
+		return $method . ' ' . wp_parse_url( $url, PHP_URL_PATH );
 	}
 
 	/**

@@ -337,7 +337,7 @@ class ConnectHealth {
 		$failure    = self::merge_failure( self::get_failure( $environment ), $status, $error->get_error_message(), $code, $expires_at, $now );
 
 		wc_get_logger()->error(
-			'PagBank Connect token refresh failed',
+			sprintf( 'The connection with PagBank (%s) could not be renewed: %s', $environment, $error->get_error_message() ),
 			array(
 				'source'      => 'pagbank_oauth',
 				'environment' => $environment,

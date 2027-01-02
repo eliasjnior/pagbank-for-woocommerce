@@ -795,7 +795,7 @@ class OrderErrorAlerts {
 		$alert    = self::merge_alert( $alerts[ $alert_id ] ?? null, $gateway_id, $details, $order_id, $now );
 
 		wc_get_logger()->error(
-			'PagBank order creation error that needs the admin',
+			sprintf( 'Payment%s refused for a reason the store has to solve (%s): %s', null === $order ? '' : ' of order ' . $order_id, $key, $details ),
 			array(
 				'source'      => 'pagbank_order_errors',
 				'environment' => $environment,
