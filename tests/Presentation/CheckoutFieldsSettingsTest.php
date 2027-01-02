@@ -55,7 +55,7 @@ class CheckoutFieldsSettingsTest extends TestCase {
 	 *
 	 * @param mixed $saved The option value.
 	 */
-	public function test_defaults_keep_the_previous_behaviour( $saved ): void {
+	public function test_defaults_of_a_store_that_never_saved( $saved ): void {
 		$settings = CheckoutFieldsSettings::normalize( $saved );
 
 		foreach ( array( 'document', 'number', 'neighborhood', 'cellphone' ) as $group ) {
@@ -69,7 +69,8 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		}
 
 		$this->assertSame( CheckoutFieldsSettings::default_labels(), CheckoutFieldsSettings::labels( $settings ) );
-		$this->assertFalse( $settings['postcode_lookup'] );
+		$this->assertTrue( $settings['postcode_lookup'] );
+		$this->assertTrue( $settings['address_after_postcode'] );
 		$this->assertTrue( $settings['phone_country'] );
 		$this->assertSame( CheckoutFieldsSettings::MASKS, $settings['masks'] );
 	}
@@ -79,12 +80,14 @@ class CheckoutFieldsSettingsTest extends TestCase {
 	 */
 	public function test_lookup_provider(): void {
 		$on     = array( 'settings' => array( 'postcode_lookup' => true ) );
+		$off    = array( 'settings' => array( 'postcode_lookup' => false ) );
 		$others = array(
 			'linknacional'        => true,
 			'linknacional_lookup' => true,
 		);
 
-		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_NOBODY, LegacyCheckoutFields::resolve_lookup_provider( array() ) );
+		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_NOBODY, LegacyCheckoutFields::resolve_lookup_provider( $off ) );
+		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, LegacyCheckoutFields::resolve_lookup_provider( array() ) );
 		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, LegacyCheckoutFields::resolve_lookup_provider( $on ) );
 		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_LINKNACIONAL, LegacyCheckoutFields::resolve_lookup_provider( $others + $on ) );
 		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, LegacyCheckoutFields::resolve_lookup_provider( array( 'linknacional' => true ) + $on ) );
@@ -92,7 +95,7 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		$this->assertSame( LegacyCheckoutFields::PROVIDED_BY_PAGBANK, LegacyCheckoutFields::resolve_lookup_provider( array( 'linknacional_lookup' => true ) + $on ) );
 
 		$this->assertTrue( LegacyCheckoutFields::is_postcode_first( $on ) );
-		$this->assertFalse( LegacyCheckoutFields::is_postcode_first( array() ) );
+		$this->assertFalse( LegacyCheckoutFields::is_postcode_first( $off ) );
 		$this->assertFalse( LegacyCheckoutFields::is_postcode_first( $others + $on ) );
 	}
 
@@ -138,7 +141,6 @@ class CheckoutFieldsSettingsTest extends TestCase {
 	}
 
 	public function masks_provider(): array {
-		$defaults = array( 'cpf', 'cnpj', 'cellphone' );
 		$all      = array( 'cpf', 'cnpj', 'cellphone', 'postcode', 'phone' );
 		$on       = array( 'settings' => array( 'masks' => array_fill_keys( $all, true ) ) );
 		$market   = array(
@@ -159,7 +161,7 @@ class CheckoutFieldsSettingsTest extends TestCase {
 		) + $on;
 
 		return array(
-			'defaults'                        => array( array(), $defaults, $defaults ),
+			'defaults'                        => array( array(), $all, $all ),
 			'all on'                          => array( $on, $all, $all ),
 			'all off'                         => array( array( 'settings' => array( 'masks' => array_fill_keys( $all, false ) ) ), array(), array() ),
 			'Brazilian Market'                => array( $market, array(), $all ),

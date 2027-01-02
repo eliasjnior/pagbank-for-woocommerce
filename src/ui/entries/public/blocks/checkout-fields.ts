@@ -109,7 +109,40 @@ const setFieldValue = (field: HTMLInputElement | HTMLSelectElement, value: strin
 	field.dispatchEvent(new Event("change", { bubbles: true }));
 };
 
-const lookUpAddress = config.lookup ? createAddressLookup(config.lookup) : null;
+const addressLookup = config.lookup ? createAddressLookup(config.lookup) : null;
+
+const withAddress = (action: "lookUp" | "sync" | "show", type: string): void => {
+	const postcode = addressField(type, "postcode");
+	const form = postcode?.closest(".wc-block-components-address-form");
+
+	if (!(postcode instanceof HTMLInputElement) || !form) {
+		return;
+	}
+
+	addressLookup?.[action](type, {
+		postcode,
+		isBrazil: () => isBrazil(type),
+		field: (name) => addressField(type, name === "number" ? "address-number" : name),
+		// The complement also has a button that opens it, named after the field.
+		rows: (name) => [
+			...form.querySelectorAll<HTMLElement>(
+				`[class*="address-form__${name}"], .wc-block-components-address-form__pagbank-${name === "number" ? "address-number" : name}`,
+			),
+		],
+		setValue: setFieldValue,
+	});
+};
+
+/** Once the checkout complains about a hidden field, the customer must see it. */
+const syncAddresses = (): void => {
+	for (const type of ["billing", "shipping"]) {
+		const hasError = document.querySelector(
+			`#${type} [data-pagbank-address="hidden"].has-error, #${type} [data-pagbank-address="hidden"] .has-error`,
+		);
+
+		withAddress(hasError ? "show" : "sync", type);
+	}
+};
 
 document.addEventListener("input", (event) => {
 	const target = event.target;
@@ -128,12 +161,7 @@ document.addEventListener("input", (event) => {
 	}
 
 	if (target.closest(".wc-block-components-address-form__postcode")) {
-		lookUpAddress?.(type, {
-			postcode: target,
-			isBrazil: () => isBrazil(type),
-			field: (name) => addressField(type, name === "number" ? "address-number" : name),
-			setValue: setFieldValue,
-		});
+		withAddress("lookUp", type);
 	}
 });
 
@@ -362,6 +390,7 @@ const scheduleEnhance = (): void => {
 		enhanceAddressCards();
 		applyNoNumber();
 		applyPhoneCountry();
+		syncAddresses();
 	});
 };
 

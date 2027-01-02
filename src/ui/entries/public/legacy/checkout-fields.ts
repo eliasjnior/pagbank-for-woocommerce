@@ -228,6 +228,7 @@ const applyVisibility = (): void => {
 	applyAddressVisibility();
 	applyExtrasVisibility();
 	applyNoNumber();
+	withAddresses("sync");
 };
 
 /**
@@ -246,10 +247,16 @@ const formatPrefilledValues = (): void => {
 	}
 };
 
-const lookUpAddress = config.lookup ? createAddressLookup(config.lookup) : null;
+const addressLookup = config.lookup ? createAddressLookup(config.lookup) : null;
 
-const lookUp = (type: "billing" | "shipping", postcode: HTMLInputElement): void =>
-	lookUpAddress?.(type, {
+const withAddress = (action: "lookUp" | "sync" | "show", type: "billing" | "shipping"): void => {
+	const postcode = document.getElementById(`${type}_postcode`);
+
+	if (!(postcode instanceof HTMLInputElement)) {
+		return;
+	}
+
+	addressLookup?.[action](type, {
 		postcode,
 		isBrazil: () => countryIsBrazil(type),
 		field: (name) =>
@@ -257,12 +264,23 @@ const lookUp = (type: "billing" | "shipping", postcode: HTMLInputElement): void 
 				| HTMLInputElement
 				| HTMLSelectElement
 				| null,
+		rows: (name) => {
+			const row = document.getElementById(`${type}_${name}_field`);
+
+			return row ? [row] : [];
+		},
 		setValue: (field, value) => {
 			field.value = value;
 			// WooCommerce and its state selector only listen through jQuery.
 			jQuery(field).trigger("change");
 		},
 	});
+};
+
+const withAddresses = (action: "sync" | "show"): void => {
+	withAddress(action, "billing");
+	withAddress(action, "shipping");
+};
 
 const applyPhoneCountry = (): void => {
 	for (const type of ["billing", "shipping"] as const) {
@@ -306,7 +324,7 @@ document.addEventListener("input", (event) => {
 	}
 
 	if (target.id === "billing_postcode" || target.id === "shipping_postcode") {
-		lookUp(target.id === "billing_postcode" ? "billing" : "shipping", target);
+		withAddress("lookUp", target.id === "billing_postcode" ? "billing" : "shipping");
 	}
 
 	if (["billing_number", "shipping_number"].includes(target.id)) {
@@ -332,3 +350,6 @@ if (document.readyState === "loading") {
 
 // Re-apply after WooCommerce re-renders checkout fragments or address fields.
 jQuery(document.body).on("updated_checkout country_to_state_changed", applyVisibility);
+
+// The errors name the fields that are missing, so the customer must see them.
+jQuery(document.body).on("checkout_error", () => withAddresses("show"));

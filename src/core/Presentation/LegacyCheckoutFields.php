@@ -1395,11 +1395,11 @@ class LegacyCheckoutFields {
 
 		$will_add_document = self::is_ours( 'document' );
 		$masks             = array_keys( self::resolve_mask_providers( self::plugin_state() ), self::PROVIDED_BY_PAGBANK, true );
-		$lookup            = PostcodeLookup::script_config();
+		$lookup            = PostcodeLookup::enqueue();
 		$phone             = self::enqueue_phone_country( false );
 		$address_fields    = array_values( array_filter( array( 'number', 'neighborhood', 'cellphone' ), array( self::class, 'is_ours' ) ) );
 
-		$extras            = array();
+		$extras = array();
 
 		foreach ( ExtraCheckoutFields::FIELDS as $key => $field ) {
 			if ( self::is_ours( $field['group'] ) ) {

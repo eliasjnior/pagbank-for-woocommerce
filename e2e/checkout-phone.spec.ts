@@ -202,9 +202,9 @@ test.describe("customer", () => {
 			// A number already typed keeps its country, and gets a code outside Brazil.
 			await pickCountry(page, type, "Brazil");
 			await phone.number.fill("+5521987654321");
-			await expect(phone.sent).toHaveValue("21987654321");
+			await expect(phone.sent).toHaveValue("(21) 98765-4321");
 			await pickCountry(page, type, "United States");
-			await expect(phone.sent).toHaveValue("+55 21987654321");
+			await expect(phone.sent).toHaveValue("+55 (21) 98765-4321");
 		});
 	}
 

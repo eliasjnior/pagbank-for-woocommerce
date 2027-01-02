@@ -292,6 +292,9 @@ The mock answers for ViaCEP and BrasilAPI; nothing reaches them.
 | --- | --- |
 | checkout fills in the address, from the second service if needed | On both checkouts: the four fields and the focus on the number, the fallback when ViaCEP fails or does not know the CEP, an answer without a street, which leaves the focus on it when it is empty, and one request per CEP |
 | checkout keeps what the customer types and sells without the services | On both checkouts: a street typed while the answer was on its way, and an order paid with both services down |
+| checkout shows the address only after the postal code | On both checkouts, for a customer without an address: the fields and the hint, another country, the loading state until the answer, and the address that stays while it is corrected |
+| checkout shows the address when the lookup fails / when the order is refused | On both checkouts: the customer is never left without the fields |
+| checkout can keep the address in sight | On both checkouts, with the option off: the fields are always there and show that they are loading |
 | checkout asks for the postal code before the street, only for Brazil | On both checkouts, on desktop, tablet and phone widths: the order the customer sees and the one of the Tab key from the postal code to the state, WooCommerce's order for another country, and today's order with the lookup off |
 | checkout asks for the postal code of the delivery first | On both checkouts: the shipping form |
 | my account asks for the postal code before the street | Billing and shipping |
@@ -299,7 +302,7 @@ The mock answers for ViaCEP and BrasilAPI; nothing reaches them.
 | my account fills in and formats both addresses | Billing and shipping, and what is saved |
 | checkout formats what is typed, pasted and edited, only for Brazil | On both checkouts: CPF, CNPJ with letters, cellphone, CEP and phone, with the caret in place, and nothing for another country |
 | checkout leaves everything alone when it is turned off | On both checkouts: no formatting and no lookup |
-| turns the lookup and each format on, and names the services | The settings screen and its defaults |
+| turns the lookup and each format off, and names the services | The settings screen and its defaults |
 
 ### Country of the phone (`checkout-phone.spec.ts`)
 

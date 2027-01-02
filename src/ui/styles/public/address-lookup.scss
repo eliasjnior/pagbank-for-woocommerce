@@ -1,0 +1,54 @@
+/**
+ * Address filled in from the postal code, on both checkouts and in My Account.
+ *
+ * @package PagBank_WooCommerce
+ */
+
+[data-pagbank-address="hidden"] {
+	display: none !important;
+}
+
+// On its own line, as it stays when the address shows up next to it.
+.wc-block-components-address-form__postcode:has(~ [data-pagbank-address="hidden"]) {
+	flex: 0 0 100% !important;
+}
+
+[data-pagbank-address="loading"] :is(input, select, .select2-selection) {
+	animation: pagbank-address-loading 1.2s linear infinite;
+	// Grays that show on white and on dark fields.
+	background-image: linear-gradient(
+		90deg,
+		rgb(128 128 128 / 12%) 25%,
+		rgb(128 128 128 / 35%) 50%,
+		rgb(128 128 128 / 12%) 75%
+	) !important;
+	background-repeat: repeat !important;
+	background-size: 200% 100% !important;
+}
+
+@keyframes pagbank-address-loading {
+	from {
+		background-position: 200% 0;
+	}
+
+	to {
+		background-position: 0 0;
+	}
+}
+
+.pagbank-address-hint {
+	display: block;
+	font-size: 0.875em;
+	line-height: 1.5;
+	margin-block-start: 4px;
+
+	&:empty {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-pagbank-address="loading"] :is(input, select, .select2-selection) {
+		animation: none;
+	}
+}
