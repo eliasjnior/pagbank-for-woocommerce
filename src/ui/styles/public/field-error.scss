@@ -1,0 +1,12 @@
+/**
+ * Error below a field of the classic checkout and of My Account.
+ *
+ * @package PagBank_WooCommerce
+ */
+
+.pagbank-field-error.pagbank-field-error {
+	color: var(--wc-red, #b81c23);
+	font-size: 0.875em;
+	line-height: 1.5;
+	margin: 4px 0 0;
+}

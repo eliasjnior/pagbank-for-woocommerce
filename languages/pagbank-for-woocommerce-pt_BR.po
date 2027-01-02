@@ -2355,6 +2355,10 @@ msgid "%s is a required field."
 msgstr "%s é um campo obrigatório."
 
 #: src/core/Presentation/LegacyCheckoutFields.php
+msgid "Invalid CEP. Type its 8 digits."
+msgstr "CEP inválido. Digite os 8 números."
+
+#: src/core/Presentation/LegacyCheckoutFields.php
 msgid "No number"
 msgstr "Sem número"
 

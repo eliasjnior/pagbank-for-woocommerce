@@ -584,3 +584,117 @@ test.describe("settings screen", () => {
 		await expect(masks.getByLabel("CPF", { exact: true })).not.toBeChecked();
 	});
 });
+
+test.describe("live validation", () => {
+	test.use({ storageState: CUSTOMER_STATE });
+
+	const error = (page: Page) => page.locator(".pagbank-field-error:visible");
+
+	test("classic checkout points out an invalid document and postal code", async ({ page }) => {
+		await new Checkout(page, "classic").open("test-50");
+
+		for (const [name, wrong, right, message] of [
+			["cpf", "11144477736", "11144477735", "Invalid CPF"],
+			["postcode", "0131010", "01310100", "Invalid CEP"],
+		]) {
+			const field = billingField(page, name);
+
+			await field.fill("");
+			await field.pressSequentially(wrong);
+
+			if (name === "postcode") {
+				// Incomplete, so it waits for the customer to leave the field.
+				await expect(error(page)).toHaveCount(0);
+				await field.blur();
+			}
+
+			await expect(error(page)).toContainText(message);
+			await expect(field).toHaveAttribute("aria-invalid", "true");
+
+			// Once more, by the events of WooCommerce.
+			await field.blur();
+			await expect(error(page)).toHaveCount(1);
+
+			await field.fill("");
+			await expect(error(page)).toHaveCount(0);
+			await field.pressSequentially(right);
+			await field.blur();
+			await expect(error(page)).toHaveCount(0);
+			await expect(field).not.toHaveAttribute("aria-invalid", "true");
+		}
+
+		await billingField(page, "persontype").selectOption("2");
+
+		const cnpj = billingField(page, "cnpj");
+
+		await cnpj.fill("12abc34501de36");
+		await expect(error(page)).toContainText("Invalid CNPJ");
+		await cnpj.fill("12abc34501de35");
+		await expect(error(page)).toHaveCount(0);
+
+		// The postal code of another country is not a CEP.
+		await billingField(page, "postcode").fill("123");
+		await billingField(page, "postcode").blur();
+		await expect(error(page)).toContainText("Invalid CEP");
+		await setCountry(page, "classic", "US");
+		await expect(error(page)).toHaveCount(0);
+	});
+
+	test("blocks checkout points out an invalid document", async ({ page }) => {
+		const blocksError = page.locator(".wc-block-components-validation-error:visible");
+
+		await new Checkout(page, "blocks").open("test-50");
+		await editAddress(page, "blocks");
+
+		const cpf = billingField(page, "cpf");
+
+		await cpf.fill("");
+		await cpf.pressSequentially("1114447");
+		await expect(blocksError).toHaveCount(0);
+		await cpf.blur();
+		await expect(blocksError).toContainText("Invalid CPF");
+		await cpf.fill("11144477736");
+		await expect(blocksError).toContainText("Invalid CPF");
+		await cpf.blur();
+		await expect(blocksError).toContainText("Invalid CPF");
+		await cpf.fill("11144477735");
+		await expect(blocksError).toHaveCount(0);
+		await cpf.fill("11144477736");
+		await expect(blocksError).toHaveCount(1);
+
+		// The error of a hidden field must not hold the order.
+		await billingField(page, "persontype").selectOption("2");
+		await expect(blocksError).toHaveCount(0);
+		await billingField(page, "cnpj").fill("12abc34501de36");
+		await expect(blocksError).toContainText("Invalid CNPJ");
+		await billingField(page, "cnpj").fill("12abc34501de35");
+		await expect(blocksError).toHaveCount(0);
+		expect(
+			await page.evaluate(() => {
+				const { wp } = window as unknown as {
+					wp: {
+						data: {
+							select: (store: string) => {
+								getValidationError: (id: string) => unknown;
+							};
+						};
+					};
+				};
+
+				return wp.data
+					.select("wc/store/validation")
+					.getValidationError("billing_pagbank/cpf");
+			}),
+		).toBeUndefined();
+	});
+
+	test("my account points out an invalid document and postal code", async ({ page }) => {
+		await page.goto("/my-account/edit-address/billing/");
+		await billingField(page, "cpf").fill("11111111111");
+		await expect(error(page)).toContainText("Invalid CPF");
+		await billingField(page, "cpf").fill("11144477735");
+		await billingField(page, "postcode").fill("123");
+		await billingField(page, "postcode").blur();
+		await expect(error(page)).toContainText("Invalid CEP");
+	});
+});
