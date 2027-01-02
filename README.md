@@ -10,7 +10,7 @@ This README covers development. The store-facing description and installation gu
 - Card tokenization, installments with or without interest passed on to the customer, 3D Secure authentication, and saved cards, which customers can also add in My Account
 - Pix QR codes and boleto bank slips on the order page and in customer e-mails
 - Full and partial refunds from the order screen
-- Order status kept in sync through PagBank webhooks, with a test of whether the hosting blocks them and a periodic check of the unpaid orders
+- Order status kept in sync through PagBank webhooks, with a test of whether the hosting blocks them and a periodic check of the unpaid orders, and a choice of the status of the paid ones
 - E-mail and admin alerts for a lost PagBank connection and for errors only the store can fix
 - Payment methods restricted to administrators or to people with an access link
 - WooCommerce Subscriptions renewals

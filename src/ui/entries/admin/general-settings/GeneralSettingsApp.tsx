@@ -11,7 +11,7 @@ import { SettingsNav } from "../gateway-settings/components/common";
 import { useWooCommerceFormDisable } from "../gateway-settings/hooks/useWooCommerceFormDisable";
 import { MasksCard, PhoneCountryCard, PostcodeLookupCard } from "./CheckoutHelpCards";
 import { FieldGroupCard } from "./FieldGroupCard";
-import { PendingCheckCard, WebhookTestCard } from "./PaymentConfirmationCards";
+import { PaidStatusCard, PendingCheckCard, WebhookTestCard } from "./PaymentConfirmationCards";
 import {
 	type CheckoutSettings,
 	type PersonTypes,
@@ -95,13 +95,22 @@ export const GeneralSettingsApp = () => {
 			<div className="pagbank-gateway-settings__section">
 				<h2>{__("Payment confirmation", "pagbank-for-woocommerce")}</h2>
 				<p>
-					{__("How your store learns that an order was paid.", "pagbank-for-woocommerce")}
+					{__(
+						"How your store learns that an order was paid, and what happens to the order then.",
+						"pagbank-for-woocommerce",
+					)}
 				</p>
 			</div>
 
 			<div className="pagbank-gateway-settings__content">
 				<WebhookTestCard />
 				<PendingCheckCard
+					settings={settings}
+					disabled={mutation.isPending}
+					onChange={setDraft}
+				/>
+				<PaidStatusCard
+					statuses={data.paid_statuses}
 					settings={settings}
 					disabled={mutation.isPending}
 					onChange={setDraft}

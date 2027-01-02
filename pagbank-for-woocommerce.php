@@ -52,6 +52,7 @@ use PagBank_WooCommerce\Presentation\OrderPaymentPanel;
 use PagBank_WooCommerce\Presentation\OrderStatusApi;
 use PagBank_WooCommerce\Presentation\PaymentDetails;
 use PagBank_WooCommerce\Presentation\PaymentGateways;
+use PagBank_WooCommerce\Presentation\PaidOrderStatus;
 use PagBank_WooCommerce\Presentation\PendingOrderCheck;
 use PagBank_WooCommerce\Presentation\PostcodeLookup;
 use PagBank_WooCommerce\Presentation\RenewalCorrections;
@@ -104,6 +105,7 @@ add_action(
 	ChargeRefund::get_instance();
 	WebhookHandler::get_instance();
 	PendingOrderCheck::get_instance();
+	PaidOrderStatus::get_instance();
 	InstallmentInterest::get_instance();
 	PaymentDetails::get_instance();
 	SellerFeeQuote::get_instance();

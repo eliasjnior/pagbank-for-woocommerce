@@ -42,12 +42,16 @@ interface GeneralOptions {
 	phone_country: boolean;
 	/** Whether PagBank is asked about the unpaid orders from time to time. */
 	pending_check: boolean;
+	/** Status of an order after its payment is confirmed. */
+	paid_status: string;
 	/** The fields formatted while the customer types. */
 	masks: Record<Mask, boolean>;
 }
 
 export interface CheckoutSettingsResponse extends GeneralOptions {
 	groups: FieldGroup[];
+	/** The choices of `paid_status`, with the default of WooCommerce first. */
+	paid_statuses: Array<{ value: string; label: string }>;
 	/** Who does it while it is turned on. */
 	lookup_provider: Provider;
 	mask_providers: { classic: Record<Mask, Provider>; blocks: Record<Mask, Provider> };
@@ -69,6 +73,7 @@ export const toSettings = ({
 	address_after_postcode,
 	phone_country,
 	pending_check,
+	paid_status,
 	masks,
 	groups,
 }: CheckoutSettingsResponse): CheckoutSettings => ({
@@ -79,6 +84,7 @@ export const toSettings = ({
 	address_after_postcode,
 	phone_country,
 	pending_check,
+	paid_status,
 	masks,
 	groups: Object.fromEntries(
 		groups.map(({ id, enabled, required }) => [id, { enabled, required }]),

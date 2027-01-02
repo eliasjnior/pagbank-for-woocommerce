@@ -1,17 +1,17 @@
 /**
- * How the store learns that an order was paid: the test of the webhooks and the
- * periodic check of the unpaid orders.
+ * How the store learns that an order was paid, with the test of the webhooks and
+ * the periodic check of the unpaid orders, and the status the order gets.
  *
  * @package PagBank_WooCommerce
  */
 
 import { useMutation } from "@tanstack/react-query";
 import apiFetch from "@wordpress/api-fetch";
-import { Button, Notice, ToggleControl } from "@wordpress/components";
+import { Button, ExternalLink, Notice, SelectControl, ToggleControl } from "@wordpress/components";
 import { __, sprintf } from "@wordpress/i18n";
 import { useRef, useState } from "react";
 import { SettingsCard } from "../gateway-settings/components/common";
-import type { CheckoutSettings } from "./useCheckoutSettings";
+import type { CheckoutSettings, CheckoutSettingsResponse } from "./useCheckoutSettings";
 
 type Result =
 	| "ok"
@@ -291,3 +291,73 @@ export const PendingCheckCard = ({ settings, disabled, onChange }: PendingCheckC
 		)}
 	</SettingsCard>
 );
+
+export const PaidStatusCard = ({
+	statuses,
+	settings,
+	disabled,
+	onChange,
+}: PendingCheckCardProps & { statuses: CheckoutSettingsResponse["paid_statuses"] }) => {
+	const [standard] = statuses;
+	const isCustom = ![standard?.value, "completed"].includes(settings.paid_status);
+
+	return (
+		<SettingsCard
+			title={__("Status of paid orders", "pagbank-for-woocommerce")}
+			className="pagbank-field-group pagbank-field-group--paid-status"
+		>
+			<p className="pagbank-field-group__description">
+				{__(
+					"By default, WooCommerce moves a paid order to Processing, which means that it was paid and is waiting to be fulfilled. Orders in which every product is both virtual and downloadable go straight to Completed, whatever you choose here.",
+					"pagbank-for-woocommerce",
+				)}{" "}
+				<ExternalLink href="https://woocommerce.com/document/managing-orders/order-statuses/">
+					{__(
+						"Order statuses in the WooCommerce documentation",
+						"pagbank-for-woocommerce",
+					)}
+				</ExternalLink>
+			</p>
+
+			<SelectControl
+				__next40pxDefaultSize
+				__nextHasNoMarginBottom
+				label={__(
+					"After the payment is confirmed, move the order to",
+					"pagbank-for-woocommerce",
+				)}
+				value={settings.paid_status}
+				options={statuses.map(({ value, label }) => ({
+					value,
+					label:
+						value === standard?.value
+							? sprintf(
+									/* translators: %s: name of an order status. */
+									__("%s (WooCommerce default)", "pagbank-for-woocommerce"),
+									label,
+								)
+							: label,
+				}))}
+				onChange={(value) => onChange({ ...settings, paid_status: value })}
+				disabled={disabled}
+			/>
+
+			{settings.paid_status === "completed" && (
+				<Notice status="info" isDismissible={false}>
+					{__(
+						"The customer gets the e-mail of a completed order as soon as the payment is confirmed, even if the order was not sent yet.",
+						"pagbank-for-woocommerce",
+					)}
+				</Notice>
+			)}
+			{isCustom && (
+				<Notice status="warning" isDismissible={false}>
+					{__(
+						"This status was created by another plugin. WooCommerce only sends its e-mails and releases the downloads of paid orders in Processing and Completed, so check whether that plugin does it.",
+						"pagbank-for-woocommerce",
+					)}
+				</Notice>
+			)}
+		</SettingsCard>
+	);
+};

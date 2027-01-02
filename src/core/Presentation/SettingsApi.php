@@ -137,6 +137,10 @@ class SettingsApi {
 							'required' => true,
 							'type'     => 'boolean',
 						),
+						'paid_status'            => array(
+							'required' => true,
+							'type'     => 'string',
+						),
 						'masks'                  => array(
 							'required'             => true,
 							'type'                 => 'object',
@@ -216,6 +220,15 @@ class SettingsApi {
 			);
 		}
 
+		$paid_statuses = array();
+
+		foreach ( PaidOrderStatus::get_choices() as $value => $label ) {
+			$paid_statuses[] = array(
+				'value' => (string) $value,
+				'label' => $label,
+			);
+		}
+
 		return new WP_REST_Response(
 			array(
 				'person_types'           => $settings['person_types'],
@@ -225,6 +238,8 @@ class SettingsApi {
 				'address_after_postcode' => $settings['address_after_postcode'],
 				'phone_country'          => $settings['phone_country'],
 				'pending_check'          => PendingOrderCheck::is_enabled(),
+				'paid_status'            => PaidOrderStatus::get(),
+				'paid_statuses'          => $paid_statuses,
 				'masks'                  => $settings['masks'],
 				'groups'                 => $groups,
 				'lookup_provider'        => LegacyCheckoutFields::resolve_lookup_provider( $state ),
@@ -258,6 +273,7 @@ class SettingsApi {
 		);
 
 		PendingOrderCheck::set_enabled( (bool) $request->get_param( 'pending_check' ) );
+		PaidOrderStatus::save( (string) $request->get_param( 'paid_status' ) );
 
 		return $this->get_checkout_settings();
 	}
