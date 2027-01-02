@@ -278,11 +278,13 @@ The first ones run with the webhooks of the mock turned off.
 | a payment on the page of Checkout PagBank saves the order from being cancelled | WooCommerce asks before it cancels an unpaid order: cancelled without a payment, kept and completed with one |
 | nothing is checked while it is turned off | No check is scheduled, and turning it on starts those of the earlier orders, also of one whose checks were under way |
 | a boleto chosen on the page is followed after the page expires | The daily checks go on when PagBank does not answer one of them, and find the payment |
+| a paid card / a Pix paid later moves the order to the chosen status | The order goes to `completed` at checkout and by the webhook |
 | the page of a Pix is not served from a cache | The headers of the status, and an address that changes on every request |
 | blocks / classic checkout does not take the installments nor the 3DS session from a cache | The headers of the answers, and another address when the same card is typed again |
 | the webhook test reaches the store | The real request of the store to itself |
 | a blocked webhook gives a message for the hosting | With the answer of the endpoint replaced: the explanation and the message to copy |
 | the periodic check can be turned off | The switch is saved |
+| the status of paid orders can be chosen | The choices, without the statuses of unpaid orders, and the saved one |
 
 ### Address lookup and formatting (`checkout-address.spec.ts`)
 

@@ -168,6 +168,7 @@ Follow the steps below to connect the plugin to your PagBank account:
 7. Click **Save changes**.
 8. Go to **WooCommerce > Settings > PagBank** to review the checkout fields: their names, the optional ones and the address lookup by postal code.
 9. On the same screen, click **Test webhook** to check that your hosting lets the notifications of PagBank through. If it does not, the test gives you a message for its support. Meanwhile, the *Check the unpaid orders periodically* option, on by default, confirms the payments.
+10. To move the paid orders to another status than *Processing*, the WooCommerce default, such as *Completed*, choose it in **Status of paid orders**, on the same screen.
 
 To test a method in your store before offering it to everyone, set **Who can use it** to *Administrators only (testing)*, or to *People with an access link* to share it with whoever you choose. Then place an order with it, and change the option back to *Everyone* when you are done. In the *Production* environment these are real payments, which you can refund from the order.
 

@@ -22,6 +22,9 @@ const WEBHOOK_TEST = /pagbank(\/|%2F)v1(\/|%2F)webhook-test/;
 const setPendingCheck = (value: "yes" | "no") =>
 	php(`update_option( 'woocommerce_pagbank_pending_order_check', '${value}' );`);
 
+const setPaidStatus = (value: string) =>
+	php(`update_option( 'woocommerce_pagbank_paid_order_status', '${value}' );`);
+
 /** Seconds until the scheduled checks of an order. */
 const scheduledChecks = (id: number): number[] =>
 	JSON.parse(
@@ -60,6 +63,7 @@ test.beforeEach(async () => {
 
 test.afterAll(async () => {
 	setPendingCheck("yes");
+	setPaidStatus("processing");
 	await mock("POST", "reset");
 });
 
@@ -192,6 +196,31 @@ test.describe("without webhooks", () => {
 	});
 });
 
+test.describe("status of paid orders", () => {
+	test.use({ storageState: CUSTOMER_STATE });
+
+	test.beforeEach(() => setPaidStatus("completed"));
+	test.afterEach(() => setPaidStatus("processing"));
+
+	test("a paid card moves the order to the chosen status", async ({ page }) => {
+		const checkout = await buy(page, "pagbank_credit_card");
+
+		await checkout.fillCard("pagbank_credit_card", CARDS.approved);
+		await checkout.submit();
+		await expectOrderStatus(await waitForOrder(page), "completed");
+	});
+
+	test("a Pix paid later moves the order to the chosen status", async ({ page }) => {
+		await (await buy(page, "pagbank_pix")).submit();
+
+		const id = await waitForOrder(page);
+
+		await expectOrderStatus(id, "on-hold");
+		await mock("POST", `orders/${(await mockOrder(id)).id}/paid`);
+		await expectOrderStatus(id, "completed");
+	});
+});
+
 test.describe("page cache", () => {
 	test.use({ storageState: CUSTOMER_STATE });
 
@@ -311,5 +340,22 @@ test.describe("settings screen", () => {
 		await expect(page.getByText("Settings saved.").first()).toBeVisible();
 		await page.reload();
 		await expect(toggle).not.toBeChecked();
+	});
+
+	test("the status of paid orders can be chosen", async ({ page }) => {
+		const select = page.getByLabel("After the payment is confirmed, move the order to");
+
+		setPaidStatus("processing");
+		await page.goto(SETTINGS_URL);
+		await expect(select).toHaveValue("processing");
+		await expect(select.locator("option")).toHaveText([
+			"Processing (WooCommerce default)",
+			"Completed",
+		]);
+		await select.selectOption("completed");
+		await page.getByRole("button", { name: "Save changes" }).click();
+		await expect(page.getByText("Settings saved.").first()).toBeVisible();
+		await page.reload();
+		await expect(select).toHaveValue("completed");
 	});
 });

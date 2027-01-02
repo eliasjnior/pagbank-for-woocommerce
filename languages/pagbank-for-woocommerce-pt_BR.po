@@ -4282,12 +4282,41 @@ msgid "Card under review by PagBank: every hour in the first 2 days, then once a
 msgstr "Cartão em análise pelo PagBank: a cada hora nos primeiros 2 dias e depois uma vez por dia, por até 10 dias."
 
 #: dist/admin/general-settings.js
+msgid "Status of paid orders"
+msgstr "Status dos pedidos pagos"
+
+#: dist/admin/general-settings.js
+msgid "By default, WooCommerce moves a paid order to Processing, which means that it was paid and is waiting to be fulfilled. Orders in which every product is both virtual and downloadable go straight to Completed, whatever you choose here."
+msgstr "Por padrão, o WooCommerce passa o pedido pago para Processando, que significa que ele foi pago e aguarda o envio. Pedidos em que todos os produtos são virtuais e baixáveis vão direto para Concluído, seja qual for a sua escolha aqui."
+
+#: dist/admin/general-settings.js
+msgid "Order statuses in the WooCommerce documentation"
+msgstr "Status dos pedidos na documentação do WooCommerce"
+
+#: dist/admin/general-settings.js
+msgid "After the payment is confirmed, move the order to"
+msgstr "Depois que o pagamento for confirmado, passar o pedido para"
+
+#: dist/admin/general-settings.js
+#, js-format
+msgid "%s (WooCommerce default)"
+msgstr "%s (padrão do WooCommerce)"
+
+#: dist/admin/general-settings.js
+msgid "The customer gets the e-mail of a completed order as soon as the payment is confirmed, even if the order was not sent yet."
+msgstr "O cliente recebe o e-mail de pedido concluído assim que o pagamento é confirmado, mesmo que o pedido ainda não tenha sido enviado."
+
+#: dist/admin/general-settings.js
+msgid "This status was created by another plugin. WooCommerce only sends its e-mails and releases the downloads of paid orders in Processing and Completed, so check whether that plugin does it."
+msgstr "Este status foi criado por outro plugin. O WooCommerce só envia os e-mails e libera os downloads dos pedidos pagos em Processando e Concluído, então confira se esse plugin faz isso."
+
+#: dist/admin/general-settings.js
 msgid "Payment confirmation"
 msgstr "Confirmação do pagamento"
 
 #: dist/admin/general-settings.js
-msgid "How your store learns that an order was paid."
-msgstr "Como a sua loja fica sabendo que um pedido foi pago."
+msgid "How your store learns that an order was paid, and what happens to the order then."
+msgstr "Como a sua loja fica sabendo que um pedido foi pago, e o que acontece com ele depois disso."
 
 #: dist/admin/general-settings.js
 msgid "Checkout"
