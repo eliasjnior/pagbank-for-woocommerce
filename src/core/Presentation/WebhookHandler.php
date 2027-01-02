@@ -317,7 +317,7 @@ class WebhookHandler {
 			return;
 		}
 
-		$log_context = array_merge( array( 'source' => 'pagbank_webhook' ), $context );
+		$log_context = array_merge( array( 'source' => 'pagbank_webhook' ), LogPrivacy::mask( $context ) );
 		$this->logger->log( $level, $message, $log_context );
 	}
 
@@ -1045,7 +1045,7 @@ class WebhookHandler {
 				wp_send_json( $test_answer, 200 );
 			}
 
-			$this->log( 'Webhook received from PagBank', array( 'payload' => is_array( $payload ) ? $payload : $input ) );
+			$this->log( 'Webhook received from PagBank', is_array( $payload ) ? array( 'payload' => $payload ) : array( 'invalid_json_length' => strlen( $input ) ) );
 
 			$raw_reference_id = isset( $payload['reference_id'] ) ? $payload['reference_id'] : null;
 			$parsed           = self::parse_reference_id( $raw_reference_id );
