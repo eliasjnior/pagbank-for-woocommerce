@@ -240,6 +240,89 @@ test.describe("address lookup", () => {
 		});
 	}
 
+	for (const kind of KINDS) {
+		/** A customer that has no address yet. */
+		const openEmpty = async (page: Page) => {
+			php(
+				`$c = new WC_Customer( get_user_by( 'login', 'customer' )->ID ); foreach ( array( 'postcode', 'address_1', 'city' ) as $f ) { $c->{ "set_billing_$f" }( '' ); } $c->save();`,
+			);
+			await new Checkout(page, kind).open("test-50");
+			await expect(billingField(page, "postcode")).toBeVisible();
+		};
+		const ADDRESS = ["address_1", "number", "neighborhood", "city", "state"];
+		const expectHidden = async (page: Page, isHidden: boolean) => {
+			for (const name of ADDRESS) {
+				await expect(billingField(page, name), name).toBeVisible({ visible: !isHidden });
+			}
+		};
+		const loadingFields = (page: Page) => page.locator('[data-pagbank-address="loading"]');
+
+		test(`${kind} checkout shows the address only after the postal code`, async ({ page }) => {
+			setCheckoutFields();
+			await openEmpty(page);
+			await expectHidden(page, true);
+			await expect(page.locator(".pagbank-address-hint:visible")).toContainText(
+				"Type the CEP",
+			);
+
+			// Other countries have no lookup.
+			await setCountry(page, kind, "US");
+			await expect(billingField(page, "address_1")).toBeVisible();
+			await expect(page.locator(".pagbank-address-hint:visible")).toHaveCount(0);
+			await setCountry(page, kind, "BR");
+			await expectHidden(page, true);
+
+			await failService("viacep", { delay_ms: 2000 });
+			await typePostcode(page, RIO_BRANCO.cep);
+			await expectHidden(page, false);
+			await expect(loadingFields(page)).toHaveCount(4);
+			await expect(page.locator(".pagbank-address-hint:visible")).toContainText("Looking up");
+			await expectAddress(page, RIO_BRANCO);
+			await expect(loadingFields(page)).toHaveCount(0);
+			await expect(page.locator(".pagbank-address-hint:visible")).toHaveCount(0);
+			await expect(billingField(page, "number")).toBeFocused();
+
+			// It stays while the customer corrects it.
+			await billingField(page, "address_1").fill("");
+			await billingField(page, "city").fill("");
+			await billingField(page, "postcode").fill("200");
+			await expectHidden(page, false);
+		});
+
+		test(`${kind} checkout shows the address when the lookup fails`, async ({ page }) => {
+			setCheckoutFields();
+			await openEmpty(page);
+			await failService("viacep", { status: 500 });
+			await failService("brasilapi", { status: 500 });
+			await typePostcode(page, RIO_BRANCO.cep);
+			await expectHidden(page, false);
+			await expect(loadingFields(page)).toHaveCount(0);
+			await expect(billingField(page, "address_1")).toHaveValue("");
+		});
+
+		test(`${kind} checkout shows the address when the order is refused`, async ({ page }) => {
+			const checkout = new Checkout(page, kind);
+
+			setCheckoutFields();
+			await openEmpty(page);
+			await expectHidden(page, true);
+			await checkout.choose("pagbank_boleto");
+			await checkout.submit();
+			await expectHidden(page, false);
+		});
+
+		test(`${kind} checkout can keep the address in sight`, async ({ page }) => {
+			setCheckoutFields({ address_after_postcode: false });
+			await openEmpty(page);
+			await expectHidden(page, false);
+			await failService("viacep", { delay_ms: 2000 });
+			await typePostcode(page, RIO_BRANCO.cep);
+			await expect(loadingFields(page)).toHaveCount(4);
+			await expectAddress(page, RIO_BRANCO);
+			await expect(loadingFields(page)).toHaveCount(0);
+		});
+	}
+
 	// The rows of a Brazilian address, from the country to the state.
 	const LINES = ["address_1", "number", "address_2", "neighborhood", "city", "state"];
 	const POSTCODE_FIRST = ["postcode", ...LINES];
@@ -438,7 +521,11 @@ test.describe("formatting", () => {
 		});
 
 		test(`${kind} checkout leaves everything alone when it is turned off`, async ({ page }) => {
-			setCheckoutFields({ phone_country: false, masks: ALL_MASKS(false) });
+			setCheckoutFields({
+				postcode_lookup: false,
+				phone_country: false,
+				masks: ALL_MASKS(false),
+			});
 			await new Checkout(page, kind).open("test-50");
 			await editAddress(page, kind);
 
@@ -464,37 +551,35 @@ test.describe("formatting", () => {
 test.describe("settings screen", () => {
 	test.use({ storageState: ADMIN_STATE });
 
-	test("turns the lookup and each format on, and names the services", async ({ page }) => {
+	test("turns the lookup and each format off, and names the services", async ({ page }) => {
 		const lookup = page.locator(".pagbank-field-group--postcode-lookup");
 		const masks = page.locator(".pagbank-field-group--masks");
 
 		await page.goto(SETTINGS_URL);
-		await expect(lookup.getByRole("checkbox")).not.toBeChecked();
-		await expect(lookup).not.toContainText("ViaCEP");
+		const fillIn = lookup.getByLabel("Fill in the address from the CEP");
+		const hide = lookup.getByLabel("Show the address only after the CEP");
 
-		// What was already formatted before the setting existed stays on.
-		for (const [name, on] of [
-			["CPF", true],
-			["CNPJ", true],
-			["Cellphone", true],
-			["CEP", false],
-			["Phone of WooCommerce", false],
-		] as const) {
-			await expect(masks.getByLabel(name, { exact: true }), name).toBeChecked({
-				checked: on,
-			});
-		}
-
-		await lookup.getByRole("checkbox").check();
+		await expect(fillIn).toBeChecked();
+		await expect(hide).toBeChecked();
 		await expect(lookup).toContainText("ViaCEP");
 		await expect(lookup).toContainText("BrasilAPI");
-		await masks.getByLabel("CEP", { exact: true }).check();
+
+		for (const name of ["CPF", "CNPJ", "Cellphone", "CEP", "Phone of WooCommerce"]) {
+			await expect(masks.getByLabel(name, { exact: true }), name).toBeChecked();
+		}
+
+		await hide.uncheck();
+		await fillIn.uncheck();
+		await expect(hide).toHaveCount(0);
+		await expect(lookup).not.toContainText("ViaCEP");
 		await masks.getByLabel("CPF", { exact: true }).uncheck();
 		await page.getByRole("button", { name: "Save changes" }).click();
 		await expect(page.getByText("Settings saved.").first()).toBeVisible();
 
 		await page.reload();
-		await expect(lookup.getByRole("checkbox")).toBeChecked();
+		await expect(fillIn).not.toBeChecked();
+		await fillIn.check();
+		await expect(hide).not.toBeChecked();
 		await expect(masks.getByLabel("CEP", { exact: true })).toBeChecked();
 		await expect(masks.getByLabel("CPF", { exact: true })).not.toBeChecked();
 	});

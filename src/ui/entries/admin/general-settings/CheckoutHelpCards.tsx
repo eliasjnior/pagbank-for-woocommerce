@@ -69,6 +69,22 @@ export const PostcodeLookupCard = ({
 			)}
 
 			{!other && settings.postcode_lookup && (
+				<ToggleControl
+					__nextHasNoMarginBottom
+					label={__("Show the address only after the CEP", "pagbank-for-woocommerce")}
+					help={__(
+						"The form starts shorter: the street, the number and the other address fields show up when the customer finishes typing the CEP. When off, they are always there, and show that they are loading during the lookup.",
+						"pagbank-for-woocommerce",
+					)}
+					checked={settings.address_after_postcode}
+					onChange={(checked) =>
+						onChange({ ...settings, address_after_postcode: checked })
+					}
+					disabled={disabled}
+				/>
+			)}
+
+			{!other && settings.postcode_lookup && (
 				<Notice status="info" isDismissible={false}>
 					{__(
 						"Your store sends the CEP, and nothing else about the customer, to these free services. The second one is only asked when the first one fails or does not know the CEP.",

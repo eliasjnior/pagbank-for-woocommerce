@@ -89,6 +89,34 @@ class PostcodeLookup {
 	}
 
 	/**
+	 * Enqueue the styles of the lookup and get what its script needs, or null without it.
+	 *
+	 * @return array{url:string,nonce:string,hide_address:bool,hint:string,loading:string}|null
+	 */
+	public static function enqueue(): ?array {
+		$config = self::script_config();
+
+		if ( null === $config ) {
+			return null;
+		}
+
+		$path = plugin_dir_path( PAGBANK_WOOCOMMERCE_FILE_PATH ) . 'dist/styles/public/address-lookup.css';
+
+		wp_enqueue_style(
+			'pagbank-address-lookup',
+			plugins_url( 'dist/styles/public/address-lookup.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			array(),
+			PAGBANK_WOOCOMMERCE_VERSION . ( file_exists( $path ) ? '.' . filemtime( $path ) : '' )
+		);
+
+		return $config + array(
+			'hide_address' => CheckoutFieldsSettings::get()['address_after_postcode'],
+			'hint'         => __( 'Type the CEP and we fill in the address for you.', 'pagbank-for-woocommerce' ),
+			'loading'      => __( 'Looking up the address...', 'pagbank-for-woocommerce' ),
+		);
+	}
+
+	/**
 	 * Register the endpoint, only while the store uses it.
 	 */
 	public function register_routes(): void {

@@ -39,7 +39,7 @@ The “No number” checkbox, off by default, writes `S/N` in the number field a
 
 ## Address lookup by postal code
 
-Off by default. When it is on, a complete CEP fills in the street, the neighborhood, the city and the state of a Brazilian address, on both checkouts and in My Account. It never touches a field the customer changed while the answer was on its way, never clears one the answer lacks, and moves to the number, or to the street when the CEP has none, only if the customer is still in the postal code. If it fails, the customer types the address as usual: no message, and nothing waits for it.
+On by default; the settings turn it off. A complete CEP fills in the street, the neighborhood, the city and the state of a Brazilian address, on both checkouts and in My Account. It never touches a field the customer changed while the answer was on its way, never clears one the answer lacks, and moves to the number, or to the street when the CEP has none, only if the customer is still in the postal code. If it fails, the customer types the address as usual: no message, and nothing waits for it.
 
 The store asks [ViaCEP](https://viacep.com.br/) and, when it fails or does not know the CEP, [BrasilAPI](https://brasilapi.com.br/). ViaCEP comes first because BrasilAPI answered with an address for `99999999`, which does not exist (seen on 2026-12-28).
 
@@ -50,6 +50,12 @@ The store asks [ViaCEP](https://viacep.com.br/) and, when it fails or does not k
 - One answer serves every customer: an address is kept for a day and an unknown CEP for an hour. Failures are not kept.
 - The cost is that every request leaves from one address, which the services may limit. The store therefore asks at most 60 times a minute, and each service has 3 seconds to answer.
 - It is not an open proxy: it takes eight digits, only talks to those two hosts, follows no redirect, returns only the four fields, requires the nonce of a page of the store and does not exist while the lookup is off.
+
+**The address shows up after the postal code** (`address_after_postcode`, on by default). A customer without an address sees only the CEP, with a hint that it fills in the rest; once it has eight digits the street, number, complement, neighborhood, city and state appear. Decisions:
+
+- The fields appear when the CEP is complete, not when the answer arrives, so a slow or failed service never holds the customer. Until the answer, the four looked-up fields are marked as loading, and can already be typed in.
+- Once shown they stay, even if the customer clears the CEP. An address that already has a street or a city, another country and a refused order show them too.
+- With the option off the fields are always there, with the same hint and loading state.
 
 **The postal code comes before the street** while our lookup is on, so the customer types it first and finds the rest filled in: country, person type and documents, postal code, street, number, complement, neighborhood, city, state and phones, on both checkouts, billing and shipping, and in My Account. It has no switch of its own, because the order only makes sense with the lookup, and the other way around.
 
@@ -62,7 +68,7 @@ LinkNacional has its own lookup. While it is on (`woo_better_calc_enable_auto_ad
 
 ## Formatting while typing
 
-One switch per field, only for addresses in Brazil. CPF, CNPJ and cellphone are on by default, because they were already formatted before the switches existed; the CEP and WooCommerce's own phone are off. The CNPJ takes letters, and a phone that starts with the code of another country is left as it was typed. The CPF, the CNPJ, the cellphone and the CEP are stored in the same format as before; WooCommerce stores its phone as typed, so it keeps the punctuation.
+One switch per field, only for addresses in Brazil. All of them are on by default. The CNPJ takes letters, and a phone that starts with the code of another country is left as it was typed. The CPF, the CNPJ, the cellphone and the CEP are stored in the same format as before; WooCommerce stores its phone as typed, so it keeps the punctuation.
 
 The plugin that shows a field formats it. The CEP and the phone are WooCommerce's, so `LegacyCheckoutFields::resolve_mask_providers()` leaves them to Brazilian Market when its masks are on (classic checkout only), the phone to LinkNacional while it is active, and the CEP to it while its lookup is on.
 

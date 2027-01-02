@@ -36,6 +36,8 @@ interface GeneralOptions {
 	number_shortcut: boolean;
 	/** Whether the postal code fills in the address. */
 	postcode_lookup: boolean;
+	/** Whether the address only shows up after its postal code. */
+	address_after_postcode: boolean;
 	/** Whether the phones have a country selector. */
 	phone_country: boolean;
 	/** Whether PagBank is asked about the unpaid orders from time to time. */
@@ -64,6 +66,7 @@ export const toSettings = ({
 	company_field,
 	number_shortcut,
 	postcode_lookup,
+	address_after_postcode,
 	phone_country,
 	pending_check,
 	masks,
@@ -73,6 +76,7 @@ export const toSettings = ({
 	company_field,
 	number_shortcut,
 	postcode_lookup,
+	address_after_postcode,
 	phone_country,
 	pending_check,
 	masks,

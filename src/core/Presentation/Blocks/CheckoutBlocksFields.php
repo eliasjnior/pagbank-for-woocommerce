@@ -146,9 +146,9 @@ class CheckoutBlocksFields {
 
 		$no_number = self::is_ours( 'number' ) ? LegacyCheckoutFields::no_number_label() : '';
 
-		$masks     = array_keys( LegacyCheckoutFields::resolve_blocks_mask_providers( LegacyCheckoutFields::plugin_state() ), LegacyCheckoutFields::PROVIDED_BY_PAGBANK, true );
-		$lookup    = PostcodeLookup::script_config();
-		$phone     = LegacyCheckoutFields::enqueue_phone_country( true );
+		$masks  = array_keys( LegacyCheckoutFields::resolve_blocks_mask_providers( LegacyCheckoutFields::plugin_state() ), LegacyCheckoutFields::PROVIDED_BY_PAGBANK, true );
+		$lookup = PostcodeLookup::enqueue();
+		$phone  = LegacyCheckoutFields::enqueue_phone_country( true );
 
 		if ( ! self::is_ours( 'document' ) && ! self::is_ours( 'cellphone' ) && ! $masks && ! $lookup && ! $phone && '' === $no_number ) {
 			return;

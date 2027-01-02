@@ -2871,6 +2871,14 @@ msgid "%1$s ending in %2$s (%3$s) - expires %4$s/%5$s"
 msgstr "%1$s com final %2$s (%3$s) - expira em %4$s/%5$s"
 
 #: src/core/Presentation/PostcodeLookup.php
+msgid "Type the CEP and we fill in the address for you."
+msgstr "Digite o CEP e preenchemos o endereço para você."
+
+#: src/core/Presentation/PostcodeLookup.php
+msgid "Looking up the address..."
+msgstr "Buscando o endereço..."
+
+#: src/core/Presentation/PostcodeLookup.php
 #: src/core/Presentation/SettingsApi.php
 msgid "You are not allowed to access this resource."
 msgstr "Você não tem permissão para acessar este recurso."
@@ -4069,6 +4077,14 @@ msgstr "%s já busca o endereço, então o PagBank não repete a busca. Altere i
 #: dist/admin/general-settings.js
 msgid "Fill in the address from the CEP"
 msgstr "Preencher o endereço a partir do CEP"
+
+#: dist/admin/general-settings.js
+msgid "Show the address only after the CEP"
+msgstr "Mostrar o endereço só depois do CEP"
+
+#: dist/admin/general-settings.js
+msgid "The form starts shorter: the street, the number and the other address fields show up when the customer finishes typing the CEP. When off, they are always there, and show that they are loading during the lookup."
+msgstr "O formulário começa mais curto: a rua, o número e os outros campos do endereço aparecem quando o cliente termina de digitar o CEP. Desligado, eles ficam sempre visíveis e mostram que estão carregando durante a busca."
 
 #: dist/admin/general-settings.js
 msgid "Your store sends the CEP, and nothing else about the customer, to these free services. The second one is only asked when the first one fails or does not know the CEP."

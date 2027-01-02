@@ -48,15 +48,14 @@ class CheckoutFieldsSettings {
 	public const COMPANY_FIELD = array( 'person_type', 'optional', 'required' );
 
 	/**
-	 * The fields formatted while the customer types, with the defaults: the ones
-	 * formatted before there was a setting for it.
+	 * The fields formatted while the customer types, with the defaults.
 	 */
 	public const MASKS = array(
 		'cpf'       => true,
 		'cnpj'      => true,
 		'cellphone' => true,
-		'postcode'  => false,
-		'phone'     => false,
+		'postcode'  => true,
+		'phone'     => true,
 	);
 
 	/**
@@ -129,7 +128,7 @@ class CheckoutFieldsSettings {
 	/**
 	 * The settings of this store.
 	 *
-	 * @return array{person_types:string,company_field:string,number_shortcut:bool,postcode_lookup:bool,phone_country:bool,masks:array<string,bool>,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
+	 * @return array{person_types:string,company_field:string,number_shortcut:bool,postcode_lookup:bool,address_after_postcode:bool,phone_country:bool,masks:array<string,bool>,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
 	 */
 	public static function get(): array {
 		return self::normalize( get_option( self::OPTION ) );
@@ -149,7 +148,7 @@ class CheckoutFieldsSettings {
 	 *
 	 * @param mixed $settings The saved or submitted settings.
 	 *
-	 * @return array{person_types:string,company_field:string,number_shortcut:bool,postcode_lookup:bool,phone_country:bool,masks:array<string,bool>,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
+	 * @return array{person_types:string,company_field:string,number_shortcut:bool,postcode_lookup:bool,address_after_postcode:bool,phone_country:bool,masks:array<string,bool>,groups:array<string,array{enabled:bool,required:bool}>,labels:array<string,string>}
 	 */
 	public static function normalize( $settings ): array {
 		$settings   = is_array( $settings ) ? $settings : array();
@@ -158,14 +157,15 @@ class CheckoutFieldsSettings {
 		$types      = $settings['person_types'] ?? null;
 		$company    = $settings['company_field'] ?? null;
 		$normalized = array(
-			'person_types'    => is_string( $types ) && isset( self::PERSON_TYPES[ $types ] ) ? $types : 'both',
-			'company_field'   => in_array( $company, self::COMPANY_FIELD, true ) ? $company : 'person_type',
-			'number_shortcut' => ! empty( $settings['number_shortcut'] ),
-			'postcode_lookup' => ! empty( $settings['postcode_lookup'] ),
-			'phone_country'   => (bool) ( $settings['phone_country'] ?? true ),
-			'masks'           => array(),
-			'groups'          => array(),
-			'labels'          => array(),
+			'person_types'           => is_string( $types ) && isset( self::PERSON_TYPES[ $types ] ) ? $types : 'both',
+			'company_field'          => in_array( $company, self::COMPANY_FIELD, true ) ? $company : 'person_type',
+			'number_shortcut'        => ! empty( $settings['number_shortcut'] ),
+			'postcode_lookup'        => (bool) ( $settings['postcode_lookup'] ?? true ),
+			'address_after_postcode' => (bool) ( $settings['address_after_postcode'] ?? true ),
+			'phone_country'          => (bool) ( $settings['phone_country'] ?? true ),
+			'masks'                  => array(),
+			'groups'                 => array(),
+			'labels'                 => array(),
 		);
 
 		foreach ( self::MASKS as $mask => $default ) {

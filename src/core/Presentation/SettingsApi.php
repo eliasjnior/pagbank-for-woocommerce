@@ -107,38 +107,42 @@ class SettingsApi {
 					'callback'            => array( $this, 'save_checkout_settings' ),
 					'permission_callback' => array( $this, 'admin_permission_check' ),
 					'args'                => array(
-						'person_types'    => array(
+						'person_types'           => array(
 							'required' => true,
 							'type'     => 'string',
 							'enum'     => array_keys( CheckoutFieldsSettings::PERSON_TYPES ),
 						),
-						'company_field'   => array(
+						'company_field'          => array(
 							'required' => true,
 							'type'     => 'string',
 							'enum'     => CheckoutFieldsSettings::COMPANY_FIELD,
 						),
-						'number_shortcut' => array(
+						'number_shortcut'        => array(
 							'required' => true,
 							'type'     => 'boolean',
 						),
-						'postcode_lookup' => array(
+						'postcode_lookup'        => array(
 							'required' => true,
 							'type'     => 'boolean',
 						),
-						'phone_country'   => array(
+						'address_after_postcode' => array(
 							'required' => true,
 							'type'     => 'boolean',
 						),
-						'pending_check'   => array(
+						'phone_country'          => array(
 							'required' => true,
 							'type'     => 'boolean',
 						),
-						'masks'           => array(
+						'pending_check'          => array(
+							'required' => true,
+							'type'     => 'boolean',
+						),
+						'masks'                  => array(
 							'required'             => true,
 							'type'                 => 'object',
 							'additionalProperties' => array( 'type' => 'boolean' ),
 						),
-						'groups'          => array(
+						'groups'                 => array(
 							'required'             => true,
 							'type'                 => 'object',
 							'additionalProperties' => array(
@@ -149,7 +153,7 @@ class SettingsApi {
 								),
 							),
 						),
-						'labels'          => array(
+						'labels'                 => array(
 							'required'             => true,
 							'type'                 => 'object',
 							'additionalProperties' => array( 'type' => 'string' ),
@@ -183,9 +187,9 @@ class SettingsApi {
 			'masks'           => array_fill_keys( array_keys( CheckoutFieldsSettings::MASKS ), true ),
 		);
 
-		$classic           = LegacyCheckoutFields::resolve_providers( $state );
-		$blocks            = LegacyCheckoutFields::resolve_blocks_providers( $state );
-		$groups            = array();
+		$classic = LegacyCheckoutFields::resolve_providers( $state );
+		$blocks  = LegacyCheckoutFields::resolve_blocks_providers( $state );
+		$groups  = array();
 
 		foreach ( CheckoutFieldsSettings::GROUPS as $id => $group ) {
 			$labels = array();
@@ -214,16 +218,17 @@ class SettingsApi {
 
 		return new WP_REST_Response(
 			array(
-				'person_types'    => $settings['person_types'],
-				'company_field'   => $settings['company_field'],
-				'number_shortcut' => $settings['number_shortcut'],
-				'postcode_lookup' => $settings['postcode_lookup'],
-				'phone_country'   => $settings['phone_country'],
-				'pending_check'   => PendingOrderCheck::is_enabled(),
-				'masks'           => $settings['masks'],
-				'groups'          => $groups,
-				'lookup_provider' => LegacyCheckoutFields::resolve_lookup_provider( $state ),
-				'mask_providers'  => array(
+				'person_types'           => $settings['person_types'],
+				'company_field'          => $settings['company_field'],
+				'number_shortcut'        => $settings['number_shortcut'],
+				'postcode_lookup'        => $settings['postcode_lookup'],
+				'address_after_postcode' => $settings['address_after_postcode'],
+				'phone_country'          => $settings['phone_country'],
+				'pending_check'          => PendingOrderCheck::is_enabled(),
+				'masks'                  => $settings['masks'],
+				'groups'                 => $groups,
+				'lookup_provider'        => LegacyCheckoutFields::resolve_lookup_provider( $state ),
+				'mask_providers'         => array(
 					'classic' => LegacyCheckoutFields::resolve_mask_providers( $state ),
 					'blocks'  => LegacyCheckoutFields::resolve_blocks_mask_providers( $state ),
 				),
@@ -240,14 +245,15 @@ class SettingsApi {
 	public function save_checkout_settings( WP_REST_Request $request ): WP_REST_Response {
 		CheckoutFieldsSettings::save(
 			array(
-				'person_types'    => $request->get_param( 'person_types' ),
-				'company_field'   => $request->get_param( 'company_field' ),
-				'number_shortcut' => $request->get_param( 'number_shortcut' ),
-				'postcode_lookup' => $request->get_param( 'postcode_lookup' ),
-				'phone_country'   => $request->get_param( 'phone_country' ),
-				'masks'           => $request->get_param( 'masks' ),
-				'groups'          => $request->get_param( 'groups' ),
-				'labels'          => $request->get_param( 'labels' ),
+				'person_types'           => $request->get_param( 'person_types' ),
+				'company_field'          => $request->get_param( 'company_field' ),
+				'number_shortcut'        => $request->get_param( 'number_shortcut' ),
+				'postcode_lookup'        => $request->get_param( 'postcode_lookup' ),
+				'address_after_postcode' => $request->get_param( 'address_after_postcode' ),
+				'phone_country'          => $request->get_param( 'phone_country' ),
+				'masks'                  => $request->get_param( 'masks' ),
+				'groups'                 => $request->get_param( 'groups' ),
+				'labels'                 => $request->get_param( 'labels' ),
 			)
 		);
 

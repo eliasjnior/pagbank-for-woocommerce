@@ -299,6 +299,7 @@ export const setCheckoutFields = (settings?: {
 	company_field?: "person_type" | "optional" | "required";
 	number_shortcut?: boolean;
 	postcode_lookup?: boolean;
+	address_after_postcode?: boolean;
 	phone_country?: boolean;
 	masks?: Record<string, boolean>;
 	groups?: Record<string, { enabled?: boolean; required?: boolean }>;

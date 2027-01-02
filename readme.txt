@@ -136,13 +136,13 @@ To install PagBank for WooCommerce, you need:
 
 The plugin natively adds the CPF/CNPJ, number, neighborhood and cellphone fields to the checkout, with support for the new alphanumeric CNPJ. Brazilian Market on WooCommerce is no longer required. If you use [Brazilian Market on WooCommerce](https://wordpress.org/plugins/woocommerce-extra-checkout-fields-for-brazil/) or [Calculadora de Frete e Campos Checkout para o Brasil](https://wordpress.org/plugins/woo-better-shipping-calculator-for-brazil/), their fields are used automatically, without duplicates.
 
-Under *WooCommerce > Settings > PagBank* you can rename the fields, choose whether the store sells to individuals, companies or both, and see which plugin provides each field. The phones have a country selector, which you can turn off there. State and municipal registration, RG, date of birth, gender, a "No number" checkbox, the address lookup by postal code and more input formatting are also there, turned off until you need them.
+Under *WooCommerce > Settings > PagBank* you can rename the fields, choose whether the store sells to individuals, companies or both, and see which plugin provides each field. The postal code is asked before the street and fills in the address, which only shows up after it, the fields are formatted while the customer types, and the phones have a country selector: you can turn each one off there. State and municipal registration, RG, date of birth, gender and a "No number" checkbox are also there, turned off until you need them.
 
 = External services =
 
 **PagBank** processes the payments. The plugin sends the order, the customer and the payment data when the customer pays, and loads the PagBank SDK at checkout. [Terms](https://pagbank.com.br/sobre/contrato-de-servicos) and [privacy](https://pagbank.com.br/sobre/seguranca-e-privacidade).
 
-**ViaCEP** and **BrasilAPI** find the address of a Brazilian postal code. They are only used if you turn on *Fill in the address from the CEP* in *WooCommerce > Settings > PagBank*, which is off by default. Then, when a customer types a postal code at checkout or in their account, your server sends that postal code, and nothing else about the customer, to ViaCEP and, if it fails or does not know it, to BrasilAPI.
+**ViaCEP** and **BrasilAPI** find the address of a Brazilian postal code. They are used while *Fill in the address from the CEP* is on in *WooCommerce > Settings > PagBank*, which is the default; turn it off there and they are never contacted. When a customer types a postal code at checkout or in their account, your server sends that postal code, and nothing else about the customer, to ViaCEP and, if it fails or does not know it, to BrasilAPI.
 
 * ViaCEP: [service and conditions of use](https://viacep.com.br/). It publishes no separate terms or privacy policy.
 * BrasilAPI: [service](https://brasilapi.com.br/) and [terms of use](https://github.com/BrasilAPI/BrasilAPI#termos-de-uso). It publishes no separate privacy policy.
