@@ -38,13 +38,17 @@ declare const pagbankOrderStatus: {
 };
 
 /**
- * pagbankSettings is localized for gateway settings page.
+ * pagbankSettings is localized for the general and gateway settings pages.
  */
 interface PagBankSettingsData {
 	gatewayId?: string;
 	registeredGatewayIds?: string[];
 	pluginUrl?: string;
 	settingsUrl?: string;
+	walletUnmetRequirements?: string[];
+	storeUrl?: string;
+	generalSettingsUrl?: string;
+	logsUrl?: string;
 	iconUrl?: string;
 	logoUrl?: string;
 	isLocalhost?: boolean;

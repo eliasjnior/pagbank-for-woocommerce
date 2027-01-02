@@ -1,7 +1,16 @@
 import Fs from "node:fs";
+import Path from "node:path";
 import JSZip from "jszip";
 
 import data from "../package.json";
+import {
+	isScript,
+	languagesDir,
+	moPath,
+	parsePo,
+	poPath,
+	scriptJsonName,
+} from "./helpers/translations.ts";
 
 const zipPath = process.argv[2] ?? `build/${data.name}-${data.version}.zip`;
 const root = `${data.name}/`;
@@ -14,12 +23,17 @@ const forbidden: Array<[pattern: RegExp, reason: string]> = [
 	[/\.map$/, "source map"],
 	[/\.(ts|tsx|scss)$/, "UI source"],
 	[/(^|\/)node_modules\//, "node_modules"],
-	[/^(tests|scripts|docs|wp|build|src\/ui)\//, "development folder"],
+	[/^(tests|scripts|docs|dev|e2e|docker|logs|wp|build|src\/ui)\//, "development folder"],
 	[/^dist\/.*(^|\/)_[^/]+\.css$/, "compiled SCSS partial"],
 	[/^vendor\/bin\//, "Composer binaries"],
+	[/\.pot$/, "translation template"],
 	[
 		/^vendor\/(phpunit|squizlabs|phpstan|szepeviktor|php-stubs|wp-coding-standards|woocommerce\/woocommerce-sniffs|slevomat|dealerdirect|phpcsstandards)\//,
 		"dev dependency",
+	],
+	[
+		/^vendor\/giggsey\/(libphonenumber-for-php|locale)\//,
+		"phone data nothing uses; require the lite package",
 	],
 	[
 		/^(composer\.lock|package\.json|pnpm-lock\.yaml|phpunit\.xml|phpstan.*|README.*\.md|CLAUDE\.md)$/,
@@ -32,7 +46,16 @@ const required = [
 	"readme.txt",
 	"vendor/autoload.php",
 	"composer.json",
-	`languages/${data.name}.pot`,
+	// The pt_BR .po and what the build compiles from it: the .mo and one JSON file per script.
+	poPath,
+	moPath,
+	...new Set(
+		[...parsePo(poPath).entries.values()].flatMap((entry) =>
+			entry.files
+				.filter(isScript)
+				.map((file) => Path.join(languagesDir, scriptJsonName(file))),
+		),
+	),
 ];
 
 async function verify() {
@@ -86,6 +109,34 @@ async function verify() {
 		if (!files.has(asset)) {
 			errors.push(`${asset} is referenced by the PHP code but missing from the bundle`);
 		}
+	}
+
+	// Bundles run as plain browser scripts, where an un-rewritten require() of an external throws.
+	for (const [path, entry] of files) {
+		if (path.startsWith("dist/") && path.endsWith(".js")) {
+			const [call] =
+				(await entry.async("string")).match(/\brequire\(\s*["'][^"']*["']\s*\)/) ?? [];
+
+			if (call) {
+				errors.push(`${path} calls ${call}, which is undefined in the browser`);
+			}
+		}
+	}
+
+	// The mocked PagBank API is a development tool; a store must never be able to talk to it.
+	for (const [path, entry] of files) {
+		if (
+			/\.(php|js|json)$/.test(path) &&
+			/pagbank[-_ ]mock|__mock\//i.test(await entry.async("string"))
+		) {
+			errors.push(`${path} mentions the PagBank mock`);
+		}
+	}
+
+	const readme = (await files.get("readme.txt")?.async("string")) ?? "";
+
+	if (!readme.includes(`\n== Changelog ==\n\n= ${data.version} =\n* `)) {
+		errors.push(`readme.txt does not open its changelog with the entry of ${data.version}`);
 	}
 
 	const installed = files.get("vendor/composer/installed.json");

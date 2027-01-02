@@ -65,7 +65,7 @@ final class BoletoBlocksSupport extends AbstractPaymentMethodType {
 		wp_register_script(
 			'pagbank-boleto-blocks',
 			plugins_url( 'dist/public/blocks/checkout-boleto.js', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array( 'react', 'wc-blocks-registry', 'wc-settings', 'wp-html-entities' ),
+			array( 'react', 'react-jsx-runtime', 'wc-blocks-registry', 'wc-settings', 'wp-html-entities' ),
 			PAGBANK_WOOCOMMERCE_VERSION,
 			true
 		);
@@ -98,7 +98,7 @@ final class BoletoBlocksSupport extends AbstractPaymentMethodType {
 	public function get_payment_method_data(): array {
 		return array(
 			'title'       => $this->get_setting( 'title', __( 'Boleto', 'pagbank-for-woocommerce' ) ),
-			'description' => $this->get_setting( 'description', __( 'O boleto será gerado assim que você finalizar o pedido.', 'pagbank-for-woocommerce' ) ),
+			'description' => $this->get_setting( 'description', __( 'The boleto will be generated as soon as you place the order.', 'pagbank-for-woocommerce' ) ),
 			'icon'        => $this->gateway ? $this->gateway->icon : '',
 			'supports'    => $this->get_supported_features(),
 		);

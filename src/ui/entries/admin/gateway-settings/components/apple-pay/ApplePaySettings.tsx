@@ -5,7 +5,14 @@
  */
 
 import { BaseGatewaySettings } from "../base";
+import { WalletRequirementsNotice } from "../common";
+import { ApplePaySetup } from "./ApplePaySetup";
 
-export const ApplePaySettingsForm = () => {
-	return <BaseGatewaySettings />;
-};
+export const ApplePaySettingsForm = () => (
+	<>
+		<WalletRequirementsNotice />
+		<BaseGatewaySettings>
+			<ApplePaySetup />
+		</BaseGatewaySettings>
+	</>
+);

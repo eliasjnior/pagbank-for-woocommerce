@@ -24,29 +24,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFields as WooCheckoutFields;
-use Automattic\WooCommerce\Blocks\Package;
+use PagBank_WooCommerce\Presentation\Blocks\CheckoutBlocksFields;
 use WC_Order;
 
 /**
  * Class AddressFormatting.
  */
 class AddressFormatting {
-
-	/**
-	 * Additional checkout fields hidden from the order confirmation and
-	 * view-order pages (their data is rendered inside the formatted address
-	 * and the document summary instead).
-	 */
-	private const CONFIRMATION_HIDDEN_FIELD_IDS = array(
-		'pagbank/persontype',
-		'pagbank/cpf',
-		'pagbank/cnpj',
-		'pagbank/company',
-		'pagbank/address-number',
-		'pagbank/neighborhood',
-		'pagbank/cellphone',
-	);
 
 	/**
 	 * Instance.
@@ -98,9 +82,9 @@ class AddressFormatting {
 		$formats = is_array( $formats ) ? $formats : array();
 
 		if ( $this->is_checkout_form_page() ) {
-			if ( isset( $formats['BR'] ) ) {
-				$formats['BR'] = self::strip_custom_address_placeholders( (string) $formats['BR'] );
-			}
+			$formats['BR'] = isset( $formats['BR'] )
+				? self::strip_custom_address_placeholders( (string) $formats['BR'] )
+				: "{name}\n{company}\n{address_1}\n{address_2}\n{city} - {state_code}\n{postcode}\n{country}";
 
 			return $formats;
 		}
@@ -109,7 +93,7 @@ class AddressFormatting {
 			return $formats;
 		}
 
-		$formats['BR'] = "{name}\n{address_1}, {number}\n{address_2}\n{neighborhood}\n{city}\n{state}\n{postcode}\n{country}\n{cellphone}";
+		$formats['BR'] = "{name}\n{address_1}, {number}\n{address_2}\n{neighborhood}\n{city_state}\n{postcode}\n{country}\n{cellphone}";
 
 		return $formats;
 	}
@@ -156,12 +140,16 @@ class AddressFormatting {
 				'number'       => '',
 				'neighborhood' => '',
 				'cellphone'    => '',
+				'city'         => '',
+				'state'        => '',
 			)
 		);
 
 		$replacements['{number}']       = (string) $args['number'];
 		$replacements['{neighborhood}'] = (string) $args['neighborhood'];
 		$replacements['{cellphone}']    = (string) $args['cellphone'];
+		// "Rio de Janeiro - RJ": the full state name reads as a repeated city.
+		$replacements['{city_state}']   = implode( ' - ', array_filter( array( (string) $args['city'], (string) $args['state'] ), 'strlen' ) );
 
 		return $replacements;
 	}
@@ -220,9 +208,9 @@ class AddressFormatting {
 			return $address;
 		}
 
-		$address['number']       = (string) get_user_meta( $customer_id, $address_type . '_number', true );
-		$address['neighborhood'] = (string) get_user_meta( $customer_id, $address_type . '_neighborhood', true );
-		$address['cellphone']    = 'billing' === $address_type ? (string) get_user_meta( $customer_id, 'billing_cellphone', true ) : '';
+		$address['number']       = CheckoutBlocksFields::get_customer_meta( (int) $customer_id, $address_type . '_number' );
+		$address['neighborhood'] = CheckoutBlocksFields::get_customer_meta( (int) $customer_id, $address_type . '_neighborhood' );
+		$address['cellphone']    = 'billing' === $address_type ? CheckoutBlocksFields::get_customer_meta( (int) $customer_id, 'billing_cellphone' ) : '';
 
 		return $address;
 	}
@@ -242,28 +230,9 @@ class AddressFormatting {
 			return;
 		}
 
-		if ( ! class_exists( Package::class ) ) {
-			return;
-		}
-
-		try {
-			$checkout_fields = Package::container()->get( WooCheckoutFields::class );
-		} catch ( \Throwable $e ) {
-			return;
-		}
-
-		// `deregister_checkout_field()` is marked @internal in WooCommerce, and
-		// there is no public equivalent for address-location fields: the frontend
-		// renders them through CheckoutFieldsFrontend::render_order_address_fields(),
-		// which never runs `woocommerce_filter_fields_for_order_confirmation`.
-		// Degrade to showing the rows rather than fataling if it ever goes away.
-		if ( ! method_exists( $checkout_fields, 'deregister_checkout_field' ) ) {
-			return;
-		}
-
-		foreach ( self::CONFIRMATION_HIDDEN_FIELD_IDS as $field_id ) {
-			$checkout_fields->deregister_checkout_field( $field_id );
-		}
+		// There is no public way to hide them: CheckoutFieldsFrontend::render_order_address_fields()
+		// never runs `woocommerce_filter_fields_for_order_confirmation`.
+		CheckoutBlocksFields::deregister_fields( CheckoutBlocksFields::FIELD_IDS );
 	}
 
 	/**
@@ -291,12 +260,20 @@ class AddressFormatting {
 			}
 
 			if ( '' !== $cnpj ) {
-				/* translators: %s: CNPJ number. */
-				$lines[] = sprintf( __( 'CNPJ: %s', 'pagbank-for-woocommerce' ), $cnpj );
+				$lines[] = CheckoutFieldsSettings::label( 'cnpj' ) . ': ' . $cnpj;
+			}
+
+			// What the customer needs to check for the invoice. The personal data
+			// stays out: the page opens for whoever has its link.
+			foreach ( array( 'ie', 'im' ) as $key ) {
+				$value = (string) $order->get_meta( '_billing_' . $key );
+
+				if ( '' !== $value && LegacyCheckoutFields::is_ours( $key ) ) {
+					$lines[] = CheckoutFieldsSettings::label( $key ) . ': ' . $value;
+				}
 			}
 		} elseif ( '' !== $cpf ) {
-			/* translators: %s: CPF number. */
-			$lines[] = sprintf( __( 'CPF: %s', 'pagbank-for-woocommerce' ), $cpf );
+			$lines[] = CheckoutFieldsSettings::label( 'cpf' ) . ': ' . $cpf;
 		}
 
 		return $lines;

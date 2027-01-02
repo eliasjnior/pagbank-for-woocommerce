@@ -13,18 +13,18 @@ import { FormNumberStepper } from "../form";
 export const CheckoutSettingsForm = () => {
 	return (
 		<BaseGatewaySettings>
-			<SettingsCard title={__("Configurações do Checkout", "pagbank-for-woocommerce")}>
+			<SettingsCard title={__("Checkout settings", "pagbank-for-woocommerce")}>
 				<div className="pagbank-settings-field">
 					<FormNumberStepper
 						name={"expiration_minutes" as keyof GatewaySettings}
-						label={__("Tempo de expiração", "pagbank-for-woocommerce")}
+						label={__("Expiration time", "pagbank-for-woocommerce")}
 						help={__(
-							"Tempo para o checkout expirar. Padrão: 120 minutos (2 horas). Máximo: 10080 minutos (7 dias).",
+							"Time for the checkout to expire. Default: 120 minutes (2 hours). Maximum: 10080 minutes (7 days).",
 							"pagbank-for-woocommerce",
 						)}
 						min={1}
 						max={10080}
-						suffix={__("minutos", "pagbank-for-woocommerce")}
+						suffix={__("minutes", "pagbank-for-woocommerce")}
 					/>
 				</div>
 			</SettingsCard>

@@ -1,32 +1,18 @@
-import {
-	changelogHeading,
-	composerContentHash,
-	currentVersion,
-	readFile,
-	versionDeclarations,
-} from "./helpers/version.ts";
+import { changelogErrors, entryPath, hasEntry } from "./helpers/changelog.ts";
+import { findMismatches } from "./helpers/metadata.ts";
+import { currentVersion } from "./helpers/version.ts";
 
 const version = currentVersion();
-const errors: string[] = [];
+const errors = findMismatches().map(
+	({ file, declared, expected }) =>
+		`${file} has "${declared ?? "nothing"}", expected "${expected}". Run pnpm sync:metadata.`,
+);
 
-for (const { label, file, pattern } of versionDeclarations) {
-	const declared = readFile(file).match(pattern)?.[1];
-
-	if (declared !== version) {
-		errors.push(`${label} is ${declared ?? "missing"}, expected ${version}`);
-	}
+if (!hasEntry(version)) {
+	errors.push(`${entryPath(version)} is missing`);
 }
 
-if (!changelogHeading(version).test(readFile("readme.txt"))) {
-	errors.push(`readme.txt has no changelog entry for ${version}`);
-}
-
-if (
-	JSON.parse(readFile("composer.lock"))["content-hash"] !==
-	composerContentHash(readFile("composer.json"))
-) {
-	errors.push("composer.lock is out of date with composer.json");
-}
+errors.push(...changelogErrors());
 
 if (errors.length > 0) {
 	for (const error of errors) {
@@ -35,4 +21,4 @@ if (errors.length > 0) {
 	process.exit(1);
 }
 
-console.log(`Version ${version} is consistent across the plugin.`);
+console.log(`Every file follows version ${version} and plugin.config.json.`);

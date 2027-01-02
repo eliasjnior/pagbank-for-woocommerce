@@ -11,6 +11,7 @@ import { useCallback, useState } from "react";
 import { useConnectStatusQuery } from "../../hooks/useConnectStatusQuery";
 import type { Environment } from "../../schemas/settings";
 import { ConnectModal } from "./ConnectModal";
+import { getScopePermissions } from "./scope-labels";
 
 interface PagBankConnectProps {
 	environment: Environment;
@@ -26,6 +27,8 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 		error,
 		scopes,
 		missing_scopes,
+		expires_at,
+		health,
 	} = useConnectStatusQuery(environment);
 
 	const hasMissingScopes = missing_scopes.length > 0;
@@ -41,7 +44,7 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 		if (isLocalhost) {
 			setConnectError(
 				__(
-					"A conexão com o PagBank não está disponível em localhost. Por favor, use um domínio válido.",
+					"The PagBank connection is not available on localhost. Please use a valid domain.",
 					"pagbank-for-woocommerce",
 				),
 			);
@@ -74,7 +77,7 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 				});
 
 				if (!data.oauth_url) {
-					throw new Error(__("URL de autorização inválida", "pagbank-for-woocommerce"));
+					throw new Error(__("Invalid authorization URL.", "pagbank-for-woocommerce"));
 				}
 
 				console.info("OAuth URL", data.oauth_url);
@@ -94,7 +97,7 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 				if (!popup) {
 					throw new Error(
 						__(
-							"Não foi possível abrir a janela de autorização. Verifique se o bloqueador de pop-ups está desativado.",
+							"Unable to open the authorization window. Make sure the pop-up blocker is disabled.",
 							"pagbank-for-woocommerce",
 						),
 					);
@@ -140,7 +143,7 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 				setConnectError(
 					err instanceof Error
 						? err.message
-						: __("Erro desconhecido", "pagbank-for-woocommerce"),
+						: __("Unknown error.", "pagbank-for-woocommerce"),
 				);
 				setIsConnecting(false);
 			}
@@ -151,9 +154,13 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 	const errorMessage = error instanceof Error ? error.message : null;
 	const displayError = errorMessage || connectError;
 
-	const buttonText = connected
-		? __("Conectar a outra conta do PagBank", "pagbank-for-woocommerce")
-		: __("Conectar a uma conta do PagBank", "pagbank-for-woocommerce");
+	const needsReconnect = Boolean(health?.alert);
+
+	const buttonText = needsReconnect
+		? __("Reconnect to PagBank", "pagbank-for-woocommerce")
+		: connected
+			? __("Connect to another PagBank account", "pagbank-for-woocommerce")
+			: __("Connect to a PagBank account", "pagbank-for-woocommerce");
 
 	return (
 		<div className="pagbank-connect">
@@ -166,9 +173,7 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 			{isLoading ? (
 				<div className="pagbank-connect__loading">
 					<Spinner />
-					<span>
-						{__("Verificando a sua conta do PagBank...", "pagbank-for-woocommerce")}
-					</span>
+					<span>{__("Checking your PagBank account...", "pagbank-for-woocommerce")}</span>
 				</div>
 			) : (
 				<div className="pagbank-connect__content">
@@ -187,7 +192,7 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 							<div className="pagbank-connect__account-info">
 								<div className="pagbank-connect__account-details">
 									<span className="pagbank-connect__account-details-label">
-										{__("ID da conta:", "pagbank-for-woocommerce")}
+										{__("Account ID:", "pagbank-for-woocommerce")}
 									</span>
 									<span className="pagbank-connect__account-details-value">
 										{account_id}
@@ -195,24 +200,70 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 								</div>
 								<div className="pagbank-connect__account-details">
 									<span className="pagbank-connect__account-details-label">
-										{__("Ambiente:", "pagbank-for-woocommerce")}
+										{__("Environment:", "pagbank-for-woocommerce")}
 									</span>
 									<span className="pagbank-connect__account-details-value">
 										{environment === "sandbox" &&
-											__("Sandbox (testes)", "pagbank-for-woocommerce")}
+											__("Sandbox (testing)", "pagbank-for-woocommerce")}
 										{environment === "production" &&
-											__("Produção", "pagbank-for-woocommerce")}
+											__("Production", "pagbank-for-woocommerce")}
 									</span>
 								</div>
+								{expires_at && (
+									<div className="pagbank-connect__account-details">
+										<span className="pagbank-connect__account-details-label">
+											{__(
+												"Connection valid until:",
+												"pagbank-for-woocommerce",
+											)}
+										</span>
+										<span className="pagbank-connect__account-details-value">
+											{new Date(expires_at).toLocaleDateString()}
+										</span>
+									</div>
+								)}
 								<div className="pagbank-connect__account-details">
 									<span className="pagbank-connect__account-details-label">
-										{__("Escopos:", "pagbank-for-woocommerce")}
+										{__("Permissions:", "pagbank-for-woocommerce")}
 									</span>
-									<span className="pagbank-connect__account-details-value">
-										{scopes.join(", ")}
-									</span>
+									<div className="pagbank-connect__account-details-value">
+										<ul className="pagbank-connect__scopes">
+											{getScopePermissions(scopes, missing_scopes).map(
+												({ scope, label, granted }) => (
+													<li key={scope} title={scope}>
+														<span
+															className={`dashicons ${granted ? "dashicons-yes" : "dashicons-no-alt"}`}
+															aria-hidden="true"
+														/>
+														<span>{label}</span>
+														<span className="screen-reader-text">
+															{granted
+																? __(
+																		"Granted",
+																		"pagbank-for-woocommerce",
+																	)
+																: __(
+																		"Missing",
+																		"pagbank-for-woocommerce",
+																	)}
+														</span>
+													</li>
+												),
+											)}
+										</ul>
+									</div>
 								</div>
 							</div>
+						</Notice>
+					)}
+
+					{health?.alert && health.message && (
+						<Notice
+							status={health.alert === "definitive" ? "error" : "warning"}
+							isDismissible={false}
+							className="pagbank-connect__health-warning"
+						>
+							{health.message}
 						</Notice>
 					)}
 
@@ -223,7 +274,7 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 							className="pagbank-connect__scope-warning"
 						>
 							{__(
-								"Recomendamos reconectar ao PagBank para obter novas permissões e funcionalidades.",
+								"We recommend reconnecting to PagBank to get new permissions and features.",
 								"pagbank-for-woocommerce",
 							)}
 						</Notice>
@@ -243,8 +294,8 @@ export const PagBankConnect = ({ environment }: PagBankConnectProps) => {
 							onClick={refresh}
 							disabled={isRefreshing}
 							className="pagbank-connect__refresh-button"
-							title={__("Atualizar status", "pagbank-for-woocommerce")}
-							aria-label={__("Atualizar status", "pagbank-for-woocommerce")}
+							title={__("Refresh status", "pagbank-for-woocommerce")}
+							aria-label={__("Refresh status", "pagbank-for-woocommerce")}
 						>
 							<svg
 								xmlns="http://www.w3.org/2000/svg"

@@ -12,8 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use Carbon\Carbon;
+use DateTimeImmutable;
 use Exception;
+use WP_Error;
 
 /**
  * Class Connect.
@@ -33,6 +34,11 @@ class Connect {
 	 * @var string production or sandbox.
 	 */
 	private string $environment;
+
+	/**
+	 * Whether this request is refreshing a token: MySQL grants a lock again to the connection that holds it.
+	 */
+	private static bool $is_refreshing = false;
 
 	/**
 	 * The connect data key.
@@ -145,7 +151,7 @@ class Connect {
 			'application_id'  => '',
 			'environment'     => '',
 			'access_token'    => '',
-			'expiration_date' => Carbon::now()->toISOString(),
+			'expiration_date' => gmdate( 'Y-m-d\TH:i:s\Z' ),
 			'refresh_token'   => '',
 			'scope'           => '',
 			'account_id'      => '',
@@ -162,13 +168,19 @@ class Connect {
 			}
 		}
 
-		return update_option( $this->get_connect_data_key(), $new_data );
+		$saved = update_option( $this->get_connect_data_key(), $new_data );
+
+		ConnectHealth::clear( $this->environment );
+
+		return $saved;
 	}
 
 	/**
-	 * Get the connection data from the database.
+	 * Get the connection data from the database, refreshing the token when it is due.
 	 *
-	 * @return array|null
+	 * Never throws: it runs while the gateways are built, so a failure here would break every page that lists them.
+	 *
+	 * @return array|null Null when there is no usable access token.
 	 */
 	public function get_data(): ?array {
 		$data = get_option( $this->get_connect_data_key(), null );
@@ -177,17 +189,39 @@ class Connect {
 			return null;
 		}
 
-		$expiration_date = Carbon::parse( $data['expiration_date'] );
+		$expires_at = self::parse_expiration_date( (string) ( $data['expiration_date'] ?? '' ) );
+		$phase      = ConnectHealth::token_phase( $expires_at, time() );
 
-		if ( $expiration_date->isPast() ) {
-			return null;
+		if ( ConnectHealth::PHASE_VALID === $phase ) {
+			return $data;
 		}
 
-		if ( $expiration_date->subDays( 30 )->isPast() ) {
-			return $this->refresh_token( $data );
+		$refreshed = $this->maybe_refresh_token( $data, $expires_at );
+
+		if ( $refreshed ) {
+			return $refreshed;
 		}
 
-		return $data;
+		if ( ConnectHealth::PHASE_EXPIRED !== $phase ) {
+			return $data;
+		}
+
+		$this->maybe_notify_expiry();
+
+		return null;
+	}
+
+	/**
+	 * Parse the stored expiration date into a Unix timestamp, 0 when unreadable.
+	 *
+	 * @param string $expiration_date The stored expiration date.
+	 */
+	public static function parse_expiration_date( string $expiration_date ): int {
+		try {
+			return ( new DateTimeImmutable( $expiration_date ) )->getTimestamp();
+		} catch ( Exception $e ) {
+			return 0;
+		}
 	}
 
 	/**
@@ -200,16 +234,129 @@ class Connect {
 	}
 
 	/**
+	 * Tell the merchant that the connection expired, which happens between two daily attempts to refresh it.
+	 */
+	private function maybe_notify_expiry(): void {
+		// The lock keeps simultaneous requests from sending the same e-mail.
+		if ( self::$is_refreshing || ! ConnectHealth::is_expiry_email_due( $this->environment ) || ! $this->acquire_refresh_lock() ) {
+			return;
+		}
+
+		self::$is_refreshing = true;
+
+		try {
+			ConnectHealth::notify_expiry( $this->environment );
+		} finally {
+			self::$is_refreshing = false;
+			$this->release_refresh_lock();
+		}
+	}
+
+	/**
+	 * Refresh the token unless a recent failure or another request's refresh says to wait.
+	 *
+	 * @param array $data       The stored token data.
+	 * @param int   $expires_at The stored expiry as a Unix timestamp.
+	 *
+	 * @return array|null The refreshed data, or null when not refreshed.
+	 */
+	private function maybe_refresh_token( array $data, int $expires_at ): ?array {
+		if ( empty( $data['refresh_token'] ) || ! ConnectHealth::can_attempt_refresh( ConnectHealth::get_failure( $this->environment ), time() ) ) {
+			return null;
+		}
+
+		if ( self::$is_refreshing || ! $this->acquire_refresh_lock() ) {
+			return null;
+		}
+
+		self::$is_refreshing = true;
+
+		try {
+			// PagBank invalidates a refresh token once used, so reusing a copy another request already rotated would fail as invalid_grant.
+			$current = $this->get_stored_data_uncached( $data );
+
+			if ( ! $current || ( $current['refresh_token'] ?? '' ) !== $data['refresh_token'] ) {
+				$is_usable = $current && self::parse_expiration_date( (string) ( $current['expiration_date'] ?? '' ) ) > time();
+
+				return $is_usable ? $current : null;
+			}
+
+			// The error is stored to be shown to the merchant, whoever made the request.
+			$refreshed = MerchantEmail::in_store_locale( fn() => $this->refresh_token( $current ) );
+
+			if ( is_wp_error( $refreshed ) ) {
+				ConnectHealth::record_refresh_failure( $this->environment, $refreshed, $expires_at );
+
+				return null;
+			}
+
+			return $refreshed;
+		} finally {
+			self::$is_refreshing = false;
+			$this->release_refresh_lock();
+		}
+	}
+
+	/**
+	 * Take the refresh lock without waiting. The database frees it by itself if the request dies.
+	 *
+	 * @return bool False when another request holds it.
+	 */
+	private function acquire_refresh_lock(): bool {
+		global $wpdb;
+
+		// Null is an error, such as a cluster without GET_LOCK: go on, or the token would never be refreshed there.
+		return '0' !== $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $this->get_refresh_lock_name() ) );
+	}
+
+	/**
+	 * Release the lock taken by acquire_refresh_lock().
+	 */
+	private function release_refresh_lock(): void {
+		global $wpdb;
+
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $this->get_refresh_lock_name() ) );
+	}
+
+	/**
+	 * Lock name, hashed because locks are shared by the whole database server and limited to 64 characters.
+	 */
+	private function get_refresh_lock_name(): string {
+		global $wpdb;
+
+		return 'pagbank_refresh_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . $this->environment );
+	}
+
+	/**
+	 * Read the stored data straight from the database, dropping the cached copy when it is outdated.
+	 *
+	 * @param array $cached The data get_option() returned.
+	 *
+	 * @return array|null
+	 */
+	private function get_stored_data_uncached( array $cached ): ?array {
+		global $wpdb;
+
+		$key  = $this->get_connect_data_key();
+		$data = maybe_unserialize( $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $key ) ) );
+
+		if ( $data !== $cached ) {
+			wp_cache_delete( $key, 'options' );
+			wp_cache_delete( 'alloptions', 'options' );
+		}
+
+		return is_array( $data ) ? $data : null;
+	}
+
+	/**
 	 * Refresh access token.
 	 *
 	 * @param array $data The old token data.
 	 *
-	 * @throws Exception If the refresh token fails.
+	 * @return array|WP_Error The new token data.
 	 */
-	private function refresh_token( array $data ): array {
-		$api = new Api(
-			$data['environment']
-		);
+	private function refresh_token( array $data ) {
+		$api = new Api( $data['environment'] );
 
 		$refresh_token = $api->refresh_access_token(
 			$data['refresh_token'],
@@ -218,18 +365,22 @@ class Connect {
 		);
 
 		if ( is_wp_error( $refresh_token ) ) {
-			throw new Exception( esc_html( $refresh_token->get_error_message() ) );
+			return $refresh_token;
 		}
 
-		$public_key = $api->get_public_key( $refresh_token['access_token'] );
+		// The old refresh token is already invalidated: keep the new tokens even if a field or the public key is missing.
+		$refresh_token = array_merge( $data, array_filter( $refresh_token ) );
+		$public_key    = $api->get_public_key( $refresh_token['access_token'] );
 
-		if ( is_wp_error( $public_key ) ) {
-			throw new Exception( esc_html( $public_key->get_error_message() ) );
+		if ( ! is_wp_error( $public_key ) && ! empty( $public_key['public_key'] ) ) {
+			$refresh_token['public_key'] = $public_key['public_key'];
 		}
 
-		$refresh_token['public_key'] = $public_key['public_key'];
-
-		$this->save( $refresh_token );
+		try {
+			$this->save( $refresh_token );
+		} catch ( Exception $e ) {
+			return new WP_Error( 'pagbank_oauth_invalid_response', $e->getMessage() );
+		}
 
 		return $refresh_token;
 	}

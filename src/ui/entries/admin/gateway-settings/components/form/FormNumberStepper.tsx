@@ -5,6 +5,7 @@
  */
 
 import { BaseControl } from "@wordpress/components";
+import { __ } from "@wordpress/i18n";
 import { Controller } from "react-hook-form";
 import { useFormContext } from "../../context";
 import type { GatewaySettings } from "../../schemas/settings";
@@ -113,7 +114,7 @@ export const FormNumberStepper = ({
 									onClick={handleDecrement}
 									disabled={isSaving || currentValue <= min}
 									className="pagbank-number-stepper__button pagbank-number-stepper__button--minus"
-									aria-label="Diminuir"
+									aria-label={__("Decrease", "pagbank-for-woocommerce")}
 								>
 									<MinusIcon />
 								</button>
@@ -135,7 +136,7 @@ export const FormNumberStepper = ({
 									onClick={handleIncrement}
 									disabled={isSaving || currentValue >= max}
 									className="pagbank-number-stepper__button pagbank-number-stepper__button--plus"
-									aria-label="Aumentar"
+									aria-label={__("Increase", "pagbank-for-woocommerce")}
 								>
 									<PlusIcon />
 								</button>

@@ -1,4 +1,5 @@
 import apiFetch from "@wordpress/api-fetch";
+import { getUniqueParam } from "@/shared/unique-param";
 
 document.querySelectorAll("[data-copy-clipboard]").forEach((element) => {
 	element.addEventListener("click", () => {
@@ -54,6 +55,7 @@ const orderStatusPoolingInit = (): void => {
 				try {
 					const url = new URL(`pagbank/v1/order/${orderId}/status`, restUrl);
 					url.searchParams.set("key", orderKey);
+					url.searchParams.set("_", getUniqueParam()._);
 
 					const data = await apiFetch<OrderStatusResponse>({
 						url: url.toString(),

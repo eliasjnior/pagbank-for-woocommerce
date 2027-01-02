@@ -65,7 +65,7 @@ final class CheckoutBlocksSupport extends AbstractPaymentMethodType {
 		wp_register_script(
 			'pagbank-checkout-blocks',
 			plugins_url( 'dist/public/blocks/checkout-checkout.js', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array( 'react', 'wc-blocks-registry', 'wc-settings', 'wp-html-entities' ),
+			array( 'react', 'react-jsx-runtime', 'wc-blocks-registry', 'wc-settings', 'wp-html-entities' ),
 			PAGBANK_WOOCOMMERCE_VERSION,
 			true
 		);
@@ -98,7 +98,7 @@ final class CheckoutBlocksSupport extends AbstractPaymentMethodType {
 	public function get_payment_method_data(): array {
 		return array(
 			'title'       => $this->get_setting( 'title', __( 'Checkout PagBank', 'pagbank-for-woocommerce' ) ),
-			'description' => $this->get_setting( 'description', __( 'Você será redirecionado para o PagBank para finalizar o pagamento.', 'pagbank-for-woocommerce' ) ),
+			'description' => $this->get_setting( 'description', __( 'You will be redirected to PagBank to complete the payment.', 'pagbank-for-woocommerce' ) ),
 			'icon'        => $this->gateway ? $this->gateway->icon : '',
 			'supports'    => $this->get_supported_features(),
 		);

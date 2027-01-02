@@ -5,7 +5,16 @@ wp/
 dist/
 build/
 .phpunit.result*
-docs/
+docs/*
+!docs/plans/
 .idea
 logs/
 certs/
+# Paid plugins the tests need: never commit them, this repository is public
+/private-plugins/
+.env
+.codegraph/
+# Generated: the template by pnpm make:pot, the .mo and script JSON files by the build
+languages/*.pot
+languages/*.mo
+languages/*.json

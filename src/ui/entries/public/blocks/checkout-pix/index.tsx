@@ -19,7 +19,7 @@ interface PaymentMethodSettings {
 
 const settings = getSetting<PaymentMethodSettings>("pagbank_pix_data", {
 	title: "Pix",
-	description: "O código Pix será gerado assim que você finalizar o pedido.",
+	description: "The Pix code will be generated as soon as you place the order.",
 	icon: "",
 	supports: [],
 });

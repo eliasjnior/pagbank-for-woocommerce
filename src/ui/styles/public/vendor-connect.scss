@@ -1,0 +1,421 @@
+/**
+ * "Connect with PagBank" card of the Dokan and WCFM vendor payment settings.
+ *
+ * @package PagBank_WooCommerce
+ */
+
+@use "variables" as *;
+
+$vc-ink: #10201b;
+$vc-muted: #5b6b66;
+$vc-line: #dfe7e4;
+$vc-surface: #f6faf8;
+$vc-ring: rgba($pagbank-primary, 0.35);
+$vc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+.pagbank-vc {
+	position: relative;
+	container-type: inline-size;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px 20px;
+	align-items: center;
+	justify-content: space-between;
+	box-sizing: border-box;
+	margin: 0 0 4px;
+	padding: 16px;
+	overflow: hidden;
+	color: $vc-ink;
+	font-size: $font-size-base;
+	line-height: 1.45;
+	text-align: left;
+	background:
+		radial-gradient(120% 140% at 100% 0%, rgba($pagbank-tertiary, 0.22) 0%, transparent 45%),
+		radial-gradient(90% 120% at 0% 100%, rgba($pagbank-secondary, 0.35) 0%, transparent 55%),
+		$vc-surface;
+	border: 1px solid $vc-line;
+	border-radius: 14px;
+	transition:
+		border-color 0.3s $vc-ease,
+		box-shadow 0.3s $vc-ease;
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+
+	p {
+		margin: 0;
+		padding: 0;
+	}
+
+	&__body {
+		display: flex;
+		flex: 1 1 260px;
+		gap: 14px;
+		align-items: flex-start;
+		min-width: 0;
+	}
+
+	&__badge {
+		position: relative;
+		display: inline-flex;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		width: 40px;
+		height: 40px;
+		color: $vc-ink;
+		background: #fff;
+		border: 1px solid $vc-line;
+		border-radius: 12px;
+		box-shadow: 0 1px 2px rgba($vc-ink, 0.06);
+		transition:
+			background-color 0.3s $vc-ease,
+			color 0.3s $vc-ease,
+			border-color 0.3s $vc-ease;
+	}
+
+	&__icon {
+		position: absolute;
+		transition:
+			opacity 0.25s $vc-ease,
+			transform 0.35s $vc-ease;
+
+		&--check {
+			opacity: 0;
+			transform: scale(0.4) rotate(-20deg);
+		}
+	}
+
+	&__text {
+		min-width: 0;
+	}
+
+	&__title {
+		font-size: 15px;
+		font-weight: $font-weight-semibold;
+		letter-spacing: -0.01em;
+	}
+
+	&__title-connected {
+		display: none;
+	}
+
+	&__description {
+		margin-top: 2px !important;
+		color: $vc-muted;
+		font-size: 13px;
+	}
+
+	&__account {
+		display: none;
+		margin-top: 4px !important;
+		color: $vc-muted;
+		font-size: 13px;
+	}
+
+	&__account-id {
+		display: inline-block;
+		margin-top: 4px;
+		padding: 3px 8px;
+		color: $vc-ink;
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 12px;
+		word-break: break-all;
+		background: rgba(#fff, 0.85);
+		border: 1px solid $vc-line;
+		border-radius: 6px;
+	}
+
+	&__button {
+		display: inline-flex;
+		flex: 0 1 auto;
+		gap: 8px;
+		align-items: center;
+		justify-content: center;
+		min-height: 46px;
+		margin: 0;
+		padding: 0 22px;
+		color: $vc-ink;
+		font-family: inherit;
+		font-size: 14px;
+		font-weight: $font-weight-semibold;
+		line-height: 1;
+		white-space: nowrap;
+		text-transform: none;
+		text-shadow: none;
+		cursor: pointer;
+		background: #fff;
+		border: 1px solid #cdd8d4;
+		border-radius: 999px;
+		box-shadow:
+			0 1px 2px rgba($vc-ink, 0.08),
+			0 4px 12px -4px rgba($vc-ink, 0.12);
+		transition:
+			transform 0.2s $vc-ease,
+			box-shadow 0.2s $vc-ease,
+			border-color 0.2s $vc-ease,
+			background-color 0.2s $vc-ease;
+
+		&:hover {
+			color: $vc-ink;
+			background: #fff;
+			border-color: $vc-ink;
+			box-shadow:
+				0 2px 4px rgba($vc-ink, 0.08),
+				0 10px 24px -8px rgba($vc-ink, 0.28);
+			transform: translateY(-1px);
+		}
+
+		&:active {
+			box-shadow: 0 1px 2px rgba($vc-ink, 0.1);
+			transform: translateY(0);
+		}
+
+		&:focus-visible {
+			outline: none;
+			box-shadow:
+				0 0 0 3px #fff,
+				0 0 0 6px $vc-ring;
+		}
+
+		&:disabled {
+			cursor: progress;
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	&__logo {
+		display: block;
+		width: auto;
+		max-width: none;
+		height: 22px;
+		margin: 0;
+		border: 0;
+		box-shadow: none;
+	}
+
+	&__spinner {
+		display: none;
+		width: 16px;
+		height: 16px;
+		border: 2px solid rgba($vc-ink, 0.15);
+		border-top-color: $pagbank-primary;
+		border-radius: 50%;
+		animation: pagbank-vc-spin 0.8s linear infinite;
+	}
+
+	&__status {
+		flex: 1 1 100%;
+		color: $vc-muted;
+		font-size: 13px;
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	// Waiting for the login in the popup.
+	&[data-state="waiting"] {
+		border-color: rgba($pagbank-primary, 0.5);
+		box-shadow: 0 0 0 4px rgba($pagbank-primary, 0.1);
+
+		.pagbank-vc__spinner {
+			display: inline-block;
+		}
+
+		.pagbank-vc__button {
+			border-color: $vc-line;
+			box-shadow: none;
+		}
+
+		.pagbank-vc__status::before {
+			display: inline-block;
+			width: 8px;
+			height: 8px;
+			margin-right: 8px;
+			vertical-align: 1px;
+			content: "";
+			background: $pagbank-primary;
+			border-radius: 50%;
+			animation: pagbank-vc-pulse 1.4s ease-in-out infinite;
+		}
+	}
+
+	// An account is saved, typed before or just connected.
+	&[data-state="linked"],
+	&[data-state="connected"] {
+		.pagbank-vc__title-idle {
+			display: none;
+		}
+
+		.pagbank-vc__title-connected {
+			display: inline;
+		}
+
+		.pagbank-vc__description {
+			display: none;
+		}
+
+		.pagbank-vc__account {
+			display: block;
+		}
+
+		.pagbank-vc__badge {
+			color: #fff;
+			background: $pagbank-primary;
+			border-color: $pagbank-primary;
+		}
+
+		.pagbank-vc__icon--link {
+			opacity: 0;
+			transform: scale(0.4) rotate(20deg);
+		}
+
+		.pagbank-vc__icon--check {
+			opacity: 1;
+			transform: none;
+		}
+
+		.pagbank-vc__button {
+			min-height: 40px;
+			padding: 0 18px;
+			box-shadow: none;
+		}
+	}
+
+	&[data-state="connected"] {
+		border-color: rgba($pagbank-primary, 0.6);
+		animation: pagbank-vc-glow 1.2s $vc-ease 1;
+
+		// The title already says it; the status stays for screen readers.
+		.pagbank-vc__status {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+
+	&[data-state="error"] {
+		border-color: rgba($color-error, 0.45);
+
+		.pagbank-vc__status {
+			color: $color-error;
+		}
+	}
+
+	&__divider {
+		display: flex;
+		gap: 12px;
+		align-items: center;
+		margin: 12px 0 10px !important;
+		padding: 0;
+		color: $vc-muted;
+		font-size: 12px;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+
+		&::before,
+		&::after {
+			flex: 1;
+			height: 1px;
+			content: "";
+			background: $vc-line;
+		}
+	}
+}
+
+// Narrow columns: stack and let the button take the whole row.
+@container (max-width: 420px) {
+	.pagbank-vc__body {
+		flex-basis: 100%;
+		gap: 12px;
+	}
+
+	.pagbank-vc__badge {
+		width: 34px;
+		height: 34px;
+		border-radius: 10px;
+	}
+
+	.pagbank-vc__button {
+		flex: 1 1 100%;
+		gap: 6px;
+		padding: 0 12px;
+	}
+
+	.pagbank-vc__logo {
+		height: 20px;
+	}
+
+	.pagbank-vc[data-state="waiting"] .pagbank-vc__button-text {
+		display: none;
+	}
+}
+
+// Dokan gives every payment method half of the panel; take all that its 25% label leaves.
+// Its own `!important` still makes the column full width on phones.
+.payment-field-pagbank > .dokan-form-group > .dokan-w6 {
+	width: 75%;
+}
+
+// Leaves room for the whole account id on one line, next to the button.
+.payment-field-pagbank .pagbank-vc[data-state] {
+	.pagbank-vc__account-id {
+		font-size: 11px;
+	}
+
+	.pagbank-vc__button {
+		padding: 0 12px;
+	}
+}
+
+// WCFM floats its form elements; give the card its own full row.
+.pagbank-vc-wrapper {
+	float: none;
+	clear: both;
+	width: 100%;
+	margin-bottom: 4px;
+}
+
+@keyframes pagbank-vc-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes pagbank-vc-pulse {
+	0%,
+	100% {
+		opacity: 0.35;
+		transform: scale(0.8);
+	}
+
+	50% {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes pagbank-vc-glow {
+	0% {
+		box-shadow: 0 0 0 0 rgba($pagbank-primary, 0.45);
+	}
+
+	100% {
+		box-shadow: 0 0 0 14px rgba($pagbank-primary, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pagbank-vc,
+	.pagbank-vc * {
+		animation: none !important;
+		transition: none !important;
+	}
+}

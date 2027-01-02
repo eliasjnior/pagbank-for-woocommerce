@@ -1,0 +1,68 @@
+/**
+ * Checkout payment methods
+ *
+ * Keeps the PagBank gateway icons at a consistent size on the classic and
+ * Blocks checkouts and in My Account, whatever the theme does to images, and
+ * the card form next to the name of its payment method.
+ *
+ * @package PagBank_WooCommerce
+ */
+
+@use "variables" as *;
+
+$icon-max-height: 24px;
+
+@mixin payment-method-icon {
+	display: inline-block;
+	flex: none;
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	max-height: $icon-max-height;
+	vertical-align: middle;
+
+	& + img {
+		margin-inline-start: $spacing-xs;
+	}
+}
+
+// :is() takes the ID's specificity even when only the class matches, so this beats
+// WooCommerce's and themes' `#payment ... li img` rules on overridden templates too.
+:is(#payment, .woocommerce-checkout-payment)
+	.wc_payment_methods
+	.wc_payment_method[class*="payment_method_pagbank_"]
+	> label
+	img {
+	@include payment-method-icon;
+}
+
+// The list of My Account has other classes, and WooCommerce's rules for it take two IDs.
+#add_payment_method#add_payment_method#add_payment_method
+	.payment_methods
+	> [class*="payment_method_pagbank_"]
+	> label
+	img {
+	@include payment-method-icon;
+}
+
+// WooCommerce prints an empty list for a customer without saved cards, and themes
+// give the list and the form their own spacing on top of the box's.
+:is(#payment, .woocommerce-checkout-payment)
+	.wc_payment_methods
+	.wc_payment_method[class*="payment_method_pagbank_"] {
+	.wc-saved-payment-methods[data-count="0"] {
+		display: none;
+
+		~ .wc-payment-form {
+			padding-top: 0;
+		}
+	}
+}
+
+.wc-block-components-radio-control .pagbank-block-label {
+	align-items: center;
+
+	img {
+		@include payment-method-icon;
+	}
+}

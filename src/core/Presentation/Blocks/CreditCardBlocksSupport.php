@@ -10,8 +10,11 @@ namespace PagBank_WooCommerce\Presentation\Blocks;
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
 use PagBank_WooCommerce\Gateways\CreditCardPaymentGateway;
 use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\PaymentGateways;
 use PagBank_WooCommerce\Presentation\ApiHelpers;
 use PagBank_WooCommerce\Presentation\Helpers;
+use PagBank_WooCommerce\Presentation\SavedCards;
+use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -77,7 +80,18 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 		wp_register_script(
 			'pagbank-credit-card-blocks',
 			plugins_url( 'dist/public/blocks/checkout-credit-card.js', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array( 'react', 'wc-blocks-registry', 'wc-settings', 'wp-html-entities', 'wp-element', 'pagbank-sdk' ),
+			array(
+				'react',
+				'react-jsx-runtime',
+				'wc-blocks-registry',
+				'wc-price-format',
+				'wc-settings',
+				'wp-api-fetch',
+				'wp-data',
+				'wp-html-entities',
+				'wp-element',
+				'pagbank-sdk',
+			),
 			PAGBANK_WOOCOMMERCE_VERSION,
 			true
 		);
@@ -90,16 +104,15 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			)
 		);
 
-		// Register styles.
-		wp_register_style(
-			'pagbank-credit-card-blocks',
-			plugins_url( 'dist/styles/blocks/checkout-credit-card.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array(),
-			PAGBANK_WOOCOMMERCE_VERSION,
-			'all'
-		);
+		PaymentGateways::enqueue_card_form_styles();
 
-		wp_enqueue_style( 'pagbank-credit-card-blocks' );
+		// A handle of its own: the one of the form may already be printed, and WooCommerce calls this more than once.
+		if ( ! wp_style_is( 'pagbank-blocks-saved-cards', 'registered' ) ) {
+			wp_register_style( 'pagbank-blocks-saved-cards', false, array(), PAGBANK_WOOCOMMERCE_VERSION );
+			wp_add_inline_style( 'pagbank-blocks-saved-cards', SavedCards::get_blocks_css( SavedCards::get_cards( $this->name ) ) );
+		}
+
+		wp_enqueue_style( 'pagbank-blocks-saved-cards' );
 
 		if ( function_exists( 'wp_set_script_translations' ) ) {
 			wp_set_script_translations( 'pagbank-credit-card-blocks', 'pagbank-for-woocommerce' );
@@ -129,7 +142,8 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 		$maximum_installments_interest_free = (int) $this->get_setting( 'maximum_installments_interest_free', 1 );
 
 		// 3DS settings.
-		$threeds_enabled = 'yes' === $this->get_setting( 'threeds_enabled', 'no' );
+		$threeds_enabled               = 'yes' === $this->get_setting( 'threeds_enabled', 'no' );
+		$threeds_allow_unauthenticated = ThreeDSAuthentication::is_unauthenticated_allowed( (array) $this->settings );
 
 		// Calculate fixed installments plan if transfer of interest is disabled.
 		$installments_plan = array();
@@ -140,9 +154,11 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 		}
 
 		return array(
-			'title'                              => $this->get_setting( 'title', __( 'Cartão de crédito', 'pagbank-for-woocommerce' ) ),
+			'title'                              => $this->get_setting( 'title', __( 'Credit card', 'pagbank-for-woocommerce' ) ),
 			'description'                        => $this->get_setting( 'description', '' ),
 			'icon'                               => $this->gateway ? $this->gateway->icon : '',
+			'logo_url' => plugins_url( 'dist/images/logos/logo-pagbank.png', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			'can_guest_checkout' => 'yes' === get_option( 'woocommerce_enable_guest_checkout' ),
 			'supports'                           => $this->get_supported_features(),
 			'card_public_key'                    => isset( $connect_data['public_key'] ) ? $connect_data['public_key'] : null,
 			'installments_enabled'               => $installments_enabled,
@@ -154,26 +170,31 @@ final class CreditCardBlocksSupport extends AbstractPaymentMethodType {
 			'nonce'                              => wp_create_nonce( 'pagbank_get_installments' ),
 			// 3DS settings.
 			'threeds_enabled'                    => $threeds_enabled,
+			'threeds_allow_unauthenticated'      => $threeds_allow_unauthenticated,
 			'api_3ds_session_url'                => $this->gateway ? $this->gateway->get_api_3ds_session_url() : '',
 			'threeds_nonce'                      => wp_create_nonce( 'pagbank_get_3ds_session' ),
+			'threeds_saved_cards'                => (object) ( $this->gateway ? $this->gateway->get_saved_cards_requiring_threeds() : array() ),
+			'sandbox_cards'                      => $this->gateway ? $this->gateway->get_sandbox_cards() : null,
+			'saved_cards'                        => (object) SavedCards::get_cards( $this->name ),
 			'messages'                           => array(
-				'invalid_public_key'            => __( 'Chave pública inválida.', 'pagbank-for-woocommerce' ),
-				'invalid_holder_name'           => __( 'Nome do titular do cartão inválido.', 'pagbank-for-woocommerce' ),
-				'invalid_card_number'           => __( 'Número do cartão inválido.', 'pagbank-for-woocommerce' ),
-				'invalid_card_expiry_date'      => __( 'Data de expiração do cartão inválida.', 'pagbank-for-woocommerce' ),
-				'invalid_security_code'         => __( 'Código de segurança do cartão inválido.', 'pagbank-for-woocommerce' ),
-				'invalid_encrypted_card'        => __( 'O cartão criptografado não foi encontrado.', 'pagbank-for-woocommerce' ),
-				'invalid_card_bin'              => __( 'O bin do cartão não foi encontrado.', 'pagbank-for-woocommerce' ),
-				'installments_error'            => __( 'Erro ao carregar parcelas. Tente novamente.', 'pagbank-for-woocommerce' ),
+				'card_unavailable'              => __( 'Unable to process the card. Please reload the page and try again, or use a different payment method.', 'pagbank-for-woocommerce' ),
+				'invalid_public_key'            => __( 'Invalid public key.', 'pagbank-for-woocommerce' ),
+				'invalid_holder_name'           => __( 'Invalid cardholder name.', 'pagbank-for-woocommerce' ),
+				'invalid_card_number'           => __( 'Invalid card number.', 'pagbank-for-woocommerce' ),
+				'invalid_card_expiry_date'      => __( 'Invalid card expiry date.', 'pagbank-for-woocommerce' ),
+				'invalid_security_code'         => __( 'Invalid security code.', 'pagbank-for-woocommerce' ),
+				'invalid_encrypted_card'        => __( 'Encrypted card not found.', 'pagbank-for-woocommerce' ),
+				'invalid_card_bin'              => __( 'Card BIN not found.', 'pagbank-for-woocommerce' ),
+				'installments_error'            => __( 'Failed to load installments. Please try again.', 'pagbank-for-woocommerce' ),
 				// 3DS messages.
-				'threeds_session_error'         => __( 'Não foi possível iniciar a validação do cartão. Tente novamente.', 'pagbank-for-woocommerce' ),
-				'threeds_auth_error'            => __( 'Não foi possível validar seu cartão. Tente novamente ou utilize outro cartão.', 'pagbank-for-woocommerce' ),
-				'threeds_change_payment_method' => __( 'Este cartão não pode ser autenticado. Use outro método de pagamento.', 'pagbank-for-woocommerce' ),
-				'invalid_cellphone'             => __( 'O celular informado não é válido.', 'pagbank-for-woocommerce' ),
-				'threeds_not_supported'         => __( 'O cartão não pode ser autenticado. Use outro método de pagamento.', 'pagbank-for-woocommerce' ),
+				'threeds_unavailable'           => __( 'Unable to validate the card right now. Please try again or use a different payment method.', 'pagbank-for-woocommerce' ),
+				'threeds_auth_error'            => __( 'Unable to validate your card. Please try again or use a different card.', 'pagbank-for-woocommerce' ),
+				'threeds_change_payment_method' => __( 'This card cannot be authenticated. Please use a different payment method.', 'pagbank-for-woocommerce' ),
+				'invalid_cellphone'             => __( 'The cellphone number is not valid.', 'pagbank-for-woocommerce' ),
+				'threeds_not_supported'         => __( 'The card cannot be authenticated. Please use a different payment method.', 'pagbank-for-woocommerce' ),
 			),
 			// Subscription support.
-			'cart_has_subscription'              => $this->gateway ? $this->gateway->cart_contains_subscription() : false,
+			'cart_has_subscription'              => $this->gateway ? $this->gateway->is_paying_subscription() : false,
 		);
 	}
 

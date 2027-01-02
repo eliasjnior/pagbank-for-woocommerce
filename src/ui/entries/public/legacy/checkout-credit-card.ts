@@ -3,6 +3,24 @@ import cardValidator from "card-validator";
 import escapeHtml from "escape-html";
 import jQuery from "jquery";
 import parsePhoneNumber from "libphonenumber-js/mobile";
+import { formatPreviewNumber } from "@/shared/card";
+import {
+	authenticateThreeDS,
+	CustomerError,
+	getCustomerMessage,
+	getPagBankSdk,
+	requestThreeDSSession,
+} from "@/shared/card-payment";
+import { getClosestInstallments } from "@/shared/installments";
+import { readPhoneWithCountry } from "@/shared/linknacional-phone";
+import {
+	sanitizePagBankName,
+	toPagBankCompanyName,
+	toPagBankCustomerName,
+} from "@/shared/pagbank-name";
+import { mountSandboxCards, type SandboxCards } from "@/shared/sandbox-cards";
+import { getUniqueParam } from "@/shared/unique-param";
+import { initCardForm } from "./card-form";
 
 type CardBin = {
 	type: "card_bin";
@@ -25,17 +43,13 @@ interface ThreeDSSession {
 	expires_at: number;
 }
 
-interface ThreeDSResult {
-	status: "AUTH_FLOW_COMPLETED" | "AUTH_NOT_SUPPORTED" | "CHANGE_PAYMENT_METHOD";
-	id?: string;
-}
-
 interface GatewayConfig {
 	gateway_id: string;
 	card_field_prefix: string;
 	card_type: "CREDIT_CARD" | "DEBIT_CARD";
 	messages: {
 		inputs_not_found: string;
+		card_unavailable: string;
 		invalid_public_key: string;
 		invalid_holder_name: string;
 		invalid_card_number: string;
@@ -43,22 +57,31 @@ interface GatewayConfig {
 		invalid_security_code: string;
 		invalid_encrypted_card: string;
 		invalid_card_bin: string;
-		threeds_session_error: string;
+		threeds_unavailable: string;
 		threeds_auth_error: string;
 		threeds_change_payment_method: string;
 		invalid_cellphone: string;
 		threeds_not_supported: string;
+		installments_error: string;
+		installments_required: string;
 	};
 	settings: {
 		installments_enabled: boolean;
 		maximum_installments: number;
 		transfer_of_interest_enabled: boolean;
 		maximum_installments_interest_free: number;
+		/** What the payment refused by this same request had, or zero. */
+		chosen_installments: number;
 		card_public_key: string;
 		threeds_enabled: boolean;
+		threeds_allow_unauthenticated: boolean;
 		api_3ds_session_url: string;
 		threeds_nonce: string;
+		/** PagBank card id of the saved cards that must go through 3DS, by payment token id. */
+		threeds_saved_cards: Record<string, string>;
 		environment: "sandbox" | "production";
+		/** Test cards, only in sandbox. */
+		sandbox_cards: SandboxCards | null;
 	};
 }
 
@@ -73,14 +96,22 @@ const sessionCache = new Map<string, ThreeDSSession>();
 const wcForms = {
 	checkout: jQuery("form.checkout"),
 	orderReview: jQuery("form#order_review"),
+	addPaymentMethod: jQuery("form#add_payment_method"),
 };
 
+/**
+ * Form submitted by the browser instead of WooCommerce's AJAX: "Pay for order" and
+ * "Add payment method" in My Account.
+ */
+const getStandaloneForm = (): JQuery | null =>
+	[wcForms.orderReview, wcForms.addPaymentMethod].find(($form) => $form.length > 0) ?? null;
+
 const scrollToNotices = (): void => {
-	const isOrderReview = jQuery(document.body).hasClass("woocommerce-order-pay");
-	const $form = isOrderReview ? wcForms.orderReview : wcForms.checkout;
+	const $standaloneForm = getStandaloneForm();
+	const $form = $standaloneForm ?? wcForms.checkout;
 
 	let scrollElement = jQuery(
-		isOrderReview
+		$standaloneForm
 			? ".woocommerce-notices-wrapper"
 			: ".woocommerce-NoticeGroup-updateOrderReview, .woocommerce-NoticeGroup-checkout",
 	);
@@ -101,10 +132,9 @@ const scrollToNotices = (): void => {
 	}
 };
 
+/** Only our own error: another gateway may have just written its own in the same place. */
 const clearCheckoutErrors = (): void => {
-	const $container = jQuery(".woocommerce-notices-wrapper");
-
-	$container.empty();
+	jQuery(".woocommerce-notices-wrapper .pagbank-checkout-error").remove();
 };
 
 // PagBank sessions last 30 minutes. Treat one as expired a bit early so a
@@ -123,22 +153,29 @@ const fetch3DSSession = async (gateway: GatewayConfig): Promise<ThreeDSSession> 
 		return cached;
 	}
 
-	const { data } = await axios.get<{ success: boolean; data: ThreeDSSession }>(
-		gateway.settings.api_3ds_session_url,
-		{
-			params: {
-				nonce: gateway.settings.threeds_nonce,
-			},
-		},
+	const session = await requestThreeDSSession<ThreeDSSession>(
+		async (signal) =>
+			(
+				await axios.get(gateway.settings.api_3ds_session_url, {
+					signal,
+					params: {
+						nonce: gateway.settings.threeds_nonce,
+						...getUniqueParam(),
+					},
+				})
+			).data,
+		gateway.messages,
 	);
 
-	if (!data.success) {
-		throw new Error(gateway.messages.threeds_session_error);
-	}
-
-	sessionCache.set(gateway.gateway_id, data.data);
-	return data.data;
+	sessionCache.set(gateway.gateway_id, session);
+	return session;
 };
+
+/**
+ * Amount charged and refunded right away when the order total is zero, such as
+ * on a subscription with a free trial.
+ */
+const CARD_CHECK_AMOUNT = 100;
 
 interface ThreeDSBillingAddress {
 	street: string;
@@ -157,9 +194,7 @@ interface ThreeDSCustomerPhone {
 }
 
 interface ThreeDSAuthParams {
-	cardNumber: string;
-	expMonth: string;
-	expYear: string;
+	card: { number: string; expMonth: string; expYear: string } | { id: string };
 	cardHolder: string;
 	amount: number;
 	installments: number;
@@ -171,15 +206,6 @@ interface ThreeDSAuthParams {
 	billingAddress: ThreeDSBillingAddress;
 }
 
-// Mirror of ApiHelpers::sanitize_pagbank_name (PHP). PagBank's API rejects names
-// with special characters, so any name sent to it (order API, 3DS payload) must
-// be stripped to letters/digits/whitespace first.
-const sanitizePagBankName = (name: string): string =>
-	name
-		.replace(/[^\p{L}\p{N}\s]+/gu, " ")
-		.replace(/\s+/g, " ")
-		.trim();
-
 // Mirror of ApiHelpers::sanitize_pagbank_email (PHP). PagBank rejects e-mails
 // with capital letters on some parameters.
 const sanitizePagBankEmail = (email: string): string => email.trim().toLowerCase();
@@ -187,44 +213,28 @@ const sanitizePagBankEmail = (email: string): string => email.trim().toLowerCase
 const authenticate3DS = async (
 	gateway: GatewayConfig,
 	params: ThreeDSAuthParams,
-): Promise<ThreeDSResult> => {
-	const session = await fetch3DSSession(gateway);
+): Promise<PagSeguro3DSAuthenticationResponse> => {
+	const { session } = await fetch3DSSession(gateway);
 
-	const env = gateway.settings.environment === "production" ? "PROD" : "SANDBOX";
-
-	PagSeguro.setUp({
-		session: session.session,
-		env,
-	});
+	// Same cleaning the order API applies to the holder (ApiHelpers::get_card_holder_name).
+	const sanitizedCardHolder = sanitizePagBankName(params.cardHolder) || params.customer.name;
 
 	try {
-		// PagSeguro.authenticate3DS returns a Promise that rejects with
-		// PagSeguroError (e.g. on HTTP 400 from the authentications endpoint).
-		// Awaiting it directly lets that rejection bubble to processEncryptedCard's
-		// try/catch — the previous callback-only wrapper would hang forever in
-		// those cases because onFailure/onError don't fire for SDK-level errors.
-		// Mirror the server-side ApiHelpers::sanitize_pagbank_name so the 3DS
-		// holder/customer names match what the order API will receive.
-		const sanitizedCardHolder = sanitizePagBankName(params.cardHolder);
-
-		const result = await PagSeguro.authenticate3DS({
-			data: {
+		return await authenticateThreeDS(
+			{ session, env: gateway.settings.environment === "production" ? "PROD" : "SANDBOX" },
+			{
 				customer: {
-					name: params.customer.name || sanitizedCardHolder,
+					name: params.customer.name,
 					email: sanitizePagBankEmail(params.customer.email),
 					phones: params.customer.phones,
 				},
 				paymentMethod: {
 					type: gateway.card_type,
 					installments: gateway.card_type === "DEBIT_CARD" ? 1 : params.installments,
-					card: {
-						number: params.cardNumber,
-						expMonth: params.expMonth,
-						expYear: params.expYear,
-						holder: {
-							name: sanitizedCardHolder,
-						},
-					},
+					card:
+						"id" in params.card
+							? params.card
+							: { ...params.card, holder: { name: sanitizedCardHolder } },
 				},
 				amount: {
 					value: params.amount,
@@ -233,24 +243,12 @@ const authenticate3DS = async (
 				billingAddress: params.billingAddress,
 				dataOnly: false,
 			},
-			beforeChallenge: (challengeInfo) => {
-				challengeInfo.open();
-			},
-		});
-
-		return {
-			status: result.status as ThreeDSResult["status"],
-			id: result.id,
-		};
-	} catch (err) {
-		// Don't surface SDK-internal messages to users (e.g. "POST ... return 400").
-		// Log for debugging and show a friendly message instead.
-		if (err instanceof PagSeguro.PagSeguroError) {
-			console.error("3DS authentication error:", err.detail);
-		} else {
-			console.error("3DS authentication error:", err);
-		}
-		throw new Error(gateway.messages.threeds_auth_error);
+			gateway.messages,
+		);
+	} catch (error) {
+		// The session may be what failed, and the customer is told to try again.
+		sessionCache.delete(gateway.gateway_id);
+		throw error;
 	}
 };
 
@@ -282,14 +280,14 @@ const buildCustomerPhones = (raw: string, cellphoneErrorMsg: string): ThreeDSCus
 	// an empty array makes the authentication call fail. Treat "no phone" the
 	// same as "invalid phone" so the user gets a clear error and fills it in.
 	if (!raw) {
-		throw new Error(cellphoneErrorMsg);
+		throw new CustomerError(cellphoneErrorMsg);
 	}
 	const parsed = parsePhoneNumber(raw, "BR");
 	if (!parsed) {
-		throw new Error(cellphoneErrorMsg);
+		throw new CustomerError(cellphoneErrorMsg);
 	}
 	if (parsed.getType() !== "MOBILE") {
-		throw new Error(cellphoneErrorMsg);
+		throw new CustomerError(cellphoneErrorMsg);
 	}
 	const national = parsed.nationalNumber.replace(/\D/g, "");
 	return [
@@ -315,9 +313,11 @@ const collectThreeDSData = (
 	const email = readFieldValue("billing_email") || snapshot?.customer.email || "";
 	// Prefer the (non-standard) cellphone field added by Brazilian Market on
 	// WooCommerce; fall back to the default phone and finally the snapshot.
+	// LinkNacional can add a hidden cellphone that mirrors the phone, without its country.
+	const isMirror = readFieldValue("billing_cellphone") === readFieldValue("billing_phone");
 	const rawPhone =
-		readFieldValue("billing_cellphone") ||
-		readFieldValue("billing_phone") ||
+		(!isMirror && readPhoneWithCountry("billing_cellphone")) ||
+		readPhoneWithCountry("billing_phone") ||
 		snapshot?.customer.phone ||
 		"";
 
@@ -339,7 +339,18 @@ const collectThreeDSData = (
 	const firstName = readFieldValue("billing_first_name");
 	const lastName = readFieldValue("billing_last_name");
 	const formName = `${firstName} ${lastName}`.trim();
-	const customerName = sanitizePagBankName(formName || snapshot?.customer.name || cardHolder);
+	const companyName = toPagBankCompanyName({
+		personType: readFieldValue("billing_persontype"),
+		// LinkNacional has a single field for both documents.
+		document: readFieldValue("billing_cnpj") || readFieldValue("billing_document"),
+		company: readFieldValue("billing_company"),
+	});
+	// Without the form, on order-pay, the snapshot already has the name of the company.
+	const customerName =
+		companyName ||
+		(formName
+			? toPagBankCustomerName(formName, snapshot?.customer.name, cardHolder)
+			: snapshot?.customer.name || toPagBankCustomerName(cardHolder));
 
 	return {
 		customer: { name: customerName, email, phones },
@@ -349,16 +360,15 @@ const collectThreeDSData = (
 };
 
 const submitCheckoutError = (errorMessage: string): void => {
-	const isOrderReview = jQuery(document.body).hasClass("woocommerce-order-pay");
+	const $form = getStandaloneForm();
 
-	if (isOrderReview) {
-		const $container = jQuery(".woocommerce-notices-wrapper");
-		const $form = jQuery("form#order_review");
+	if ($form) {
+		const $container = jQuery(".woocommerce-notices-wrapper").first();
 
 		$container.empty();
 
 		$container.append(
-			'<div class="woocommerce-NoticeGroup woocommerce-NoticeGroup-checkout">' +
+			'<div class="woocommerce-NoticeGroup woocommerce-NoticeGroup-checkout pagbank-checkout-error">' +
 				'<ul class="woocommerce-error" role="alert">' +
 				"<li>" +
 				escapeHtml(errorMessage) +
@@ -367,7 +377,7 @@ const submitCheckoutError = (errorMessage: string): void => {
 				"</div>",
 		);
 
-		// Needs to trigger in the next tick, because the order review form will be submitted again.
+		// Needs to trigger in the next tick, because WooCommerce blocks the form on submit too.
 		setTimeout(() => {
 			$form.removeClass("processing").unblock();
 		}, 500);
@@ -403,6 +413,108 @@ const submitCheckoutError = (errorMessage: string): void => {
 	}
 };
 
+/**
+ * Run 3DS for the payment and write its outcome in the hidden fields.
+ *
+ * Throws the message to show when the payment cannot go on.
+ */
+const authenticatePayment = async (
+	gateway: GatewayConfig,
+	card: ThreeDSAuthParams["card"],
+	cardHolder: string,
+): Promise<void> => {
+	const prefix = gateway.card_field_prefix;
+
+	const threedsIdInput = document.getElementById(
+		`${prefix}-threeds-id`,
+	) as HTMLInputElement | null;
+
+	const threedsStatusInput = document.getElementById(
+		`${prefix}-threeds-status`,
+	) as HTMLInputElement | null;
+
+	const installmentsSelect = document.getElementById(
+		`${prefix}-installments`,
+	) as HTMLSelectElement | null;
+
+	const installments = installmentsSelect ? Number.parseInt(installmentsSelect.value, 10) : 1;
+
+	// PagBank's 3DS SDK expects amount.value in cents, matching the order POST.
+	// Prefer the selected option's data-amount-cents (set per-plan in
+	// setInstallments for transfer-of-interest, so the WITH-interest total is
+	// authenticated). Fall back to the select-level data-amount-cents (cart
+	// total in cents) and finally to the PHP-rendered snapshot — the
+	// snapshot is the only source for debit and for the order-pay page.
+	const selectedOption = installmentsSelect?.options[installmentsSelect.selectedIndex];
+	const optionAmountCents = selectedOption?.getAttribute("data-amount-cents");
+	const selectAmountCents = installmentsSelect?.getAttribute("data-amount-cents");
+
+	const threeDSContext = collectThreeDSData(gateway, cardHolder);
+	const amount =
+		Number.parseInt(optionAmountCents || selectAmountCents || "0", 10) ||
+		threeDSContext.amount ||
+		CARD_CHECK_AMOUNT;
+
+	const result = await authenticate3DS(gateway, {
+		card,
+		cardHolder,
+		amount,
+		installments,
+		customer: threeDSContext.customer,
+		billingAddress: threeDSContext.billingAddress,
+	});
+
+	if (result.status !== "AUTH_FLOW_COMPLETED") {
+		console.warn("PagBank 3DS authentication status:", result.status);
+	}
+
+	if (result.status === "CHANGE_PAYMENT_METHOD") {
+		throw new CustomerError(gateway.messages.threeds_change_payment_method);
+	}
+
+	if (result.status === "AUTH_NOT_SUPPORTED") {
+		if (!gateway.settings.threeds_allow_unauthenticated || !threedsStatusInput) {
+			throw new CustomerError(gateway.messages.threeds_not_supported);
+		}
+
+		threedsStatusInput.value = result.status;
+	}
+
+	if (result.status === "AUTH_FLOW_COMPLETED" && result.id && threedsIdInput) {
+		threedsIdInput.value = result.id;
+	}
+};
+
+// They outlive bootstrapCheckout(), which runs again each time WooCommerce prints the form.
+let installmentsRequest: AbortController | null = null;
+let loadInstallments: (() => void) | null = null;
+// Not what is selected, which may be the closest plan of a lower total.
+let chosenInstallments: number | null = null;
+
+const selectChosenInstallments = (select: HTMLSelectElement): void => {
+	const offered = Array.from(select.options, ({ value }) => Number(value));
+
+	select.value = String(getClosestInstallments(offered, chosenInstallments ?? 1));
+};
+
+/** Refuses a payment without a chosen plan, and asks for the plans again when they could not be loaded. */
+const requireInstallments = (gateway: GatewayConfig): void => {
+	const select = document.getElementById(
+		`${gateway.card_field_prefix}-installments`,
+	) as HTMLSelectElement | null;
+
+	// Not printed when there is nothing to choose.
+	if (select === null || select.value !== "") {
+		return;
+	}
+
+	if (installmentsRequest === null) {
+		loadInstallments?.();
+	}
+
+	throw new CustomerError(gateway.messages.installments_error);
+};
+
 const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> => {
 	const prefix = gateway.card_field_prefix;
 
@@ -410,11 +522,19 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 		`[name=wc-${gateway.gateway_id}-payment-token]:checked`,
 	) as HTMLInputElement | null;
 
-	if (selectedPaymentToken !== null && selectedPaymentToken.value !== "new") {
-		return true;
-	}
-
 	try {
+		if (selectedPaymentToken !== null && selectedPaymentToken.value !== "new") {
+			requireInstallments(gateway);
+
+			const cardId = gateway.settings.threeds_saved_cards[selectedPaymentToken.value];
+
+			if (cardId) {
+				await authenticatePayment(gateway, { id: cardId }, "");
+			}
+
+			return true;
+		}
+
 		const cardHolderInput = document.getElementById(
 			`${prefix}-card-holder`,
 		) as HTMLInputElement | null;
@@ -434,7 +554,7 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 			cardExpiryInput == null ||
 			cardCvcInput == null
 		) {
-			throw new Error(gateway.messages.inputs_not_found);
+			throw new CustomerError(gateway.messages.inputs_not_found);
 		}
 
 		const convertTwoDigitsYearToFourDigits = (year: string): string => {
@@ -466,22 +586,22 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 		} => {
 			const cardHolderValidation = cardValidator.cardholderName(holder);
 			if (!cardHolderValidation.isValid) {
-				throw new Error(gateway.messages.invalid_holder_name);
+				throw new CustomerError(gateway.messages.invalid_holder_name);
 			}
 
 			const cardNumberValidation = cardValidator.number(number);
 			if (cardNumberValidation.card == null || !cardNumberValidation.isValid) {
-				throw new Error(gateway.messages.invalid_card_number);
+				throw new CustomerError(gateway.messages.invalid_card_number);
 			}
 
 			const cardExpirationDateValidation = cardValidator.expirationDate(expiryDate);
 			if (!cardExpirationDateValidation.isValid) {
-				throw new Error(gateway.messages.invalid_card_expiry_date);
+				throw new CustomerError(gateway.messages.invalid_card_expiry_date);
 			}
 
 			const cardCvcValidation = cardValidator.cvv(cvc);
 			if (!cardCvcValidation.isValid) {
-				throw new Error(gateway.messages.invalid_security_code);
+				throw new CustomerError(gateway.messages.invalid_security_code);
 			}
 
 			return {
@@ -504,7 +624,9 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 			cvc: cardCvcInput.value,
 		});
 
-		const encryptedCard = PagSeguro.encryptCard({
+		requireInstallments(gateway);
+
+		const encryptedCard = getPagBankSdk(gateway.messages).encryptCard({
 			publicKey: gateway.settings.card_public_key,
 			holder: card.holder,
 			number: card.number,
@@ -525,7 +647,7 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 		if (encryptedCard.hasErrors) {
 			const errors = encryptedCard.errors.map((item) => messages[item.code]);
 
-			throw new Error(errors[0]);
+			throw new CustomerError(errors[0]);
 		}
 
 		const encryptedCardInput = document.getElementById(
@@ -536,89 +658,64 @@ const processEncryptedCard = async (gateway: GatewayConfig): Promise<boolean> =>
 			`${prefix}-card-bin`,
 		) as HTMLInputElement | null;
 
-		const threedsIdInput = document.getElementById(
-			`${prefix}-threeds-id`,
-		) as HTMLInputElement | null;
-
 		if (!encryptedCardInput) {
-			throw new Error(gateway.messages.invalid_encrypted_card);
+			throw new CustomerError(gateway.messages.invalid_encrypted_card);
 		} else if (!cardBinInput) {
-			throw new Error(gateway.messages.invalid_card_bin);
+			throw new CustomerError(gateway.messages.invalid_card_bin);
 		} else if (!encryptedCard.encryptedCard) {
-			throw new Error(gateway.messages.invalid_encrypted_card);
+			throw new CustomerError(gateway.messages.invalid_encrypted_card);
 		}
 
 		encryptedCardInput.value = encryptedCard.encryptedCard;
 		cardBinInput.value = card.number.substring(0, 6);
 
-		// 3DS Authentication
 		if (gateway.settings.threeds_enabled) {
-			const installmentsSelect = document.getElementById(
-				`${prefix}-installments`,
-			) as HTMLSelectElement | null;
-
-			const installments = installmentsSelect
-				? Number.parseInt(installmentsSelect.value, 10)
-				: 1;
-
-			// PagBank's 3DS SDK expects amount.value in cents, matching the order POST.
-			// Prefer the selected option's data-amount-cents (set per-plan in
-			// setInstallments for transfer-of-interest, so the WITH-interest total is
-			// authenticated). Fall back to the select-level data-amount-cents (cart
-			// total in cents) and finally to the PHP-rendered snapshot — the
-			// snapshot is the only source for debit and for the order-pay page.
-			const selectedOption = installmentsSelect?.options[installmentsSelect.selectedIndex];
-			const optionAmountCents = selectedOption?.getAttribute("data-amount-cents");
-			const selectAmountCents = installmentsSelect?.getAttribute("data-amount-cents");
-
-			const threeDSContext = collectThreeDSData(gateway, card.holder);
-			const amount = Number.parseInt(
-				optionAmountCents ||
-					selectAmountCents ||
-					(threeDSContext.amount > 0 ? String(threeDSContext.amount) : "0"),
-				10,
+			await authenticatePayment(
+				gateway,
+				{
+					number: card.number,
+					expMonth: card.expirationDate.month,
+					expYear: card.expirationDate.year,
+				},
+				card.holder,
 			);
-
-			const result = await authenticate3DS(gateway, {
-				cardNumber: card.number,
-				expMonth: card.expirationDate.month,
-				expYear: card.expirationDate.year,
-				cardHolder: card.holder,
-				amount,
-				installments,
-				customer: threeDSContext.customer,
-				billingAddress: threeDSContext.billingAddress,
-			});
-
-			if (result.status === "CHANGE_PAYMENT_METHOD") {
-				throw new Error(gateway.messages.threeds_change_payment_method);
-			}
-
-			// AUTH_NOT_SUPPORTED: Block the transaction - 3DS authentication is required
-			if (result.status === "AUTH_NOT_SUPPORTED") {
-				throw new Error(gateway.messages.threeds_not_supported);
-			}
-
-			if (result.status === "AUTH_FLOW_COMPLETED" && result.id && threedsIdInput) {
-				threedsIdInput.value = result.id;
-			}
 		}
 
 		return true;
 	} catch (error: unknown) {
-		if (error instanceof Error) {
-			submitCheckoutError(error.message);
-		}
+		submitCheckoutError(getCustomerMessage(error, gateway.messages.card_unavailable));
 
 		return false;
 	}
 };
 
+const offerSandboxCards = ({
+	gateway_id: id,
+	settings: { sandbox_cards: cards },
+}: GatewayConfig): void => {
+	const container = document.querySelector<HTMLElement>(
+		`.pagbank-sandbox-cards[data-gateway="${id}"]`,
+	);
+
+	// The checkout replaces the form on every update, and then the container is empty again.
+	if (!cards || !container || container.hasChildNodes()) {
+		return;
+	}
+
+	mountSandboxCards(container, cards, ({ number, holder, expiry, cvc }) => {
+		const values = { number: formatPreviewNumber(number), holder, expiry, cvc };
+
+		for (const [field, value] of Object.entries(values)) {
+			jQuery(`#${id}-card-${field}`).val(value).trigger("input").trigger("change");
+		}
+	});
+};
+
 const bootstrapCheckout = (gateway: GatewayConfig): void => {
+	offerSandboxCards(gateway);
+
 	try {
-		const shouldContinue =
-			gateway.settings.installments_enabled && gateway.settings.transfer_of_interest_enabled;
-		if (!shouldContinue) {
+		if (!gateway.settings.installments_enabled) {
 			return;
 		}
 
@@ -633,8 +730,19 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 			`${prefix}-card-number`,
 		) as HTMLInputElement | null;
 
+		// Not printed for subscriptions, nor when only the card is checked.
 		if (installmentsSelect === null) {
-			throw new Error("Installments select not found");
+			return;
+		}
+
+		// The server prints the plans without interest.
+		if (!gateway.settings.transfer_of_interest_enabled) {
+			// The browser may have restored a choice by itself, on the order-pay page.
+			if (chosenInstallments !== null) {
+				selectChosenInstallments(installmentsSelect);
+			}
+
+			return;
 		}
 
 		if (cardNumberInput === null) {
@@ -679,11 +787,7 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 			installmentsSelect.innerHTML = "";
 
 			plans.forEach((plan) => {
-				const option = new Option(
-					plan.title,
-					plan.installments.toString(),
-					plan.installments === 1,
-				);
+				const option = new Option(plan.title, plan.installments.toString());
 				// Backend returns plan.amount in cents (charge_fees response). Carry it
 				// per-option so 3DS authentication uses the WITH-interest amount that
 				// will actually be charged.
@@ -691,10 +795,25 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 				installmentsSelect.appendChild(option);
 			});
 
+			selectChosenInstallments(installmentsSelect);
 			installmentsSelect.removeAttribute("disabled");
 		};
 
+		// Nothing is selected, so a single installment is only charged when the customer picks it.
+		const setFailedInstallments = (): void => {
+			installmentsSelect.replaceChildren(
+				new Option(gateway.messages.installments_required, "", true, true),
+				new Option("1x", "1"),
+			);
+			installmentsSelect.removeAttribute("disabled");
+		};
+
+		let hasFailed = false;
+
 		const getInstallments = async (data: GetInstallmentsDto): Promise<void> => {
+			const request = new AbortController();
+
+			installmentsRequest = request;
 			setContainerLoading(true);
 
 			try {
@@ -708,34 +827,62 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 						amount: number;
 					}>;
 				}>(url, {
+					signal: request.signal,
 					params: {
 						nonce: data.nonce,
 						amount: data.amount,
 						card_bin: data.type === "card_bin" ? data.cardBin : undefined,
 						payment_token:
 							data.type === "payment_token" ? data.paymentToken : undefined,
+						...getUniqueParam(),
 					},
 				});
-				setInstallments(result.data);
-			} catch (error) {
-				console.error(error);
 
-				if (cardNumberInput != null) {
-					cardNumberInput.value = "";
+				if (!result.data?.length) {
+					throw new Error("No installment plans");
 				}
 
-				submitCheckoutError("Não foi possível calcular as parcelas. Tente novamente.");
+				setInstallments(result.data);
+			} catch (error) {
+				if (request.signal.aborted) {
+					return;
+				}
+
+				console.error(error);
+
+				hasFailed = true;
+				setFailedInstallments();
+
+				// The error would take the focus away from who is typing. Leaving the field tries again.
+				if (document.activeElement !== cardNumberInput) {
+					submitCheckoutError(gateway.messages.installments_error);
+				}
 			} finally {
-				setContainerLoading(false);
+				// A newer request keeps the form blocked.
+				if (installmentsRequest === request) {
+					installmentsRequest = null;
+					setContainerLoading(false);
+				}
 			}
 		};
 
+		const readCardBin = (): string => cardNumberInput.value.replace(/\D/g, "").substring(0, 6);
+		const hint = document.getElementById(`${prefix}-installments-hint`);
+		// Digits the plans on the screen, or the ones being loaded, are of.
+		let currentBin: string | null = null;
+
 		const handleChangePaymentToken = async (paymentToken: string): Promise<void> => {
+			installmentsRequest?.abort();
+			hasFailed = false;
 			installmentsSelect.innerHTML = "";
 			installmentsSelect.setAttribute("disabled", "disabled");
-			if (paymentToken === "new") {
-				const cardBin = cardNumberInput.value.replace(/\s/g, "").substring(0, 6);
-				if (cardBin !== null && cardBin.length === 6) {
+			currentBin = paymentToken === "new" ? readCardBin() : null;
+			hint?.classList.toggle("is-visible", currentBin !== null && currentBin.length < 6);
+
+			if (currentBin !== null) {
+				const cardBin = currentBin;
+
+				if (cardBin.length === 6) {
 					getInstallments({
 						type: "card_bin",
 						nonce,
@@ -762,31 +909,75 @@ const bootstrapCheckout = (gateway: GatewayConfig): void => {
 			});
 		});
 
-		const selectedPaymentToken = document.querySelector(
-			`[name=wc-${gateway.gateway_id}-payment-token]:checked`,
-		) as HTMLInputElement | null;
+		loadInstallments = () => {
+			const selectedPaymentToken = document.querySelector(
+				`[name=wc-${gateway.gateway_id}-payment-token]:checked`,
+			) as HTMLInputElement | null;
 
-		handleChangePaymentToken(
-			selectedPaymentToken === null ? "new" : selectedPaymentToken.value,
-		);
+			handleChangePaymentToken(
+				selectedPaymentToken === null ? "new" : selectedPaymentToken.value,
+			);
+		};
 
-		cardNumberInput.addEventListener("change", () => {
-			handleChangePaymentToken("new");
-		});
-	} catch (error) {
-		if (error instanceof Error) {
-			submitCheckoutError(error.message);
-		} else {
-			submitCheckoutError("Unknown error");
+		loadInstallments();
+
+		// The mask of WooCommerce writes some digits by itself, which fires no `input`.
+		for (const event of ["input", "keyup", "change"]) {
+			cardNumberInput.addEventListener(event, () => {
+				if (readCardBin() !== currentBin || (event === "change" && hasFailed)) {
+					handleChangePaymentToken("new");
+				}
+			});
 		}
+	} catch (error) {
+		// Only missing markup lands here: log the details and show the customer a translated message.
+		console.error(error);
+		submitCheckoutError(gateway.messages.installments_error);
 	}
 };
 
-const resetEncryptedCardFields = (gateway: GatewayConfig): void => {
-	const prefix = gateway.card_field_prefix;
-	const ids = [`${prefix}-encrypted-card`, `${prefix}-card-bin`, `${prefix}-threeds-id`];
+/** Fields written by processEncryptedCard(). */
+const getResultFieldIds = ({ card_field_prefix: prefix }: GatewayConfig): string[] => [
+	`${prefix}-encrypted-card`,
+	`${prefix}-card-bin`,
+	`${prefix}-threeds-id`,
+	`${prefix}-threeds-status`,
+];
 
-	ids.forEach((id) => {
+/** Everything the card result depends on, to tell whether it still fits what the form has now. */
+const describePayment = (form: HTMLFormElement, gateway: GatewayConfig): string => {
+	const resultIds = getResultFieldIds(gateway);
+	const prefixes = [
+		"payment_method",
+		"billing_",
+		`${gateway.card_field_prefix}-`,
+		`wc-${gateway.gateway_id}-payment-token`,
+	];
+
+	const fields = Array.from(form.elements as HTMLCollectionOf<HTMLInputElement>)
+		.filter(
+			({ id, name, type, checked }) =>
+				!resultIds.includes(id) &&
+				(checked || !["radio", "checkbox"].includes(type)) &&
+				prefixes.some((prefix) => id.startsWith(prefix) || name.startsWith(prefix)),
+		)
+		.map(({ id, value }) => [id, value]);
+
+	const installments = document.getElementById(
+		`${gateway.card_field_prefix}-installments`,
+	) as HTMLSelectElement | null;
+
+	return JSON.stringify([
+		fields,
+		installments?.selectedOptions[0]?.getAttribute("data-amount-cents") ||
+			installments?.getAttribute("data-amount-cents"),
+		readPhoneWithCountry("billing_cellphone"),
+		readPhoneWithCountry("billing_phone"),
+	]);
+};
+
+const resetEncryptedCardFields = (gateway: GatewayConfig): void => {
+	getResultFieldIds(gateway).forEach((id) => {
 		const input = document.getElementById(id) as HTMLInputElement | null;
 		if (input) {
 			input.value = "";
@@ -803,27 +994,78 @@ const init = (): void => {
 
 	const gatewayById = new Map(gateways.map((g) => [g.gateway_id, g]));
 
+	let isProcessing = false;
+	// What the result in the hidden fields was made for, until it is sent.
+	let processedPayment: string | null = null;
+	const forgetProcessedPayment = (): void => {
+		processedPayment = null;
+	};
+
 	// Single submit handler dispatches to the gateway matching the chosen
 	// payment_method, so multiple PagBank card gateways can coexist without
 	// stacking duplicate preventDefault() calls.
-	wcForms.orderReview.on("submit", async (event: JQuery.SubmitEvent) => {
-		event.preventDefault();
-
-		const selectedMethod = jQuery(
-			"input[name=payment_method]:checked",
-			event.currentTarget,
-		).val() as string | undefined;
-
+	getStandaloneForm()?.on("submit", async (event: JQuery.SubmitEvent) => {
+		const form = event.currentTarget as HTMLFormElement;
+		const selectedMethod = jQuery("input[name=payment_method]:checked", form).val() as
+			| string
+			| undefined;
 		const selectedGateway = selectedMethod ? gatewayById.get(selectedMethod) : undefined;
 
-		const shouldContinue = !selectedGateway || (await processEncryptedCard(selectedGateway));
+		if (!selectedGateway) {
+			clearCheckoutErrors();
+			return;
+		}
 
-		if (shouldContinue) {
-			if (!selectedGateway) {
-				clearCheckoutErrors();
-			}
+		// A prevented event belongs to a script that submits the form again when it is done.
+		if (event.isDefaultPrevented()) {
+			return;
+		}
 
-			(event.currentTarget as HTMLFormElement).submit();
+		const payment = describePayment(form, selectedGateway);
+
+		// Our own submit, or the one of a script that stopped it: the customer authenticates only once.
+		if (!isProcessing && payment === processedPayment) {
+			// The handlers after this one decide whether the form is sent.
+			setTimeout(() => {
+				if (!event.isDefaultPrevented() && !event.originalEvent?.defaultPrevented) {
+					forgetProcessedPayment();
+				}
+			});
+			return;
+		}
+
+		event.preventDefault();
+
+		if (isProcessing) {
+			return;
+		}
+
+		isProcessing = true;
+		forgetProcessedPayment();
+		// A card that skips 3DS would otherwise carry the authentication of the previous one.
+		resetEncryptedCardFields(selectedGateway);
+
+		const submitter = (event.originalEvent as SubmitEvent | undefined)?.submitter;
+		const shouldContinue = await processEncryptedCard(selectedGateway);
+
+		// The browser ignores requestSubmit() while it is still dispatching this event.
+		await new Promise((resolve) => setTimeout(resolve));
+		isProcessing = false;
+
+		if (!shouldContinue) {
+			return;
+		}
+
+		processedPayment = payment;
+		// A script can also send the form with form.submit(), which fires no submit event.
+		window.addEventListener("beforeunload", forgetProcessedPayment, { once: true });
+
+		// Unlike form.submit(), it runs the other submit handlers and sends the button.
+		if (typeof form.requestSubmit === "function") {
+			form.requestSubmit(submitter);
+		} else {
+			// Safari 15 and older.
+			jQuery(form).trigger("submit");
 		}
 	});
 
@@ -836,6 +1078,8 @@ const init = (): void => {
 	const readyForSubmit = new Set<string>();
 
 	gateways.forEach((gateway) => {
+		chosenInstallments ??= gateway.settings.chosen_installments || null;
+
 		wcForms.checkout.on(`checkout_place_order_${gateway.gateway_id}`, () => {
 			if (readyForSubmit.has(gateway.gateway_id)) {
 				// Second pass triggered by us after async work completed.
@@ -867,21 +1111,37 @@ const init = (): void => {
 			return false;
 		});
 
+		jQuery(document.body).on(
+			"change",
+			`#${gateway.card_field_prefix}-installments`,
+			({ currentTarget }) => {
+				// Empty while the plans cannot be calculated.
+				if (currentTarget.value !== "") {
+					chosenInstallments = Number(currentTarget.value);
+				}
+			},
+		);
 		jQuery(document.body).on("updated_checkout", () => bootstrapCheckout(gateway));
 		jQuery(document.body).on("checkout_error updated_checkout", () => {
 			resetEncryptedCardFields(gateway);
+			forgetProcessedPayment();
 			readyForSubmit.delete(gateway.gateway_id);
 		});
 
 		window.addEventListener("pageshow", (event) => {
 			if (event.persisted) {
 				resetEncryptedCardFields(gateway);
+				forgetProcessedPayment();
 				readyForSubmit.delete(gateway.gateway_id);
 			}
 		});
 	});
 
 	jQuery(() => {
+		initCardForm();
+		// My Account prints the form once, without the events of the checkout.
+		gateways.forEach(offerSandboxCards);
+
 		const isOrderReview = jQuery(document.body).hasClass("woocommerce-order-pay");
 
 		if (isOrderReview) {

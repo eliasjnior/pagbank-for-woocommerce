@@ -4,11 +4,11 @@
 
 	<!-- Configs -->
 	<config name="minimum_supported_wp_version" value="6.7" />
-	<config name="testVersion" value="7.4-" />
+	<config name="testVersion" value="8.1-" />
 	<!-- Target PHP version for Slevomat sniffs: without this they assume the
 	     runtime PHP (8.3 in Docker) and demand native union type hints, which
-	     require PHP 8.0+ and would break the plugin's PHP 7.4 support. -->
-	<config name="php_version" value="70400" />
+	     require a newer PHP than the plugin's minimum. -->
+	<config name="php_version" value="80100" />
 
 	<!-- Ensure implicitly nullable parameters are detected (deprecated in PHP 8.4) -->
 	<rule ref="SlevomatCodingStandard.TypeHints.NullableTypeForNullDefaultValue">
@@ -81,6 +81,9 @@
 	<rule ref="SlevomatCodingStandard.TypeHints.ReturnTypeHint">
 		<properties>
 			<property name="enableObjectTypeHint" value="true"/>
+			<!-- Many untyped returns are hook callbacks that must accept whatever a third party sends. -->
+			<property name="enableUnionTypeHint" value="false"/>
+			<property name="enableMixedTypeHint" value="false"/>
 		</properties>
 		<exclude name="SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingTraversableTypeHintSpecification"/>
 	</rule>
@@ -168,6 +171,7 @@
 		<properties>
 			<property name="custom_capabilities" type="array">
 				<element value="manage_woocommerce" />
+				<element value="edit_shop_orders" />
 			</property>
 		</properties>
 	</rule>

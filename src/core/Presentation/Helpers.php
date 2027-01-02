@@ -11,12 +11,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use Automattic\WooCommerce\Caches\OrderCache;
 use libphonenumber\NumberParseException;
 use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
 use PagBank_WooCommerce\Validators\CPF;
 use PagBank_WooCommerce\Validators\CNPJ;
 use PagBank_WooCommerce\Validators\AlphanumericCNPJ;
+use WC_Cache_Helper;
+use WC_Data_Store;
+use WC_Order;
 
 /**
  * Class Helpers.
@@ -29,7 +33,7 @@ class Helpers {
 	 * @param float $value Value.
 	 */
 	public static function format_money_cents( float $value ): int {
-		return (int) ( $value * 100 );
+		return (int) round( $value * 100 );
 	}
 
 	/**
@@ -123,16 +127,28 @@ class Helpers {
 	 * @return bool If WooCommerce is activated.
 	 */
 	public static function is_woocommerce_activated(): bool {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook.
 		return class_exists( 'WooCommerce' ) || in_array( 'woocommerce/woocommerce.php', apply_filters( 'active_plugins', get_option( 'active_plugins' ) ), true );
 	}
 
 	/**
-	 * Check if WCFM is activated.
+	 * Check if WCFM Marketplace is activated. Reliable from `plugins_loaded` on.
 	 *
-	 * @return bool If WCFM is activated.
+	 * WCFM Core alone is only a dashboard and can run on top of Dokan.
+	 *
+	 * @return bool If WCFM Marketplace is activated.
 	 */
-	public static function is_wcfm_activated(): bool {
-		return class_exists( 'WCFM' ) || in_array( 'wc-frontend-manager/wc_frontend_manager.php', apply_filters( 'active_plugins', get_option( 'active_plugins' ) ), true );
+	public static function is_wcfm_marketplace_activated(): bool {
+		return class_exists( 'WCFMmp' );
+	}
+
+	/**
+	 * Check if Dokan is activated. Reliable from `plugins_loaded` on.
+	 *
+	 * @return bool If Dokan is activated.
+	 */
+	public static function is_dokan_activated(): bool {
+		return class_exists( 'WeDevs_Dokan' );
 	}
 
 	/**
@@ -171,7 +187,7 @@ class Helpers {
 	}
 
 	/**
-	 * Whether a Brazilian cellphone number is valid.
+	 * Whether a cellphone number is valid, a Brazilian one unless it has a country code.
 	 *
 	 * @param string $cellphone Cellphone number in any accepted notation.
 	 */
@@ -189,7 +205,8 @@ class Helpers {
 	 * Format a cellphone number as (00) 00000-0000.
 	 *
 	 * National, not international: it matches what the checkout masks render, so
-	 * a stored value round-trips instead of its +55 being read back as the DDD.
+	 * a stored value round-trips instead of its +55 being read back as the DDD. A
+	 * number of another country keeps its code.
 	 *
 	 * @param string $cellphone Cellphone number in any accepted notation.
 	 */
@@ -197,7 +214,9 @@ class Helpers {
 		$phone_util = PhoneNumberUtil::getInstance();
 
 		try {
-			return $phone_util->format( $phone_util->parse( $cellphone, 'BR' ), PhoneNumberFormat::NATIONAL );
+			$number = $phone_util->parse( $cellphone, 'BR' );
+
+			return $phone_util->format( $number, 55 === $number->getCountryCode() ? PhoneNumberFormat::NATIONAL : PhoneNumberFormat::INTERNATIONAL );
 		} catch ( NumberParseException $e ) {
 			return $cellphone;
 		}
@@ -385,11 +404,11 @@ class Helpers {
 			$length = strlen( $sanitized );
 
 			if ( 11 === $length ) {
-				$error_message = __( 'CPF inválido. Verifique os dígitos informados.', 'pagbank-for-woocommerce' );
+				$error_message = __( 'Invalid CPF. Please check the digits you entered.', 'pagbank-for-woocommerce' );
 			} elseif ( 14 === $length ) {
-				$error_message = __( 'CNPJ inválido. Verifique os dígitos informados.', 'pagbank-for-woocommerce' );
+				$error_message = __( 'Invalid CNPJ. Please check the digits you entered.', 'pagbank-for-woocommerce' );
 			} else {
-				$error_message = __( 'CPF/CNPJ inválido. Informe 11 dígitos para CPF ou 14 para CNPJ.', 'pagbank-for-woocommerce' );
+				$error_message = __( 'Invalid CPF/CNPJ. Enter 11 digits for a CPF or 14 for a CNPJ.', 'pagbank-for-woocommerce' );
 			}
 		}
 
@@ -418,5 +437,82 @@ class Helpers {
 		}
 
 		wc_add_notice( $message, 'error' );
+	}
+
+	/**
+	 * Whether a new card payment meets the gateway's 3DS requirement.
+	 *
+	 * AUTH_NOT_SUPPORTED carries no authentication id, so it only passes when the
+	 * store accepts payments without 3DS authentication.
+	 *
+	 * @param bool        $threeds_enabled       Whether 3DS is required.
+	 * @param bool        $allow_unauthenticated Whether payments without 3DS authentication are accepted.
+	 * @param string|null $threeds_id            Authentication id posted by the checkout.
+	 * @param string|null $threeds_status        Authentication status posted by the checkout.
+	 */
+	public static function is_threeds_requirement_met(
+		bool $threeds_enabled,
+		bool $allow_unauthenticated,
+		?string $threeds_id,
+		?string $threeds_status
+	): bool {
+		if ( ! $threeds_enabled || ( null !== $threeds_id && '' !== $threeds_id ) ) {
+			return true;
+		}
+
+		return $allow_unauthenticated && ThreeDSAuthentication::AUTH_NOT_SUPPORTED === $threeds_status;
+	}
+
+	/**
+	 * Installments to charge.
+	 *
+	 * @param bool        $is_choice_allowed Whether the customer can choose installments for this order.
+	 * @param string|null $posted            Installments posted by the checkout.
+	 */
+	public static function resolve_installments( bool $is_choice_allowed, ?string $posted ): int {
+		// validate_fields() enforces the maximum, but lets an empty value or a zero pass when the cart is empty.
+		return $is_choice_allowed ? max( 1, (int) $posted ) : 1;
+	}
+
+	/**
+	 * Read an order from the database, whatever this request had cached of it.
+	 *
+	 * Another request may have changed the order since, and `wc_get_order()` would not show it.
+	 *
+	 * @param int $order_id Order id.
+	 */
+	public static function get_fresh_order( int $order_id ): ?WC_Order {
+		self::clear_order_cache( $order_id );
+
+		$order = wc_get_order( $order_id );
+
+		return $order instanceof WC_Order ? $order : null;
+	}
+
+	/**
+	 * Forget what this request has cached of an order or refund.
+	 *
+	 * @param int $order_id Order or refund id.
+	 */
+	public static function clear_order_cache( int $order_id ): void {
+		clean_post_cache( $order_id );
+
+		wp_cache_delete( WC_Order::generate_meta_cache_key( $order_id, 'orders' ), 'orders' );
+		wp_cache_delete( 'order-items-' . $order_id, 'orders' );
+
+		// WooCommerce renamed the first key to the second one after 9.9.
+		foreach ( array( 'refunds', 'refund_ids', 'total_refunded' ) as $key ) {
+			wp_cache_delete( WC_Cache_Helper::get_cache_prefix( 'orders' ) . $key . $order_id, 'orders' );
+		}
+
+		// Only the HPOS data store has it, for its optional data cache.
+		$data_store = WC_Data_Store::load( 'order' );
+
+		if ( $data_store->has_callable( 'clear_cached_data' ) ) {
+			// @phpstan-ignore method.notFound (WC_Data_Store forwards it to the data store.)
+			$data_store->clear_cached_data( array( $order_id ) );
+		}
+
+		wc_get_container()->get( OrderCache::class )->remove( $order_id );
 	}
 }

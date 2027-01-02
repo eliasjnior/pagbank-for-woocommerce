@@ -13,18 +13,18 @@ import { FormNumberStepper } from "../form";
 export const PixSettingsForm = () => {
 	return (
 		<BaseGatewaySettings>
-			<SettingsCard title={__("Configurações do Pix", "pagbank-for-woocommerce")}>
+			<SettingsCard title={__("Pix settings", "pagbank-for-woocommerce")}>
 				<div className="pagbank-settings-field">
 					<FormNumberStepper
 						name={"expiration_minutes" as keyof GatewaySettings}
-						label={__("Tempo de expiração", "pagbank-for-woocommerce")}
+						label={__("Expiration time", "pagbank-for-woocommerce")}
 						help={__(
-							"Tempo para o QR Code do Pix expirar. Mínimo: 1 minuto.",
+							"Time for the Pix QR code to expire. Minimum: 1 minute.",
 							"pagbank-for-woocommerce",
 						)}
 						min={1}
 						max={1440}
-						suffix={__("minutos", "pagbank-for-woocommerce")}
+						suffix={__("minutes", "pagbank-for-woocommerce")}
 					/>
 				</div>
 			</SettingsCard>

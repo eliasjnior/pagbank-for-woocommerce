@@ -1,0 +1,389 @@
+{
+	"captured_at": "2026-12-29T22:00:00.000Z",
+	"environment": "production",
+	"exchanges": [
+		{
+			"step": "twelve with three free",
+			"method": "GET",
+			"path": "/charges/fees/calculate?payment_methods=CREDIT_CARD&value=6000&max_installments=12&max_installments_no_interest=3&show_seller_fees=true&credit_card_bin=223786",
+			"status": 200,
+			"content_type": "application/json",
+			"response": {
+				"payment_methods": {
+					"credit_card": {
+						"mastercard": {
+							"installment_plans": [
+								{
+									"installments": 1,
+									"installment_value": 6000,
+									"interest_free": true,
+									"amount": {
+										"value": 6000,
+										"fees": {
+											"seller": {
+												"total": 303
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 2,
+									"installment_value": 3000,
+									"interest_free": true,
+									"amount": {
+										"value": 6000,
+										"fees": {
+											"seller": {
+												"total": 562
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 3,
+									"installment_value": 2000,
+									"interest_free": true,
+									"amount": {
+										"value": 6000,
+										"fees": {
+											"seller": {
+												"total": 645
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 4,
+									"installment_value": 1552,
+									"interest_free": false,
+									"amount": {
+										"value": 6209,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 209,
+													"installments": 1
+												}
+											},
+											"seller": {
+												"total": 517
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 5,
+									"installment_value": 1263,
+									"interest_free": false,
+									"amount": {
+										"value": 6316,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 316,
+													"installments": 2
+												}
+											},
+											"seller": {
+												"total": 490
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 6,
+									"installment_value": 1071,
+									"interest_free": false,
+									"amount": {
+										"value": 6424,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 424,
+													"installments": 3
+												}
+											},
+											"seller": {
+												"total": 460
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 7,
+									"installment_value": 933,
+									"interest_free": false,
+									"amount": {
+										"value": 6532,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 532,
+													"installments": 4
+												}
+											},
+											"seller": {
+												"total": 429
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 8,
+									"installment_value": 830,
+									"interest_free": false,
+									"amount": {
+										"value": 6643,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 643,
+													"installments": 5
+												}
+											},
+											"seller": {
+												"total": 393
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 9,
+									"installment_value": 750,
+									"interest_free": false,
+									"amount": {
+										"value": 6754,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 754,
+													"installments": 6
+												}
+											},
+											"seller": {
+												"total": 356
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 10,
+									"installment_value": 687,
+									"interest_free": false,
+									"amount": {
+										"value": 6866,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 866,
+													"installments": 7
+												}
+											},
+											"seller": {
+												"total": 316
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 11,
+									"installment_value": 635,
+									"interest_free": false,
+									"amount": {
+										"value": 6980,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 980,
+													"installments": 8
+												}
+											},
+											"seller": {
+												"total": 303
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 12,
+									"installment_value": 591,
+									"interest_free": false,
+									"amount": {
+										"value": 7095,
+										"fees": {
+											"buyer": {
+												"interest": {
+													"total": 1095,
+													"installments": 9
+												}
+											},
+											"seller": {
+												"total": 303
+											}
+										},
+										"currency": "BRL"
+									}
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"step": "three free",
+			"method": "GET",
+			"path": "/charges/fees/calculate?payment_methods=CREDIT_CARD&value=1500&max_installments=3&max_installments_no_interest=3&show_seller_fees=true&credit_card_bin=223786",
+			"status": 200,
+			"content_type": "application/json",
+			"response": {
+				"payment_methods": {
+					"credit_card": {
+						"mastercard": {
+							"installment_plans": [
+								{
+									"installments": 1,
+									"installment_value": 1500,
+									"interest_free": true,
+									"amount": {
+										"value": 1500,
+										"fees": {
+											"seller": {
+												"total": 106
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 2,
+									"installment_value": 750,
+									"interest_free": true,
+									"amount": {
+										"value": 1500,
+										"fees": {
+											"seller": {
+												"total": 171
+											}
+										},
+										"currency": "BRL"
+									}
+								},
+								{
+									"installments": 3,
+									"installment_value": 500,
+									"interest_free": true,
+									"amount": {
+										"value": 1500,
+										"fees": {
+											"seller": {
+												"total": 192
+											}
+										},
+										"currency": "BRL"
+									}
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"step": "one installment",
+			"method": "GET",
+			"path": "/charges/fees/calculate?payment_methods=CREDIT_CARD&value=6000&max_installments=1&max_installments_no_interest=0&show_seller_fees=true&credit_card_bin=223786",
+			"status": 200,
+			"content_type": "application/json",
+			"response": {
+				"payment_methods": {
+					"credit_card": {
+						"mastercard": {
+							"installment_plans": [
+								{
+									"installments": 1,
+									"installment_value": 6000,
+									"interest_free": true,
+									"amount": {
+										"value": 6000,
+										"fees": {
+											"seller": {
+												"total": 303
+											}
+										},
+										"currency": "BRL"
+									}
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		{
+			"step": "Pix",
+			"method": "GET",
+			"path": "/charges/fees/calculate?payment_methods=PIX&value=6000&show_seller_fees=true",
+			"status": 200,
+			"content_type": "application/json",
+			"response": {
+				"payment_methods": {
+					"pix": {
+						"amount": {
+							"value": 6000,
+							"fees": {
+								"seller": {
+									"total": 59
+								}
+							},
+							"currency": "BRL"
+						}
+					}
+				}
+			}
+		},
+		{
+			"step": "boleto",
+			"method": "GET",
+			"path": "/charges/fees/calculate?payment_methods=BOLETO&value=6000&show_seller_fees=true",
+			"status": 200,
+			"content_type": "application/json",
+			"response": {
+				"payment_methods": {
+					"boleto": {
+						"amount": {
+							"value": 6000,
+							"fees": {
+								"seller": {
+									"total": 299
+								}
+							},
+							"currency": "BRL"
+						}
+					}
+				}
+			}
+		},
+		{
+			"step": "debit card",
+			"method": "GET",
+			"path": "/charges/fees/calculate?payment_methods=DEBIT_CARD&value=6000&show_seller_fees=true&credit_card_bin=223786",
+			"status": 200,
+			"content_type": "application/json",
+			"response": {
+				"payment_methods": {}
+			}
+		}
+	]
+}

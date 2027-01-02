@@ -1,11 +1,6 @@
-import {
-	changelogHeading,
-	composerContentHash,
-	currentVersion,
-	readFile,
-	versionDeclarations,
-	writeFile,
-} from "./helpers/version.ts";
+import { entryPath, hasEntry } from "./helpers/changelog.ts";
+import { syncMetadata } from "./helpers/metadata.ts";
+import { currentVersion, readFile, writeFile } from "./helpers/version.ts";
 
 const usage = "Usage: pnpm bump <major|minor|patch|X.Y.Z>";
 
@@ -48,36 +43,15 @@ if (!isNewer(nextParts, currentParts)) {
 	process.exit(1);
 }
 
-for (const { label, file, pattern } of versionDeclarations) {
-	const contents = readFile(file);
-	const match = contents.match(pattern);
-
-	if (!match) {
-		console.error(`Could not find the ${label} in ${file}.`);
-		process.exit(1);
-	}
-
-	writeFile(file, contents.replace(pattern, match[0].replace(match[1], next)));
-}
-
-const lock = readFile("composer.lock");
 writeFile(
-	"composer.lock",
-	lock.replace(
-		/"content-hash": "[0-9a-f]+"/,
-		`"content-hash": "${composerContentHash(readFile("composer.json"))}"`,
-	),
+	"package.json",
+	readFile("package.json").replace(`"version": "${current}"`, `"version": "${next}"`),
 );
+syncMetadata();
 
-// The changelog runs oldest to newest and is the last section of readme.txt.
-const readme = readFile("readme.txt");
-
-if (!changelogHeading(next).test(readme)) {
-	const today = new Date().toLocaleDateString("sv-SE");
-	writeFile("readme.txt", `${readme.trimEnd()}\n\n= ${next} - ${today} =\n`);
+if (!hasEntry(next)) {
+	writeFile(entryPath(next), "");
 }
 
 console.log(`Bumped ${current} to ${next}.`);
-console.log(
-	"Next: list the changes under the new readme.txt changelog entry; the release notes come from it.",
-);
+console.log(`Next: list the changes in ${entryPath(next)}, one "* " item per line.`);

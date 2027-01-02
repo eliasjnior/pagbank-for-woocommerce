@@ -48,6 +48,7 @@ class PaymentToken extends WC_Payment_Token {
 		'expiry_month'       => '',
 		'card_type'          => '',
 		'connect_account_id' => '',
+		'threeds_status'     => '',
 	);
 
 	/**
@@ -58,12 +59,12 @@ class PaymentToken extends WC_Payment_Token {
 	 */
 	public function get_display_name( $deprecated = '' ): string {
 		$card_mode = $this->get_type() === self::TYPE_DEBIT_CARD
-			? __( 'Débito', 'pagbank-for-woocommerce' )
-			: __( 'Crédito', 'pagbank-for-woocommerce' );
+			? _x( 'Debit', 'card type', 'pagbank-for-woocommerce' )
+			: _x( 'Credit', 'card type', 'pagbank-for-woocommerce' );
 
 		$display = sprintf(
-			/* translators: 1: credit card type 2: last 4 digits 3: card mode (Crédito/Débito) 4: expiry month 5: expiry year */
-			__( '%1$s com final %2$s (%3$s) - expira em %4$s/%5$s', 'pagbank-for-woocommerce' ),
+			/* translators: 1: credit card type 2: last 4 digits 3: card mode (Credit/Debit) 4: expiry month 5: expiry year */
+			__( '%1$s ending in %2$s (%3$s) - expires %4$s/%5$s', 'pagbank-for-woocommerce' ),
 			wc_get_credit_card_type_label( $this->get_card_type() ),
 			$this->get_last4(),
 			$card_mode,
@@ -280,5 +281,23 @@ class PaymentToken extends WC_Payment_Token {
 	 */
 	public function set_connect_account_id( string $connect_account_id ): void {
 		$this->set_prop( 'connect_account_id', $connect_account_id );
+	}
+
+	/**
+	 * Classified 3DS status of the charge that last authenticated the card, empty when none did.
+	 *
+	 * @param string $context What the value is for. Valid values are view and edit.
+	 */
+	public function get_threeds_status( string $context = 'view' ): string {
+		return (string) $this->get_prop( 'threeds_status', $context );
+	}
+
+	/**
+	 * Set the 3DS status.
+	 *
+	 * @param string $status Status classified by ThreeDSAuthentication.
+	 */
+	public function set_threeds_status( string $status ): void {
+		$this->set_prop( 'threeds_status', $status );
 	}
 }

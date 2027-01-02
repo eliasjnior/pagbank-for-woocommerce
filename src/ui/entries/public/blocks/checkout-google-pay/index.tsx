@@ -8,16 +8,17 @@ import { registerPaymentMethod } from "@woocommerce/blocks-registry";
 import { decodeEntities } from "@wordpress/html-entities";
 import { Label } from "../shared";
 import { Content } from "./components/Content";
+import { PlaceOrderButton } from "./components/PlaceOrderButton";
+import { isGooglePayReady } from "./google-pay";
 import { settings } from "./settings";
 
 registerPaymentMethod({
 	name: "pagbank_google_pay",
 	label: <Label title={settings.title} icon={settings.icon} />,
-	// @ts-expect-error: WooCommerce Blocks injects props at runtime.
 	content: <Content />,
-	// @ts-expect-error: WooCommerce Blocks injects props at runtime.
 	edit: <Content />,
-	canMakePayment: () => true,
+	canMakePayment: isGooglePayReady,
+	placeOrderButton: PlaceOrderButton,
 	ariaLabel: decodeEntities(settings.title),
 	supports: {
 		features: settings.supports,

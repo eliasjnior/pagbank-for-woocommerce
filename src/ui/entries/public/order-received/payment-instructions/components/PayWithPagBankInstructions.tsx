@@ -49,67 +49,72 @@ export const PayWithPagBankInstructions = ({
 
 	return (
 		<div className="pagbank-pay-with-pagbank">
-			<h2>{__("Instruções de pagamento - Pagar com PagBank", "pagbank-for-woocommerce")}</h2>
+			<h2>{__("Payment instructions - Pay with PagBank", "pagbank-for-woocommerce")}</h2>
 
 			{deeplinkUrl ? (
 				<>
 					{isDesktopWithDeeplink && (
 						<div className="pagbank-alert pagbank-alert--warning">
 							{__(
-								"Este pedido foi iniciado em um dispositivo móvel. Para concluir o pagamento, abra esta página no seu celular.",
+								"This order was started on a mobile device. To complete the payment, open this page on your phone.",
 								"pagbank-for-woocommerce",
 							)}
 						</div>
 					)}
 
-					<h3>{__("Abra o app PagBank", "pagbank-for-woocommerce")}</h3>
+					<h3>{__("Open the PagBank app", "pagbank-for-woocommerce")}</h3>
 					<p>
 						{__(
-							"Clique no botão abaixo para abrir o aplicativo PagBank e completar o pagamento:",
+							"Click the button below to open the PagBank app and complete the payment:",
 							"pagbank-for-woocommerce",
 						)}
 					</p>
 					{isDesktopWithDeeplink ? (
 						<span className="pagbank-open-app-button pagbank-open-app-button--disabled">
-							{__("Abrir app PagBank", "pagbank-for-woocommerce")}
+							{__("Open PagBank app", "pagbank-for-woocommerce")}
 						</span>
 					) : (
 						<a href={deeplinkUrl} className="pagbank-open-app-button">
-							{__("Abrir app PagBank", "pagbank-for-woocommerce")}
+							{__("Open PagBank app", "pagbank-for-woocommerce")}
 						</a>
 					)}
 				</>
 			) : (
 				<>
-					<h3>{__("Escaneie o QR Code com o app PagBank", "pagbank-for-woocommerce")}</h3>
+					<h3>
+						{__("Scan the QR code with the PagBank app", "pagbank-for-woocommerce")}
+					</h3>
 					<ol>
 						<li>
 							{__(
-								'Abra o aplicativo PagBank e selecione a opção "Pix/QR Code"',
+								'Open the PagBank app and select the "Pix/QR Code" option',
 								"pagbank-for-woocommerce",
 							)}
 						</li>
 						<li>
 							{__(
-								'Selecione "Pagar com QR Code" e escaneie o código abaixo',
+								'Select "Pay with QR Code" and scan the code below',
 								"pagbank-for-woocommerce",
 							)}
 						</li>
 						<li>
 							{__(
-								"Escolha se deseja pagar com saldo, crédito à vista ou parcelado",
+								"Choose whether to pay with your balance, credit in full or in installments",
 								"pagbank-for-woocommerce",
 							)}
 						</li>
 					</ol>
-					<QRCodeDisplay src={qrCodeImage} alt="QR Code PagBank" />
+					<QRCodeDisplay
+						src={qrCodeImage}
+						alt={__("PagBank QR code", "pagbank-for-woocommerce")}
+					/>
 
 					<hr />
 
-					<h3>{__("Ou copie o código do QR Code", "pagbank-for-woocommerce")}</h3>
+					<h3>{__("Or copy the QR code", "pagbank-for-woocommerce")}</h3>
 					<p>
 						{__(
-							"Copie o código abaixo e cole no aplicativo PagBank:",
+							"Copy the code below and paste it into the PagBank app:",
 							"pagbank-for-woocommerce",
 						)}
 					</p>
@@ -124,8 +129,8 @@ export const PayWithPagBankInstructions = ({
 					<hr />
 					<p className="pagbank-expiration">
 						{sprintf(
-							/* translators: %s: expiration date */
-							__("Válido até: %s", "pagbank-for-woocommerce"),
+							/** translators: %s: expiration date */
+							__("Valid until: %s", "pagbank-for-woocommerce"),
 							formatDate(expirationDate),
 						)}
 					</p>
@@ -134,10 +139,10 @@ export const PayWithPagBankInstructions = ({
 
 			<hr />
 
-			<h3>{__("Quando o pagamento for concluído", "pagbank-for-woocommerce")}</h3>
+			<h3>{__("Once the payment is complete", "pagbank-for-woocommerce")}</h3>
 			<p>
 				{__(
-					"Quando finalizar a transação, você pode retornar à tela inicial.",
+					"When you finish the transaction, you can return to the home screen.",
 					"pagbank-for-woocommerce",
 				)}
 			</p>

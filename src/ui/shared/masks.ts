@@ -1,5 +1,5 @@
 /**
- * Input mask helpers for the Brazilian checkout fields (CPF, CNPJ, cellphone).
+ * Input mask helpers for the Brazilian checkout fields (CPF, CNPJ, cellphone, CEP).
  *
  * Shared between the classic checkout entry (plain inputs) and the Blocks
  * checkout entry (React-controlled inputs). The CNPJ helpers accept letters
@@ -92,6 +92,26 @@ export const formatCellphone = (value: string): string => {
 	return formatted;
 };
 
+export const formatPostcode = (value: string): string => {
+	const digits = value.replace(/[^0-9]/g, "").slice(0, 8);
+
+	return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+};
+
+/** Fields formatted while the customer types. */
+export type Mask = "cpf" | "cnpj" | "cellphone" | "postcode" | "phone";
+
+/**
+ * A landline or a cellphone. A number with another country code
+ * is left as it is, and +55 only goes away with a whole number after it.
+ */
+export const formatPhone = (value: string): string => {
+	const digits = value.replace(/[^0-9]/g, "");
+	const isPartialOrForeign = !digits.startsWith("55") || digits.length < 12;
+
+	return value.trim().startsWith("+") && isPartialOrForeign ? value : formatCellphone(value);
+};
+
 const significantPattern = (alphanumeric: boolean): RegExp =>
 	alphanumeric ? /[0-9A-Za-z]/ : /[0-9]/;
 
@@ -166,4 +186,35 @@ export const caretPositionForCount = (
 	}
 
 	return formatted.length;
+};
+
+/** How each field is formatted, landlines and cellphones included. */
+export const applyFieldMask = (
+	input: HTMLInputElement,
+	mask: Mask,
+	alphanumericCnpj: boolean,
+	setValue: (input: HTMLInputElement, value: string) => void,
+): void => {
+	const isAlphanumeric = mask === "cnpj" && alphanumericCnpj;
+	const format = {
+		cpf: formatCpf,
+		cnpj: (value: string) => formatCnpj(value, alphanumericCnpj),
+		cellphone: formatPhone,
+		postcode: formatPostcode,
+		phone: formatPhone,
+	}[mask];
+
+	const caret = input.selectionStart ?? input.value.length;
+	const significantBefore = countSignificantChars(input.value, caret, isAlphanumeric);
+	const formatted = format(input.value);
+
+	// Also ends the loop on Blocks, where writing the value fires another event.
+	if (formatted === input.value) {
+		return;
+	}
+
+	setValue(input, formatted);
+
+	const newCaret = caretPositionForCount(formatted, significantBefore, isAlphanumeric);
+	input.setSelectionRange(newCaret, newCaret);
 };

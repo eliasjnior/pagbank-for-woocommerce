@@ -13,7 +13,7 @@
 // ============================================================================
 
 declare module "@woocommerce/types" {
-	import type { ReactNode } from "react";
+	import type { ComponentType, ReactNode } from "react";
 
 	export interface PaymentMethodIcon {
 		id: string;
@@ -44,8 +44,7 @@ declare module "@woocommerce/types" {
 	}
 
 	export type CanMakePaymentReturnType =
-		| boolean
-		| Promise<boolean | { error: { message: string } }>;
+		boolean | Promise<boolean | { error: { message: string } }>;
 
 	export type CanMakePaymentCallback = (
 		cartData: CanMakePaymentArgument,
@@ -62,6 +61,7 @@ declare module "@woocommerce/types" {
 		label: ReactNode;
 		ariaLabel: string;
 		placeOrderButtonLabel?: string;
+		placeOrderButton?: ComponentType<PlaceOrderButtonProps>;
 		savedTokenComponent?: ReactNode | null;
 	}
 
@@ -169,6 +169,15 @@ declare module "@woocommerce/types" {
 		shouldSavePayment: boolean;
 	};
 
+	export type PlaceOrderButtonProps = PaymentMethodInterface & {
+		validate: () => Promise<{ hasError: boolean }>;
+		waitingForProcessing: boolean;
+		waitingForRedirect: boolean;
+		disabled: boolean;
+		isEditor: boolean;
+		isPreview: boolean;
+	};
+
 	export interface CheckoutStatusProps {
 		isCalculating: boolean;
 		isComplete: boolean;
@@ -215,9 +224,9 @@ declare module "@woocommerce/types" {
 
 declare module "@woocommerce/blocks-registry" {
 	import type {
-		PaymentMethodConfiguration,
-		ExpressPaymentMethodConfiguration,
 		CanMakePaymentExtensionCallback,
+		ExpressPaymentMethodConfiguration,
+		PaymentMethodConfiguration,
 	} from "@woocommerce/types";
 
 	export function registerPaymentMethod(options: PaymentMethodConfiguration): void;

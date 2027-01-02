@@ -1,0 +1,47 @@
+name: Update the WordPress.org assets
+
+# Banners, icons and screenshots between releases. The deploy updates them too.
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: List what would change without writing to SVN
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-wordpress-org
+  cancel-in-progress: false
+
+env:
+  SVN_URL: https://plugins.svn.wordpress.org/pagbank-for-woocommerce
+
+jobs:
+  assets:
+    name: ${{ inputs.dry-run && 'List the changes' || 'Update the assets' }}
+    runs-on: ubuntu-latest
+    # A dry run needs neither the secrets nor the approval of the environment.
+    environment: ${{ inputs.dry-run && '' || 'wordpress-org' }}
+    steps:
+      - name: Require the default branch
+        if: ${{ !inputs.dry-run && github.ref_name != github.event.repository.default_branch }}
+        run: |
+          echo "::error::The assets are updated from ${{ github.event.repository.default_branch }}, not ${{ github.ref_name }}."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install Subversion
+        run: command -v svn >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q subversion; }
+
+      - if: inputs.dry-run
+        run: scripts/wordpress-org-commit.sh --dry-run --assets wordpress_org_assets "Update the assets"
+
+      - if: ${{ !inputs.dry-run }}
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+        run: scripts/wordpress-org-commit.sh --assets wordpress_org_assets "Update the assets"

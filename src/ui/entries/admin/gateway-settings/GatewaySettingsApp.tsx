@@ -12,11 +12,13 @@ import { useForm } from "react-hook-form";
 import { ApplePaySettingsForm } from "./components/apple-pay";
 import { BoletoSettingsForm } from "./components/boleto";
 import { CheckoutSettingsForm } from "./components/checkout";
+import { SettingsNav } from "./components/common";
 import { CreditCardSettingsForm } from "./components/credit-card";
 import { DebitCardSettingsForm } from "./components/debit-card";
 import { GooglePaySettingsForm } from "./components/google-pay";
 import { PayWithPagBankSettingsForm } from "./components/pay-with-pagbank";
 import { PixSettingsForm } from "./components/pix";
+import { GATEWAY_TITLES } from "./constants/gateways";
 import { FormProvider } from "./context";
 import { useGatewaySettingsMutation, useGatewaySettingsQuery } from "./hooks/useGatewaySettings";
 import { useWooCommerceFormDisable } from "./hooks/useWooCommerceFormDisable";
@@ -26,36 +28,6 @@ import { getSchemaByGatewayId } from "./schemas/settings";
 interface GatewaySettingsAppProps {
 	gatewayId: GatewayId;
 }
-
-const GATEWAY_TITLES: Record<GatewayId, string> = {
-	pagbank_credit_card: __("Cartão de Crédito", "pagbank-for-woocommerce"),
-	pagbank_debit_card: __("Cartão de Débito", "pagbank-for-woocommerce"),
-	pagbank_pix: __("Pix", "pagbank-for-woocommerce"),
-	pagbank_boleto: __("Boleto", "pagbank-for-woocommerce"),
-	pagbank_pay_with_pagbank: __("Pague com PagBank", "pagbank-for-woocommerce"),
-	pagbank_google_pay: __("Google Pay", "pagbank-for-woocommerce"),
-	pagbank_apple_pay: __("Apple Pay", "pagbank-for-woocommerce"),
-	pagbank_checkout: __("Checkout PagBank", "pagbank-for-woocommerce"),
-};
-
-const ALL_GATEWAYS: GatewayId[] = [
-	"pagbank_credit_card",
-	"pagbank_debit_card",
-	"pagbank_pix",
-	"pagbank_boleto",
-	"pagbank_pay_with_pagbank",
-	"pagbank_google_pay",
-	"pagbank_apple_pay",
-	"pagbank_checkout",
-];
-
-const getRegisteredGateways = (): GatewayId[] => {
-	const registered = window.pagbankSettings?.registeredGatewayIds;
-	if (!registered || registered.length === 0) {
-		return ALL_GATEWAYS;
-	}
-	return ALL_GATEWAYS.filter((id) => registered.includes(id));
-};
 
 export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 	const noticeRef = useRef<HTMLDivElement>(null);
@@ -125,9 +97,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 	}, [fetchError, mutation.error]);
 
 	const pluginUrl = window.pagbankSettings?.pluginUrl ?? "";
-	const settingsUrl = window.pagbankSettings?.settingsUrl ?? "";
 	const logoUrl = `${pluginUrl}/dist/images/logos/logo-pagbank.png`;
-	const registeredGateways = useMemo(getRegisteredGateways, []);
 
 	const onSubmit = handleSubmit(
 		async (formData) => {
@@ -163,7 +133,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 		return (
 			<div className="pagbank-gateway-settings pagbank-gateway-settings--loading">
 				<Spinner />
-				<span>{__("Carregando configurações...", "pagbank-for-woocommerce")}</span>
+				<span>{__("Loading settings...", "pagbank-for-woocommerce")}</span>
 			</div>
 		);
 	}
@@ -190,7 +160,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 		return (
 			<div className="pagbank-gateway-settings pagbank-gateway-settings--error">
 				<Notice status="error" isDismissible={false}>
-					{__("Não foi possível carregar as configurações.", "pagbank-for-woocommerce")}
+					{__("Unable to load the settings.", "pagbank-for-woocommerce")}
 				</Notice>
 			</div>
 		);
@@ -217,7 +187,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 			default:
 				return (
 					<Notice status="error" isDismissible={false}>
-						{__("Gateway não suportado.", "pagbank-for-woocommerce")}
+						{__("Unsupported gateway.", "pagbank-for-woocommerce")}
 					</Notice>
 				);
 		}
@@ -252,30 +222,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 							{data.methodDescription}
 						</p>
 					)}
-					<nav className="pagbank-gateway-settings__nav">
-						{registeredGateways.map((id) => {
-							const isCurrentGateway = id === gatewayId;
-							if (isCurrentGateway) {
-								return (
-									<span
-										key={id}
-										className="pagbank-gateway-settings__nav-link pagbank-gateway-settings__nav-link--current"
-									>
-										{GATEWAY_TITLES[id]}
-									</span>
-								);
-							}
-							return (
-								<a
-									key={id}
-									href={`${settingsUrl}${id}`}
-									className="pagbank-gateway-settings__nav-link"
-								>
-									{GATEWAY_TITLES[id]}
-								</a>
-							);
-						})}
-					</nav>
+					<SettingsNav current={gatewayId} />
 				</div>
 
 				{errorMessage && (
@@ -300,8 +247,8 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 						isBusy={mutation.isPending}
 					>
 						{mutation.isPending
-							? __("Salvando...", "pagbank-for-woocommerce")
-							: __("Salvar alterações", "pagbank-for-woocommerce")}
+							? __("Saving...", "pagbank-for-woocommerce")
+							: __("Save changes", "pagbank-for-woocommerce")}
 					</Button>
 
 					{isDirty && (
@@ -310,7 +257,7 @@ export const GatewaySettingsApp = ({ gatewayId }: GatewaySettingsAppProps) => {
 							onClick={handleReset}
 							disabled={mutation.isPending}
 						>
-							{__("Descartar alterações", "pagbank-for-woocommerce")}
+							{__("Discard changes", "pagbank-for-woocommerce")}
 						</Button>
 					)}
 				</div>

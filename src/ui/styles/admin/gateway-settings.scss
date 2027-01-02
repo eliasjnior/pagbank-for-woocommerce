@@ -133,10 +133,33 @@
 		margin-bottom: $admin-card-padding;
 	}
 
+	&__content + &__section {
+		margin-top: $spacing-xl;
+	}
+
 	&__content {
 		display: flex;
 		flex-direction: column;
 		gap: $admin-card-padding;
+	}
+
+	&__section {
+		margin-bottom: $spacing-base;
+
+		h2 {
+			font-size: $font-size-lg;
+			margin: 0 0 $spacing-xs;
+		}
+
+		p {
+			color: $admin-text-light;
+			margin: 0;
+		}
+	}
+
+	&__save-error,
+	&__saved {
+		margin: $spacing-base 0 0;
 	}
 
 	&__actions {
@@ -172,6 +195,69 @@
 
 	.components-card__body {
 		padding: $admin-card-padding;
+
+		> p:first-child,
+		> div:first-child > p:first-child {
+			margin-top: 0;
+		}
+	}
+}
+
+// =============================================================================
+// Checkout Field Group
+// =============================================================================
+
+.pagbank-field-group {
+	.components-card__body > * {
+		margin: 0;
+
+		& + * {
+			margin-top: $spacing-base;
+		}
+	}
+
+	&__description {
+		color: $admin-text-light;
+	}
+
+	&__providers li:last-child {
+		margin-bottom: 0;
+	}
+
+	&__toggles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: $spacing-md $spacing-xl;
+	}
+
+	&__labels {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+		gap: $spacing-base;
+	}
+}
+
+// =============================================================================
+// Webhook Test
+// =============================================================================
+
+.pagbank-webhook-test {
+	.components-notice {
+		p {
+			margin: 0;
+
+			& + p {
+				margin-top: $spacing-xs;
+			}
+		}
+	}
+
+	&__message textarea {
+		display: block;
+		width: 100%;
+		margin-bottom: $spacing-sm;
+		font-family: monospace;
+		font-size: 12px;
 	}
 }
 
@@ -193,6 +279,52 @@
 		.components-text-control__input {
 			width: auto;
 			min-width: 120px;
+		}
+	}
+
+	// Doubled to beat the help colour set by .pagbank-settings-field below.
+	&--error#{&}--error {
+		.components-text-control__input {
+			border-color: $color-error;
+		}
+
+		.components-base-control__help {
+			color: $color-error;
+		}
+	}
+}
+
+.pagbank-settings-list {
+	margin: $spacing-sm 0;
+	padding-inline-start: 20px;
+
+	li {
+		margin-bottom: $spacing-xs;
+	}
+}
+
+ol.pagbank-settings-list {
+	list-style: decimal;
+}
+
+ul.pagbank-settings-list {
+	list-style: disc;
+}
+
+.pagbank-copyable-code {
+	white-space: nowrap;
+
+	&__button.components-button {
+		width: 20px;
+		min-width: 20px;
+		height: 20px;
+		padding: 0;
+		vertical-align: middle;
+		color: $admin-text-light;
+
+		&:hover,
+		&:focus-visible {
+			color: $admin-text;
 		}
 	}
 }
@@ -331,6 +463,11 @@
 // =============================================================================
 
 .pagbank-animated-field {
+	// The last field of each wrapper has no margin of its own.
+	& + & {
+		margin-top: $admin-card-padding;
+	}
+
 	&.entering {
 		animation: slideDown 250ms ease-out forwards;
 	}
@@ -416,6 +553,34 @@
 		word-break: break-word;
 	}
 
+	&__scopes {
+		margin: 0;
+		max-width: 400px;
+		background: $color-white;
+		border: 1px solid $border-color;
+		border-radius: $border-radius-sm;
+
+		li {
+			display: flex;
+			align-items: center;
+			gap: $spacing-sm;
+			margin: 0;
+			padding: $spacing-xs $spacing-sm;
+
+			& + li {
+				border-top: 1px solid $border-color;
+			}
+		}
+
+		.dashicons-yes {
+			color: $color-success;
+		}
+
+		.dashicons-no-alt {
+			color: $color-error;
+		}
+	}
+
 	&__error {
 		margin: 0;
 	}
@@ -480,6 +645,116 @@
 			align-items: center;
 			gap: $spacing-sm;
 		}
+	}
+}
+
+// =============================================================================
+// Access Links
+// =============================================================================
+
+.pagbank-access {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: $spacing-md;
+	margin-top: $spacing-md;
+
+	.components-notice {
+		margin: 0;
+	}
+}
+
+.pagbank-logs-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: $spacing-sm $spacing-base;
+	margin: $spacing-md 0 0;
+}
+
+.pagbank-access-modal {
+	width: 600px;
+	max-width: 100%;
+}
+
+.pagbank-access-link {
+	margin-bottom: $spacing-base;
+	padding: $spacing-base;
+	border: 1px solid $admin-border;
+	border-radius: $border-radius-sm;
+
+	p {
+		margin: $spacing-xs 0;
+	}
+
+	input[type="text"] {
+		width: 100%;
+		margin: $spacing-xs 0 $spacing-md;
+	}
+
+	&__details {
+		color: $admin-text-light;
+	}
+
+	&__expired {
+		color: $color-error;
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: $spacing-sm;
+	}
+}
+
+.pagbank-access-form {
+	display: flex;
+	flex-direction: column;
+	gap: $spacing-base;
+
+	legend {
+		margin-bottom: $spacing-sm;
+		font-weight: $font-weight-semibold;
+	}
+
+	fieldset .components-base-control {
+		margin-bottom: $spacing-sm;
+	}
+}
+
+// =============================================================================
+// Apple Pay Setup
+// =============================================================================
+
+.pagbank-apple-pay-steps {
+	margin: $spacing-base 0 0 $spacing-base;
+
+	li {
+		margin-bottom: $spacing-base;
+	}
+
+	h3 {
+		margin: 0;
+	}
+
+	.components-notice {
+		margin: $spacing-md 0 0;
+	}
+}
+
+.pagbank-apple-pay-step {
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: $spacing-sm;
+	}
+
+	&__done {
+		font-weight: $font-weight-semibold;
+	}
+
+	&__error {
+		color: $color-error;
 	}
 }
 
@@ -588,9 +863,39 @@
 		background: $admin-primary;
 	}
 
+	// Fields that cannot be turned off show a locked toggle.
+	.components-form-toggle.is-disabled {
+		opacity: 1;
+
+		.components-form-toggle__track {
+			background: $gray-300;
+			border-color: $gray-300;
+		}
+
+		.components-form-toggle__thumb {
+			background: $color-white;
+		}
+
+		.components-form-toggle__input {
+			cursor: not-allowed;
+		}
+	}
+
 	// Card header
 	.components-card__header h2 {
 		font-size: $font-size-lg;
+	}
+}
+
+// The modals are rendered outside the settings. A busy button keeps the animation of WordPress.
+.pagbank-gateway-settings,
+.pagbank-access-modal,
+.pagbank-connect-modal {
+	.components-button.is-primary:disabled:not(.is-busy) {
+		background: $gray-200;
+		border-color: $gray-200;
+		color: $gray-400;
+		cursor: not-allowed;
 	}
 }
 

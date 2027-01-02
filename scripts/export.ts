@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
 
 import data from "../package.json";
+import { fillChangelog } from "./helpers/changelog.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -42,10 +43,12 @@ const isComposerLeftover = (filePath: string): boolean => {
 /**
  * Dependencies ship their own tooling: dotfiles (.gitignore, .php-cs-fixer.dist.php,
  * .phpstorm.meta.php) and CLI proxies in vendor/bin/ that nothing loads at runtime.
+ * The .pot only exists where `pnpm make:pot` ran, so leaving it out keeps the zip reproducible.
  */
 const isDevelopmentFile = (filePath: string): boolean =>
 	filePath.split("/").some((segment) => segment.startsWith(".")) ||
-	filePath.startsWith("vendor/bin/");
+	filePath.startsWith("vendor/bin/") ||
+	filePath.endsWith(".pot");
 
 const getEntries = (dir: string): string[] => {
 	if (!Fs.existsSync(dir)) {
@@ -95,7 +98,12 @@ async function createZip() {
 			filesToInclude.some((include) => filePath.startsWith(include));
 
 		if (shouldInclude) {
-			folder.file(filePath, Fs.readFileSync(file));
+			const contents = Fs.readFileSync(file);
+
+			folder.file(
+				filePath,
+				filePath === "readme.txt" ? fillChangelog(contents.toString()) : contents,
+			);
 			fileCount++;
 		}
 	}
@@ -114,6 +122,8 @@ async function createZip() {
 		zipper
 			.generateNodeStream({
 				type: "nodebuffer",
+				compression: "DEFLATE",
+				compressionOptions: { level: 9 },
 				streamFiles: true,
 			})
 			.pipe(Fs.createWriteStream(exportPath))

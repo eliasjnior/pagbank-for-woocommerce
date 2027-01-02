@@ -14,14 +14,20 @@ import { decodeEntities } from "@wordpress/html-entities";
 import cardValidator from "card-validator";
 import parsePhoneNumber from "libphonenumber-js/mobile";
 import { useEffect, useRef, useState } from "react";
+import { getCustomerMessage, getPagBankSdk } from "@/shared/card-payment";
 import { createSubmissionId, SUBMISSION_ID_FIELD } from "@/shared/submission-id";
 import {
-	CardFormFields,
+	CardForm,
 	convertTwoDigitsYearToFourDigits,
 	getCardBin,
 	type ThreeDSAuthenticateParams,
 	use3DS,
 } from "../../shared";
+import {
+	getThreeDSAddressNumber,
+	getThreeDSCustomerName,
+	getThreeDSPhone,
+} from "../../shared/threeds-customer";
 import { settings } from "../settings";
 
 interface ContentProps {
@@ -41,7 +47,7 @@ export const Content = ({
 	const [expiry, setExpiry] = useState("");
 	const [cvc, setCvc] = useState("");
 
-	const { authenticate, isAuthenticating } = use3DS({
+	const { authenticate } = use3DS({
 		settings,
 		cardType: "DEBIT_CARD",
 	});
@@ -138,7 +144,7 @@ export const Content = ({
 				);
 
 				// Encrypt card using PagBank SDK
-				const encryptedCard = PagSeguro.encryptCard({
+				const encryptedCard = getPagBankSdk(settings.messages).encryptCard({
 					publicKey: settings.card_public_key,
 					holder: holder.trim(),
 					number: cardNumber,
@@ -171,7 +177,7 @@ export const Content = ({
 
 				// 3DS Authentication is MANDATORY for debit cards
 				const cellphone = parsePhoneNumber(
-					currentBilling.billingData["pagbank/cellphone"],
+					getThreeDSPhone(currentBilling.billingData),
 					"BR",
 				);
 
@@ -193,7 +199,7 @@ export const Content = ({
 
 				const threeDSParams: ThreeDSAuthenticateParams = {
 					customer: {
-						name: holder.trim(),
+						name: getThreeDSCustomerName(currentBilling.billingData, holder),
 						email: currentBilling.billingData.email,
 						phones: [
 							{
@@ -219,7 +225,7 @@ export const Content = ({
 					installments: 1, // Debit cards always use 1 installment
 					billingAddress: {
 						street: currentBilling.billingData.address_1,
-						number: currentBilling.billingData["pagbank/address-number"],
+						number: getThreeDSAddressNumber(currentBilling.billingData),
 						regionCode: currentBilling.billingData.state,
 						country: "BRA",
 						city: currentBilling.billingData.city,
@@ -272,10 +278,7 @@ export const Content = ({
 			} catch (error) {
 				return {
 					type: emitResponse.responseTypes.ERROR,
-					message:
-						error instanceof Error
-							? error.message
-							: settings.messages.invalid_card_number,
+					message: getCustomerMessage(error, settings.messages.card_unavailable),
 					messageContext: emitResponse.noticeContexts.PAYMENTS,
 				};
 			}
@@ -292,25 +295,19 @@ export const Content = ({
 				</p>
 			)}
 
-			<div className="pagbank-credit-card-fields">
-				<CardFormFields
-					holder={holder}
-					onHolderChange={setHolder}
-					number={number}
-					onNumberChange={setNumber}
-					expiry={expiry}
-					onExpiryChange={setExpiry}
-					cvc={cvc}
-					onCvcChange={setCvc}
-					idPrefix="pagbank-debit-card"
-				/>
-
-				{isAuthenticating && (
-					<div className="pagbank-debit-card-authenticating">
-						{/* 3DS authentication in progress */}
-					</div>
-				)}
-			</div>
+			<CardForm
+				holder={holder}
+				onHolderChange={setHolder}
+				number={number}
+				onNumberChange={setNumber}
+				expiry={expiry}
+				onExpiryChange={setExpiry}
+				cvc={cvc}
+				onCvcChange={setCvc}
+				logoUrl={settings.logo_url}
+				sandboxCards={settings.sandbox_cards}
+				idPrefix="pagbank-debit-card"
+			/>
 		</div>
 	);
 };

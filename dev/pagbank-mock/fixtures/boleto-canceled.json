@@ -1,0 +1,345 @@
+{
+	"captured_at": "2026-12-28T16:31:24.963Z",
+	"exchanges": [
+		{
+			"step": "create",
+			"method": "POST",
+			"path": "/orders",
+			"request": {
+				"reference_id": "capture:8e8510246e264ad9b57b1ba143a02900",
+				"customer": {
+					"name": "Cliente Teste",
+					"email": "customer@example.com",
+					"tax_id": "52998224725",
+					"phones": [
+						{
+							"type": "MOBILE",
+							"country": "55",
+							"area": "11",
+							"number": "998765432"
+						}
+					]
+				},
+				"items": [
+					{
+						"name": "Caneca",
+						"quantity": 1,
+						"unit_amount": 35000
+					}
+				],
+				"shipping": {
+					"address": {
+						"street": "Avenida Paulista",
+						"number": "1000",
+						"locality": "Bela Vista",
+						"city": "São Paulo",
+						"region_code": "SP",
+						"country": "BRA",
+						"postal_code": "01310100"
+					}
+				},
+				"notification_urls": [
+					"<redacted>"
+				],
+				"charges": [
+					{
+						"reference_id": "capture",
+						"amount": {
+							"value": 35000,
+							"currency": "BRL"
+						},
+						"payment_method": {
+							"type": "BOLETO",
+							"boleto": {
+								"due_date": "2026-12-31",
+								"instruction_lines": {
+									"line_1": "Linha 1",
+									"line_2": "Linha 2"
+								},
+								"holder": {
+									"name": "Cliente Teste",
+									"tax_id": "52998224725",
+									"email": "customer@example.com",
+									"address": {
+										"street": "Avenida Paulista",
+										"number": "1000",
+										"locality": "Bela Vista",
+										"city": "São Paulo",
+										"region_code": "SP",
+										"country": "BRA",
+										"postal_code": "01310100",
+										"region": "São Paulo"
+									}
+								}
+							}
+						}
+					}
+				]
+			},
+			"status": 201,
+			"content_type": "application/json",
+			"response": {
+				"id": "ORDE_18A42E26-B085-4233-835E-B8ACB8E1AB57",
+				"reference_id": "capture:8e8510246e264ad9b57b1ba143a02900",
+				"created_at": "2026-12-28T13:31:05.043-03:00",
+				"customer": {
+					"name": "Cliente Teste",
+					"email": "customer@example.com",
+					"tax_id": "52998224725",
+					"phones": [
+						{
+							"type": "MOBILE",
+							"country": "55",
+							"area": "11",
+							"number": "998765432"
+						}
+					]
+				},
+				"items": [
+					{
+						"name": "Caneca",
+						"quantity": 1,
+						"unit_amount": 35000
+					}
+				],
+				"shipping": {
+					"address": {
+						"street": "Avenida Paulista",
+						"number": "1000",
+						"locality": "Bela Vista",
+						"city": "São Paulo",
+						"region_code": "SP",
+						"country": "BRA",
+						"postal_code": "01310100"
+					}
+				},
+				"charges": [
+					{
+						"id": "CHAR_77F69FA8-F716-4F85-84B3-7C35BDCA5602",
+						"reference_id": "capture",
+						"status": "WAITING",
+						"created_at": "2026-12-28T13:31:05.532-03:00",
+						"description": "",
+						"amount": {
+							"value": 35000,
+							"currency": "BRL",
+							"summary": {
+								"total": 35000,
+								"paid": 0,
+								"refunded": 0
+							}
+						},
+						"payment_response": {
+							"code": "20000",
+							"message": "SUCESSO"
+						},
+						"payment_method": {
+							"type": "BOLETO",
+							"boleto": {
+								"id": "27C93A37-3D77-4657-833E-2BE3BF80DAE6",
+								"barcode": "03399853012970000024227020901016278150000015630",
+								"formatted_barcode": "03399.85301 29700.000242 27020.901016 2 78150000015630",
+								"due_date": "2026-12-31",
+								"instruction_lines": {
+									"line_1": "Linha 1",
+									"line_2": "Linha 2"
+								},
+								"holder": {
+									"name": "Cliente Teste",
+									"tax_id": "52998224725",
+									"email": "customer@example.com",
+									"address": {
+										"region": "São Paulo",
+										"city": "São Paulo",
+										"postal_code": "01310100",
+										"street": "Avenida Paulista",
+										"number": "1000",
+										"locality": "Bela Vista",
+										"country": "BRA",
+										"region_code": "SP"
+									}
+								},
+								"bank_number": "0000024270209"
+							}
+						},
+						"metadata": {
+							"ps_order_id": "ORDE_18A42E26-B085-4233-835E-B8ACB8E1AB57"
+						},
+						"links": [
+							{
+								"rel": "SELF",
+								"href": "https://boleto.sandbox.pagseguro.com.br/27c93a37-3d77-4657-833e-2be3bf80dae6.pdf",
+								"media": "application/pdf",
+								"type": "GET"
+							},
+							{
+								"rel": "SELF",
+								"href": "https://boleto.sandbox.pagseguro.com.br/27c93a37-3d77-4657-833e-2be3bf80dae6.png",
+								"media": "image/png",
+								"type": "GET"
+							},
+							{
+								"rel": "SELF",
+								"href": "https://sandbox.api.pagseguro.com/charges/CHAR_77F69FA8-F716-4F85-84B3-7C35BDCA5602",
+								"media": "application/json",
+								"type": "GET"
+							}
+						]
+					}
+				],
+				"notification_urls": [
+					"<redacted>"
+				],
+				"links": [
+					{
+						"rel": "SELF",
+						"href": "https://sandbox.api.pagseguro.com/orders/ORDE_18A42E26-B085-4233-835E-B8ACB8E1AB57",
+						"media": "application/json",
+						"type": "GET"
+					},
+					{
+						"rel": "PAY",
+						"href": "https://sandbox.api.pagseguro.com/orders/ORDE_18A42E26-B085-4233-835E-B8ACB8E1AB57/pay",
+						"media": "application/json",
+						"type": "POST"
+					}
+				]
+			}
+		},
+		{
+			"step": "after settling",
+			"method": "GET",
+			"path": "/orders/ORDE_18A42E26-B085-4233-835E-B8ACB8E1AB57",
+			"status": 200,
+			"content_type": "application/json",
+			"response": {
+				"id": "ORDE_18A42E26-B085-4233-835E-B8ACB8E1AB57",
+				"reference_id": "capture:8e8510246e264ad9b57b1ba143a02900",
+				"created_at": "2026-12-28T13:31:05.043-03:00",
+				"customer": {
+					"name": "Cliente Teste",
+					"email": "customer@example.com",
+					"tax_id": "52998224725",
+					"phones": [
+						{
+							"type": "MOBILE",
+							"country": "55",
+							"area": "11",
+							"number": "998765432"
+						}
+					]
+				},
+				"items": [
+					{
+						"name": "Caneca",
+						"quantity": 1,
+						"unit_amount": 35000
+					}
+				],
+				"shipping": {
+					"address": {
+						"street": "Avenida Paulista",
+						"number": "1000",
+						"locality": "Bela Vista",
+						"city": "São Paulo",
+						"region_code": "SP",
+						"country": "BRA",
+						"postal_code": "01310100"
+					}
+				},
+				"charges": [
+					{
+						"id": "CHAR_77F69FA8-F716-4F85-84B3-7C35BDCA5602",
+						"reference_id": "capture",
+						"status": "CANCELED",
+						"created_at": "2026-12-28T13:31:05.532-03:00",
+						"amount": {
+							"value": 35000,
+							"currency": "BRL",
+							"summary": {
+								"total": 35000,
+								"paid": 0,
+								"refunded": 0,
+								"incremented": 0
+							}
+						},
+						"payment_response": {
+							"code": "20000",
+							"message": "SUCESSO"
+						},
+						"payment_method": {
+							"type": "BOLETO",
+							"boleto": {
+								"id": "27C93A37-3D77-4657-833E-2BE3BF80DAE6",
+								"barcode": "03399853012970000024227020901016278150000015630",
+								"formatted_barcode": "03399.85301 29700.000242 27020.901016 2 78150000015630",
+								"due_date": "2026-12-31",
+								"instruction_lines": {
+									"line_1": "Linha 1",
+									"line_2": "Linha 2"
+								},
+								"holder": {
+									"name": "Cliente Teste",
+									"tax_id": "52998224725",
+									"email": "customer@example.com",
+									"address": {
+										"region": "São Paulo",
+										"city": "São Paulo",
+										"postal_code": "01310100",
+										"street": "Avenida Paulista",
+										"number": "1000",
+										"locality": "Bela Vista",
+										"country": "BRA",
+										"region_code": "SP"
+									}
+								},
+								"days_until_expiration": 10,
+								"bank_number": "0000024270209"
+							}
+						},
+						"metadata": {
+							"ps_order_id": "ORDE_18A42E26-B085-4233-835E-B8ACB8E1AB57"
+						},
+						"links": [
+							{
+								"rel": "SELF",
+								"href": "https://boleto.sandbox.pagseguro.com.br/27c93a37-3d77-4657-833e-2be3bf80dae6.pdf",
+								"media": "application/pdf",
+								"type": "GET"
+							},
+							{
+								"rel": "SELF",
+								"href": "https://boleto.sandbox.pagseguro.com.br/27c93a37-3d77-4657-833e-2be3bf80dae6.png",
+								"media": "image/png",
+								"type": "GET"
+							},
+							{
+								"rel": "SELF",
+								"href": "https://sandbox.api.pagseguro.com/charges/CHAR_77F69FA8-F716-4F85-84B3-7C35BDCA5602",
+								"media": "application/json",
+								"type": "GET"
+							}
+						]
+					}
+				],
+				"notification_urls": [
+					"<redacted>"
+				],
+				"links": [
+					{
+						"rel": "SELF",
+						"href": "https://sandbox.api.pagseguro.com/orders/ORDE_18A42E26-B085-4233-835E-B8ACB8E1AB57",
+						"media": "application/json",
+						"type": "GET"
+					},
+					{
+						"rel": "PAY",
+						"href": "https://sandbox.api.pagseguro.com/orders/ORDE_18A42E26-B085-4233-835E-B8ACB8E1AB57/pay",
+						"media": "application/json",
+						"type": "POST"
+					}
+				]
+			}
+		}
+	]
+}

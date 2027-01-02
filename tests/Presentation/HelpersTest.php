@@ -170,4 +170,126 @@ class HelpersTest extends TestCase {
 
 		$this->assertSame( array(), $GLOBALS['pagbank_test_notices'] );
 	}
+
+	/**
+	 * Floats such as 19.99 * 100 land just below the integer, so the cast alone dropped a cent.
+	 *
+	 * @dataProvider money_cents_provider
+	 */
+	public function test_format_money_cents_rounds_to_nearest_cent( float $value, int $expected ): void {
+		$this->assertSame( $expected, Helpers::format_money_cents( $value ) );
+	}
+
+	public function money_cents_provider(): array {
+		return array(
+			'19.99'    => array( 19.99, 1999 ),
+			'9.95'     => array( 9.95, 995 ),
+			'4.35'     => array( 4.35, 435 ),
+			'1.15'     => array( 1.15, 115 ),
+			'0.57'     => array( 0.57, 57 ),
+			'39.90'    => array( 39.90, 3990 ),
+			'129.90'   => array( 129.90, 12990 ),
+			'zero'     => array( 0.0, 0 ),
+			'negative' => array( -19.99, -1999 ),
+		);
+	}
+
+	/**
+	 * Covers every combination of the 3DS settings and what the checkout posts.
+	 *
+	 * @dataProvider threeds_requirement_provider
+	 *
+	 * @param bool        $enabled           Whether 3DS is required.
+	 * @param bool        $allow_unsupported Whether payments without 3DS authentication are accepted.
+	 * @param string|null $id                Posted authentication id.
+	 * @param string|null $status            Posted authentication status.
+	 * @param bool        $expected          Expected result.
+	 */
+	public function test_is_threeds_requirement_met( bool $enabled, bool $allow_unsupported, ?string $id, ?string $status, bool $expected ): void {
+		$this->assertSame( $expected, Helpers::is_threeds_requirement_met( $enabled, $allow_unsupported, $id, $status ) );
+	}
+
+	/**
+	 * Cases for test_is_threeds_requirement_met.
+	 */
+	public function threeds_requirement_provider(): array {
+		$id = '3DS_EFE7F199-FCA1-47AC-8F8D-3E4D23678481';
+
+		return array(
+			'3DS disabled'                                => array( false, false, null, null, true ),
+			'authenticated card'                          => array( true, false, $id, null, true ),
+			'no authentication'                           => array( true, false, null, null, false ),
+			'empty id'                                    => array( true, true, '', null, false ),
+			'not eligible, store rejects them'            => array( true, false, null, 'AUTH_NOT_SUPPORTED', false ),
+			'not eligible, store accepts them'            => array( true, true, null, 'AUTH_NOT_SUPPORTED', true ),
+			'store accepts them, but no status posted'    => array( true, true, null, null, false ),
+			'store accepts them, but PagBank denied card' => array( true, true, null, 'CHANGE_PAYMENT_METHOD', false ),
+		);
+	}
+
+	/**
+	 * A foreign cellphone keeps its country code, a Brazilian one never had it.
+	 */
+	public function test_cellphone_of_another_country(): void {
+		$this->assertTrue( Helpers::is_valid_cellphone( '+351 912345678' ) );
+		$this->assertFalse( Helpers::is_valid_cellphone( '+351 12' ) );
+		$this->assertSame( '+351 912 345 678', Helpers::format_cellphone( '+351 912345678' ) );
+		$this->assertSame( '(11) 98765-4321', Helpers::format_cellphone( '+55 11987654321' ) );
+	}
+
+	/**
+	 * The posted value only counts when the customer could choose it, and is never below one.
+	 *
+	 * @dataProvider installments_provider
+	 *
+	 * @param bool        $is_choice_allowed Whether the customer chooses installments.
+	 * @param string|null $posted            Posted value.
+	 * @param int         $expected          Expected installments.
+	 */
+	public function test_resolve_installments( bool $is_choice_allowed, ?string $posted, int $expected ): void {
+		$this->assertSame( $expected, Helpers::resolve_installments( $is_choice_allowed, $posted ) );
+	}
+
+	/**
+	 * Cases for test_resolve_installments.
+	 */
+	public function installments_provider(): array {
+		return array(
+			'chosen'                 => array( true, '12', 12 ),
+			'nothing posted'         => array( true, null, 1 ),
+			'empty'                  => array( true, '', 1 ),
+			'zero'                   => array( true, '0', 1 ),
+			'negative'               => array( true, '-3', 1 ),
+			'tampered, not a choice' => array( false, '12', 1 ),
+			'nothing, not a choice'  => array( false, null, 1 ),
+		);
+	}
+
+	/**
+	 * Every copy WooCommerce keeps of an order: the post, its meta, its items, its refunds and the HPOS caches.
+	 */
+	public function test_fresh_order_skips_every_cache(): void {
+		$order = new \WC_Order( 5 );
+
+		$GLOBALS['pagbank_test_orders']        = array( 5 => $order );
+		$GLOBALS['pagbank_test_stale_orders']  = array( 5 => new \WC_Order( 5 ) );
+		$GLOBALS['pagbank_test_cache_deletes'] = array();
+
+		$this->assertSame( $order, Helpers::get_fresh_order( 5 ) );
+		$this->assertSame(
+			array(
+				array( 5, 'posts' ),
+				array( 'orders_meta_5', 'orders' ),
+				array( 'order-items-5', 'orders' ),
+				array( 'orders_prefix_refunds5', 'orders' ),
+				array( 'orders_prefix_refund_ids5', 'orders' ),
+				array( 'orders_prefix_total_refunded5', 'orders' ),
+				array( 5, 'order_data' ),
+				array( 5, 'order_objects' ),
+			),
+			$GLOBALS['pagbank_test_cache_deletes']
+		);
+
+		$this->assertNull( Helpers::get_fresh_order( 404 ) );
+	}
 }

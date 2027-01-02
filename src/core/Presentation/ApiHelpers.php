@@ -11,7 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use Carbon\Carbon;
+use DateTimeImmutable;
+use DateTimeZone;
 use Exception;
 use PagBank_WooCommerce\Gateways\BoletoPaymentGateway;
 use PagBank_WooCommerce\Gateways\CheckoutPaymentGateway;
@@ -20,6 +21,7 @@ use PagBank_WooCommerce\Gateways\GooglePayPaymentGateway;
 use PagBank_WooCommerce\Gateways\ApplePayPaymentGateway;
 use PagBank_WooCommerce\Gateways\PayWithPagBankGateway;
 use PagBank_WooCommerce\Gateways\PixPaymentGateway;
+use WC_Customer;
 use WC_Order;
 use WC_Payment_Tokens;
 use WP_Error;
@@ -154,34 +156,35 @@ class ApiHelpers {
 	 *
 	 * @param WC_Order $order Order.
 	 */
-	private static function get_order_tax_id_api_data( WC_Order $order ): string {
+	public static function get_order_tax_id_api_data( WC_Order $order ): string {
 		$data = self::get_order_person_type( $order );
 
 		return $data['tax_id'];
 	}
 
 	/**
-	 * Get order items.
+	 * Get the paid products of an order.
 	 *
-	 * @param WC_Order $order Order.
+	 * @param WC_Order $order           Order.
+	 * @param int      $max_name_length Longest item name the endpoint accepts.
 	 */
-	private static function get_order_items_api_data( WC_Order $order ): array {
+	private static function get_order_products_api_data( WC_Order $order, int $max_name_length ): array {
 		$items = array();
 
 		if ( 0 < count( $order->get_items() ) ) {
 			foreach ( $order->get_items() as $order_item ) {
 				if ( $order_item['qty'] ) {
-					$item_total = $order->get_item_subtotal( $order_item, false );
+					$unit_amount = Helpers::format_money_cents( $order->get_item_subtotal( $order_item, false ) );
 
-					if ( 0 >= (float) $item_total ) {
+					if ( 0 >= $unit_amount ) {
 						continue;
 					}
 
-					$item_name = $order_item['name'];
+					$item_name = self::sanitize_pagbank_item_name( (string) $order_item['name'], $max_name_length );
 
 					$items[] = array(
-						'name'        => str_replace( '&ndash;', '-', $item_name ),
-						'unit_amount' => Helpers::format_money_cents( $item_total ),
+						'name'        => '' !== $item_name ? $item_name : self::get_order_description( $order, $max_name_length ),
+						'unit_amount' => $unit_amount,
 						'quantity'    => $order_item['qty'],
 					);
 				}
@@ -192,19 +195,80 @@ class ApiHelpers {
 	}
 
 	/**
+	 * Get order items.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private static function get_order_items_api_data( WC_Order $order ): array {
+		$items = self::get_order_products_api_data( $order, 200 );
+
+		// PagBank requires an item, but an order can charge only shipping or fees when its products are free.
+		return $items ? $items : self::get_order_total_item( $order, 200 );
+	}
+
+	/**
+	 * Represent the whole order as a single item.
+	 *
+	 * @param WC_Order $order           Order.
+	 * @param int      $max_name_length Longest item name the endpoint accepts.
+	 */
+	private static function get_order_total_item( WC_Order $order, int $max_name_length ): array {
+		$total = Helpers::format_money_cents( $order->get_total() );
+
+		if ( 0 >= $total ) {
+			return array();
+		}
+
+		return array(
+			array(
+				'name'        => self::get_order_description( $order, $max_name_length ),
+				'unit_amount' => $total,
+				'quantity'    => 1,
+			),
+		);
+	}
+
+	/**
+	 * Describe the order as the customer sees it at PagBank.
+	 *
+	 * @param WC_Order $order      Order.
+	 * @param int      $max_length Longest text the field accepts.
+	 */
+	private static function get_order_description( WC_Order $order, int $max_length = 100 ): string {
+		return self::sanitize_pagbank_item_name(
+			// translators: %1$s: order id, %2$s: blog name.
+			sprintf( __( 'Order %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
+			$max_length
+		);
+	}
+
+	/**
+	 * Fit a product or store name in a PagBank text field.
+	 *
+	 * Checkout PagBank refuses anything that looks like a tag, even "< 5 kg >", and the firewall of
+	 * the other endpoints refuses some of them.
+	 *
+	 * @param string $name       Raw name.
+	 * @param int    $max_length Longest text the field accepts, in characters.
+	 */
+	public static function sanitize_pagbank_item_name( string $name, int $max_length ): string {
+		$cleaned = preg_replace(
+			array( '/<\/?[a-z][^<>]*>/i', '/<([^<>]*)>/', '/ {2,}/' ),
+			array( ' ', '‹$1›', ' ' ),
+			str_replace( '&ndash;', '-', $name )
+		);
+
+		return self::clip( trim( (string) $cleaned ), $max_length );
+	}
+
+	/**
 	 * Get order customer.
 	 *
 	 * @param WC_Order $order Order.
 	 */
 	private static function get_order_customer_api_data( WC_Order $order ): array {
-		$person_type = self::get_order_person_type( $order );
-		$is_cnpj     = $person_type['type'] === 'cnpj';
-
-		$company_name = $is_cnpj ? $order->get_billing_company() : null;
-		$name         = $company_name ? $company_name : $order->get_formatted_billing_full_name();
-
 		return array(
-			'name'   => self::sanitize_pagbank_name( $name ),
+			'name'   => self::clip( self::get_order_customer_name( $order ), 120 ),
 			'email'  => self::sanitize_pagbank_email( $order->get_billing_email() ),
 			'tax_id' => self::get_order_tax_id_api_data( $order ),
 		);
@@ -234,7 +298,7 @@ class ApiHelpers {
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read-only; the checkout verifies its own nonce.
-		$submission_id = wc_clean( wp_unslash( $_POST[ self::SUBMISSION_ID_FIELD ] ) );
+		$submission_id = sanitize_text_field( wp_unslash( $_POST[ self::SUBMISSION_ID_FIELD ] ) );
 
 		return is_string( $submission_id ) && '' !== $submission_id ? $submission_id : null;
 	}
@@ -279,24 +343,147 @@ class ApiHelpers {
 
 	/**
 	 * Compute an idempotency key for a refund request.
+	 *
+	 * The scope tells apart refunds of the same amount that WooCommerce records on
+	 * different orders of one charge, or one after another on the same order.
+	 *
+	 * @param string $charge_id Charge ID.
+	 * @param float  $amount    Amount in reais.
+	 * @param string $scope     Order and attempt of the refund.
 	 */
-	public static function get_refund_idempotency_key( string $charge_id, float $amount ): string {
-		return md5( $charge_id . '|' . Helpers::format_money_cents( $amount ) );
+	public static function get_refund_idempotency_key( string $charge_id, float $amount, string $scope = '' ): string {
+		return md5( $charge_id . '|' . Helpers::format_money_cents( $amount ) . ( '' === $scope ? '' : '|' . $scope ) );
 	}
 
 	/**
-	 * Strip characters rejected by the PagBank API from a person/company name.
+	 * Clean a person/company name before it is sent to the PagBank API.
 	 *
-	 * The PagBank API rejects names containing special characters with error
-	 * 40002, while WooCommerce accepts them in billing names and company
-	 * fields. Keep only Unicode letters, digits and whitespace before
-	 * sending the payload.
+	 * Customers type digits and symbols into billing names ("Elias jiniid5"),
+	 * which PagBank rejects (40002) or mishandles. Only letters, apostrophes and
+	 * hyphens inside words survive; digits too when `$keep_digits` is set, for
+	 * company names such as "3M do Brasil".
+	 *
+	 * @param string $name        Raw name.
+	 * @param bool   $keep_digits Whether digits are part of the name.
 	 */
-	public static function sanitize_pagbank_name( string $name ): string {
-		$cleaned = preg_replace( '/[^\p{L}\p{N}\s]+/u', ' ', $name );
-		$cleaned = is_string( $cleaned ) ? preg_replace( '/\s+/', ' ', $cleaned ) : $name;
+	public static function sanitize_pagbank_name( string $name, bool $keep_digits = false ): string {
+		$word = $keep_digits ? '\p{L}\p{M}\p{N}' : '\p{L}\p{M}';
 
-		return trim( is_string( $cleaned ) ? $cleaned : $name );
+		$cleaned = preg_replace(
+			array(
+				'/\x{2019}/u',
+				$keep_digits ? '/(?!)/u' : '/\p{N}+/u',
+				"/[^{$word}\s'-]+/u",
+				// Apostrophes and hyphens only count inside a word.
+				"/(?<![{$word}])['-]+|['-]+(?![{$word}])/u",
+				'/\s+/u',
+			),
+			array( "'", '', ' ', ' ', ' ' ),
+			$name
+		);
+
+		return trim( is_string( $cleaned ) ? $cleaned : '' );
+	}
+
+	/**
+	 * Pick the first name that has both a first name and a surname.
+	 *
+	 * PagBank requires `customer.name` to carry both, so a cleaned name left
+	 * with one word yields to the next candidate. When none has two words the
+	 * first non-empty one is kept, as before.
+	 *
+	 * @param string[] $names Already sanitized names, in order of preference.
+	 */
+	public static function pick_pagbank_full_name( array $names ): string {
+		$names = array_values( array_filter( $names, static fn( $name ) => '' !== $name ) );
+
+		foreach ( $names as $name ) {
+			if ( str_contains( $name, ' ' ) ) {
+				return $name;
+			}
+		}
+
+		return $names[0] ?? '';
+	}
+
+	/**
+	 * Get the phone the 3DS authentication uses: the cellphone or, without it, the phone.
+	 *
+	 * LinkNacional's plugin stores the number and the code of its country apart.
+	 *
+	 * @param WC_Order|WC_Customer $wc_object Order or customer.
+	 */
+	public static function get_cellphone( $wc_object ): string {
+		$prefix    = $wc_object instanceof WC_Order ? '_billing_' : 'billing_';
+		$cellphone = (string) $wc_object->get_meta( $prefix . 'cellphone' );
+		$phone     = $wc_object->get_billing_phone();
+		$number    = '' !== $cellphone ? $cellphone : $phone;
+		$code      = '' !== $cellphone ? (string) $wc_object->get_meta( $prefix . 'cellphone_country_code' ) : '';
+
+		// The code of the phone says nothing about another number.
+		if ( '' === $code && ( '' === $phone || Helpers::filter_only_numbers( $number ) === Helpers::filter_only_numbers( $phone ) ) ) {
+			$code = (string) $wc_object->get_meta( $prefix . 'phone_country_code' );
+		}
+
+		$code = Helpers::filter_only_numbers( $code );
+
+		if ( '' === $number || '+' === $number[0] || in_array( $code, array( '', '55' ), true ) ) {
+			return $number;
+		}
+
+		$international = "+$code $number";
+
+		return Helpers::is_valid_cellphone( $international ) ? $international : $number;
+	}
+
+	/**
+	 * Get the name of who buys, as sent to PagBank: the company of an order with a
+	 * CNPJ, otherwise the person.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public static function get_order_customer_name( WC_Order $order ): string {
+		$company = self::get_order_company_name( $order );
+
+		return '' !== $company ? $company : self::get_order_person_name( $order );
+	}
+
+	/**
+	 * Get the company that buys, as sent to PagBank. Empty when the order goes under a person's name.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public static function get_order_company_name( WC_Order $order ): string {
+		return 'cnpj' === self::get_order_person_type( $order )['type'] ? self::sanitize_pagbank_name( $order->get_billing_company(), true ) : '';
+	}
+
+	/**
+	 * Get the order's person name as sent to PagBank, falling back to the shipping name.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	private static function get_order_person_name( WC_Order $order ): string {
+		return self::pick_pagbank_full_name(
+			array(
+				self::sanitize_pagbank_name( $order->get_formatted_billing_full_name() ),
+				self::sanitize_pagbank_name( $order->get_formatted_shipping_full_name() ),
+			)
+		);
+	}
+
+	/**
+	 * Get the card holder name as sent to PagBank.
+	 *
+	 * Falls back to the order's person name when nothing is left after cleaning,
+	 * since PagBank requires a holder on encrypted and 3DS charges.
+	 *
+	 * @param string   $holder Holder name typed in the card form or stored on the token.
+	 * @param WC_Order $order  Order.
+	 */
+	private static function get_card_holder_name( string $holder, WC_Order $order ): string {
+		$name = self::sanitize_pagbank_name( $holder );
+
+		return '' !== $name ? $name : self::get_order_person_name( $order );
 	}
 
 	/**
@@ -308,6 +495,37 @@ class ApiHelpers {
 	 */
 	public static function sanitize_pagbank_email( string $email ): string {
 		return strtolower( trim( $email ) );
+	}
+
+	/**
+	 * Normalize the e-mail of a boleto holder, which PagBank requires but refuses with a "+".
+	 *
+	 * Dropping the "+tag" reaches the same mailbox; `customer.email` still carries the full address.
+	 *
+	 * @param string $email E-mail address.
+	 */
+	public static function sanitize_pagbank_boleto_email( string $email ): string {
+		return (string) preg_replace( '/^([^+@]+)\+[^@]*@/', '$1@', self::sanitize_pagbank_email( $email ) );
+	}
+
+	/**
+	 * Cut a text to the characters a PagBank field accepts.
+	 *
+	 * Above 255 bytes PagBank answers an empty 500, which accents reach before the documented limit.
+	 *
+	 * @param string $text       Text.
+	 * @param int    $max_length Longest text the field accepts, in characters.
+	 */
+	private static function clip( string $text, int $max_length ): string {
+		$clipped = mb_substr( $text, 0, $max_length );
+		$bytes   = strlen( $clipped );
+
+		while ( $bytes > 255 ) {
+			$clipped = mb_substr( $clipped, 0, -1 );
+			$bytes   = strlen( $clipped );
+		}
+
+		return trim( $clipped );
 	}
 
 	/**
@@ -326,7 +544,7 @@ class ApiHelpers {
 	 * @param WC_Order $order Order.
 	 * @param array    $address Address.
 	 */
-	private static function get_order_shipping_address_api_data( WC_Order $order, array $address = array() ): array {
+	public static function get_order_shipping_address_api_data( WC_Order $order, array $address = array() ): array {
 		$number = self::first_not_empty(
 			array(
 				self::get_order_additional_field( $order, 'pagbank/address-number', 'shipping' ),
@@ -346,17 +564,17 @@ class ApiHelpers {
 		);
 
 		$defaults = array(
-			'street'      => substr( self::get_not_empty( $order->get_shipping_address_1(), $order->get_billing_address_1() ), 0, 160 ),
-			'number'      => substr( $number, 0, 20 ),
-			'locality'    => substr( $locality, 0, 60 ),
-			'city'        => substr( self::get_not_empty( $order->get_shipping_city(), $order->get_billing_city() ), 0, 90 ),
-			'region_code' => substr( self::get_not_empty( $order->get_shipping_state(), $order->get_billing_state() ), 0, 2 ),
+			'street'      => self::clip( self::get_not_empty( $order->get_shipping_address_1(), $order->get_billing_address_1() ), 160 ),
+			'number'      => self::clip( $number, 20 ),
+			'locality'    => self::clip( $locality, 60 ),
+			'city'        => self::clip( self::get_not_empty( $order->get_shipping_city(), $order->get_billing_city() ), 90 ),
+			'region_code' => self::clip( self::get_not_empty( $order->get_shipping_state(), $order->get_billing_state() ), 2 ),
 			'country'     => 'BRA',
 			'postal_code' => preg_replace( '/[^0-9]/', '', self::get_not_empty( $order->get_shipping_postcode(), $order->get_billing_postcode() ) ),
 		);
 
 		if ( $order->get_shipping_address_2() ) {
-			$defaults['complement'] = substr( self::get_not_empty( $order->get_shipping_address_2(), $order->get_billing_address_2() ), 0, 40 );
+			$defaults['complement'] = self::clip( self::get_not_empty( $order->get_shipping_address_2(), $order->get_billing_address_2() ), 40 );
 		}
 
 		$data = wp_parse_args( $address, $defaults );
@@ -374,7 +592,7 @@ class ApiHelpers {
 	 * @param WC_Order $order Order.
 	 * @param array    $address Address.
 	 */
-	private static function get_order_billing_address_api_data( WC_Order $order, array $address = array() ): array {
+	public static function get_order_billing_address_api_data( WC_Order $order, array $address = array() ): array {
 		$number = self::first_not_empty(
 			array(
 				self::get_order_additional_field( $order, 'pagbank/address-number', 'billing' ),
@@ -390,18 +608,18 @@ class ApiHelpers {
 		);
 
 		$defaults = array(
-			'street'      => substr( $order->get_billing_address_1(), 0, 160 ),
-			'number'      => substr( $number, 0, 20 ),
-			'locality'    => substr( $locality, 0, 60 ),
-			'city'        => substr( $order->get_billing_city(), 0, 90 ),
-			'region'      => substr( $order->get_billing_state(), 0, 2 ),
-			'region_code' => substr( $order->get_billing_state(), 0, 2 ),
+			'street'      => self::clip( $order->get_billing_address_1(), 160 ),
+			'number'      => self::clip( $number, 20 ),
+			'locality'    => self::clip( $locality, 60 ),
+			'city'        => self::clip( $order->get_billing_city(), 90 ),
+			'region'      => self::clip( $order->get_billing_state(), 2 ),
+			'region_code' => self::clip( $order->get_billing_state(), 2 ),
 			'country'     => 'BRA',
 			'postal_code' => preg_replace( '/[^0-9]/', '', $order->get_billing_postcode() ),
 		);
 
-		if ( $order->get_shipping_address_2() ) {
-			$defaults['complement'] = substr( $order->get_billing_address_2(), 0, 40 );
+		if ( $order->get_billing_address_2() ) {
+			$defaults['complement'] = self::clip( $order->get_billing_address_2(), 40 );
 		}
 
 		$data = wp_parse_args( $address, $defaults );
@@ -431,13 +649,12 @@ class ApiHelpers {
 			'charges'           => array(
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $order ),
-					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( __( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => self::get_order_description( $order ),
 					'amount'         => self::get_order_amount_api_data( $order ),
 					'payment_method' => array(
 						'type' => 'PIX',
 						'pix'  => array(
-							'expiration_date' => Carbon::now()->addMinutes( $expiration_in_minutes )->toAtomString(),
+							'expiration_date' => gmdate( DATE_ATOM, time() + (int) $expiration_in_minutes * MINUTE_IN_SECONDS ),
 						),
 					),
 				),
@@ -465,6 +682,27 @@ class ApiHelpers {
 	public static function find_charge_link_href( array $links, string $rel ): string {
 		foreach ( $links as $link ) {
 			if ( isset( $link['rel'], $link['href'] ) && $link['rel'] === $rel ) {
+				return $link['href'];
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Find a charge link href by its media type.
+	 *
+	 * Boleto links share the `SELF` rel and a split charge adds a `SPLIT` link, so
+	 * neither the rel nor the position identifies the PDF or the PNG.
+	 *
+	 * @param array  $links The charge `links` array.
+	 * @param string $media The media type to look for (e.g. application/pdf).
+	 *
+	 * @return string The matching href, or an empty string when not found.
+	 */
+	public static function find_charge_link_href_by_media( array $links, string $media ): string {
+		foreach ( $links as $link ) {
+			if ( isset( $link['media'], $link['href'] ) && strtolower( $link['media'] ) === $media ) {
 				return $link['href'];
 			}
 		}
@@ -529,13 +767,13 @@ class ApiHelpers {
 	 * @param string                 $return_url Return URL after payment.
 	 */
 	public static function get_checkout_api_data( CheckoutPaymentGateway $gateway, WC_Order $order, int $expiration_in_minutes, string $return_url ): array {
-		$items = self::get_order_items_api_data( $order );
+		$items = self::get_order_products_api_data( $order, 100 );
 
 		$data = array(
 			'reference_id'              => self::get_order_reference_id_data( $order ),
 			'items'                     => $items,
 			'customer'                  => self::get_order_customer_api_data( $order ),
-			'expiration_date'           => Carbon::now()->addMinutes( $expiration_in_minutes )->toAtomString(),
+			'expiration_date'           => gmdate( DATE_ATOM, time() + (int) $expiration_in_minutes * MINUTE_IN_SECONDS ),
 			'redirect_url'              => $return_url,
 			'return_url'                => $return_url,
 			'notification_urls'         => array(
@@ -570,6 +808,17 @@ class ApiHelpers {
 		$order_total = Helpers::format_money_cents( $order->get_total() );
 		$difference  = $order_total - $items_total - $shipping_total;
 
+		// PagBank refuses an empty list and a discount that covers every item, even with shipping to charge.
+		if ( ! $items || $difference <= -$items_total ) {
+			$data['items'] = self::get_order_total_item( $order, 100 );
+			$difference    = 0;
+
+			if ( isset( $data['shipping'] ) ) {
+				$data['shipping']['type'] = 'FREE';
+				unset( $data['shipping']['amount'] );
+			}
+		}
+
 		if ( $difference > 0 ) {
 			$data['additional_amount'] = $difference;
 		} elseif ( $difference < 0 ) {
@@ -580,6 +829,23 @@ class ApiHelpers {
 	}
 
 	/**
+	 * Whether the order has a product to ship.
+	 *
+	 * @param WC_Order $order Order.
+	 */
+	public static function order_needs_shipping( WC_Order $order ): bool {
+		foreach ( $order->get_items() as $item ) {
+			$product = $item->get_product();
+
+			if ( $product && $product->needs_shipping() ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Get shipping data for Checkout PagBank API.
 	 *
 	 * @param WC_Order $order Order.
@@ -587,18 +853,8 @@ class ApiHelpers {
 	 * @return array|null Shipping data or null if no shipping needed.
 	 */
 	private static function get_checkout_shipping_api_data( WC_Order $order ): ?array {
-		// Check if order needs shipping.
-		$needs_shipping = false;
-		foreach ( $order->get_items() as $item ) {
-			$product = $item->get_product();
-			if ( $product && $product->needs_shipping() ) {
-				$needs_shipping = true;
-				break;
-			}
-		}
-
 		// If no shipping needed (virtual products), return null.
-		if ( ! $needs_shipping ) {
+		if ( ! self::order_needs_shipping( $order ) ) {
 			return null;
 		}
 
@@ -636,6 +892,22 @@ class ApiHelpers {
 	}
 
 	/**
+	 * Get the due date of a boleto, counted in calendar days from its issue.
+	 *
+	 * PagBank reads the date in Brazil's time, whatever the timezone of the site, which
+	 * WordPress leaves in UTC until the merchant changes it.
+	 *
+	 * @param int $days Days until due.
+	 * @param int $now  Issue moment as a Unix timestamp.
+	 */
+	public static function get_boleto_due_date( int $days, int $now ): string {
+		return ( new DateTimeImmutable( '@' . $now ) )
+			->setTimezone( new DateTimeZone( 'America/Sao_Paulo' ) )
+			->modify( sprintf( '%+d days', $days ) )
+			->format( 'Y-m-d' );
+	}
+
+	/**
 	 * Get Boleto payment api data.
 	 *
 	 * @param BoletoPaymentGateway $gateway Gateway.
@@ -643,6 +915,9 @@ class ApiHelpers {
 	 * @param int                  $expiration_in_days Expiration in days.
 	 */
 	public static function get_boleto_payment_api_data( BoletoPaymentGateway $gateway, WC_Order $order, int $expiration_in_days ): array {
+		$holder_address           = self::get_order_billing_address_api_data( $order );
+		$holder_address['street'] = self::clip( $holder_address['street'], 100 );
+
 		$data = array(
 			'reference_id'      => self::get_order_reference_id_data( $order ),
 			'items'             => self::get_order_items_api_data( $order ),
@@ -653,23 +928,22 @@ class ApiHelpers {
 			'charges'           => array(
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $order ),
-					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( __( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => self::get_order_description( $order ),
 					'amount'         => self::get_order_amount_api_data( $order ),
 					'payment_method' => array(
 						'type'   => 'BOLETO',
 						'boleto' => array(
-							'due_date'          => Carbon::now()->addDays( $expiration_in_days )->toDateString(),
+							'due_date'          => self::get_boleto_due_date( $expiration_in_days, time() ),
 							'instruction_lines' => array(
 								// translators: %s: blog name.
-								'line_1' => sprintf( __( 'Pagamento para %s', 'pagbank-for-woocommerce' ), get_bloginfo( 'name' ) ),
+								'line_1' => self::sanitize_pagbank_item_name( sprintf( __( 'Payment to %s', 'pagbank-for-woocommerce' ), get_bloginfo( 'name' ) ), 75 ),
 								'line_2' => __( 'PagBank', 'pagbank-for-woocommerce' ),
 							),
 							'holder'            => array(
-								'name'    => self::sanitize_pagbank_name( $order->get_formatted_billing_full_name() ),
+								'name'    => self::clip( self::get_order_customer_name( $order ), 100 ),
 								'tax_id'  => self::get_order_tax_id_api_data( $order ),
-								'email'   => self::sanitize_pagbank_email( $order->get_billing_email() ),
-								'address' => self::get_order_billing_address_api_data( $order ),
+								'email'   => self::sanitize_pagbank_boleto_email( $order->get_billing_email() ),
+								'address' => $holder_address,
 							),
 						),
 					),
@@ -701,8 +975,7 @@ class ApiHelpers {
 			'charges'           => array(
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $order ),
-					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( __( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => self::get_order_description( $order ),
 					'amount'         => self::get_order_amount_api_data( $order ),
 					'payment_method' => array(
 						'type'         => 'CREDIT_CARD',
@@ -743,8 +1016,7 @@ class ApiHelpers {
 			'charges'           => array(
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $order ),
-					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( __( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => self::get_order_description( $order ),
 					'amount'         => self::get_order_amount_api_data( $order ),
 					'payment_method' => array(
 						'type'         => 'CREDIT_CARD',
@@ -832,8 +1104,7 @@ class ApiHelpers {
 			'charges'           => array(
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $order ),
-					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( esc_html__( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => self::get_order_description( $order ),
 					'amount'         => self::get_order_amount_api_data( $order ),
 					'payment_method' => array(
 						'type'         => $gateway->card_type,
@@ -851,7 +1122,7 @@ class ApiHelpers {
 		);
 
 		if ( $card_holder ) {
-			$data['charges'][0]['payment_method']['holder']['name'] = self::sanitize_pagbank_name( $card_holder );
+			$data['charges'][0]['payment_method']['holder']['name'] = self::get_card_holder_name( $card_holder, $order );
 		}
 
 		if ( null !== $transfer_of_interest_fee ) {
@@ -864,7 +1135,7 @@ class ApiHelpers {
 			$is_missing_new_card = null === $encrypted_card || empty( $encrypted_card );
 
 			if ( $is_missing_new_card ) {
-				throw new Exception( esc_html__( 'O cartão criptografado é inválido. Por favor, contate o suporte.', 'pagbank-for-woocommerce' ) );
+				throw new Exception( esc_html__( 'The encrypted card is invalid. Please contact support.', 'pagbank-for-woocommerce' ) );
 			}
 
 			$data['charges'][0]['payment_method']['card'] = array(
@@ -883,14 +1154,14 @@ class ApiHelpers {
 			$token = WC_Payment_Tokens::get( $payment_token );
 
 			if ( null === $token || $token->get_user_id() !== get_current_user_id() ) {
-				throw new Exception( esc_html__( 'O token de pagamento não foi encontrado.', 'pagbank-for-woocommerce' ) );
+				throw new Exception( esc_html__( 'The payment token was not found.', 'pagbank-for-woocommerce' ) );
 			}
 
 			$card_id                                      = $token->get_token();
 			$data['charges'][0]['payment_method']['card'] = array(
 				'id' => $card_id,
 			);
-			$data['charges'][0]['payment_method']['holder']['name'] = self::sanitize_pagbank_name( $token->get_holder() );
+			$data['charges'][0]['payment_method']['holder']['name'] = self::get_card_holder_name( $token->get_holder(), $order );
 		}
 
 		if ( $cvv ) {
@@ -911,6 +1182,80 @@ class ApiHelpers {
 		}
 
 		return apply_filters( 'pagbank_card_payment_data', $data, $order, $gateway );
+	}
+
+	/**
+	 * Get the payment data of the charge that checks a card added in My Account.
+	 *
+	 * It carries no notification URL: the charge belongs to no order and is refunded right away.
+	 *
+	 * @param WC_Order    $billing        Customer billing data, see CardCheck::get_billing_order().
+	 * @param int         $user_id        Customer id.
+	 * @param string      $encrypted_card Encrypted card.
+	 * @param string      $card_holder    Card holder.
+	 * @param string|null $threeds_id     3DS authentication ID.
+	 */
+	public static function get_card_check_payment_data( WC_Order $billing, int $user_id, string $encrypted_card, string $card_holder, ?string $threeds_id = null ): array {
+		$reference_id   = 'card-check-' . $user_id . '-' . bin2hex( random_bytes( 8 ) );
+		$amount         = Helpers::format_money_cents( CardCheck::AMOUNT );
+		$description    = __( 'Card verification', 'pagbank-for-woocommerce' );
+		$payment_method = array(
+			'type'         => 'CREDIT_CARD',
+			'installments' => 1,
+			'capture'      => true,
+			'card'         => array(
+				'encrypted' => $encrypted_card,
+				'store'     => true,
+			),
+			'holder'       => array(
+				'name'   => self::get_card_holder_name( $card_holder, $billing ),
+				'tax_id' => self::get_order_tax_id_api_data( $billing ),
+			),
+		);
+
+		if ( $threeds_id ) {
+			$payment_method['authentication_method'] = array(
+				'type' => 'THREEDS',
+				'id'   => $threeds_id,
+			);
+		}
+
+		return array(
+			'reference_id' => $reference_id,
+			'items'        => array(
+				array(
+					'name'        => $description,
+					'unit_amount' => $amount,
+					'quantity'    => 1,
+				),
+			),
+			'customer'     => self::get_order_customer_api_data( $billing ),
+			'charges'      => array(
+				array(
+					'reference_id'   => $reference_id,
+					'description'    => $description,
+					'amount'         => array(
+						'value'    => $amount,
+						'currency' => 'BRL',
+					),
+					'payment_method' => $payment_method,
+				),
+			),
+		);
+	}
+
+	/**
+	 * Whether the billing data has what PagBank requires to charge a card.
+	 *
+	 * @param WC_Order $billing Billing data.
+	 */
+	public static function has_customer_data( WC_Order $billing ): bool {
+		$customer = self::get_order_customer_api_data( $billing );
+
+		// PagBank wants a surname from people; a company may have a one-word name.
+		$has_name = 14 === strlen( $customer['tax_id'] ) ? '' !== $customer['name'] : str_contains( $customer['name'], ' ' );
+
+		return $has_name && '' !== $customer['email'] && '' !== $customer['tax_id'];
 	}
 
 	/**
@@ -959,7 +1304,7 @@ class ApiHelpers {
 
 		$data['items'] = array(
 			array(
-				'name'        => __( 'Assinatura', 'pagbank-for-woocommerce' ),
+				'name'        => __( 'Subscription', 'pagbank-for-woocommerce' ),
 				'unit_amount' => Helpers::format_money_cents( 1 ),
 				'quantity'    => 1,
 			),
@@ -989,8 +1334,7 @@ class ApiHelpers {
 			'charges'           => array(
 				array(
 					'reference_id'   => self::get_order_reference_id_data( $renewal_order ),
-					// translators: %1$s: order id, %2$s: blog name.
-					'description'    => sprintf( __( 'Pedido %1$s - %2$s', 'pagbank-for-woocommerce' ), $renewal_order->get_id(), get_bloginfo( 'name' ) ),
+					'description'    => self::get_order_description( $renewal_order ),
 					'amount'         => array(
 						'value'    => Helpers::format_money_cents( $amount ),
 						'currency' => $renewal_order->get_currency(),
@@ -1003,7 +1347,7 @@ class ApiHelpers {
 							'id' => $payment_token->get_token(),
 						),
 						'holder'       => array(
-							'name'   => self::sanitize_pagbank_name( $payment_token->get_holder() ),
+							'name'   => self::get_card_holder_name( $payment_token->get_holder(), $renewal_order ),
 							'tax_id' => self::get_order_tax_id_api_data( $renewal_order ),
 						),
 					),
@@ -1042,7 +1386,7 @@ class ApiHelpers {
 				'installment_value' => $i_value,
 				'interest_free'     => true,
 				// translators: %1$d: number of installments, %2$s: installment value.
-				'title'             => sprintf( __( '%1$dx de %2$s sem juros', 'pagbank-for-woocommerce' ), $i, Helpers::format_money( $i_value / 100 ) ),
+				'title'             => sprintf( __( '%1$dx of %2$s interest-free', 'pagbank-for-woocommerce' ), $i, Helpers::format_money( $i_value / 100 ) ),
 				'amount'            => $value,
 			);
 		}
@@ -1064,25 +1408,161 @@ class ApiHelpers {
 		$amount = floatval( $amount );
 
 		if ( $amount <= 0 ) {
-			return new WP_Error( 'error', __( 'O valor para reembolso deve ser maior que zero', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'error', __( 'The refund amount must be greater than zero.', 'pagbank-for-woocommerce' ) );
 		}
 
 		$pagbank_charge_id = $order->get_meta( '_pagbank_charge_id' );
 
+		$amount = self::cap_refund_amount(
+			$amount,
+			$order->get_meta( '_pagbank_charge_amount' ),
+			$order->get_meta( ChargeRefund::REFUNDED_META )
+		);
+
 		try {
-			$refund = $api->refund( $pagbank_charge_id, $amount, self::get_refund_idempotency_key( $pagbank_charge_id, $amount ) );
+			$api = $api->for_order( $order );
+
+			/**
+			 * Cents to debit from each vendor account for the refund of a split charge.
+			 *
+			 * @param array|WP_Error|null $debits Null lets PagBank debit every receiver in proportion. An error refuses the refund.
+			 * @param WC_Order            $order  Order being refunded.
+			 * @param int                 $cents  Amount being refunded.
+			 */
+			$debits = apply_filters( 'pagbank_refund_debits', null, $order, Helpers::format_money_cents( $amount ) );
+			$refund = is_wp_error( $debits ) ? $debits : ChargeRefund::refund( $api, $order, $pagbank_charge_id, $amount, $debits );
+
+			$error = is_wp_error( $refund ) ? OrderErrorAlerts::classify( 400, OrderErrorAlerts::parse_errors( $refund->get_error_data() ) ) : null;
+
+			// Without the receivers PagBank would accept it, but debit vendors who did not sell the items.
+			if ( is_array( $debits ) && in_array( $error, array( OrderErrorAlerts::KEY_SPLIT, OrderErrorAlerts::KEY_SPLIT_FEE ), true ) ) {
+				$refund = new WP_Error(
+					$refund->get_error_code(),
+					sprintf(
+						/* translators: %s: reason. */
+						__( 'PagBank did not accept debiting the refund only from who sold the items, so nobody was debited. %s', 'pagbank-for-woocommerce' ),
+						$refund->get_error_message()
+					),
+					$refund->get_error_data()
+				);
+			}
 
 			if ( is_wp_error( $refund ) ) {
+				if ( 'http_request_failed' === $refund->get_error_code() ) {
+					$refund = new WP_Error(
+						'pagbank_charge_refund_failed',
+						// phpcs:ignore Generic.Files.LineLength -- Translation string cannot be split.
+						__( 'PagBank did not answer, so the refund may or may not have been made. Try the same amount again: the plugin does not refund it twice.', 'pagbank-for-woocommerce' )
+					);
+				}
+
+				// WooCommerce only shows the reason in a browser alert.
+				$order->add_order_note(
+					sprintf(
+						/* translators: 1: refund amount, 2: reason */
+						__( 'The refund of %1$s was not made. %2$s', 'pagbank-for-woocommerce' ),
+						Helpers::format_money( $amount ),
+						$refund->get_error_message()
+					)
+				);
+
 				return $refund;
 			}
 
-			if ( $refund['status'] === 'CANCELED' ) {
+			if ( self::is_refund_successful( $refund, $amount ) ) {
+				$refunded = $refund['amount']['summary']['refunded'] ?? null;
+
+				if ( is_numeric( $refunded ) ) {
+					$order->update_meta_data( ChargeRefund::REFUNDED_META, (int) $refunded );
+					$order->save();
+				}
+
+				/**
+				 * PagBank refunded part of an order or all of it.
+				 *
+				 * @param WC_Order   $order  Refunded order.
+				 * @param int        $cents  Refunded amount.
+				 * @param array|null $debits What PagBank was told to debit from each vendor account, if anything.
+				 */
+				do_action( 'pagbank_order_refund_made', $order, Helpers::format_money_cents( $amount ), $debits );
+
 				return true;
 			}
 
-			return new WP_Error( 'error', __( 'Houve um erro ao tentar realizar o reembolso.', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'error', __( 'An error occurred while trying to process the refund.', 'pagbank-for-woocommerce' ) );
 		} catch ( Exception $ex ) {
-			return new WP_Error( 'error', __( 'Houve um erro ao tentar realizar o reembolso.', 'pagbank-for-woocommerce' ) );
+			return new WP_Error( 'error', __( 'An error occurred while trying to process the refund.', 'pagbank-for-woocommerce' ) );
 		}
+	}
+
+	/**
+	 * Cap a refund at what is still refundable on the PagBank charge.
+	 *
+	 * Charges created before amounts were rounded to cents can be 1 cent below the order total, so
+	 * refunding the whole order would ask PagBank for more than was charged.
+	 *
+	 * @param float $amount         Requested refund amount in reais.
+	 * @param mixed $charged_cents  Stored `_pagbank_charge_amount`, empty when unknown.
+	 * @param mixed $refunded_cents Stored `_pagbank_refunded_amount`, empty when nothing was refunded.
+	 */
+	public static function cap_refund_amount( float $amount, $charged_cents, $refunded_cents ): float {
+		if ( ! is_numeric( $charged_cents ) ) {
+			return $amount;
+		}
+
+		$remaining = (int) $charged_cents - ( is_numeric( $refunded_cents ) ? (int) $refunded_cents : 0 );
+
+		// Nothing left to cap to: let PagBank reject the request with its own error.
+		if ( $remaining <= 0 || Helpers::format_money_cents( $amount ) <= $remaining ) {
+			return $amount;
+		}
+
+		return Helpers::format_money_from_cents( $remaining );
+	}
+
+	/**
+	 * Whether a charge cancel response confirms the requested refund.
+	 *
+	 * A partial refund keeps the charge PAID, so the cumulative `summary.refunded` is checked too.
+	 *
+	 * @param mixed $charge Decoded charge returned by the cancel endpoint.
+	 * @param float $amount Requested refund amount.
+	 */
+	public static function is_refund_successful( $charge, float $amount ): bool {
+		if ( ! is_array( $charge ) ) {
+			return false;
+		}
+
+		if ( ( $charge['status'] ?? '' ) === 'CANCELED' ) {
+			return true;
+		}
+
+		$refunded = $charge['amount']['summary']['refunded'] ?? null;
+
+		return is_numeric( $refunded ) && (int) $refunded >= Helpers::format_money_cents( $amount );
+	}
+
+	/**
+	 * Build the admin-facing message for a refund declined by PagBank.
+	 *
+	 * @param mixed $response_body Decoded error response.
+	 */
+	public static function get_refund_error_message( $response_body ): string {
+		$errors = OrderErrorAlerts::parse_errors( $response_body );
+
+		if ( ! $errors ) {
+			return __( 'An error occurred while trying to process the refund.', 'pagbank-for-woocommerce' );
+		}
+
+		$details     = OrderErrorAlerts::describe_errors( null, $errors );
+		$explanation = ErrorExplanations::explain_refund( $errors[0] );
+
+		if ( '' === $explanation ) {
+			/* translators: %s: error description and code from PagBank */
+			return sprintf( __( 'PagBank declined the refund: %s', 'pagbank-for-woocommerce' ), $details );
+		}
+
+		/* translators: 1: what went wrong and what to do, 2: PagBank error details */
+		return sprintf( __( '%1$s PagBank error: %2$s', 'pagbank-for-woocommerce' ), $explanation, $details );
 	}
 }

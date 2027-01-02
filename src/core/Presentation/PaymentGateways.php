@@ -55,12 +55,34 @@ class PaymentGateways {
 	}
 
 	/**
+	 * Admin title of a gateway in the current language, which may not be the one its instance was built with.
+	 *
+	 * @param string $gateway_id Gateway ID.
+	 */
+	public static function get_method_title( string $gateway_id ): string {
+		$titles = array(
+			'pagbank_credit_card'      => __( 'PagBank Credit Card', 'pagbank-for-woocommerce' ),
+			'pagbank_debit_card'       => __( 'PagBank Debit Card', 'pagbank-for-woocommerce' ),
+			'pagbank_pix'              => __( 'PagBank Pix', 'pagbank-for-woocommerce' ),
+			'pagbank_boleto'           => __( 'PagBank Boleto', 'pagbank-for-woocommerce' ),
+			'pagbank_pay_with_pagbank' => __( 'Pay with PagBank', 'pagbank-for-woocommerce' ),
+			'pagbank_checkout'         => __( 'Checkout PagBank', 'pagbank-for-woocommerce' ),
+			'pagbank_google_pay'       => __( 'PagBank Google Pay', 'pagbank-for-woocommerce' ),
+			'pagbank_apple_pay'        => __( 'PagBank Apple Pay', 'pagbank-for-woocommerce' ),
+		);
+
+		return $titles[ $gateway_id ] ?? $gateway_id;
+	}
+
+	/**
 	 * Init.
 	 */
 	public function __construct() {
 		add_filter( 'woocommerce_payment_gateways', array( $this, 'add_gateways' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'admin_enqueue_scripts' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_checkout_submission_script' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_checkout_icon_styles' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_card_styles' ) );
 		add_filter( 'woocommerce_rest_prepare_payment_gateway', array( $this, 'add_icon_to_rest_response' ), 10, 2 );
 	}
 
@@ -88,6 +110,47 @@ class PaymentGateways {
 			array( 'jquery' ),
 			PAGBANK_WOOCOMMERCE_VERSION,
 			true
+		);
+	}
+
+	/**
+	 * Enqueue the payment method icon styles on the classic and Blocks checkouts and in My Account.
+	 */
+	public function enqueue_checkout_icon_styles(): void {
+		if ( ! function_exists( 'is_checkout' ) || ! ( is_checkout() || is_checkout_pay_page() || is_add_payment_method_page() ) ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			'pagbank-checkout-icons',
+			plugins_url( 'dist/styles/public/checkout-icons.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			array(),
+			PAGBANK_WOOCOMMERCE_VERSION
+		);
+	}
+
+	/**
+	 * Enqueue the card form styles in the head of the pages that show cards.
+	 */
+	public function enqueue_card_styles(): void {
+		if ( ! function_exists( 'is_checkout' ) ) {
+			return;
+		}
+
+		if ( is_checkout() || is_checkout_pay_page() || is_add_payment_method_page() ) {
+			self::enqueue_card_form_styles();
+		}
+	}
+
+	/**
+	 * Enqueue the card form styles.
+	 */
+	public static function enqueue_card_form_styles(): void {
+		wp_enqueue_style(
+			'pagbank-card-form',
+			plugins_url( 'dist/styles/public/card-form.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			array(),
+			PAGBANK_WOOCOMMERCE_VERSION
 		);
 	}
 
@@ -151,9 +214,9 @@ class PaymentGateways {
 			return;
 		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin routing.
 		$tab = isset( $_GET['tab'] ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : '';
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin routing.
 		$section = isset( $_GET['section'] ) ? sanitize_text_field( wp_unslash( $_GET['section'] ) ) : '';
 
 		// Add PagBank branding to payment gateways list.
@@ -162,12 +225,17 @@ class PaymentGateways {
 			return;
 		}
 
+		if ( GeneralSettings::TAB === $tab ) {
+			$this->enqueue_settings_scripts( 'pagbank-general-settings', 'dist/admin/general-settings.js' );
+			return;
+		}
+
 		if ( ! in_array( $section, self::get_gateway_ids(), true ) ) {
 			return;
 		}
 
 		// Enqueue React gateway settings.
-		$this->enqueue_gateway_settings_scripts( $section );
+		$this->enqueue_settings_scripts( 'pagbank-gateway-settings', 'dist/admin/gateway-settings.js', $section );
 	}
 
 	/**
@@ -183,7 +251,7 @@ class PaymentGateways {
 
 		// Pass dynamic values via CSS custom properties.
 		$icon_url   = plugins_url( 'dist/images/icons/pagbank.png', PAGBANK_WOOCOMMERCE_FILE_PATH );
-		$badge_text = __( 'Oficial PagBank', 'pagbank-for-woocommerce' );
+		$badge_text = __( 'Official PagBank', 'pagbank-for-woocommerce' );
 
 		wp_add_inline_style(
 			'pagbank-gateway-list',
@@ -192,27 +260,33 @@ class PaymentGateways {
 	}
 
 	/**
-	 * Enqueue React gateway settings scripts.
+	 * Enqueue one of the React settings screens.
 	 *
-	 * @param string $gateway_id Gateway ID.
+	 * @param string $handle     Script handle.
+	 * @param string $script     Script path inside the plugin.
+	 * @param string $gateway_id Gateway ID, on the screen of a gateway.
 	 */
-	private function enqueue_gateway_settings_scripts( string $gateway_id ): void {
+	private function enqueue_settings_scripts( string $handle, string $script, string $gateway_id = '' ): void {
 		$dependencies = array(
 			'react',
+			'react-jsx-runtime',
 			'react-dom',
 			'wp-element',
 			'wp-components',
 			'wp-api-fetch',
+			'wp-html-entities',
 			'wp-i18n',
 		);
 
 		wp_enqueue_script(
-			'pagbank-gateway-settings',
-			plugins_url( 'dist/admin/gateway-settings.js', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+			$handle,
+			plugins_url( $script, PAGBANK_WOOCOMMERCE_FILE_PATH ),
 			$dependencies,
 			PAGBANK_WOOCOMMERCE_VERSION,
 			true
 		);
+
+		wp_set_script_translations( $handle, 'pagbank-for-woocommerce' );
 
 		wp_enqueue_style(
 			'pagbank-gateway-settings',
@@ -222,7 +296,7 @@ class PaymentGateways {
 		);
 
 		wp_localize_script(
-			'pagbank-gateway-settings',
+			$handle,
 			'pagbankSettings',
 			array(
 				'gatewayId'                   => $gateway_id,
@@ -235,7 +309,11 @@ class PaymentGateways {
 				'connectApplications'         => Connect::get_connect_applications(),
 				'defaultSandboxApplicationId' => Connect::get_default_sandbox_application_id(),
 				'pluginUrl'                   => plugins_url( '', PAGBANK_WOOCOMMERCE_FILE_PATH ),
+				'walletUnmetRequirements'     => Wallets::get_unmet_requirements(),
+				'storeUrl'                    => home_url(),
 				'settingsUrl'                 => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=' ),
+				'generalSettingsUrl'          => GeneralSettings::url(),
+				'logsUrl'                     => admin_url( 'admin.php?page=wc-status&tab=logs&source=' ),
 			)
 		);
 

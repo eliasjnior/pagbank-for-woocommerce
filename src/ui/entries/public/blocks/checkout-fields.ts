@@ -1,7 +1,7 @@
 /**
  * Input masks for the PagBank additional checkout fields in the Blocks checkout.
  *
- * Mirrors the classic checkout masks (CPF, CNPJ and cellphone). The Blocks
+ * Mirrors the classic checkout masks and its address lookup. The Blocks
  * inputs are React-controlled, so the value is written through the native
  * HTMLInputElement value setter and an `input` event is dispatched — this is
  * the standard way to update a controlled input from outside React (setting
@@ -12,17 +12,24 @@
  * so the masks survive React re-renders.
  */
 
-import {
-	caretPositionForCount,
-	countSignificantChars,
-	formatCellphone,
-	formatCnpj,
-	formatCpf,
-	maskDocumentForDisplay,
-} from "@/shared/masks";
+import { createAddressLookup, type LookupConfig } from "@/shared/address-lookup";
+import { isValidCnpj, isValidCpf } from "@/shared/documents";
+import { applyFieldMask, type Mask, maskDocumentForDisplay } from "@/shared/masks";
+import { syncNoNumber } from "@/shared/no-number";
+import { type PhoneCountryConfig, syncPhoneCountry } from "@/shared/phone-country";
 
 interface BlocksCheckoutFieldsConfig {
 	alphanumeric_cnpj: boolean;
+	/** The fields formatted while the customer types. */
+	masks: Mask[];
+	/** How to look an address up by postal code, or null when the store does not. */
+	lookup: LookupConfig | null;
+	/** The country selector of the phones, or null without it. */
+	phone: PhoneCountryConfig | null;
+	/** Label of the checkbox of an address without number, or empty without it. */
+	no_number: string;
+	/** What to say about an invalid document, only when the fields are ours. */
+	errors: Partial<Record<"cpf" | "cnpj", string>>;
 }
 
 type StoreAddress = Record<string, string | undefined>;
@@ -34,7 +41,12 @@ interface WcCartStoreSelect {
 	};
 }
 
+interface WcValidationStoreDispatch {
+	setValidationErrors?: (errors: Record<string, { message: string; hidden: boolean }>) => void;
+}
+
 interface WpData {
+	dispatch?: (store: string) => WcValidationStoreDispatch | undefined;
 	select?: (store: string) => WcCartStoreSelect | undefined;
 	subscribe?: (callback: () => void) => void;
 }
@@ -53,6 +65,11 @@ declare global {
 // optimizer plugin.
 const config: BlocksCheckoutFieldsConfig = window.PagBankBlocksCheckoutFieldsConfig ?? {
 	alphanumeric_cnpj: true,
+	masks: ["cpf", "cnpj", "cellphone"],
+	lookup: null,
+	phone: null,
+	no_number: "",
+	errors: {},
 };
 
 const nativeValueSetter = Object.getOwnPropertyDescriptor(
@@ -72,26 +89,107 @@ const setReactInputValue = (input: HTMLInputElement, value: string): void => {
 	input.dispatchEvent(new Event("input", { bubbles: true }));
 };
 
-const applyMask = (
-	input: HTMLInputElement,
-	format: (value: string) => string,
-	isAlphanumeric: boolean,
-): void => {
-	const caret = input.selectionStart ?? input.value.length;
-	const significantBefore = countSignificantChars(input.value, caret, isAlphanumeric);
-	const formatted = format(input.value);
+const MASK_CLASSES: Record<Mask, string> = {
+	cpf: "pagbank-cpf",
+	cnpj: "pagbank-cnpj",
+	cellphone: "pagbank-cellphone",
+	postcode: "postcode",
+	phone: "phone",
+};
 
-	// Also breaks the loop for the synthetic event dispatched below: by then
-	// the value is already formatted, so this returns before dispatching again.
-	if (formatted === input.value) {
+const addressField = (type: string, name: string): HTMLInputElement | HTMLSelectElement | null =>
+	document.querySelector(`#${type}-pagbank-${name}, #${type}-${name}`);
+
+/** The address of an input: its id starts with "billing-" or "shipping-". */
+const addressType = (input: HTMLInputElement): string => input.id.split("-")[0];
+
+const isBrazil = (type: string): boolean => (addressField(type, "country")?.value ?? "BR") === "BR";
+
+/**
+ * Write a value into a React-controlled field of any kind.
+ */
+const setFieldValue = (field: HTMLInputElement | HTMLSelectElement, value: string): void => {
+	if (field instanceof HTMLInputElement) {
+		setReactInputValue(field, value);
 		return;
 	}
 
-	setReactInputValue(input, formatted);
-
-	const newCaret = caretPositionForCount(formatted, significantBefore, isAlphanumeric);
-	input.setSelectionRange(newCaret, newCaret);
+	Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(field, value);
+	field.dispatchEvent(new Event("change", { bubbles: true }));
 };
+
+const addressLookup = config.lookup ? createAddressLookup(config.lookup) : null;
+
+const withAddress = (action: "lookUp" | "sync" | "show", type: string): void => {
+	const postcode = addressField(type, "postcode");
+	const form = postcode?.closest(".wc-block-components-address-form");
+
+	if (!(postcode instanceof HTMLInputElement) || !form) {
+		return;
+	}
+
+	addressLookup?.[action](type, {
+		postcode,
+		isBrazil: () => isBrazil(type),
+		field: (name) => addressField(type, name === "number" ? "address-number" : name),
+		// The complement also has a button that opens it, named after the field.
+		rows: (name) => [
+			...form.querySelectorAll<HTMLElement>(
+				`[class*="address-form__${name}"], .wc-block-components-address-form__pagbank-${name === "number" ? "address-number" : name}`,
+			),
+		],
+		setValue: setFieldValue,
+	});
+};
+
+/** Once the checkout complains about a hidden field, the customer must see it. */
+const syncAddresses = (): void => {
+	for (const type of ["billing", "shipping"]) {
+		const hasError = document.querySelector(
+			`#${type} [data-pagbank-address="hidden"].has-error, #${type} [data-pagbank-address="hidden"] .has-error`,
+		);
+
+		withAddress(hasError ? "show" : "sync", type);
+	}
+};
+
+/**
+ * Point out an invalid CPF or CNPJ, which WooCommerce only learns from the server when the order
+ * is placed. While the customer types, only once there is nothing left to type.
+ */
+const checkDocument = (input: HTMLInputElement, isTyping: boolean): void => {
+	const [, type, name] = input.id.match(/^(billing|shipping)-pagbank-(cpf|cnpj)$/) ?? [];
+	const message = config.errors[name as "cpf" | "cnpj"];
+
+	if (!message) {
+		return;
+	}
+
+	// WooCommerce validates the field on the same events, and would clear the error.
+	window.setTimeout(() => {
+		const { value } = input;
+		const typed = value.replace(/[^0-9a-z]/gi, "").length;
+		const isValid =
+			name === "cpf" ? isValidCpf(value) : isValidCnpj(value, config.alphanumeric_cnpj);
+
+		if (
+			input.isConnected &&
+			typed > 0 &&
+			(!isTyping || typed >= (name === "cpf" ? 11 : 14)) &&
+			!isValid
+		) {
+			window.wp?.data?.dispatch?.("wc/store/validation")?.setValidationErrors?.({
+				[`${type}_pagbank/${name}`]: { message, hidden: false },
+			});
+		}
+	});
+};
+
+document.addEventListener("focusout", ({ target }) => {
+	if (target instanceof HTMLInputElement) {
+		checkDocument(target, false);
+	}
+});
 
 document.addEventListener("input", (event) => {
 	const target = event.target;
@@ -100,23 +198,20 @@ document.addEventListener("input", (event) => {
 		return;
 	}
 
-	if (target.closest(".wc-block-components-address-form__pagbank-cpf")) {
-		applyMask(target, formatCpf, false);
-		return;
+	const type = addressType(target);
+	const mask = config.masks.find((candidate) =>
+		target.closest(`.wc-block-components-address-form__${MASK_CLASSES[candidate]}`),
+	);
+
+	if (mask && isBrazil(type)) {
+		applyFieldMask(target, mask, config.alphanumeric_cnpj, setReactInputValue);
 	}
 
-	if (target.closest(".wc-block-components-address-form__pagbank-cnpj")) {
-		applyMask(
-			target,
-			(value) => formatCnpj(value, config.alphanumeric_cnpj),
-			config.alphanumeric_cnpj,
-		);
-		return;
+	if (target.closest(".wc-block-components-address-form__postcode")) {
+		withAddress("lookUp", type);
 	}
 
-	if (target.closest(".wc-block-components-address-form__pagbank-cellphone")) {
-		applyMask(target, formatCellphone, false);
-	}
+	checkDocument(target, true);
 });
 
 // =============================================================================
@@ -290,6 +385,46 @@ const enhanceAddressCards = (): void => {
 	});
 };
 
+const applyNoNumber = (): void => {
+	if (!config.no_number) {
+		return;
+	}
+
+	document
+		.querySelectorAll<HTMLInputElement>(
+			".wc-block-components-address-form__pagbank-address-number input[type=text]",
+		)
+		.forEach((input) => {
+			const wrapper = input.closest(
+				".wc-block-components-address-form__pagbank-address-number",
+			);
+
+			if (wrapper) {
+				syncNoNumber(input, wrapper, config.no_number, (value) =>
+					setReactInputValue(input, value),
+				);
+			}
+		});
+};
+
+const applyPhoneCountry = (): void => {
+	const { phone } = config;
+
+	for (const type of ["billing", "shipping"]) {
+		for (const field of phone?.fields ?? []) {
+			const input = addressField(type, field);
+
+			if (phone && input instanceof HTMLInputElement) {
+				syncPhoneCountry(input, phone, {
+					addressCountry: () => addressField(type, "country")?.value || "BR",
+					isFormatted: config.masks.includes(field),
+					setValue: setReactInputValue,
+				});
+			}
+		}
+	}
+};
+
 let enhanceScheduled = false;
 
 const scheduleEnhance = (): void => {
@@ -302,6 +437,9 @@ const scheduleEnhance = (): void => {
 	window.requestAnimationFrame(() => {
 		enhanceScheduled = false;
 		enhanceAddressCards();
+		applyNoNumber();
+		applyPhoneCountry();
+		syncAddresses();
 	});
 };
 

@@ -132,7 +132,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 
 		$fields = LegacyCheckoutFields::insert_billing_fields( $existing, $provides, true );
 
-		$this->assertSame( 'Razão Social', $fields['billing_company']['label'] );
+		$this->assertSame( 'Legal name', $fields['billing_company']['label'] );
 		$this->assertSame( 44, $fields['billing_company']['priority'] );
 		$this->assertContains( 'person-type-field', $fields['billing_company']['class'] );
 		$this->assertFalse( $fields['billing_company']['required'] );
@@ -154,7 +154,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 		$fields = LegacyCheckoutFields::insert_billing_fields( array(), $provides, true );
 
 		$this->assertArrayHasKey( 'billing_company', $fields );
-		$this->assertSame( 'Razão Social', $fields['billing_company']['label'] );
+		$this->assertSame( 'Legal name', $fields['billing_company']['label'] );
 		$this->assertSame( 44, $fields['billing_company']['priority'] );
 		$this->assertContains( 'person-type-field', $fields['billing_company']['class'] );
 		$this->assertFalse( $fields['billing_company']['required'] );
@@ -363,7 +363,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 	 * @dataProvider linknacional_provides_provider
 	 */
 	public function test_resolve_provides_for_linknacional( array $state, array $expected ): void {
-		$this->assertSame( $expected, LegacyCheckoutFields::resolve_provides( $state ) );
+		$this->assertSame( $expected, self::original_groups( LegacyCheckoutFields::resolve_provides( $state ) ) );
 	}
 
 	public function linknacional_provides_provider(): array {
@@ -446,6 +446,46 @@ class LegacyCheckoutFieldsTest extends TestCase {
 	}
 
 	/**
+	 * Brazilian Market has no Blocks fields, so there it covers nothing, not even
+	 * next to LinkNacional, which does.
+	 */
+	public function test_resolve_blocks_provides_ignores_brazilian_market(): void {
+		$state = array(
+			'brazilian_market'          => true,
+			'brazilian_market_settings' => array(
+				'person_type' => 1,
+				'cell_phone'  => '1',
+			),
+			'linknacional'              => false,
+			'linknacional_person_type'  => 'both',
+			'linknacional_number'       => 'yes',
+			'linknacional_neighborhood' => 'no',
+		);
+
+		$this->assertSame(
+			array(
+				'document'     => false,
+				'number'       => false,
+				'neighborhood' => false,
+				'cellphone'    => false,
+			),
+			self::original_groups( LegacyCheckoutFields::resolve_blocks_provides( $state ) )
+		);
+
+		$state['linknacional'] = true;
+
+		$this->assertSame(
+			array(
+				'document'     => true,
+				'number'       => true,
+				'neighborhood' => false,
+				'cellphone'    => true,
+			),
+			self::original_groups( LegacyCheckoutFields::resolve_blocks_provides( $state ) )
+		);
+	}
+
+	/**
 	 * Brazilian Market adds the number and neighborhood unconditionally, while
 	 * the document and cellphone groups follow its own settings.
 	 */
@@ -466,7 +506,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 				'neighborhood' => true,
 				'cellphone'    => false,
 			),
-			LegacyCheckoutFields::resolve_provides( $state )
+			self::original_groups( LegacyCheckoutFields::resolve_provides( $state ) )
 		);
 
 		$state['brazilian_market_settings'] = array(
@@ -481,7 +521,7 @@ class LegacyCheckoutFieldsTest extends TestCase {
 				'neighborhood' => true,
 				'cellphone'    => true,
 			),
-			LegacyCheckoutFields::resolve_provides( $state )
+			self::original_groups( LegacyCheckoutFields::resolve_provides( $state ) )
 		);
 	}
 
@@ -523,6 +563,59 @@ class LegacyCheckoutFieldsTest extends TestCase {
 	}
 
 	/**
+	 * With the postal code first, the complement goes between the number and the
+	 * neighborhood, which no longer share a row.
+	 *
+	 * @dataProvider address_line_cases
+	 *
+	 * @param bool   $postcode_first Whether the postal code comes before the street.
+	 * @param bool   $has_address_2  Whether the store shows the complement.
+	 * @param string $third_party    The group another plugin provides, if any.
+	 * @param bool   $is_stacked     Whether each one gets its own row.
+	 */
+	public function test_address_lines_with_postcode_first( bool $postcode_first, bool $has_address_2, string $third_party, bool $is_stacked ): void {
+		$provides = array(
+			'document'     => false,
+			'number'       => 'number' === $third_party,
+			'neighborhood' => 'neighborhood' === $third_party,
+			'cellphone'    => false,
+		);
+
+		foreach ( array( 'billing', 'shipping' ) as $type ) {
+			$existing = $has_address_2 ? array( $type . '_address_2' => array( 'priority' => LegacyCheckoutFields::ADDRESS_2_PRIORITY ) ) : array();
+			$fields   = 'billing' === $type
+				? LegacyCheckoutFields::insert_billing_fields( $existing, $provides, true, array(), $postcode_first )
+				: LegacyCheckoutFields::insert_shipping_fields( $existing, $provides, true, array(), $postcode_first );
+
+			$this->assertSame( 'number' !== $third_party, isset( $fields[ $type . '_number' ] ) );
+			$this->assertSame( 'neighborhood' !== $third_party, isset( $fields[ $type . '_neighborhood' ] ) );
+
+			if ( isset( $fields[ $type . '_number' ] ) ) {
+				$this->assertSame( array( $is_stacked ? 'form-row-wide' : 'form-row-first', 'address-field' ), $fields[ $type . '_number' ]['class'] );
+				$this->assertSame( 55, $fields[ $type . '_number' ]['priority'] );
+			}
+
+			if ( isset( $fields[ $type . '_neighborhood' ] ) ) {
+				$this->assertSame( array( $is_stacked ? 'form-row-wide' : 'form-row-last', 'address-field' ), $fields[ $type . '_neighborhood' ]['class'] );
+				$this->assertSame( $is_stacked ? 57 : 56, $fields[ $type . '_neighborhood' ]['priority'] );
+			}
+		}
+	}
+
+	/**
+	 * Cases of test_address_lines_with_postcode_first().
+	 */
+	public static function address_line_cases(): array {
+		return array(
+			'postal code first'             => array( true, true, '', true ),
+			'postal code last'              => array( false, true, '', false ),
+			'no complement'                 => array( true, false, '', false ),
+			'number of another plugin'      => array( true, true, 'number', false ),
+			'neighborhood of another plugin' => array( true, true, 'neighborhood', false ),
+		);
+	}
+
+	/**
 	 * Build the shipping provides map used by insert_shipping_fields().
 	 *
 	 * @param bool $provided Whether both address groups come from a third party.
@@ -532,5 +625,15 @@ class LegacyCheckoutFieldsTest extends TestCase {
 			'number'       => $provided,
 			'neighborhood' => $provided,
 		);
+	}
+
+	/**
+	 * The four groups that existed before the optional ones, which have their own
+	 * tests in ExtraCheckoutFieldsTest.
+	 *
+	 * @param array<string,bool> $provides Every group.
+	 */
+	private static function original_groups( array $provides ): array {
+		return array_intersect_key( $provides, array_flip( array( 'document', 'number', 'neighborhood', 'cellphone' ) ) );
 	}
 }

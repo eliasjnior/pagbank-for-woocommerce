@@ -10,6 +10,7 @@ namespace PagBank_WooCommerce\Presentation\Blocks;
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
 use PagBank_WooCommerce\Gateways\DebitCardPaymentGateway;
 use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\PaymentGateways;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -75,7 +76,16 @@ final class DebitCardBlocksSupport extends AbstractPaymentMethodType {
 		wp_register_script(
 			'pagbank-debit-card-blocks',
 			plugins_url( 'dist/public/blocks/checkout-debit-card.js', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array( 'react', 'wc-blocks-registry', 'wc-settings', 'wp-html-entities', 'wp-element', 'pagbank-sdk' ),
+			array(
+				'react',
+				'react-jsx-runtime',
+				'wc-blocks-registry',
+				'wc-settings',
+				'wp-api-fetch',
+				'wp-html-entities',
+				'wp-element',
+				'pagbank-sdk',
+			),
 			PAGBANK_WOOCOMMERCE_VERSION,
 			true
 		);
@@ -88,16 +98,7 @@ final class DebitCardBlocksSupport extends AbstractPaymentMethodType {
 			)
 		);
 
-		// Register styles (reuse credit card styles).
-		wp_register_style(
-			'pagbank-debit-card-blocks',
-			plugins_url( 'dist/styles/blocks/checkout-credit-card.css', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array(),
-			PAGBANK_WOOCOMMERCE_VERSION,
-			'all'
-		);
-
-		wp_enqueue_style( 'pagbank-debit-card-blocks' );
+		PaymentGateways::enqueue_card_form_styles();
 
 		if ( function_exists( 'wp_set_script_translations' ) ) {
 			wp_set_script_translations( 'pagbank-debit-card-blocks', 'pagbank-for-woocommerce' );
@@ -122,9 +123,10 @@ final class DebitCardBlocksSupport extends AbstractPaymentMethodType {
 		$connect_data = $connect->get_data();
 
 		return array(
-			'title'                => $this->get_setting( 'title', __( 'Cartão de débito', 'pagbank-for-woocommerce' ) ),
+			'title'                => $this->get_setting( 'title', __( 'Debit card', 'pagbank-for-woocommerce' ) ),
 			'description'          => $this->get_setting( 'description', '' ),
 			'icon'                 => $this->gateway ? $this->gateway->icon : '',
+			'logo_url' => plugins_url( 'dist/images/logos/logo-pagbank.png', PAGBANK_WOOCOMMERCE_FILE_PATH ),
 			'supports'             => $this->get_supported_features(),
 			'card_public_key'      => isset( $connect_data['public_key'] ) ? $connect_data['public_key'] : null,
 			// Installments disabled for debit cards.
@@ -134,20 +136,22 @@ final class DebitCardBlocksSupport extends AbstractPaymentMethodType {
 			'threeds_enabled'      => true,
 			'api_3ds_session_url'  => $this->gateway ? $this->gateway->get_api_3ds_session_url() : '',
 			'threeds_nonce'        => wp_create_nonce( 'pagbank_get_3ds_session' ),
+			'sandbox_cards'        => $this->gateway ? $this->gateway->get_sandbox_cards() : null,
 			'messages'             => array(
-				'invalid_public_key'            => __( 'Chave pública inválida.', 'pagbank-for-woocommerce' ),
-				'invalid_holder_name'           => __( 'Nome do titular do cartão inválido.', 'pagbank-for-woocommerce' ),
-				'invalid_card_number'           => __( 'Número do cartão inválido.', 'pagbank-for-woocommerce' ),
-				'invalid_card_expiry_date'      => __( 'Data de expiração do cartão inválida.', 'pagbank-for-woocommerce' ),
-				'invalid_security_code'         => __( 'Código de segurança do cartão inválido.', 'pagbank-for-woocommerce' ),
-				'invalid_encrypted_card'        => __( 'O cartão criptografado não foi encontrado.', 'pagbank-for-woocommerce' ),
-				'invalid_card_bin'              => __( 'O bin do cartão não foi encontrado.', 'pagbank-for-woocommerce' ),
+				'card_unavailable'              => __( 'Unable to process the card. Please reload the page and try again, or use a different payment method.', 'pagbank-for-woocommerce' ),
+				'invalid_public_key'            => __( 'Invalid public key.', 'pagbank-for-woocommerce' ),
+				'invalid_holder_name'           => __( 'Invalid cardholder name.', 'pagbank-for-woocommerce' ),
+				'invalid_card_number'           => __( 'Invalid card number.', 'pagbank-for-woocommerce' ),
+				'invalid_card_expiry_date'      => __( 'Invalid card expiry date.', 'pagbank-for-woocommerce' ),
+				'invalid_security_code'         => __( 'Invalid security code.', 'pagbank-for-woocommerce' ),
+				'invalid_encrypted_card'        => __( 'Encrypted card not found.', 'pagbank-for-woocommerce' ),
+				'invalid_card_bin'              => __( 'Card BIN not found.', 'pagbank-for-woocommerce' ),
 				// 3DS messages.
-				'threeds_session_error'         => __( 'Não foi possível iniciar a validação do cartão. Tente novamente.', 'pagbank-for-woocommerce' ),
-				'threeds_auth_error'            => __( 'Não foi possível validar seu cartão. Tente novamente ou utilize outro cartão.', 'pagbank-for-woocommerce' ),
-				'threeds_change_payment_method' => __( 'Este cartão não pode ser autenticado. Use outro método de pagamento.', 'pagbank-for-woocommerce' ),
-				'invalid_cellphone'             => __( 'O celular informado não é válido.', 'pagbank-for-woocommerce' ),
-				'threeds_not_supported'         => __( 'O cartão não pode ser autenticado. Use outro método de pagamento.', 'pagbank-for-woocommerce' ),
+				'threeds_unavailable'           => __( 'Unable to validate the card right now. Please try again or use a different payment method.', 'pagbank-for-woocommerce' ),
+				'threeds_auth_error'            => __( 'Unable to validate your card. Please try again or use a different card.', 'pagbank-for-woocommerce' ),
+				'threeds_change_payment_method' => __( 'This card cannot be authenticated. Please use a different payment method.', 'pagbank-for-woocommerce' ),
+				'invalid_cellphone'             => __( 'The cellphone number is not valid.', 'pagbank-for-woocommerce' ),
+				'threeds_not_supported'         => __( 'The card cannot be authenticated. Please use a different payment method.', 'pagbank-for-woocommerce' ),
 			),
 		);
 	}

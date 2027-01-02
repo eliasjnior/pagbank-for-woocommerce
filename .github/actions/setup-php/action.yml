@@ -15,12 +15,12 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: shivammathur/setup-php@v2
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
       with:
         php-version: ${{ inputs.php-version }}
         coverage: none
         tools: ${{ inputs.tools }}
 
-    - uses: ramsey/composer-install@v4
+    - uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
       with:
         composer-options: ${{ inputs.composer-options }}

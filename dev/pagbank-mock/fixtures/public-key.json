@@ -1,0 +1,38 @@
+{
+	"captured_at": "2026-12-28T11:09:51.758Z",
+	"exchanges": [
+		{
+			"step": "public key",
+			"method": "POST",
+			"path": "/public-keys",
+			"request": {
+				"type": "card"
+			},
+			"status": 200,
+			"content_type": "application/json",
+			"response": {
+				"public_key": "<public_key>",
+				"created_at": 1577836800000
+			}
+		},
+		{
+			"step": "invalid type",
+			"method": "POST",
+			"path": "/public-keys",
+			"request": {
+				"type": "none"
+			},
+			"status": 400,
+			"content_type": "application/json",
+			"response": {
+				"errors": [
+					{
+						"code": null,
+						"message": "Allowed values are [card, webhook]",
+						"field": "type"
+					}
+				]
+			}
+		}
+	]
+}

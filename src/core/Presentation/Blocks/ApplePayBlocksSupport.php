@@ -9,7 +9,7 @@ namespace PagBank_WooCommerce\Presentation\Blocks;
 
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
 use PagBank_WooCommerce\Gateways\ApplePayPaymentGateway;
-use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\ApplePaySession;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -30,7 +30,7 @@ final class ApplePayBlocksSupport extends AbstractPaymentMethodType {
 	/**
 	 * Gateway instance.
 	 */
-	private ApplePayPaymentGateway $gateway;
+	private ?ApplePayPaymentGateway $gateway = null;
 
 	/**
 	 * Initializes the payment method.
@@ -75,7 +75,16 @@ final class ApplePayBlocksSupport extends AbstractPaymentMethodType {
 		wp_register_script(
 			'pagbank-apple-pay-blocks',
 			plugins_url( 'dist/public/blocks/checkout-apple-pay.js', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array( 'react', 'wc-blocks-registry', 'wc-settings', 'wp-html-entities', 'wp-element', 'apple-pay-sdk' ),
+			array(
+				'react',
+				'react-jsx-runtime',
+				'wc-blocks-registry',
+				'wc-settings',
+				'wp-data',
+				'wp-html-entities',
+				'wp-element',
+				'apple-pay-sdk',
+			),
 			PAGBANK_WOOCOMMERCE_VERSION,
 			true
 		);
@@ -106,22 +115,16 @@ final class ApplePayBlocksSupport extends AbstractPaymentMethodType {
 	 * Returns an array of data to be exposed to the payment method script.
 	 */
 	public function get_payment_method_data(): array {
-		$environment  = $this->get_setting( 'environment', 'sandbox' );
-		$connect      = new Connect( $environment );
-		$connect_data = $connect->get_data();
-
 		return array(
-			'title'               => $this->get_setting( 'title', __( 'Apple Pay', 'pagbank-for-woocommerce' ) ),
-			'description'         => $this->get_setting( 'description', '' ),
-			'icon'                => $this->gateway ? $this->gateway->icon : '',
-			'supports'            => $this->get_supported_features(),
-			'environment'         => $environment,
-			'gateway_merchant_id' => isset( $connect_data['account_id'] ) ? $connect_data['account_id'] : null,
-			'merchant_name'       => get_bloginfo( 'name' ),
-			'messages'            => array(
-				'apple_pay_not_available' => __( 'O Apple Pay não está disponível neste dispositivo ou navegador.', 'pagbank-for-woocommerce' ),
-				'payment_error'           => __( 'Houve um erro ao processar o pagamento. Tente novamente.', 'pagbank-for-woocommerce' ),
-				'token_error'             => __( 'Não foi possível obter o token de pagamento do Apple Pay.', 'pagbank-for-woocommerce' ),
+			'title'         => $this->get_setting( 'title', __( 'Apple Pay', 'pagbank-for-woocommerce' ) ),
+			'description'   => $this->get_setting( 'description', '' ),
+			'icon'          => $this->gateway ? $this->gateway->icon : '',
+			'supports'      => $this->get_supported_features(),
+			'merchant_name' => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+			'session_url'   => \WC_AJAX::get_endpoint( ApplePaySession::AJAX_ACTION ),
+			'session_nonce' => wp_create_nonce( ApplePaySession::AJAX_ACTION ),
+			'messages'      => array(
+				'token_error' => __( 'Unable to get the Apple Pay payment token.', 'pagbank-for-woocommerce' ),
 			),
 		);
 	}

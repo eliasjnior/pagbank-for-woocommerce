@@ -6,12 +6,18 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export const rootDir = resolve(__dirname, "../..");
 
+const browserTarget = ["chrome107", "edge107", "firefox104", "safari16"];
+
 export const externals: Record<string, string> = {
 	// jQuery (use WooCommerce's global instance)
 	jquery: "jQuery",
 	// React dependencies
 	react: "React",
 	"react-dom": "ReactDOM",
+	// Rolldown leaves a bundled CommonJS module's require() of an external as is, so the
+	// subpaths that require React must be externals too.
+	"react/jsx-runtime": "ReactJSXRuntime",
+	"react-dom/client": "ReactDOM",
 	// WordPress dependencies
 	"@wordpress/admin-ui": "wp.adminUi",
 	"@wordpress/dataviews": "wp.dataviews",
@@ -45,12 +51,15 @@ export const externals: Record<string, string> = {
 
 export const entries: Record<string, string> = {
 	"admin/gateway-settings": "src/ui/entries/admin/gateway-settings/index.tsx",
+	"admin/general-settings": "src/ui/entries/admin/general-settings/index.tsx",
 	"admin/order-fields": "src/ui/entries/admin/order-fields.ts",
 	"public/order-received/payment-instructions":
 		"src/ui/entries/public/order-received/payment-instructions/index.tsx",
+	"public/vendor-connect": "src/ui/entries/public/vendor-connect.ts",
 	"public/legacy/checkout-credit-card": "src/ui/entries/public/legacy/checkout-credit-card.ts",
 	"public/legacy/checkout-submission": "src/ui/entries/public/legacy/checkout-submission.ts",
 	"public/legacy/checkout-fields": "src/ui/entries/public/legacy/checkout-fields.ts",
+	"public/legacy/order-pay-fields": "src/ui/entries/public/legacy/order-pay-fields.ts",
 	"public/blocks/checkout-fields": "src/ui/entries/public/blocks/checkout-fields.ts",
 	"public/blocks/checkout-boleto": "src/ui/entries/public/blocks/checkout-boleto/index.tsx",
 	"public/blocks/checkout-pix": "src/ui/entries/public/blocks/checkout-pix/index.tsx",
@@ -86,6 +95,7 @@ export function getEntryBuildConfig(name: string, entry: string, options: BuildC
 			"process.env.NODE_ENV": isDev ? '"development"' : '"production"',
 		},
 		build: {
+			target: browserTarget,
 			emptyOutDir: false,
 			// Use 'hidden' sourcemaps in dev to avoid warnings from node_modules without sourcemaps
 			sourcemap: isDev ? "hidden" : false,
@@ -107,11 +117,12 @@ export function getEntryBuildConfig(name: string, entry: string, options: BuildC
 				formats: ["iife"] as const,
 				fileName: () => `${name}.js`,
 			},
-			rollupOptions: {
+			rolldownOptions: {
 				external: Object.keys(externals),
 				output: {
 					globals: externals,
 					dir: resolve(rootDir, "dist"),
+					comments: { jsdoc: true },
 					// Suppress sourcemap warnings for node_modules
 					sourcemapIgnoreList: (relativeSourcePath) => {
 						return relativeSourcePath.includes("node_modules");
@@ -156,12 +167,15 @@ export function getScssBuildConfig(scssFile: string, options: BuildConfigOptions
 		configFile: false as const,
 		root: rootDir,
 		build: {
+			cssTarget: browserTarget,
 			emptyOutDir: false,
 			sourcemap: isDev,
 			minify: !isDev,
 			watch: isDev ? {} : null,
-			cssCodeSplit: false,
-			rollupOptions: {
+			cssCodeSplit: true,
+			// Only the stylesheet reaches dist/, so its images must be inlined.
+			assetsInlineLimit: 16 * 1024,
+			rolldownOptions: {
 				input: resolve(rootDir, scssFile),
 				output: {
 					dir: resolve(rootDir, "dist/styles"),

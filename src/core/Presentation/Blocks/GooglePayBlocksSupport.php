@@ -10,6 +10,7 @@ namespace PagBank_WooCommerce\Presentation\Blocks;
 use Automattic\WooCommerce\Blocks\Payments\Integrations\AbstractPaymentMethodType;
 use PagBank_WooCommerce\Gateways\GooglePayPaymentGateway;
 use PagBank_WooCommerce\Presentation\Connect;
+use PagBank_WooCommerce\Presentation\Wallets;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -30,7 +31,7 @@ final class GooglePayBlocksSupport extends AbstractPaymentMethodType {
 	/**
 	 * Gateway instance.
 	 */
-	private GooglePayPaymentGateway $gateway;
+	private ?GooglePayPaymentGateway $gateway = null;
 
 	/**
 	 * Initializes the payment method.
@@ -75,7 +76,16 @@ final class GooglePayBlocksSupport extends AbstractPaymentMethodType {
 		wp_register_script(
 			'pagbank-google-pay-blocks',
 			plugins_url( 'dist/public/blocks/checkout-google-pay.js', PAGBANK_WOOCOMMERCE_FILE_PATH ),
-			array( 'react', 'wc-blocks-registry', 'wc-settings', 'wp-html-entities', 'wp-element', 'google-pay-sdk' ),
+			array(
+				'react',
+				'react-jsx-runtime',
+				'wc-blocks-registry',
+				'wc-settings',
+				'wp-data',
+				'wp-html-entities',
+				'wp-element',
+				'google-pay-sdk',
+			),
 			PAGBANK_WOOCOMMERCE_VERSION,
 			true
 		);
@@ -111,17 +121,19 @@ final class GooglePayBlocksSupport extends AbstractPaymentMethodType {
 		$connect_data = $connect->get_data();
 
 		return array(
-			'title'               => $this->get_setting( 'title', __( 'Google Pay', 'pagbank-for-woocommerce' ) ),
-			'description'         => $this->get_setting( 'description', '' ),
-			'icon'                => $this->gateway ? $this->gateway->icon : '',
-			'supports'            => $this->get_supported_features(),
-			'environment'         => $environment === 'production' ? 'PRODUCTION' : 'TEST',
-			'gateway_merchant_id' => isset( $connect_data['account_id'] ) ? $connect_data['account_id'] : null,
-			'merchant_name'       => get_bloginfo( 'name' ),
-			'messages'            => array(
-				'google_pay_not_available' => __( 'O Google Pay não está disponível neste dispositivo ou navegador.', 'pagbank-for-woocommerce' ),
-				'payment_error'            => __( 'Houve um erro ao processar o pagamento. Tente novamente.', 'pagbank-for-woocommerce' ),
-				'token_error'              => __( 'Não foi possível obter o token de pagamento do Google Pay.', 'pagbank-for-woocommerce' ),
+			'title'                => $this->get_setting( 'title', __( 'Google Pay', 'pagbank-for-woocommerce' ) ),
+			'description'          => $this->get_setting( 'description', '' ),
+			'icon'                 => $this->gateway ? $this->gateway->icon : '',
+			'supports'             => $this->get_supported_features(),
+			'environment'          => $environment === 'production' ? 'PRODUCTION' : 'TEST',
+			'gateway_merchant_id'  => isset( $connect_data['account_id'] ) ? $connect_data['account_id'] : null,
+			'merchant_id'          => trim( (string) $this->get_setting( 'merchant_id', '' ) ),
+			'merchant_name'        => get_bloginfo( 'name' ),
+			'allowed_auth_methods' => Wallets::get_google_auth_methods( 'yes' === $this->get_setting( 'device_authenticated_only', 'no' ) ),
+			'messages'             => array(
+				'google_pay_not_available' => __( 'Google Pay is not available on this device or browser.', 'pagbank-for-woocommerce' ),
+				'payment_error'            => __( 'There was an error processing the payment. Please try again.', 'pagbank-for-woocommerce' ),
+				'token_error'              => __( 'Unable to get the Google Pay payment token.', 'pagbank-for-woocommerce' ),
 			),
 		);
 	}
