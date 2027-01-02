@@ -201,6 +201,8 @@ class ApiTest extends TestCase {
 	public function test_masks_the_verifier_and_the_state_of_the_oauth_url_in_the_log(): void {
 		$url = ( new Api( 'sandbox' ) )->get_oauth_url( 'https://example.com/callback?a=1', 'sandbox', 'nonce123', self::APPLICATION_ID );
 
+		$this->assertStringStartsWith( 'https://connect.sandbox.pagseguro.uol.com.br/oauth2/authorize?scope=', $url );
+		$this->assertStringContainsString( '&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback%3Fa%3D1&', $url );
 		$this->assertStringContainsString( '&state=nonce123&', $url );
 
 		$context = $this->logged_contexts()[0];

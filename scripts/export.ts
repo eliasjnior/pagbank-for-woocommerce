@@ -122,6 +122,8 @@ async function createZip() {
 		zipper
 			.generateNodeStream({
 				type: "nodebuffer",
+				compression: "DEFLATE",
+				compressionOptions: { level: 9 },
 				streamFiles: true,
 			})
 			.pipe(Fs.createWriteStream(exportPath))

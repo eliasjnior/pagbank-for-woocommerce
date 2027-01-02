@@ -139,21 +139,16 @@ class Api {
 		set_transient( 'pagbank_oauth_application_id', $application_id, 15 * MINUTE_IN_SECONDS );
 		set_transient( 'pagbank_oauth_environment', $environment, 15 * MINUTE_IN_SECONDS );
 
-		$url = http_build_url(
-			$this->get_oauth_api_url( 'oauth2/authorize' ),
+		$url = $this->get_oauth_api_url( 'oauth2/authorize' ) . '?' . implode(
+			'&',
 			array(
-				'query' => implode(
-					'&',
-					array(
-						'scope=' . implode( '+', self::REQUIRED_SCOPES ),
-						'response_type=code',
-						'client_id=' . $application_id,
-						'redirect_uri=' . rawurlencode( $callback_url ),
-						'state=' . $nonce,
-						'code_challenge=' . $code_challenge['code_challenge'],
-						'code_challenge_method=S256',
-					)
-				),
+				'scope=' . implode( '+', self::REQUIRED_SCOPES ),
+				'response_type=code',
+				'client_id=' . $application_id,
+				'redirect_uri=' . rawurlencode( $callback_url ),
+				'state=' . $nonce,
+				'code_challenge=' . $code_challenge['code_challenge'],
+				'code_challenge_method=S256',
 			)
 		);
 
