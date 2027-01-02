@@ -185,7 +185,7 @@ class PendingOrderCheck {
 			self::schedule_at( $order, self::get_next_check( self::get_rule( $order, null ), time(), time() ) ?? time() + self::CODE_INTERVAL );
 		} catch ( Throwable $e ) {
 			// The payment that called this goes on without the checks.
-			self::log( 'The checks of the order could not be scheduled: ' . $e->getMessage(), $order );
+			self::log( sprintf( 'The checks of order %d could not be scheduled: %s', $order->get_id(), $e->getMessage() ), $order, 'error' );
 		}
 	}
 
@@ -336,7 +336,7 @@ class PendingOrderCheck {
 		if ( null !== $new_status && ! $order->has_status( $new_status ) && ( 'completed' === $new_status || ! $order->has_status( 'cancelled' ) ) ) {
 			$outcome = WebhookHandler::apply_charge( $order, $charge, (string) ( $charge['id'] ?? $charge_id ), $pagbank_order_id, true );
 
-			self::log( "Status {$charge['status']} applied: {$outcome}", $order );
+			self::log( sprintf( 'Order %d checked in PagBank, status %s: %s', $order->get_id(), $charge['status'], WebhookHandler::describe_outcome( $outcome ) ), $order );
 		}
 
 		return $charge;
@@ -591,9 +591,11 @@ class PendingOrderCheck {
 	 *
 	 * @param string   $message Message.
 	 * @param WC_Order $order   Order.
+	 * @param string   $level   One of the WC_Log_Levels.
 	 */
-	private static function log( string $message, WC_Order $order ): void {
-		wc_get_logger()->info(
+	private static function log( string $message, WC_Order $order, string $level = 'info' ): void {
+		wc_get_logger()->log(
+			$level,
 			$message,
 			array(
 				'source'   => 'pagbank_order_check',

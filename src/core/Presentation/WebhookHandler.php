@@ -310,14 +310,83 @@ class WebhookHandler {
 	 *
 	 * @param string $message Message.
 	 * @param array  $context Additional context data.
+	 * @param string $level   One of the WC_Log_Levels.
 	 */
-	private function log( string $message, array $context = array() ): void {
+	private function log( string $message, array $context = array(), string $level = 'info' ): void {
 		if ( ! $this->logger ) {
 			return;
 		}
 
 		$log_context = array_merge( array( 'source' => 'pagbank_webhook' ), $context );
-		$this->logger->info( $message, $log_context );
+		$this->logger->log( $level, $message, $log_context );
+	}
+
+	/**
+	 * Whether the content type is JSON, with or without parameters such as the charset.
+	 *
+	 * @param string $content_type Content-Type header.
+	 */
+	public static function is_json( string $content_type ): bool {
+		return 'application/json' === strtolower( trim( explode( ';', $content_type )[0] ) );
+	}
+
+	/**
+	 * Read the notification of PagBank's older API, which it also sends to the address of the webhooks.
+	 *
+	 * @param string $input Request body.
+	 * @return array{notification_type: string, notification_code: string}|null Null when it is not one.
+	 */
+	public static function parse_legacy_notification( string $input ): ?array {
+		if ( 1 !== preg_match( '/^[A-Za-z0-9=&-]{1,200}$/', $input ) ) {
+			return null;
+		}
+
+		parse_str( $input, $fields );
+
+		$type = $fields['notificationType'] ?? '';
+		$code = $fields['notificationCode'] ?? '';
+
+		if ( ! is_string( $type ) || ! is_string( $code ) || '' === $type || '' === $code ) {
+			return null;
+		}
+
+		return array(
+			'notification_type' => $type,
+			'notification_code' => $code,
+		);
+	}
+
+	/**
+	 * Say in words what apply_charge() did, for the logs.
+	 *
+	 * @param string $outcome Value returned by apply_charge().
+	 */
+	public static function describe_outcome( string $outcome ): string {
+		$descriptions = array(
+			'on-hold'                      => 'the order is on hold until PagBank confirms the payment',
+			'failed'                       => 'the payment was declined and the order failed',
+			'completed'                    => 'the payment was confirmed',
+			'cancelled'                    => 'the payment was cancelled and so was the order',
+			'already-paid'                 => 'nothing changed, the order was already paid',
+			'already-failed'               => 'nothing changed, this declined charge had already failed the order',
+			'refunded-kept'                => 'nothing changed, the refund was already on the order',
+			'card-check-ignored'           => 'ignored as expected, this charge only verified the card',
+			'previous-charge-ignored'      => 'ignored as expected, this charge is of an earlier attempt to pay the order',
+			'other-charge-ignored'         => 'ignored as expected, this charge does not change the payment of the order',
+			'ignored'                      => 'ignored, the plugin does not use this status',
+			'threeds-rejected-cancelled'   => 'the charge refused for lacking 3DS authentication is now cancelled',
+			'threeds-rejected-rescheduled' => 'the charge refused for lacking 3DS authentication will be refunded',
+			'threeds-rejected-ignored'     => 'ignored as expected, this charge was refused for lacking 3DS authentication',
+			'threeds-unauthenticated-kept' => 'the order was not marked as paid, the payment lacks the 3DS authentication the store requires',
+			'second-payment-reported'      => 'the order was already paid by another charge, and the store was told to check it',
+			'second-payment-known'         => 'the order was already paid by another charge, and the store already knows',
+			'amount-mismatch-reported'     => 'the order was not marked as paid, the amount is not the one it owes, and the store was told to check it',
+			'amount-mismatch-known'        => 'the order was not marked as paid, the amount is not the one it owes, and the store already knows',
+			'other-method-reported'        => 'the order now has a payment method of another plugin, and the store was told to check it',
+			'other-method-known'           => 'the order now has a payment method of another plugin, and the store already knows',
+		);
+
+		return $descriptions[ $outcome ] ?? $outcome;
 	}
 
 	/**
@@ -363,7 +432,7 @@ class WebhookHandler {
 		);
 
 		if ( '' === $pagbank_order_id ) {
-			$this->log( 'Webhook verification failed: no PagBank order id to fall back to', $context );
+			$this->log( sprintf( 'Webhook of order %d not verified: it has no PagBank order id to look up', $order->get_id() ), $context, 'error' );
 
 			return null;
 		}
@@ -372,7 +441,7 @@ class WebhookHandler {
 
 		if ( is_wp_error( $pagbank_order ) ) {
 			$context['error_code'] = $pagbank_order->get_error_code();
-			$this->log( 'Webhook verification failed: could not fetch order from PagBank API', $context );
+			$this->log( sprintf( 'Webhook of order %d not verified: PagBank did not return its order', $order->get_id() ), $context, 'error' );
 
 			return null;
 		}
@@ -398,12 +467,12 @@ class WebhookHandler {
 				$context['expected_amount'] = $amount_cents;
 				$context['received_amount'] = self::find_charge_amount( $pagbank_order, $charge_id );
 			}
-			$this->log( 'Webhook verification failed: PagBank order does not match the WC order', $context );
+			$this->log( sprintf( 'Webhook of order %d not verified: the order in PagBank is different (%s)', $order->get_id(), $context['reason'] ), $context, 'error' );
 
 			return null;
 		}
 
-		$this->log( 'Webhook verification: charge verified via GET /orders', $context );
+		$this->log( sprintf( 'Webhook of order %d verified through its order in PagBank', $order->get_id() ), $context, 'debug' );
 
 		return $charge;
 	}
@@ -922,56 +991,72 @@ class WebhookHandler {
 	}
 
 	/**
+	 * Answer a request that is not a JSON webhook. The same payment always comes in a JSON one too.
+	 *
+	 * @param string $input        Request body.
+	 * @param string $content_type Content-Type header.
+	 * @param string $user_agent   User-Agent header.
+	 */
+	private function ignore_other_format( string $input, string $content_type, string $user_agent ): void {
+		$notification = self::parse_legacy_notification( $input );
+
+		if ( null !== $notification ) {
+			$this->log(
+				'Notification of the older PagBank API ignored, as expected: the plugin uses the JSON webhook that PagBank sends for the same payment. Nothing to fix',
+				$notification
+			);
+
+			wp_send_json_success( array( 'message' => 'Notification of the older API ignored. The JSON webhook is used instead.' ), 200 );
+		}
+
+		// Anyone can post here, so the body and the other headers are left out.
+		$this->log(
+			'Request ignored: it is not a webhook of PagBank, which are in JSON',
+			array(
+				'content_type' => substr( $content_type, 0, 200 ),
+				'user_agent'   => substr( $user_agent, 0, 200 ),
+				'body_length'  => strlen( $input ),
+			),
+			'warning'
+		);
+
+		wp_send_json_error( array( 'message' => 'Invalid content type. Webhook will not be processed.' ), 200 );
+	}
+
+	/**
 	 * Handle webhook.
 	 */
 	public function handle(): void {
 		try {
-			$input   = file_get_contents( 'php://input' );
+			$input   = (string) file_get_contents( 'php://input' );
 			$headers = array_change_key_case( getallheaders(), CASE_LOWER );
 
 			$content_type = $headers['content-type'] ?? '';
 
-			if ( 'application/json' !== $content_type ) {
-				$this->log(
-					'Webhook received but ignored due to invalid content type',
-					array(
-						'content_type' => $content_type,
-						'input'        => $input,
-						'headers'      => $headers,
-					)
-				);
-
-				wp_send_json_error(
-					array(
-						'message' => 'Invalid content type. Webhook will not be processed.',
-					),
-					200
-				);
+			if ( ! self::is_json( $content_type ) ) {
+				$this->ignore_other_format( $input, $content_type, (string) ( $headers['user-agent'] ?? '' ) );
 			}
-
-			$this->log(
-				'Webhook received',
-				array(
-					'payload' => $input,
-				)
-			);
 
 			$payload     = json_decode( $input, true );
 			$test_answer = WebhookTest::get_answer( $payload );
 
 			if ( null !== $test_answer ) {
+				$this->log( 'Webhook test received: the requests sent to the store reach the plugin' );
 				wp_send_json( $test_answer, 200 );
 			}
+
+			$this->log( 'Webhook received from PagBank', array( 'payload' => is_array( $payload ) ? $payload : $input ) );
 
 			$raw_reference_id = isset( $payload['reference_id'] ) ? $payload['reference_id'] : null;
 			$parsed           = self::parse_reference_id( $raw_reference_id );
 
 			if ( null === $parsed ) {
 				$this->log(
-					'Webhook validation failed: reference_id could not be parsed',
+					'Webhook refused: its reference_id is not one the plugin creates, so the payment may be of another system',
 					array(
 						'reference_id' => $raw_reference_id,
-					)
+					),
+					'warning'
 				);
 				wp_send_json_error(
 					array(
@@ -985,10 +1070,12 @@ class WebhookHandler {
 
 			if ( ! $order ) {
 				$this->log(
-					'Webhook validation failed: order not found',
+					sprintf( 'Webhook refused: the store has no order %d with this reference, so the payment may be of another store', $parsed['order_id'] ),
 					array(
+						'order_id'       => $parsed['order_id'],
 						'reference_kind' => $parsed['kind'],
-					)
+					),
+					'warning'
 				);
 				wp_send_json_error(
 					array(
@@ -1004,11 +1091,12 @@ class WebhookHandler {
 
 			if ( ! $is_late_payment && ! in_array( $order->get_payment_method(), PaymentGateways::get_gateway_ids(), true ) ) {
 				$this->log(
-					'Webhook validation failed: invalid payment method',
+					sprintf( 'Webhook of order %d refused: the payment method of the order is not from PagBank', $order_id ),
 					array(
 						'order_id'       => $order_id,
 						'payment_method' => $order->get_payment_method(),
-					)
+					),
+					'warning'
 				);
 				wp_send_json_error(
 					array(
@@ -1023,10 +1111,11 @@ class WebhookHandler {
 
 			if ( '' === $webhook_charge_id ) {
 				$this->log(
-					'Webhook validation failed: missing charge id in payload',
+					sprintf( 'Webhook of order %d refused: it has no charge', $order_id ),
 					array(
 						'order_id' => $order_id,
-					)
+					),
+					'warning'
 				);
 				wp_send_json_error(
 					array(
@@ -1041,9 +1130,10 @@ class WebhookHandler {
 			// Only a payment matters from a charge the order does not know.
 			if ( $is_other_charge && 'PAID' !== ( $payload['charges'][0]['status'] ?? '' ) ) {
 				$this->log(
-					'Webhook validation failed: charge id mismatch between webhook and stored order',
+					sprintf( 'Webhook of order %d ignored as expected: it is not a payment, and its charge is not the current one of the order', $order_id ),
 					array(
 						'order_id'          => $order_id,
+						'status'            => $payload['charges'][0]['status'] ?? '',
 						'webhook_charge_id' => $webhook_charge_id,
 						'stored_charge_id'  => $stored_charge_id,
 					)
@@ -1069,11 +1159,12 @@ class WebhookHandler {
 
 			if ( '' === $stored_charge_id && is_array( $charge ) && self::has_other_reference( $charge, (string) $raw_reference_id ) ) {
 				$this->log(
-					'Webhook verification: the charge has another reference, checking its order',
+					sprintf( 'Webhook of order %d: the charge has another reference, checking its order in PagBank', $order_id ),
 					array(
 						'order_id'  => $order_id,
 						'charge_id' => $charge_id,
-					)
+					),
+					'debug'
 				);
 
 				$charge = $this->get_charge_from_order( $api, $order, $payload, (string) $raw_reference_id, $charge_id, false );
@@ -1081,12 +1172,13 @@ class WebhookHandler {
 
 			if ( is_wp_error( $charge ) ) {
 				$this->log(
-					'Webhook verification: could not fetch charge from PagBank API, falling back to the order',
+					sprintf( 'Webhook of order %d: PagBank did not return the charge, checking its order instead', $order_id ),
 					array(
 						'order_id'   => $order_id,
 						'charge_id'  => $charge_id,
 						'error_code' => $charge->get_error_code(),
-					)
+					),
+					Api::ERROR_SANDBOX_CHARGE === $charge->get_error_code() ? 'debug' : 'warning'
 				);
 
 				$charge = $this->get_charge_from_order(
@@ -1119,11 +1211,12 @@ class WebhookHandler {
 			$outcome = self::apply_charge( $order, $charge, $charge_id, self::get_payload_order_id( $payload ) );
 
 			$this->log(
-				'Webhook processed successfully',
+				sprintf( 'Webhook of order %d processed, status %s: %s', $order_id, $canonical_status, self::describe_outcome( $outcome ) ),
 				array(
-					'order_id' => $order_id,
-					'status'   => $canonical_status,
-					'outcome'  => $outcome,
+					'order_id'  => $order_id,
+					'charge_id' => $charge_id,
+					'status'    => $canonical_status,
+					'outcome'   => $outcome,
 				)
 			);
 
@@ -1134,6 +1227,8 @@ class WebhookHandler {
 				200
 			);
 		} catch ( Exception $e ) {
+			$this->log( 'Webhook not processed: ' . $e->getMessage(), array( 'exception' => $e::class ), 'error' );
+
 			wp_send_json_error(
 				array(
 					'message' => 'Error while processing the webhook.',

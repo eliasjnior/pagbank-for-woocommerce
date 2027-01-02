@@ -108,7 +108,14 @@ class CardCheck {
 			return;
 		}
 
-		wc_get_logger()->error( 'Card check refund failed for charge ' . $charge_id, array( 'source' => 'pagbank_credit_card' ) );
+		wc_get_logger()->error(
+			sprintf( 'The charge %s, which verified a card added in My Account, could not be refunded. Refund it in the PagBank dashboard', $charge_id ),
+			array(
+				'source'      => 'pagbank_credit_card',
+				'environment' => $environment,
+				'charge_id'   => $charge_id,
+			)
+		);
 
 		// phpcs:disable Generic.Files.LineLength -- Translation strings cannot be split.
 		MerchantEmail::send(

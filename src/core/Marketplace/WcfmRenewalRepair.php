@@ -564,6 +564,12 @@ class WcfmRenewalRepair {
 	 * @param string $message  Reason.
 	 */
 	private function log( int $order_id, string $message ): void {
-		wc_get_logger()->info( sprintf( 'Renewal %d: %s.', $order_id, $message ), array( 'source' => 'pagbank_wcfm_renewals' ) );
+		wc_get_logger()->warning(
+			sprintf( 'WCFM commissions of renewal %d not repaired: %s', $order_id, $message ),
+			array(
+				'source'   => 'pagbank_wcfm_renewals',
+				'order_id' => $order_id,
+			)
+		);
 	}
 }

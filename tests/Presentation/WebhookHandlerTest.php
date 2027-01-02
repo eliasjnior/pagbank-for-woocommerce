@@ -1330,4 +1330,66 @@ class WebhookHandlerTest extends TestCase {
 		yield 'charge that does not tell what it is' => array( 'pagbank_google_pay', '', array(), $refused );
 		yield 'unknown wallet' => array( 'pagbank_google_pay', '', array( 'card' => array( 'wallet' => array( 'type' => 'OTHER' ) ) ), $refused );
 	}
+
+	/**
+	 * @dataProvider content_type_provider
+	 */
+	public function test_is_json( string $content_type, bool $expected ): void {
+		$this->assertSame( $expected, WebhookHandler::is_json( $content_type ) );
+	}
+
+	public function content_type_provider(): array {
+		return array(
+			'plain'        => array( 'application/json', true ),
+			'with charset' => array( 'Application/JSON; charset=utf-8', true ),
+			'form'         => array( 'application/x-www-form-urlencoded', false ),
+			'similar'      => array( 'application/jsonp', false ),
+			'missing'      => array( '', false ),
+		);
+	}
+
+	/**
+	 * @dataProvider legacy_notification_provider
+	 */
+	public function test_parse_legacy_notification( string $input, ?array $expected ): void {
+		$this->assertSame( $expected, WebhookHandler::parse_legacy_notification( $input ) );
+	}
+
+	public function legacy_notification_provider(): array {
+		return array(
+			'notification'  => array(
+				'notificationCode=AAAAAA-BBBBBBBBBBBB-CCCCCCCCCCCC-DDDDDD&notificationType=transaction',
+				array(
+					'notification_type' => 'transaction',
+					'notification_code' => 'AAAAAA-BBBBBBBBBBBB-CCCCCCCCCCCC-DDDDDD',
+				),
+			),
+			'without code'  => array( 'notificationType=transaction', null ),
+			'array as code' => array( 'notificationCode[]=A&notificationType=transaction', null ),
+			'line break'    => array( "notificationCode=A%0AB&notificationType=transaction", null ),
+			'something else' => array( 'a=b', null ),
+			'empty'         => array( '', null ),
+		);
+	}
+
+	/**
+	 * Every outcome the source returns has its words in the logs.
+	 */
+	public function test_every_outcome_is_described(): void {
+		$source = '';
+
+		foreach ( array( 'WebhookHandler', 'OrderErrorAlerts', 'ChargeRefund' ) as $class ) {
+			$source .= file_get_contents( dirname( __DIR__, 2 ) . "/src/core/Presentation/{$class}.php" );
+		}
+
+		preg_match_all( "/(?:return|\\?|:) '([a-z]+(?:-[a-z]+)+|completed|failed|cancelled|ignored)'/", $source, $matches );
+
+		$outcomes = array_unique( $matches[1] );
+
+		$this->assertGreaterThan( 20, count( $outcomes ) );
+
+		foreach ( $outcomes as $outcome ) {
+			$this->assertNotSame( $outcome, WebhookHandler::describe_outcome( $outcome ), $outcome );
+		}
+	}
 }

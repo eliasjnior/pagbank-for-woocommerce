@@ -103,7 +103,13 @@ class SellerFeeQuote {
 			self::schedule_attempt( $order->get_id(), $charge_id, 0 );
 		} catch ( Throwable $e ) {
 			// The payment that called this goes on without a quote.
-			wc_get_logger()->warning( 'The seller fee quote could not be scheduled: ' . $e->getMessage(), array( 'source' => 'pagbank_seller_fee' ) );
+			wc_get_logger()->warning(
+				sprintf( 'The PagBank fee of order %d could not be scheduled to be read: %s', $order->get_id(), $e->getMessage() ),
+				array(
+					'source'   => 'pagbank_seller_fee',
+					'order_id' => $order->get_id(),
+				)
+			);
 		}
 	}
 

@@ -222,7 +222,7 @@ class ConnectAjaxApi {
 			$error_message     = $this->get_oauth_error_message( $error_code );
 
 			$this->log_oauth_error(
-				'OAuth error from PagBank',
+				'The store was not connected: PagBank refused the authorization',
 				array(
 					'error_code'        => $error_code,
 					'error_description' => $error_description,
@@ -236,7 +236,7 @@ class ConnectAjaxApi {
 
 		if ( ! isset( $_GET['code'] ) ) {
 			$this->log_oauth_error(
-				'OAuth callback missing code parameter',
+				'The store was not connected: PagBank returned without the authorization code',
 				array(
 					'callback_url' => isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '',
 				)
@@ -257,8 +257,9 @@ class ConnectAjaxApi {
 
 		if ( is_wp_error( $data ) ) {
 			$this->log_oauth_error(
-				'Failed to exchange OAuth code for access token',
+				'The store was not connected: PagBank did not accept the authorization code',
 				array(
+					'environment'   => $environment,
 					'error_code'    => $data->get_error_code(),
 					'error_message' => $data->get_error_message(),
 					'error_data'    => $data->get_error_data(),
@@ -273,8 +274,9 @@ class ConnectAjaxApi {
 
 		if ( is_wp_error( $public_key ) ) {
 			$this->log_oauth_error(
-				'Failed to get public key',
+				'The store was not connected: PagBank did not return the public key of the cards',
 				array(
+					'environment'   => $environment,
 					'error_code'    => $public_key->get_error_code(),
 					'error_message' => $public_key->get_error_message(),
 					'error_data'    => $public_key->get_error_data(),
@@ -288,6 +290,14 @@ class ConnectAjaxApi {
 		$data['public_key'] = $public_key['public_key'];
 
 		$connect->save( $data );
+
+		wc_get_logger()->info(
+			sprintf( 'The store was connected to PagBank (%s)', $environment ),
+			array(
+				'source'      => 'pagbank_oauth',
+				'environment' => $environment,
+			)
+		);
 
 		$this->output_oauth_close_script();
 		wp_die();
