@@ -664,6 +664,13 @@ ul.pagbank-settings-list {
 	}
 }
 
+.pagbank-logs-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: $spacing-sm $spacing-base;
+	margin: $spacing-md 0 0;
+}
+
 .pagbank-access-modal {
 	width: 600px;
 	max-width: 100%;

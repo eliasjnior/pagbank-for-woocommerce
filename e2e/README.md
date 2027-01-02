@@ -148,6 +148,7 @@ The payment link of an order created by the store, and the Pay button of My Acco
 | refunds two equal parts of an order, then the rest | Each partial refund reaches PagBank once, and the order ends as `refunded` |
 | tells the admin why PagBank refused a refund, then refunds the same amount | The reason and what to do are shown and kept in an order note, for a missing balance and for a payment made less than a minute ago, and another attempt of the same amount works |
 | connects the store through the authorization page | The OAuth popup, and the new token saved |
+| opens the logs from the settings of a payment method | The link leads to the WooCommerce logs of that method only |
 
 ### Marketplace (`marketplace.spec.ts`)
 
