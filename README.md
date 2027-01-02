@@ -82,6 +82,7 @@ How it behaves:
 
 - Cards are encrypted by PagBank's real browser SDK. The mock owns the key, so it reads the number and follows [PagBank's test cards](https://developer.pagbank.com.br/reference/cartoes-de-teste); any other number is approved.
 - 3D Secure, which every debit payment needs, only works with [PagBank's 3DS cards](https://developer.pagbank.com.br/reference/criar-pagar-pedido-com-3ds-validacao-pagbank), on the mock and in the real sandbox: `4000 0000 0000 2701` authenticates silently, `4000 0000 0000 2503` asks for a challenge and `4000 0000 0000 2370` is never authenticated (credit is still approved, debit is declined). Any other card, the ordinary test cards included, answers `AUTH_NOT_SUPPORTED`. The dashboard lists them all and can force one outcome.
+- While a card gateway is in sandbox, mocked or not, its form has a **Test cards** button that fills in the card for each outcome, chosen by the settings of the store.
 - Pix and boleto stay pending until you pay them. The dashboard can turn on the [simulator by amount](https://developer.pagbank.com.br/reference/simulador) instead; the products `test-50` to `test-350` sit in its ranges.
 - Split payments are checked: sum, repeated receivers and the store's own account.
 

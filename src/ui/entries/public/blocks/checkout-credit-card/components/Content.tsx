@@ -306,6 +306,7 @@ export const Content = ({
 				cvc={cvc}
 				onCvcChange={setCvc}
 				logoUrl={settings.logo_url}
+				sandboxCards={settings.sandbox_cards}
 			>
 				{settings.installments_enabled && !settings.cart_has_subscription && (
 					<InstallmentsSelect

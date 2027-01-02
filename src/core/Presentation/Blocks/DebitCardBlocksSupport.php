@@ -136,6 +136,7 @@ final class DebitCardBlocksSupport extends AbstractPaymentMethodType {
 			'threeds_enabled'      => true,
 			'api_3ds_session_url'  => $this->gateway ? $this->gateway->get_api_3ds_session_url() : '',
 			'threeds_nonce'        => wp_create_nonce( 'pagbank_get_3ds_session' ),
+			'sandbox_cards'        => $this->gateway ? $this->gateway->get_sandbox_cards() : null,
 			'messages'             => array(
 				'card_unavailable'              => __( 'Unable to process the card. Please reload the page and try again, or use a different payment method.', 'pagbank-for-woocommerce' ),
 				'invalid_public_key'            => __( 'Invalid public key.', 'pagbank-for-woocommerce' ),

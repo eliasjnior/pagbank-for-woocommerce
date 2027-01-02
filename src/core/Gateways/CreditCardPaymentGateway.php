@@ -27,6 +27,7 @@ use PagBank_WooCommerce\Presentation\OrderErrorAlerts;
 use PagBank_WooCommerce\Presentation\OrderPayFields;
 use PagBank_WooCommerce\Presentation\PaymentDetails;
 use PagBank_WooCommerce\Presentation\PaymentToken;
+use PagBank_WooCommerce\Presentation\SandboxCards;
 use PagBank_WooCommerce\Presentation\ThreeDSAuthentication;
 use PagBank_WooCommerce\Presentation\WebhookHandler;
 use WC_Customer;
@@ -432,6 +433,7 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 				'threeds_nonce'                      => wp_create_nonce( 'pagbank_get_3ds_session' ),
 				'threeds_saved_cards'                => (object) $this->get_saved_cards_requiring_threeds(),
 				'environment'                        => $this->environment,
+				'sandbox_cards'                      => $this->get_sandbox_cards(),
 			),
 		);
 
@@ -450,6 +452,13 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 		if ( ! $this->is_adding_card() ) {
 			parent::tokenization_script();
 		}
+	}
+
+	/**
+	 * Test cards that work with the settings of this gateway, or null outside the sandbox.
+	 */
+	public function get_sandbox_cards(): ?array {
+		return SandboxCards::get( $this->environment, $this->card_type, $this->threeds_enabled, $this->threeds_allow_unauthenticated );
 	}
 
 	/**
@@ -1103,6 +1112,9 @@ class CreditCardPaymentGateway extends WC_Payment_Gateway_CC {
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core hook.
 			do_action( 'woocommerce_credit_card_form_start', $this->id );
 			?>
+			<?php if ( 'sandbox' === $this->environment ) : ?>
+				<div class="pagbank-sandbox-cards" data-gateway="<?php echo esc_attr( $this->id ); ?>"></div>
+			<?php endif; ?>
 			<div class="pagbank-card-group">
 				<?php
 				foreach ( $fields as $field ) {

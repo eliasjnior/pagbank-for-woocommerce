@@ -2775,6 +2775,7 @@ msgid "Not confirmed"
 msgstr "Não confirmado"
 
 #: src/core/Presentation/OrderPaymentPanel.php
+#: src/core/Presentation/SandboxCards.php
 msgid "Not authenticated"
 msgstr "Não autenticado"
 
@@ -2885,6 +2886,82 @@ msgstr "Quando você digita um CEP, nosso servidor consulta o ViaCEP e, se neces
 #: src/core/Presentation/PostcodeLookup.php
 msgid "They receive only the postal code, without anything that identifies you."
 msgstr "Eles recebem apenas o CEP, sem nada que identifique você."
+
+#: src/core/Presentation/SandboxCards.php
+msgid "Test cards"
+msgstr "Cartões de teste"
+
+#: src/core/Presentation/SandboxCards.php
+msgid "What do you want to test?"
+msgstr "O que você quer testar?"
+
+#: src/core/Presentation/SandboxCards.php
+msgid "Choose a card to fill in the form. This is the sandbox: nothing is really charged."
+msgstr "Escolha um cartão para preencher o formulário. Este é o sandbox: nada é cobrado de verdade."
+
+#: src/core/Presentation/SandboxCards.php
+msgid "Close"
+msgstr "Fechar"
+
+#: src/core/Presentation/SandboxCards.php
+msgid "Payment approved"
+msgstr "Pagamento aprovado"
+
+#: src/core/Presentation/SandboxCards.php
+msgid "The order is paid right away."
+msgstr "O pedido é pago na hora."
+
+#: src/core/Presentation/SandboxCards.php
+msgid "3DS does not authenticate the card, and the store accepts the payment anyway."
+msgstr "O 3DS não autentica o cartão, e a loja aceita o pagamento mesmo assim."
+
+#: src/core/Presentation/SandboxCards.php
+msgid "The card cannot go through 3DS, and the store accepts the payment anyway."
+msgstr "O cartão não pode passar pelo 3DS, e a loja aceita o pagamento mesmo assim."
+
+#: src/core/Presentation/SandboxCards.php
+msgid "3DS does not authenticate the card, and the bank declines the debit."
+msgstr "O 3DS não autentica o cartão, e o banco recusa o débito."
+
+#: src/core/Presentation/SandboxCards.php
+msgid "3DS does not authenticate the card, and the store cancels the payment."
+msgstr "O 3DS não autentica o cartão, e a loja cancela o pagamento."
+
+#: src/core/Presentation/SandboxCards.php
+msgid "The card cannot go through 3DS, and is refused before the charge."
+msgstr "O cartão não pode passar pelo 3DS e é recusado antes da cobrança."
+
+#: src/core/Presentation/SandboxCards.php
+msgid "Approved without confirmation"
+msgstr "Aprovado sem confirmação"
+
+#: src/core/Presentation/SandboxCards.php
+msgid "3DS authenticates the card on its own."
+msgstr "O 3DS autentica o cartão sozinho."
+
+#: src/core/Presentation/SandboxCards.php
+msgid "Approved with confirmation"
+msgstr "Aprovado com confirmação"
+
+#: src/core/Presentation/SandboxCards.php
+msgid "The browser asks: OK authenticates the card and Cancel refuses it."
+msgstr "O navegador pergunta: OK autentica o cartão e Cancelar recusa."
+
+#: src/core/Presentation/SandboxCards.php
+msgid "Card without 3DS"
+msgstr "Cartão sem 3DS"
+
+#: src/core/Presentation/SandboxCards.php
+msgid "Declined by the bank"
+msgstr "Recusado pelo banco"
+
+#: src/core/Presentation/SandboxCards.php
+msgid "Only when the order total is exactly the one next to the card."
+msgstr "Só quando o total do pedido é exatamente o valor ao lado do cartão."
+
+#: src/core/Presentation/SandboxCards.php
+msgid "The customer sees why and can try another card."
+msgstr "O cliente vê o motivo e pode tentar outro cartão."
 
 #: src/core/Presentation/SavedCards.php
 msgid "Default"
